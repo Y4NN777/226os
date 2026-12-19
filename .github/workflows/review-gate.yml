@@ -1,0 +1,24 @@
+# Placeholder for a required check (ADR-0022). It reviews nothing and checks nothing.
+#
+# The branch protection of develop requires a check named "Review gate". The AI review that produced it is gone, and a
+# required check that never reports blocks every merge. This job only reports success under that exact name.
+# When the owner removes "Review gate" from the required checks of develop, delete this file and
+# scripts/tests/required-check_test.sh.
+name: Review gate (placeholder)
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions: {}
+
+jobs:
+  placeholder:
+    name: Review gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say that no review is done
+        run: |
+          echo "No review is done by this job, and it checks nothing (ADR-0022)."
+          echo "It reports success only because the branch protection of develop still requires a check with this name."

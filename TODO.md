@@ -644,6 +644,7 @@ Around
 - Owner: `Y4NN777` · Status: REVIEW · Branch: `chore/platform/remove-ai-review`
 
 - [x] The AI review targets leave the Makefile; `ai-usage` and `ai-usage-check` stay (`mk/60-ai-usage.mk`).
+- [x] The workflows that call a model or only serve it are removed, with their scripts, tests, path lists and commands. `review-gate.yml` reports the required check "Review gate" and says that no review is done (`required-check_test.sh`).
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

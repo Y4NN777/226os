@@ -1,14 +1,10 @@
-# After a merge into develop: what GitHub does only on the default branch, and the settling of a review batch.
+# After a merge into develop: close the issues the pull request names.
 #
 # Job `settle` (a pull request of this repository merged into develop), scripts from the BASE branch after the merge,
-# GITHUB_TOKEN with issues: write only (issue edits need not trigger other workflows):
-#   1. scripts/close-merged-issues.py: the issues the pull request BODY names with a closing keyword (closes, fixes,
-#      resolves... #N) are closed as completed with one comment; `needs-owner` issues get a comment and stay open;
-#      `review-batch` issues are left to step 2.
-#   2. for a batch fix pull request (branch fix/review/batch-*), scripts/findings.py settle: each source of its results
-#      table is settled by decision (closed, or its note box ticked; OWNER stays open, with a comment),
-#      one comment per source, once; then the batch issue closes, last.
-# Neither step reads commits or comments; both are idempotent and mention nobody. Not a required check.
+# GITHUB_TOKEN with issues: write only (issue edits need not trigger other workflows): scripts/close-merged-issues.py
+# closes as completed, with one comment, the issues the pull request BODY names with a closing keyword (closes, fixes,
+# resolves... #N); `needs-owner` issues get a comment and stay open. It reads no commit and no comment, is idempotent and
+# mentions nobody. Not a required check.
 name: Review merged
 
 on:
@@ -29,7 +25,7 @@ concurrency:
 
 jobs:
   settle:
-    name: Close named issues and settle a batch
+    name: Close named issues
     if: >-
       github.event.pull_request.merged == true
       && github.event.pull_request.head.repo.full_name == github.repository
@@ -58,11 +54,3 @@ jobs:
             exit 0
           fi
           python3 -I scripts/close-merged-issues.py | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Settle the review batch
-        if: always() && startsWith(github.event.pull_request.head.ref, 'fix/review/batch-')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 -I scripts/findings.py settle "$PR_NUMBER" | tee -a "$GITHUB_STEP_SUMMARY"
