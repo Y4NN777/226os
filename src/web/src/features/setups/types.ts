@@ -23,6 +23,9 @@ export type Setup = components['schemas']['Setup'];
 /** What a member publishes. Pieces and kinds are never sent: the server counts them itself. */
 export type SetupCreate = components['schemas']['SetupCreate'];
 
+/** What its author changes in a setup. Null removes a field; files and text replace every stored file. */
+export type SetupUpdate = components['schemas']['SetupUpdate'];
+
 /** The filters of the list. `repository` is « owner/name ». */
 export interface SetupFilters {
   author?: string;

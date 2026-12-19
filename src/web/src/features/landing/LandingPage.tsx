@@ -135,7 +135,11 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   return (
     <article className="lp-card lp-project" {...reveal(index % 4)}>
       <span className="lp-cover">
-        <Weave name={project.name} subjects={subjectsOf(project.technologies)} />
+        <Weave
+          name={project.name}
+          subjects={subjectsOf(project.technologies)}
+          cover={project.cover}
+        />
       </span>
       <div className="lp-project-body">
         <h3>

@@ -28,6 +28,7 @@ func TestSetupsRoutesDelegateOnlyWhenWired(t *testing.T) {
 			s.CreateSetup(w, r, apigen.CreateSetupParams{})
 		},
 		"get":    func(s *Server, w http.ResponseWriter, r *http.Request) { s.GetSetup(w, r, uuid.New()) },
+		"update": func(s *Server, w http.ResponseWriter, r *http.Request) { s.UpdateSetup(w, r, uuid.New()) },
 		"delete": func(s *Server, w http.ResponseWriter, r *http.Request) { s.DeleteSetup(w, r, uuid.New()) },
 		"report": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportSetup(w, r, uuid.New()) },
 	} {

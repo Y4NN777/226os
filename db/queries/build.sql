@@ -12,11 +12,11 @@ SELECT EXISTS (
 -- stage, license_spdx and country_code are bounded by projects_stage_ck, projects_license_ck and
 -- projects_country_fk; the repository maps a violation to a domain error.
 INSERT INTO projects (owner_id, name, summary, description_md, language, github_url, visibility,
-                      stage, license_spdx, country_code)
+                      stage, license_spdx, country_code, cover_variant, cover_family)
 VALUES (sqlc.arg('owner_id')::uuid, sqlc.arg('name')::text, sqlc.arg('summary')::text,
         sqlc.narg('description_md')::text, sqlc.arg('language')::text, sqlc.arg('github_url')::text,
         sqlc.arg('visibility')::text, sqlc.arg('stage')::text, sqlc.narg('license_spdx')::text,
-        sqlc.narg('country_code')::text)
+        sqlc.narg('country_code')::text, sqlc.narg('cover_variant')::smallint, sqlc.narg('cover_family')::text)
 RETURNING id;
 
 -- name: InsertProjectTags :exec
@@ -49,6 +49,8 @@ UPDATE projects SET
   stage = COALESCE(sqlc.narg('stage')::text, stage),
   license_spdx = CASE WHEN sqlc.arg('set_license')::boolean THEN sqlc.narg('license_spdx')::text ELSE license_spdx END,
   country_code = CASE WHEN sqlc.arg('set_country')::boolean THEN sqlc.narg('country_code')::text ELSE country_code END,
+  cover_variant = CASE WHEN sqlc.arg('set_cover')::boolean THEN sqlc.narg('cover_variant')::smallint ELSE cover_variant END,
+  cover_family = CASE WHEN sqlc.arg('set_cover')::boolean THEN sqlc.narg('cover_family')::text ELSE cover_family END,
   updated_at = now()
 WHERE id = sqlc.arg('id')::uuid;
 
@@ -62,7 +64,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        (SELECT count(*) FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open')::int AS open_needs,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
-       p.summary
+       p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = sqlc.arg('id')::uuid AND p.status = 'published'
@@ -81,7 +83,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        nc.open_needs,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
-       p.summary
+       p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (

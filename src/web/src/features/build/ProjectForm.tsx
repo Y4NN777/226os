@@ -17,11 +17,13 @@ import { useFailure } from '../identity/useFailure';
 import { useInvalidFocus } from '../identity/useInvalidFocus';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
+import type { Cover } from '../landing/weave';
 import type { NeedCreate, ProjectCreate } from './queries';
 import {
   CountryField,
   LicenseField,
   NeedTerms,
+  ProjectCoverField,
   StageField,
   type NeedLevel,
   type NeedTime,
@@ -34,6 +36,7 @@ import {
   checkNeedTitle,
   checkTechnologies,
   parseTags,
+  repositoryName,
 } from './validate';
 
 type Lang = components['schemas']['Lang'];
@@ -110,6 +113,7 @@ export function ProjectForm({
     stage: NonNullable<ProjectCreate['stage']>;
     license: string;
     country: string | null;
+    cover: Cover | null;
     lang: Lang;
     visibility: NonNullable<ProjectCreate['visibility']>;
     seek: boolean;
@@ -124,6 +128,7 @@ export function ProjectForm({
     stage: 'idea',
     license: '',
     country: null,
+    cover: null,
     lang: locale,
     visibility: 'public',
     seek: false,
@@ -163,6 +168,7 @@ export function ProjectForm({
           ...(value.stage !== 'idea' ? { stage: value.stage } : {}),
           ...(license ? { license_spdx: license } : {}),
           ...(value.country ? { country_code: value.country } : {}),
+          ...(value.cover ? { cover: value.cover } : {}),
         };
         await onSubmit(body, need);
       } catch (error) {
@@ -285,6 +291,22 @@ export function ProjectForm({
               );
             }}
           </form.Field>
+          <form.Subscribe
+            selector={(state) => [state.values.github_url, state.values.technologies] as const}
+          >
+            {([address, technologies]) => (
+              <form.Field name="cover">
+                {(field) => (
+                  <ProjectCoverField
+                    name={repositoryName(address)}
+                    technologies={parseTags(technologies)}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            )}
+          </form.Subscribe>
           <form.Field name="stage">
             {(field) => (
               <StageField

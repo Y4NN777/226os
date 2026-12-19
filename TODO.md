@@ -676,6 +676,21 @@ People
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 - [x] How a member works (agents, skills, rules, steps), server side: text files or a GitHub address that is never opened, secrets refused, read when the profile is, reported, moderated, downloaded and erased (ADR-0023, proposed). Tests: `setups/**`, `platform/bodylimit`, `pgtest/setups_integration_test.go`.
 
+Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
+- [x] The database keeps the cover an author chose for a project, an article or a setup: a cloth from 0 to 999 and one of twelve families (migration 00026). Tests: `pgtest/covers_integration_test.go`.
+- [x] A project carries its cover: written when it is created, replaced or cleared by its owner, in the page and in the list. Tests: `platform/cover`, `build/transport`, `TestProjectCover`.
+- [x] An article carries the cover chosen when it was written, in the page and in the lists. Tests: `learn/transport`, `TestArticleCover`.
+- [x] A setup carries the cover chosen when it was published, in the page and in the lists. Tests: `setups/**`, `TestSetupCover`.
+- [x] A cover is in the download of the data, and goes with the drafts, projects and setups that an erasure empties. Tests: `TestCoversInTheDownloadAndTheErasure`.
+- [x] A setup is edited by its author only, with the rules of a publication; its files change only when files are sent (ADR-0023). Tests: `setups/**`, `platform/bodylimit`, `TestSetupsAreEditedByTheirAuthor`.
+- [x] A chosen cover is worn wherever the content is drawn: lists, cards, pages, home, landing and profile; a setup shows its cloth in place of its beads. Tests: `features/covers.test.tsx`, `landing/weave.test.tsx`, `components/Thumbnail.test.tsx`, `setups/placements.test.tsx`.
+- [x] `CoverField`: one button opens six cloths, twelve colours, « D’autres tissus » and « Par défaut », with the preview; keyboard, names and 44 px targets on a phone. Tests: `components/CoverField.test.tsx`.
+- [x] The cover in the forms of a project, new and edited: the preview is the cloth its page shows. Tests: `build/ProjectForm.data.test.tsx`, `build/ProjectPage.data.test.tsx`.
+- [x] The cover in the form of an article. Tests: `learn/WritePage.test.tsx`.
+- [x] « Modifier » on the page of one's own setup: the same form filled in, the published files kept until others are chosen, and the cover in both forms. Tests: `setups/SetupPage.test.tsx`, `setups/WriteSetupPage.test.tsx`.
+- [ ] Search results carry no cover in the contract: they keep the cloth of their title. Needs `cover` on `SearchHit`.
+- [ ] Change the cover of an article already published: the contract has no operation that edits an article.
+
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
 - [x] A woven thumbnail on every row of articles, questions, catalogue entries and search results, with the logo of the first technology or the sign of the kind; the large version on the article that opens Apprendre and at the top of an article. Fifty rows: 522 nodes. Tests: `components/Thumbnail.test.tsx`, `learn/LearnPage.test.tsx`, `learn/ArticlePage.test.tsx`.
@@ -761,7 +776,9 @@ Checks
 - [ ] The starting content on staging, then in production (`docs/runbooks/starting-content.md`).
 
 Product, in this order
-- [ ] Covers chosen by the author (cloth and colour), and the edition of a way of working by its author.
+- [x] Covers chosen by the author (cloth and colour), and the edition of a way of working by its author.
+- [ ] The files of a way of working as an explorer: folders that fold, Markdown read as a page, one file or all of them to download.
+- [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
 - [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
 - [ ] Follow and notifications.

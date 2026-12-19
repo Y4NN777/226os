@@ -432,6 +432,12 @@ Feature: Façon de travailler
     Then le serveur refuse avec 422 et nomme le fichier, jamais la clé
     And rien n'est enregistré
 
+  Scenario: Corriger sa façon de travailler
+    Given Awa a publié sa façon de travailler avec des fichiers
+    When elle change son titre sans renvoyer de fichiers
+    Then le titre change et les fichiers restent
+    And un autre membre, modérateur compris, reçoit la réponse d'une adresse inconnue
+
   Scenario: Suivre la visibilité du profil
     Given le profil d'Awa est privé et elle a publié sa façon de travailler
     When un visiteur la cherche par auteur, par dépôt ou par son adresse

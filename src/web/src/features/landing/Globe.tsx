@@ -95,6 +95,8 @@ interface Stop {
   /** What follows the country: who makes the project, or what the tool is for. */
   detail: ReactNode;
   tags: readonly string[];
+  /** The cloth its author chose, if any. */
+  cover?: Project['cover'];
 }
 
 /** The projects that name a country first, then tools of other countries until the map is lively. */
@@ -113,6 +115,7 @@ function stopsOf(
             country: project.country_code,
             detail: <OwnerName owner={project.owner} />,
             tags: project.technologies,
+            ...(project.cover ? { cover: project.cover } : {}),
           },
         ]
       : [],
@@ -270,6 +273,7 @@ export function Globe({
             <Weave
               name={current.name}
               subjects={subjectsOf(current.tags)}
+              cover={current.cover}
               width={160}
               height={160}
             />

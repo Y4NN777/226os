@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Y4NN777/226os/src/api/internal/learn/domain"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 )
 
@@ -62,6 +63,7 @@ func (r *Repository) ListArticles(ctx context.Context, q domain.ArticleQuery) ([
 			ID: idString(row.ID), Kind: row.Kind, Title: row.Title, Summary: row.Summary, Lang: row.Language,
 			Level: row.Level, PublishedAt: row.PublishedAt.Time,
 			Author: author(row.AuthorID, row.AuthorUsername, row.AuthorDisplayName, row.AuthorCountry),
+			Cover:  cover.FromRow(row.CoverVariant, row.CoverFamily),
 		}
 	}
 	tags, err := r.tags(ctx, ids)
@@ -133,7 +135,7 @@ func (r *Repository) GetArticle(ctx context.Context, id, viewerID string) (domai
 		ID: idString(row.ID), Kind: row.Kind, Title: row.Title, Summary: row.Summary, BodyMD: row.BodyMd,
 		Lang: row.Language, Level: row.Level, Status: row.Status, Tags: orEmpty(tags[idString(row.ID)]),
 		Author:  author(row.AuthorID, row.AuthorUsername, row.AuthorDisplayName, row.AuthorCountry),
-		Related: links, UpdatedAt: row.UpdatedAt.Time,
+		Related: links, UpdatedAt: row.UpdatedAt.Time, Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
 	}
 	if row.PublishedAt.Valid {
 		t := row.PublishedAt.Time
@@ -157,9 +159,11 @@ func (r *Repository) CreateArticle(ctx context.Context, in domain.NewArticle) (s
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	q := dbgen.New(tx)
+	variant, family := in.Cover.Columns()
 	id, err := q.InsertLearnArticle(ctx, dbgen.InsertLearnArticleParams{
 		AuthorID: authorID, Kind: in.Kind, Title: in.Title, Summary: text(in.Summary), BodyMd: in.BodyMD,
 		Language: in.Lang, Level: in.Level, Topic: text(in.Topic), Status: in.Status,
+		CoverVariant: variant, CoverFamily: family,
 	})
 	if err != nil {
 		var pe *pgconn.PgError

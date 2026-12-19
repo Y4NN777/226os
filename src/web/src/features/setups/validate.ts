@@ -4,7 +4,8 @@ import { violationName } from '../identity/violations';
 import { cleanGithubUrl, repositoryOf } from './github';
 import type { ImportResult } from './readImport';
 import { looksSecret } from './secret';
-import type { SetupCreate, SetupSource } from './types';
+import type { Cover } from '../landing/weave';
+import type { Setup, SetupCreate, SetupSource, SetupUpdate } from './types';
 import type { TradeId } from '../home/trades';
 
 /** What the form holds. The three sources keep their own value, so that changing the choice loses nothing. */
@@ -20,10 +21,11 @@ export interface SetupDraft {
   /** One step per line. */
   steps: string;
   lesson: string;
+  cover: Cover | null;
 }
 
 /** A field that can show an error. */
-export type SetupField = Exclude<keyof SetupDraft, 'source' | 'imported'> | 'files';
+export type SetupField = Exclude<keyof SetupDraft, 'source' | 'imported' | 'cover'> | 'files';
 /** The message of each field that has a problem. */
 export type SetupErrors = Partial<Record<SetupField, MessageKey>>;
 
@@ -54,6 +56,45 @@ export function toCreate(draft: SetupDraft): SetupCreate {
     ...(draft.source === 'github' ? { github_url: cleanGithubUrl(draft.url) } : {}),
     ...(draft.source === 'files' ? { files } : {}),
     ...(draft.source === 'text' && text ? { text } : {}),
+    ...(draft.cover ? { cover: draft.cover } : {}),
+  };
+}
+
+/** The draft of a published setup. Its files are not read again: they stay until others are chosen. */
+export function toDraft(setup: Setup): SetupDraft {
+  return {
+    source: setup.source,
+    url: setup.github_url ?? '',
+    imported: null,
+    text: setup.source === 'text' ? (setup.files[0]?.content ?? '') : '',
+    title: setup.title,
+    summary: setup.summary,
+    tools: setup.tools,
+    professions: setup.professions,
+    steps: setup.steps.join('\n'),
+    lesson: setup.lesson ?? '',
+    cover: setup.cover ?? null,
+  };
+}
+
+/** Whether the published files stay: the source is the same, and no folder or zip was chosen since. */
+export function keepsFiles(draft: SetupDraft, published: Setup | undefined): boolean {
+  return published?.source === 'files' && draft.source === 'files' && draft.imported === null;
+}
+
+/** What is sent to change a setup: every field of the form, and its files or its text only when they changed. */
+export function toUpdate(draft: SetupDraft, published: Setup): SetupUpdate {
+  const { files, text, ...fields } = toCreate(draft);
+  const isOtherText = draft.source !== published.source || draft.text !== toDraft(published).text;
+  return {
+    ...fields,
+    steps: fields.steps ?? [],
+    lesson: fields.lesson ?? null,
+    cover: draft.cover,
+    // The address came with the former source: it goes with it.
+    ...(published.source === 'github' && draft.source !== 'github' ? { github_url: null } : {}),
+    ...(files && !keepsFiles(draft, published) ? { files } : {}),
+    ...(draft.source === 'text' && isOtherText ? { text: text ?? '' } : {}),
   };
 }
 
@@ -73,13 +114,15 @@ export function secretErrors(draft: SetupDraft): SetupErrors {
 }
 
 /** Every other problem of a draft, with the limits of the contract. The server has the last word. */
-export function checkDraft(draft: SetupDraft): SetupErrors {
+export function checkDraft(draft: SetupDraft, published?: Setup): SetupErrors {
   const errors: SetupErrors = {};
   const steps = stepsOf(draft.steps);
   const within = (value: string, min: number, max: number) =>
     size(value) >= min && size(value) <= max;
   if (draft.source === 'github' && !repositoryOf(draft.url)) errors.url = 'setups.err.url';
-  if (draft.source === 'files' && !draft.imported?.kept.length) errors.files = 'setups.err.files';
+  if (draft.source === 'files' && !draft.imported?.kept.length && !keepsFiles(draft, published)) {
+    errors.files = 'setups.err.files';
+  }
   if (draft.source === 'text') {
     if (size(draft.text) > 6000) errors.text = 'setups.err.textLong';
     else if (!draft.text.trim() && steps.length < 2) errors.text = 'setups.err.text';

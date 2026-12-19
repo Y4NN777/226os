@@ -158,7 +158,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        (SELECT count(*) FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open')::int AS open_needs,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
-       p.summary
+       p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = $1::uuid AND p.status = 'published'
@@ -189,6 +189,8 @@ type GetProjectRow struct {
 	LicenseSpdx  string
 	CountryCode  string
 	Summary      string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 // description falls back to the summary taken from GitHub when the owner wrote none.
@@ -214,6 +216,8 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		&i.LicenseSpdx,
 		&i.CountryCode,
 		&i.Summary,
+		&i.CoverVariant,
+		&i.CoverFamily,
 	)
 	return i, err
 }
@@ -306,11 +310,11 @@ func (q *Queries) InsertNeedSkills(ctx context.Context, arg InsertNeedSkillsPara
 
 const insertProject = `-- name: InsertProject :one
 INSERT INTO projects (owner_id, name, summary, description_md, language, github_url, visibility,
-                      stage, license_spdx, country_code)
+                      stage, license_spdx, country_code, cover_variant, cover_family)
 VALUES ($1::uuid, $2::text, $3::text,
         $4::text, $5::text, $6::text,
         $7::text, $8::text, $9::text,
-        $10::text)
+        $10::text, $11::smallint, $12::text)
 RETURNING id
 `
 
@@ -325,6 +329,8 @@ type InsertProjectParams struct {
 	Stage         string
 	LicenseSpdx   pgtype.Text
 	CountryCode   pgtype.Text
+	CoverVariant  pgtype.Int2
+	CoverFamily   pgtype.Text
 }
 
 // stage, license_spdx and country_code are bounded by projects_stage_ck, projects_license_ck and
@@ -341,6 +347,8 @@ func (q *Queries) InsertProject(ctx context.Context, arg InsertProjectParams) (p
 		arg.Stage,
 		arg.LicenseSpdx,
 		arg.CountryCode,
+		arg.CoverVariant,
+		arg.CoverFamily,
 	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
@@ -611,7 +619,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        nc.open_needs,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
-       p.summary
+       p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
@@ -688,6 +696,8 @@ type ListProjectsRow struct {
 	LicenseSpdx  string
 	CountryCode  string
 	Summary      string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 // Keyset over (needs_key, time_key, id), all descending (listProjects sort): updated = updated_at,
@@ -737,6 +747,8 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.LicenseSpdx,
 			&i.CountryCode,
 			&i.Summary,
+			&i.CoverVariant,
+			&i.CoverFamily,
 		); err != nil {
 			return nil, err
 		}
@@ -1048,8 +1060,10 @@ UPDATE projects SET
   stage = COALESCE($4::text, stage),
   license_spdx = CASE WHEN $5::boolean THEN $6::text ELSE license_spdx END,
   country_code = CASE WHEN $7::boolean THEN $8::text ELSE country_code END,
+  cover_variant = CASE WHEN $9::boolean THEN $10::smallint ELSE cover_variant END,
+  cover_family = CASE WHEN $9::boolean THEN $11::text ELSE cover_family END,
   updated_at = now()
-WHERE id = $9::uuid
+WHERE id = $12::uuid
 `
 
 type UpdateProjectParams struct {
@@ -1061,6 +1075,9 @@ type UpdateProjectParams struct {
 	LicenseSpdx    pgtype.Text
 	SetCountry     bool
 	CountryCode    pgtype.Text
+	SetCover       bool
+	CoverVariant   pgtype.Int2
+	CoverFamily    pgtype.Text
 	ID             pgtype.UUID
 }
 
@@ -1074,6 +1091,9 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) er
 		arg.LicenseSpdx,
 		arg.SetCountry,
 		arg.CountryCode,
+		arg.SetCover,
+		arg.CoverVariant,
+		arg.CoverFamily,
 		arg.ID,
 	)
 	return err

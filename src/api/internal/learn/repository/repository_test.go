@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Y4NN777/226os/src/api/internal/learn/domain"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 const (
@@ -166,12 +167,12 @@ func rows(r ...[]any) step { return step{rows: r} }
 func fail(err error) step { return step{err: err} }
 
 func listRow() []any {
-	return []any{uid(artID), "tutorial", "Intégrer Mobile Money", "", "fr", "beginner", ts(), uid(userID), "alice", "Alice", "BF"}
+	return []any{uid(artID), "tutorial", "Intégrer Mobile Money", "", "fr", "beginner", ts(), uid(userID), "alice", "Alice", "BF", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}
 }
 
 func getRow(published pgtype.Timestamptz) []any {
 	return []any{uid(artID), "article", "Titre d'origine", "Résumé", "# Corps\n", "fr", "beginner", "published",
-		published, ts(), uid(userID), "alice", "Alice", ""}
+		published, ts(), uid(userID), "alice", "Alice", "", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{}}
 }
 
 func seriesRow(withCount bool) []any {
@@ -190,7 +191,7 @@ func TestListArticlesAttachesTags(t *testing.T) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	a := got[0]
-	if a.ID != artID || a.Author.Username != "alice" || a.Author.Country != "BF" || len(a.Tags) != 2 || a.Tags[0] != "api" {
+	if a.ID != artID || a.Author.Username != "alice" || a.Author.Country != "BF" || len(a.Tags) != 2 || a.Tags[0] != "api" || *a.Cover != (cover.Cover{Variant: 14, Family: "data"}) {
 		t.Fatalf("summary %+v", a)
 	}
 }

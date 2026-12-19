@@ -1,4 +1,7 @@
-import { trades } from '../home/trades';
+import { NetworkIcon } from '../../components/icons';
+import '../../components/thumbnail.css';
+import type { TopicFamily } from '../../components/tagOptions';
+import { trades, type TradeId } from '../home/trades';
 import { subjectsOf, Weave } from '../landing/weave';
 import { pieceKinds, type PieceKind, type SetupSummary } from './types';
 
@@ -17,14 +20,22 @@ const beadColors: Record<PieceKind, string> = {
   commands: '#8fd0c4',
 };
 
+/** The families that colour the cloth of a setup: agents first, then the fields of work of its author. */
+export function setupSubjects(professions: readonly TradeId[]): TopicFamily[] {
+  const firstTags = professions.flatMap(
+    (id) => trades.find((trade) => trade.id === id)?.tags[0] ?? [],
+  );
+  return subjectsOf(['agents', ...firstTags]).slice(0, 2);
+}
+
 /**
- * The thumbnail of a setup: its cloth, and one bead per piece, up to 12 of a kind and 28 in all. Decorative: the row
- * writes the exact counts.
+ * The thumbnail of a setup: its cloth, and one bead per piece, up to 12 of a kind and 28 in all. A chosen cover is seen
+ * whole, with a medallion in place of the beads. Decorative: the row writes the exact counts.
  */
 export function SetupTile({
   setup,
 }: {
-  setup: Pick<SetupSummary, 'title' | 'pieces' | 'professions'>;
+  setup: Pick<SetupSummary, 'title' | 'pieces' | 'professions' | 'cover'>;
 }) {
   const beads = pieceKinds
     .flatMap((kind) => Array<PieceKind>(Math.min(setup.pieces[kind], PER_KIND)).fill(kind))
@@ -34,18 +45,20 @@ export function SetupTile({
   const step = Math.min(108 / columns, 82 / lines);
   const left = WIDTH / 2 - ((Math.min(columns, beads.length) - 1) * step) / 2;
   const top = HEIGHT / 2 - ((lines - 1) * step) / 2;
-  const firstTags = setup.professions.flatMap(
-    (id) => trades.find((trade) => trade.id === id)?.tags[0] ?? [],
-  );
   return (
     <span className="setups-tile" aria-hidden="true">
       <Weave
         name={setup.title}
-        subjects={subjectsOf(['agents', ...firstTags]).slice(0, 2)}
+        subjects={setupSubjects(setup.professions)}
+        cover={setup.cover}
         width={WIDTH}
         height={HEIGHT}
       />
-      {beads.length > 0 ? (
+      {setup.cover ? (
+        <span className="thumb-mark">
+          <NetworkIcon />
+        </span>
+      ) : beads.length > 0 ? (
         <svg
           className="setups-beads"
           viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}

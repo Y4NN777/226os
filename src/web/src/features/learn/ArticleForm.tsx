@@ -12,6 +12,7 @@ import { useForm } from '@tanstack/react-form';
 import { useMemo, useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { CoverField } from '../../components/CoverField';
 import { FilterChips } from '../../components/FilterChips';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
@@ -24,6 +25,7 @@ import { useFailure } from '../identity/useFailure';
 import { useInvalidFocus } from '../identity/useInvalidFocus';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
+import { subjectsOf, type Cover } from '../landing/weave';
 import { angleOf } from './present';
 import type { LinkDraft } from './routeSearch';
 import { topicCodes, topicKey, type TopicCode } from './topics';
@@ -120,6 +122,7 @@ export function ArticleForm({
       lang: locale,
       level: initialLevel,
       topic: null as TopicCode | null,
+      cover: null as Cover | null,
     },
     onSubmitInvalid: focusFirstInvalid,
     onSubmit: async ({ value }) => {
@@ -137,6 +140,7 @@ export function ArticleForm({
           ...(value.topic ? { topic: value.topic } : {}),
           tags: parseTags(value.tags),
           status: 'published',
+          ...(value.cover ? { cover: value.cover } : {}),
           ...(links.length > 0 ? { links } : {}),
         });
       } catch (error) {
@@ -322,6 +326,22 @@ export function ArticleForm({
               );
             }}
           </form.Field>
+          <form.Subscribe selector={(state) => [state.values.title, state.values.tags] as const}>
+            {([title, tags]) => (
+              <form.Field name="cover">
+                {(field) => (
+                  <CoverField
+                    name={title.trim()}
+                    subjects={subjectsOf(parseTags(tags)).slice(0, 2)}
+                    width={168}
+                    height={126}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            )}
+          </form.Subscribe>
           <HStack gap={4} wrap="wrap">
             <form.Field name="lang">
               {(field) => (

@@ -91,7 +91,7 @@ SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.body_m
        a.status, a.published_at, a.updated_at,
        a.author_id, pr.username AS author_username, pr.display_name AS author_display_name,
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
-             THEN pr.country_code END, '')::text AS author_country
+             THEN pr.country_code END, '')::text AS author_country, a.cover_variant, a.cover_family
 FROM learn_articles a
 JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.id = $1::uuid
@@ -119,6 +119,8 @@ type GetLearnArticleRow struct {
 	AuthorUsername    string
 	AuthorDisplayName string
 	AuthorCountry     string
+	CoverVariant      pgtype.Int2
+	CoverFamily       pgtype.Text
 }
 
 // A published article, or the viewer's own draft or archived article. Removed is never returned.
@@ -140,6 +142,8 @@ func (q *Queries) GetLearnArticle(ctx context.Context, arg GetLearnArticleParams
 		&i.AuthorUsername,
 		&i.AuthorDisplayName,
 		&i.AuthorCountry,
+		&i.CoverVariant,
+		&i.CoverFamily,
 	)
 	return i, err
 }
@@ -186,23 +190,27 @@ func (q *Queries) GetTrainingSeries(ctx context.Context, id pgtype.UUID) (GetTra
 }
 
 const insertLearnArticle = `-- name: InsertLearnArticle :one
-INSERT INTO learn_articles (author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at)
+INSERT INTO learn_articles (author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at,
+                            cover_variant, cover_family)
 VALUES ($1::uuid, $2::text, $3::text, $4::text,
         $5::text, $6::text, $7::text, $8::text,
-        $9::text, CASE WHEN $9::text = 'published' THEN now() END)
+        $9::text, CASE WHEN $9::text = 'published' THEN now() END,
+        $10::smallint, $11::text)
 RETURNING id
 `
 
 type InsertLearnArticleParams struct {
-	AuthorID pgtype.UUID
-	Kind     string
-	Title    string
-	Summary  pgtype.Text
-	BodyMd   string
-	Language string
-	Level    string
-	Topic    pgtype.Text
-	Status   string
+	AuthorID     pgtype.UUID
+	Kind         string
+	Title        string
+	Summary      pgtype.Text
+	BodyMd       string
+	Language     string
+	Level        string
+	Topic        pgtype.Text
+	Status       string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 // published_at is set only when the article is published; a draft keeps it NULL (learn_articles_published_ck).
@@ -217,6 +225,8 @@ func (q *Queries) InsertLearnArticle(ctx context.Context, arg InsertLearnArticle
 		arg.Level,
 		arg.Topic,
 		arg.Status,
+		arg.CoverVariant,
+		arg.CoverFamily,
 	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
@@ -402,7 +412,7 @@ const listLearnArticles = `-- name: ListLearnArticles :many
 SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.language, a.level, a.published_at,
        a.author_id, pr.username AS author_username, pr.display_name AS author_display_name,
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
-             THEN pr.country_code END, '')::text AS author_country
+             THEN pr.country_code END, '')::text AS author_country, a.cover_variant, a.cover_family
 FROM learn_articles a
 JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.status = 'published'
@@ -440,6 +450,8 @@ type ListLearnArticlesRow struct {
 	AuthorUsername    string
 	AuthorDisplayName string
 	AuthorCountry     string
+	CoverVariant      pgtype.Int2
+	CoverFamily       pgtype.Text
 }
 
 // Learn reads and article creation (S4, US-LEARN-001). Only published articles and series are public.
@@ -477,6 +489,8 @@ func (q *Queries) ListLearnArticles(ctx context.Context, arg ListLearnArticlesPa
 			&i.AuthorUsername,
 			&i.AuthorDisplayName,
 			&i.AuthorCountry,
+			&i.CoverVariant,
+			&i.CoverFamily,
 		); err != nil {
 			return nil, err
 		}

@@ -12,6 +12,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
@@ -68,6 +69,7 @@ func (h *Handler) CreateSetup(w http.ResponseWriter, r *http.Request, _ apigen.C
 	draft := domain.Draft{
 		Title: body.Title, Summary: body.Summary, Lesson: value(body.Lesson), GitHubURL: value(body.GithubUrl), Text: value(body.Text),
 		Tools: body.Tools, Steps: value(body.Steps), Source: domain.Source(body.Source),
+		Cover: cover.FromJSON(body.Cover),
 	}
 	for _, p := range body.Professions {
 		draft.Professions = append(draft.Professions, string(p))
@@ -82,6 +84,57 @@ func (h *Handler) CreateSetup(w http.ResponseWriter, r *http.Request, _ apigen.C
 	}
 	w.Header().Set("Location", "/api/v1/setups/"+setup.ID)
 	writeJSON(w, http.StatusCreated, setupJSON(setup))
+}
+
+// UpdateSetup serves PATCH /setups/{setupId} (JSON Merge Patch).
+func (h *Handler) UpdateSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	var body setupPatch
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	change := domain.Change{
+		Title: body.Title, Summary: body.Summary, Lesson: body.Lesson.text, GitHubURL: body.GitHubURL.text, Text: body.Text,
+		Tools: body.Tools, Steps: body.Steps, Source: (*domain.Source)(body.Source), Cover: body.Cover,
+	}
+	if body.Professions != nil {
+		professions := make([]string, len(*body.Professions))
+		for i, p := range *body.Professions {
+			professions[i] = string(p)
+		}
+		change.Professions = &professions
+	}
+	if body.Files != nil {
+		files := make([]domain.File, len(*body.Files))
+		for i, f := range *body.Files {
+			files[i] = domain.File{Path: f.Path, Content: f.Content}
+		}
+		change.Files = &files
+	}
+	setup, err := h.svc.Update(r.Context(), subject.From(r.Context()), setupID.String(), change)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, setupJSON(setup))
+}
+
+// setupPatch is the updateSetup body: the generated SetupUpdate, with the nullable members shadowed so that null
+// (remove) is not read as absent (unchanged).
+type setupPatch struct {
+	apigen.SetupUpdate
+	Lesson    removable   `json:"lesson"`
+	GitHubURL removable   `json:"github_url"`
+	Cover     cover.Patch `json:"cover"`
+}
+
+// removable is an optional text of a merge patch: nil when absent, empty for null.
+type removable struct{ text *string }
+
+// UnmarshalJSON is only called for a present member, null included.
+func (m *removable) UnmarshalJSON(b []byte) error {
+	m.text = new(string)
+	return json.Unmarshal(b, m.text) // null leaves it empty
 }
 
 // DeleteSetup serves DELETE /setups/{setupId}.
@@ -119,7 +172,7 @@ func summaryJSON(s domain.Setup) apigen.SetupSummary {
 			Agents: s.Pieces.Agents, Skills: s.Pieces.Skills, Rules: s.Pieces.Rules,
 			Hooks: s.Pieces.Hooks, Mcp: s.Pieces.MCP, Commands: s.Pieces.Commands,
 		},
-		Source: apigen.SetupSource(s.Source), GithubUrl: optional(s.GitHubURL), CreatedAt: s.CreatedAt.UTC(),
+		Source: apigen.SetupSource(s.Source), GithubUrl: optional(s.GitHubURL), CreatedAt: s.CreatedAt.UTC(), Cover: s.Cover.JSON(),
 	}
 }
 
@@ -131,7 +184,7 @@ func setupJSON(s domain.Setup) apigen.Setup {
 	}
 	return apigen.Setup{
 		Id: base.Id, Title: base.Title, Summary: base.Summary, Author: base.Author, Professions: base.Professions, Tools: base.Tools,
-		Pieces: base.Pieces, Source: base.Source, GithubUrl: base.GithubUrl, CreatedAt: base.CreatedAt,
+		Pieces: base.Pieces, Source: base.Source, GithubUrl: base.GithubUrl, CreatedAt: base.CreatedAt, Cover: base.Cover,
 		Steps: append([]string{}, s.Steps...), Lesson: optional(s.Lesson), Files: files, FileCount: s.FileCount,
 	}
 }

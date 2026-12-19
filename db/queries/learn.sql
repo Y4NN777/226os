@@ -8,7 +8,7 @@
 SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.language, a.level, a.published_at,
        a.author_id, pr.username AS author_username, pr.display_name AS author_display_name,
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
-             THEN pr.country_code END, '')::text AS author_country
+             THEN pr.country_code END, '')::text AS author_country, a.cover_variant, a.cover_family
 FROM learn_articles a
 JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.status = 'published'
@@ -40,7 +40,7 @@ SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.body_m
        a.status, a.published_at, a.updated_at,
        a.author_id, pr.username AS author_username, pr.display_name AS author_display_name,
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
-             THEN pr.country_code END, '')::text AS author_country
+             THEN pr.country_code END, '')::text AS author_country, a.cover_variant, a.cover_family
 FROM learn_articles a
 JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.id = sqlc.arg('id')::uuid
@@ -75,10 +75,12 @@ LIMIT 20;
 
 -- name: InsertLearnArticle :one
 -- published_at is set only when the article is published; a draft keeps it NULL (learn_articles_published_ck).
-INSERT INTO learn_articles (author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at)
+INSERT INTO learn_articles (author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at,
+                            cover_variant, cover_family)
 VALUES (sqlc.arg('author_id')::uuid, sqlc.arg('kind')::text, sqlc.arg('title')::text, sqlc.narg('summary')::text,
         sqlc.arg('body_md')::text, sqlc.arg('language')::text, sqlc.arg('level')::text, sqlc.narg('topic')::text,
-        sqlc.arg('status')::text, CASE WHEN sqlc.arg('status')::text = 'published' THEN now() END)
+        sqlc.arg('status')::text, CASE WHEN sqlc.arg('status')::text = 'published' THEN now() END,
+        sqlc.narg('cover_variant')::smallint, sqlc.narg('cover_family')::text)
 RETURNING id;
 
 -- name: EnsureTags :exec

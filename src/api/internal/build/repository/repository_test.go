@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Y4NN777/226os/src/api/internal/build/domain"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 const (
@@ -179,7 +180,7 @@ var (
 )
 
 func projectRow(techs []string) []any {
-	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence"}
+	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}
 }
 
 // teamRow is one ListMembers row of the project.
@@ -342,7 +343,8 @@ func TestGetProject(t *testing.T) {
 		Related:     []domain.Related{{Type: "question", ID: qID, Title: "Q", Lang: "fr"}},
 		PublishedAt: ts().Time, CreatedAt: ts().Time, UpdatedAt: ts().Time,
 		Stage: "prototype", License: "MIT", Country: "BF", Summary: "One sentence",
-		Team: []domain.Owner{{ID: needID, Username: "bob", DisplayName: "bob"}}, TeamCount: 5,
+		Cover: &cover.Cover{Variant: 14, Family: "data"},
+		Team:  []domain.Owner{{ID: needID, Username: "bob", DisplayName: "bob"}}, TeamCount: 5,
 	}
 	if err != nil || !reflect.DeepEqual(p, want) {
 		t.Fatalf("got %+v %v", p, err)

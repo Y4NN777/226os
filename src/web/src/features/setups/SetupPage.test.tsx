@@ -134,6 +134,130 @@ describe('the page of a setup', () => {
     expect(callsTo(fetchMock, path)).toHaveLength(1);
   });
 
+  describe('edited by its author', () => {
+    const path = `PATCH /setups/${setupId}`;
+    const field = (label: RegExp) =>
+      screen.getByLabelText<HTMLInputElement>(label, { selector: 'input, textarea' });
+    const save = () => user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    async function rewrite(element: HTMLElement, text: string) {
+      await user.clear(element);
+      if (text) await user.paste(text);
+    }
+    /** Opens the form on a setup of `awa`; the server answers with `answer`. */
+    async function edit(mine = own(), answer: () => Response = () => jsonResponse(mine)) {
+      const fetchMock = member({ [GET]: () => jsonResponse(mine), [path]: answer });
+      const view = await renderApp(PAGE);
+      await user.click(await screen.findByRole('button', { name: 'Modifier' }));
+      const sent = async () => {
+        await waitFor(() => {
+          expect(callsTo(fetchMock, path).length).toBeGreaterThan(0);
+        });
+        return (await callsTo(fetchMock, path).at(-1)?.json()) as Record<string, unknown>;
+      };
+      return { ...view, fetchMock, sent };
+    }
+
+    it('is offered to nobody else', async () => {
+      member({ [GET]: () => jsonResponse(setup()) });
+      await renderApp(PAGE);
+      expect(await screen.findByRole('button', { name: 'Signaler' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull();
+    });
+
+    it('starts from what is published, and leaves the files alone', async () => {
+      const after = own();
+      after.title = 'Un titre tout à fait corrigé';
+      const { sent } = await edit(own(), () => jsonResponse(after));
+      const heading = screen.getByRole('heading', { name: 'Modifier ma façon de travailler' });
+      expect(heading.closest('[tabindex="-1"]')).toHaveFocus();
+      expect(field(/En une ligne/)).toHaveValue('Un agent relit, une personne décide');
+      expect(field(/Comment ça se passe/)).toHaveValue('Je décris la tâche\nJe relis');
+      expect(screen.getByRole('button', { name: 'Dossier ou zip' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByText(/^3 fichiers publiés/)).toBeVisible();
+      expect(screen.getByText('skills/review/SKILL.md')).toBeVisible();
+      await rewrite(field(/En une ligne/), after.title);
+      await rewrite(field(/Ce qui a cassé/), '');
+      await save();
+      expect(await sent()).toEqual({
+        title: after.title,
+        summary: 'Chaque changement passe par deux lectures avant de partir.',
+        professions: ['data', 'ai'],
+        tools: ['Claude Code', 'Jupyter'],
+        steps: ['Je décris la tâche', 'Je relis'],
+        lesson: null,
+        source: 'files',
+        cover: null,
+      });
+      expect(await screen.findByRole('heading', { level: 1, name: after.title })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Modifier' })).toHaveFocus();
+    });
+
+    it('replaces the files once a folder is chosen', async () => {
+      const { sent } = await edit();
+      await user.upload(screen.getByTestId('setups-folder'), [
+        Object.defineProperty(new File(['Rules'], 'AGENTS.md'), 'webkitRelativePath', {
+          value: 'moi/AGENTS.md',
+        }),
+      ]);
+      expect(await screen.findByText('1 fichier gardé')).toBeVisible();
+      expect(screen.queryByText(/fichiers publiés/)).toBeNull();
+      await save();
+      expect((await sent()).files).toEqual([{ path: 'AGENTS.md', content: 'Rules' }]);
+    });
+
+    it('sends the text only when it changed, and removes the link of another source', async () => {
+      const files = [{ path: 'AGENTS.md', kind: 'rules' as const, content: 'Relis. ' }];
+      const text = { ...own(), source: 'text' as const, files, file_count: 1 };
+      const first = await edit(text);
+      expect(field(/Une règle ou une skill/)).toHaveValue('Relis. ');
+      await save();
+      expect(await first.sent()).not.toHaveProperty('text');
+      first.unmount();
+
+      const link = { ...own(), source: 'github' as const, files: [], file_count: 0 };
+      const { sent } = await edit({ ...link, github_url: 'https://github.com/nom/depot' });
+      expect(field(/Lien du dépôt/)).toHaveValue('https://github.com/nom/depot');
+      await user.click(screen.getByRole('button', { name: 'Texte' }));
+      await rewrite(field(/Une règle ou une skill/), 'Un test d’abord.');
+      await save();
+      expect(await sent()).toMatchObject({
+        source: 'text',
+        text: 'Un test d’abord.',
+        github_url: null,
+      });
+    });
+
+    it('chooses a cover in place of the beads, and takes it back', async () => {
+      const { container, sent } = await edit();
+      expect(container.querySelector('.cover-preview .setups-beads')).not.toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Changer' }));
+      await user.click(screen.getByRole('button', { name: 'Tissu 2' }));
+      expect(container.querySelector('.cover-preview .setups-beads')).toBeNull();
+      await save();
+      expect((await sent()).cover).toEqual({ variant: 1 });
+    });
+
+    it('keeps the draft after a refusal, and nothing is sent by « Annuler »', async () => {
+      const { fetchMock } = await edit(own(), () =>
+        problemResponse(422, 'VALIDATION_ERROR', {
+          violations: [{ field: '/title', code: 'invalid_value' }],
+        }),
+      );
+      await rewrite(field(/En une ligne/), 'Un titre que le site refuse');
+      await save();
+      await waitFor(() => {
+        expect(field(/En une ligne/)).toHaveFocus();
+      });
+      expect(field(/En une ligne/)).toHaveValue('Un titre que le site refuse');
+      await user.click(screen.getByRole('button', { name: 'Annuler' }));
+      expect(await screen.findByRole('heading', title)).toBeVisible();
+      expect(callsTo(fetchMock, path)).toHaveLength(1);
+    });
+  });
+
   it('says when it is gone', async () => {
     mockApi({ [GET]: () => problemResponse(404, 'NOT_FOUND') });
     await renderApp(PAGE);

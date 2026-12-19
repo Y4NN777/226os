@@ -27,6 +27,20 @@ describe('Thumbnail', () => {
     expect(cloth('Relire', ['agents'])).not.toBe(cloth('Relire', ['securite']));
   });
 
+  it('wears the cover its author chose, small and large, and keeps its medallion', () => {
+    const look = { name: 'Relire', tags: ['python'], kind: 'understand' } as const;
+    const cover = { variant: 14, family: 'maps' } as const;
+    for (const draws of [
+      [<Thumbnail key="own" {...look} />, <Thumbnail key="chosen" {...look} cover={cover} />],
+      [<Illustration key="own" {...look} />, <Illustration key="chosen" {...look} cover={cover} />],
+    ]) {
+      const [own, chosen] = draws.map(draw);
+      expect(own?.querySelector('[fill="#1a7a70"]')).toBeNull();
+      expect(chosen?.querySelector('[fill="#1a7a70"]')).not.toBeNull();
+      expect(markPath(chosen as HTMLElement)).toBe(markPath(own as HTMLElement));
+    }
+  });
+
   it('holds the official logo of the first subject that has one', () => {
     const root = draw(
       <Thumbnail name="Tester" tags={['tests', 'python', 'go']} kind="understand" />,

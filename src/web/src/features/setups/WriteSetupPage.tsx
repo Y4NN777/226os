@@ -1,5 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
+import { useNavigate } from '@tanstack/react-router';
 import { useSession } from '../../app/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -8,7 +9,7 @@ import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { signInHref } from '../solve/signIn';
 import { References } from './References';
-import { SetupForm } from './SetupForm';
+import { NewSetupForm } from './SetupForm';
 import './setups.css';
 
 /**
@@ -18,6 +19,7 @@ import './setups.css';
 export function WriteSetupPage() {
   const { t } = useI18n();
   const session = useSession();
+  const navigate = useNavigate();
   if (session.isPending) return <LoadingState />;
   if (session.isError)
     return <ErrorState error={session.error} onRetry={() => void session.refetch()} />;
@@ -48,7 +50,11 @@ export function WriteSetupPage() {
           }
         />
       ) : user.email_verified ? (
-        <SetupForm />
+        <NewSetupForm
+          onDone={(setupId) => {
+            void navigate({ to: '/connect/facons/$setupId', params: { setupId } });
+          }}
+        />
       ) : (
         <EmptyState
           title={t('setups.verify')}

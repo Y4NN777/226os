@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { motifPaint, motifPath, subjectsOf, weaveBands } from '../features/landing/weave';
+import {
+  chosenCloth,
+  motifPaint,
+  motifPath,
+  subjectsOf,
+  weaveBands,
+  type Cover,
+} from '../features/landing/weave';
 import { contentIcons, type ContentKind } from './ContentPill';
 import { topicOf, type TopicFamily } from './tagOptions';
 import { TopicLogo } from './TopicTag';
@@ -8,6 +15,7 @@ import './thumbnail.css';
 interface ClothProps {
   name: string;
   subjects: readonly TopicFamily[];
+  cover: Cover | null | undefined;
   width: number;
   height: number;
 }
@@ -16,11 +24,12 @@ interface ClothProps {
  * The cloth of `Weave` with one path per colour and per motif instead of two nodes per strip: a list of fifty rows
  * stays light. The grain of the thread is in the style sheet, so there is no pattern and no id either.
  */
-function Cloth({ name, subjects, width, height }: ClothProps) {
+function Cloth({ name, subjects, cover, width, height }: ClothProps) {
+  const cloth = chosenCloth(name, subjects, cover);
   const fills = new Map<string, string>();
   const motifs = new Map<string, { d: string; paint: ReturnType<typeof motifPaint> }>();
   const round = (value: number) => Math.round(value * 10) / 10;
-  for (const { x, width: w, fill, motif, ink } of weaveBands(name, subjects, width)) {
+  for (const { x, width: w, fill, motif, ink } of weaveBands(cloth.name, cloth.subjects, width)) {
     // A little wider than the strip, so that no light shows between two of them.
     const strip = `M${String(round(x))} 0h${String(round(w + 0.6))}v${String(height)}h${String(-round(w + 0.6))}z`;
     fills.set(fill, (fills.get(fill) ?? '') + strip);
@@ -59,6 +68,8 @@ interface ContentLook {
   name: string;
   /** Its tags: their families colour the cloth. */
   tags?: readonly string[];
+  /** The cover its author chose: it replaces the cloth, never the medallion. */
+  cover?: Cover | null | undefined;
   /** The kind of content, whose sign is in the medallion. */
   kind: ContentKind;
 }
@@ -70,6 +81,7 @@ interface ContentLook {
 export function Thumbnail({
   name,
   tags = [],
+  cover,
   kind,
   subjects = subjectsOf(tags),
 }: ContentLook & {
@@ -80,7 +92,7 @@ export function Thumbnail({
   const Sign = contentIcons[kind];
   return (
     <span className="thumb" aria-hidden="true">
-      <Cloth name={name} subjects={subjects.slice(0, 2)} width={168} height={126} />
+      <Cloth name={name} subjects={subjects.slice(0, 2)} cover={cover} width={168} height={126} />
       <Mark>{logo ? <TopicLogo name={logo} /> : <Sign />}</Mark>
     </span>
   );
@@ -93,6 +105,7 @@ export function Thumbnail({
 export function Illustration({
   name,
   tags = [],
+  cover,
   kind,
   isBanner = false,
 }: ContentLook & { isBanner?: boolean }) {
@@ -102,6 +115,7 @@ export function Illustration({
       <Cloth
         name={name}
         subjects={subjectsOf(tags).slice(0, 3)}
+        cover={cover}
         width={isBanner ? 1200 : 640}
         height={isBanner ? 150 : 360}
       />

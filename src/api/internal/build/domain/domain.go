@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 // Visibility values of a project (projects_visibility_ck).
@@ -97,6 +99,8 @@ type Project struct {
 	PublishedAt, CreatedAt, UpdatedAt time.Time
 	// Stage is always set; License and Country are empty when not declared.
 	Stage, License, Country string
+	// Cover is nil when the owner chose none.
+	Cover *cover.Cover
 }
 
 // ProjectQuery is one listProjects page request. Limit is the page size plus one. Empty filters are unset.
@@ -129,6 +133,7 @@ type NewProject struct {
 	Links                                                            []LinkRef
 	// Stage is always set; empty License or Country stores NULL.
 	Stage, License, Country string
+	Cover                   *cover.Cover
 }
 
 // ProjectPatch is a validated updateProject; nil means unchanged. Links are added, never removed.
@@ -137,6 +142,7 @@ type ProjectPatch struct {
 	Technologies                   *[]string
 	Links                          []LinkRef
 	License, Country               *Clearable
+	Cover                          cover.Patch
 }
 
 // Access is what an authorization decision needs to know about a project.

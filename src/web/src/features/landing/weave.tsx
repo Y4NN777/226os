@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { components } from '../../api/schema';
 import { FAMILY_COLORS, topicOf, type TopicFamily } from '../../components/tagOptions';
 
 /** The motifs of the strips of Faso Dan Fani cloth, drawn as short paths. */
@@ -154,6 +155,25 @@ export function weaveBands(
   return bands;
 }
 
+/** The cover an author chose: which cloth, and the family that colours it. */
+export type Cover = components['schemas']['Cover'];
+
+/**
+ * What to weave once the choice of the author is applied. Number 0 is the cloth of the name itself. The others do not
+ * depend on capitals: a project takes its name from GitHub, which may not write it as its owner typed it.
+ */
+export function chosenCloth(
+  name: string,
+  subjects: readonly TopicFamily[],
+  cover: Cover | null | undefined,
+): { name: string; subjects: readonly TopicFamily[] } {
+  if (!cover) return { name, subjects };
+  return {
+    name: cover.variant === 0 ? name : `${name.toLowerCase()}#${String(cover.variant)}`,
+    subjects: cover.family ? [cover.family] : subjects,
+  };
+}
+
 /**
  * A cloth for a name and its subjects, in place of a cover picture: nothing is loaded from
  * elsewhere. Decorative; each strip keeps its motifs in one path, so a page of covers stays light.
@@ -161,16 +181,20 @@ export function weaveBands(
 export function Weave({
   name,
   subjects = [],
+  cover,
   width = 640,
   height = 320,
   className,
 }: {
   name: string;
   subjects?: readonly TopicFamily[];
+  /** The choice of the author, when there is one. */
+  cover?: Cover | null | undefined;
   width?: number;
   height?: number;
   className?: string;
 }) {
+  const cloth = chosenCloth(name, subjects, cover);
   const id = `weave-${useId().replace(/[^\w-]/g, '')}`;
   return (
     <svg
@@ -186,7 +210,7 @@ export function Weave({
           <path d="M.5 0V5M3 0V5" stroke="#fff" strokeOpacity=".09" />
         </pattern>
       </defs>
-      {weaveBands(name, subjects, width).map((band) => {
+      {weaveBands(cloth.name, cloth.subjects, width).map((band) => {
         const a = Math.min(band.width * 0.27, 15);
         const marks: string[] = [];
         if (band.motif) {

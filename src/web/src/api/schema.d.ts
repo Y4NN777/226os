@@ -294,7 +294,7 @@ export interface paths {
         put?: never;
         /**
          * Publish how one works
-         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation only.
+         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, as for updateSetup.
          */
         post: operations["createSetup"];
         delete?: never;
@@ -318,7 +318,11 @@ export interface paths {
         delete: operations["deleteSetup"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit a setup one published (JSON Merge Patch)
+         * @description The body may have 5 MiB, as for createSetup. The setup is checked as a whole, as it would be after the change.
+         */
+        patch: operations["updateSetup"];
         trace?: never;
     };
     "/setups/{setupId}/reports": {
@@ -1724,6 +1728,17 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /**
+         * @description A family of subjects. Its colour and its motif replace those of the content's own subjects.
+         * @enum {string}
+         */
+        CoverFamily: "payment" | "messaging" | "maps" | "api" | "security" | "code" | "agents" | "field" | "data" | "blockchain" | "devices" | "infrastructure";
+        /** @description The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects. */
+        Cover: {
+            /** @description Which cloth, for this title. 0 is the one woven without a choice. */
+            variant: number;
+            family?: components["schemas"]["CoverFamily"];
+        };
         Project: {
             id: components["schemas"]["Uuid"];
             name: string;
@@ -1746,6 +1761,7 @@ export interface components {
             license_spdx: components["schemas"]["LicenseSpdx"] | null;
             /** @description Country the project serves first; null when not declared. */
             country_code: components["schemas"]["CountryCode"] | null;
+            cover?: components["schemas"]["Cover"];
             related: components["schemas"]["RelatedLink"][];
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
@@ -1763,8 +1779,9 @@ export interface components {
             license_spdx?: components["schemas"]["LicenseSpdx"];
             /** @description Must be a known country (422 otherwise). */
             country_code?: components["schemas"]["CountryCode"];
+            cover?: components["schemas"]["Cover"];
         };
-        /** @description JSON Merge Patch. github_url immutable. null clears license_spdx or country_code. */
+        /** @description JSON Merge Patch. github_url immutable. null clears license_spdx, country_code or cover. */
         ProjectUpdate: {
             description?: string;
             visibility?: components["schemas"]["ProjectVisibility"];
@@ -1772,6 +1789,8 @@ export interface components {
             license_spdx?: components["schemas"]["LicenseSpdx"] | null;
             /** @description Must be a known country (422 otherwise); null clears it. */
             country_code?: components["schemas"]["CountryCode"] | null;
+            /** @description Replaced as a whole; null goes back to the cloth woven from the title and the subjects. */
+            cover?: components["schemas"]["Cover"] | null;
             technologies?: components["schemas"]["TagSlug"][];
             links?: components["schemas"]["LinkRef"][];
         };
@@ -1939,6 +1958,7 @@ export interface components {
             tags: components["schemas"]["TagSlug"][];
             author: components["schemas"]["AuthorRef"];
             published_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         Article: {
             id: components["schemas"]["Uuid"];
@@ -1954,6 +1974,7 @@ export interface components {
             status: components["schemas"]["ArticleStatus"];
             published_at: components["schemas"]["Timestamp"] | null;
             updated_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         ArticleCreate: {
             type: components["schemas"]["ArticleType"];
@@ -1972,6 +1993,7 @@ export interface components {
              */
             status: "draft" | "published";
             links?: components["schemas"]["LinkRef"][];
+            cover?: components["schemas"]["Cover"];
         };
         ArticlePage: {
             items: components["schemas"]["ArticleSummary"][];
@@ -2087,6 +2109,7 @@ export interface components {
             /** @description A repository of github.com, or one of its folders. Never opened by the server. */
             github_url: string | null;
             created_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         SetupFile: {
             path: string;
@@ -2112,6 +2135,7 @@ export interface components {
             lesson: string | null;
             files: components["schemas"]["SetupFile"][];
             file_count: number;
+            cover?: components["schemas"]["Cover"];
         };
         SetupFileCreate: {
             /** @description Relative, with "/" between its parts, without "." or ".." parts; unique in the setup. */
@@ -2134,6 +2158,26 @@ export interface components {
             files?: components["schemas"]["SetupFileCreate"][];
             /** @description For a text source only. Required unless there are at least two steps. */
             text?: string;
+            cover?: components["schemas"]["Cover"];
+        };
+        /** @description JSON Merge Patch. An absent member stays as it is; null removes lesson, github_url or cover. */
+        SetupUpdate: {
+            title?: string;
+            /** @description What it changes for the member. */
+            summary?: string;
+            professions?: components["schemas"]["Profession"][];
+            tools?: string[];
+            steps?: string[];
+            lesson?: string | null;
+            source?: components["schemas"]["SetupSource"];
+            /** @description https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source. */
+            github_url?: string | null;
+            /** @description Replaces every file. Without it the files stay, unless the source changes. Required to change to a files source, refused for another one. 2 000 000 bytes of content in all. */
+            files?: components["schemas"]["SetupFileCreate"][];
+            /** @description For a text source only, and replaces its text. Without it the text stays, unless the source changes. */
+            text?: string;
+            /** @description Replaced as a whole; null goes back to the pieces drawn on the cloth of the title. */
+            cover?: components["schemas"]["Cover"] | null;
         };
         SetupPage: {
             items: components["schemas"]["SetupSummary"][];
@@ -3070,6 +3114,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
