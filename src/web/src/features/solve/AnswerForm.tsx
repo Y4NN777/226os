@@ -1,11 +1,11 @@
 import { Button } from '@astryxdesign/core/Button';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { MarkdownField } from '../../components/MarkdownField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FailureNotice } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
@@ -73,7 +73,7 @@ export function AnswerForm({ questionId }: { questionId: string }) {
               const key =
                 field.state.meta.errors[0] ?? (serverInvalid ? 'solve.err.answer' : undefined);
               return (
-                <TextArea
+                <MarkdownField
                   label={t('solve.answer.field')}
                   rows={6}
                   value={field.state.value}

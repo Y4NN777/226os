@@ -6,13 +6,13 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
 import { tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -247,11 +247,11 @@ export function ArticleForm({
             {(field) => {
               const key = field.state.meta.errors[0] ?? serverErrors.body;
               return (
-                <TextArea
+                <MarkdownField
                   label={t('learn.form.body')}
+                  headingLevelStart={1}
                   description={t('learn.form.body.hint')}
                   rows={14}
-                  hasSpellCheck
                   value={field.state.value}
                   htmlName={field.name}
                   onBlur={field.handleBlur}

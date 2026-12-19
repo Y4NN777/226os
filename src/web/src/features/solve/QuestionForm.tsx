@@ -12,6 +12,7 @@ import { useForm } from '@tanstack/react-form';
 import { useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
 import { tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -226,7 +227,7 @@ export function QuestionForm({
             {(field) => {
               const key = field.state.meta.errors[0] ?? serverErrors.body;
               return (
-                <TextArea
+                <MarkdownField
                   label={t('solve.form.body')}
                   description={t('solve.form.body.hint')}
                   rows={8}
