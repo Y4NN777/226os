@@ -7,9 +7,9 @@ import { Meta, MetaItem } from '../../components/Meta';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
 import { Tag } from '../../components/Tag';
 import { TopicList } from '../../components/TopicTag';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
-import { personName } from '../build/present';
 import { NeedsBadge, ProjectCover } from '../build/ProjectCard';
 
 type Question = components['schemas']['Question'];
@@ -64,6 +64,7 @@ export function VerificationStatusBadge({ status }: { status: VerificationStatus
 /** A question as a list row. */
 export function QuestionRow({ question }: { question: Question }) {
   const { t, locale } = useI18n();
+  const author = usePerson(question.author);
   const answers =
     question.answer_count === 0
       ? t('feed.row.noAnswer')
@@ -75,11 +76,11 @@ export function QuestionRow({ question }: { question: Question }) {
       title={question.title}
       href={`/questions/${question.id}`}
       lang={question.lang}
-      lead={<Avatar name={personName(question.author, t)} />}
+      lead={<Avatar name={author.name} />}
       tags={question.tags.length > 0 ? <TopicList ids={question.tags.slice(0, 3)} /> : undefined}
       meta={
         <Meta>
-          <MetaItem>{personName(question.author, t)}</MetaItem>
+          <MetaItem>{author.name}</MetaItem>
           {question.country ? <Country code={question.country} /> : null}
           <MetaItem>
             <time dateTime={question.created_at}>{formatDate(question.created_at, locale)}</time>
@@ -152,12 +153,13 @@ export function OwnProjectRow({ project }: { project: Project }) {
 /** An article as a list row. */
 export function ArticleRow({ article }: { article: Article }) {
   const { t, locale } = useI18n();
+  const author = usePerson(article.author);
   const tutorial = article.type === 'tutorial';
   return (
     <ListRow
       title={article.title}
       href={`/apprendre/articles/${article.id}`}
-      lead={<Avatar name={personName(article.author, t)} />}
+      lead={<Avatar name={author.name} />}
       lang={article.lang}
       excerpt={article.summary}
       meta={
@@ -165,7 +167,7 @@ export function ArticleRow({ article }: { article: Article }) {
           <MetaItem icon={tutorial ? CodeIcon : FileTextIcon}>
             {t(tutorial ? 'feed.type.tutorial' : 'feed.type.article')}
           </MetaItem>
-          <MetaItem>{personName(article.author, t)}</MetaItem>
+          <MetaItem>{author.name}</MetaItem>
           <MetaItem>{t(`feed.level.${article.level}`)}</MetaItem>
           <Tag label={article.lang.toUpperCase()} />
           {article.tags.length > 0 ? <TopicList ids={article.tags.slice(0, 3)} /> : null}

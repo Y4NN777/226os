@@ -669,6 +669,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] `/aide`: the ways that work, and the public issue tracker of the project with the advice to write nothing personal. Linked from every footer. Tests: `features/help/HelpPage.test.tsx`.
 - [x] One way to write a person in the team, the landing, the account menu and the welcome; a deleted account has no way to be removed from a team. Tests: `collab/Team.test.tsx`.
 - [x] The assistant prompt and the `mailcheck` mail name Open Stack. Tests: `assistant/domain/domain_test.go`, `app/mailcheck_test.go`.
+- [x] One helper writes a person on every page, projects and home included; a test refuses a second rule. Tests: `components/oneName.test.ts`.
 - [ ] `support@226os.tech` receives nothing (no MX record on 2026-12-19): Connect still offers it to ask for a removal (ADR-0016).
 
 ## S15 — The name Open Stack (owner request 2026-12-19)

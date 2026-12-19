@@ -5,10 +5,11 @@ import { countryName } from '../../components/CountryCode';
 import { UsersIcon } from '../../components/icons';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TopicList } from '../../components/TopicTag';
+import { writePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { subjectsOf, Weave } from '../landing/weave';
 import './build.css';
-import { needsLabelKey, personName } from './present';
+import { needsLabelKey } from './present';
 import type { Project } from './queries';
 
 /** How many technologies a card shows. */
@@ -50,7 +51,7 @@ export function NeedsBadge({ count }: { count: number }) {
 export function ProjectPeople({ project }: { project: Project }) {
   const { t } = useI18n();
   const team = project.team ?? [];
-  const names = [project.owner, ...team].map((person) => personName(person, t));
+  const names = [project.owner, ...team].map((person) => writePerson(person, t).name);
   const more = Math.max(0, (project.team_count ?? 0) - team.length);
   return (
     <span className="build-people">

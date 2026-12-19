@@ -21,6 +21,7 @@ import {
 } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
+import { personName } from '../../components/personName';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from '../assistant/AssistantProvider';
 import { ProjectGrid } from '../build/ProjectCard';
@@ -209,7 +210,8 @@ function Composer({
 export function HomePage() {
   const { t, locale } = useI18n();
   const session = useSession();
-  const name = session.data?.user?.display_name ?? '';
+  const user = session.data?.user;
+  const name = user ? personName(user).name : '';
   const [trade, chooseTrade] = useTrade();
   const { isReady, username, skills, country } = useInterests();
   const mine = useMyQuestions(username);

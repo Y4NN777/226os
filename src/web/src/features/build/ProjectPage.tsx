@@ -25,6 +25,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TopicList } from '../../components/TopicTag';
+import { PersonLabel } from '../../components/PersonLabel';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Channels } from '../collab/Channels';
 import { Team } from '../collab/Team';
@@ -37,7 +39,7 @@ import { violationName } from '../identity/violations';
 import { Applications } from './Applications';
 import './build.css';
 import { Needs, OpenNeeds } from './Needs';
-import { DateText, PersonLink, personName, stageKey } from './present';
+import { DateText, stageKey } from './present';
 import { NeedsBadge, ProjectCover } from './ProjectCard';
 import { CountryField, LicenseField, StageField } from './ProjectFields';
 import { projectTabs } from './routeSearch';
@@ -313,12 +315,13 @@ function About({ project }: { project: Project }) {
 
 function Maintainer({ owner }: { owner: Project['owner'] }) {
   const { t } = useI18n();
+  const { name } = usePerson(owner);
   return (
     <Section title={t('project.maintainer')} isPanel>
       <div className="build-maintainer">
-        <Avatar name={personName(owner, t)} />
+        <Avatar name={name} />
         <div className="build-maintainer-text">
-          <PersonLink username={owner.username} name={owner.display_name} />
+          <PersonLabel person={owner} />
           {owner.country ? (
             <Text type="supporting">
               <CountryCode code={owner.country} withName />

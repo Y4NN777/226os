@@ -1,4 +1,3 @@
-import { Link } from '@astryxdesign/core/Link';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
 import type { Need, Project } from './queries';
@@ -40,27 +39,6 @@ export function levelKey(level: NonNullable<Need['level']>) {
 /** The message key naming the time a need asks for. */
 export function timeKey(time: NonNullable<Need['time_commitment']>) {
   return timeKeys[time];
-}
-
-/** The username the API gives for an account that is closing or deleted (ADR-0019): it has no profile. */
-const DELETED_USERNAME = 'deleted-account';
-
-/** The name to show for a person: a deleted member is named as such, in the language of the interface. */
-export function personName(
-  person: Pick<Project['owner'], 'username' | 'display_name'>,
-  t: (key: MessageKey) => string,
-): string {
-  return person.username === DELETED_USERNAME ? t('project.person.deleted') : person.display_name;
-}
-
-/**
- * Person link to the public profile; the profile itself decides what the caller may see. A deleted member is named
- * as such, without a link.
- */
-export function PersonLink({ username, name }: { username: string; name: string }) {
-  const { t } = useI18n();
-  if (username === DELETED_USERNAME) return <span>{t('project.person.deleted')}</span>;
-  return <Link href={`/profils/${username}`}>{name}</Link>;
 }
 
 /** Formats an ISO timestamp as a medium date in UTC, so the day never shifts with the visitor's time zone. */

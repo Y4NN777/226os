@@ -28,12 +28,13 @@ import { topicOf, topicOptions } from '../../components/tagOptions';
 import { TopicList, TopicTag } from '../../components/TopicTag';
 import { useListView, type ListView } from '../../components/useListView';
 import { ViewToggle } from '../../components/ViewToggle';
+import { PersonLabel } from '../../components/PersonLabel';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
 import { relatedPath } from '../related';
 import { signInHref } from '../solve/signIn';
 import './build.css';
-import { DateText, PersonLink, stageKey } from './present';
+import { DateText, stageKey } from './present';
 import { NeedsBadge, ProjectCover, ProjectGrid } from './ProjectCard';
 import { ProjectForm } from './ProjectForm';
 import {
@@ -83,7 +84,7 @@ export function ProjectRow({ project }: { project: Project }) {
       meta={
         <Meta>
           <MetaItem>
-            <PersonLink username={project.owner.username} name={project.owner.display_name} />
+            <PersonLabel person={project.owner} />
           </MetaItem>
           <MetaItem>{t(stageKey(project.stage))}</MetaItem>
           {project.country_code ? (
