@@ -572,6 +572,17 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] `MarkdownField`: one editor for questions, answers and articles, with marks, a faithful preview and pasted code put in a block.
 - [x] `QuickSearch`: Ctrl K (or "/") opens pages, actions and the first results; it replaces the header field and the phone overlay.
 
+## S12 — Core journey: search, home, question, ask, assistant (owner request 2026-12-18)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `feature/solve/core-journey` (on top of S11) · Contract: none (no API change)
+
+- [x] Search finds content by its tag (`Tagged*` queries, after the full-text hits; never for the assistant's retrieval).
+- [x] The assistant is a panel beside the page: opened from the top bar, a search, the ask form or a code block, with the public page being read. The Google notice stays above every send, and nothing is sent by itself.
+- [x] Member home: one composer (search or assistant), the member's questions, questions they can help with, then content by country and skill. Without a profile, the latest.
+- [x] Ask: close content and suggested tags while writing, code written in the text only (the separate snippet fields are gone; stored snippets still show). An empty search offers to ask, with the title filled in.
+- [x] Question page: a way on (« À lire aussi ») and a link to copy.
+- [x] « Trouver une solution » replaces « Poser une question » as the main action (owner, 2026-12-19): the published answers and the assistant come right after the title, publishing comes last.
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).

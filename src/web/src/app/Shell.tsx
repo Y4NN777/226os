@@ -23,7 +23,7 @@ import {
 } from '@astryxdesign/core/SideNav';
 import { TopNav } from '@astryxdesign/core/TopNav';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from 'react';
 import { Brand } from '../components/Brand';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
@@ -34,12 +34,14 @@ import {
   MenuIcon,
   PanelLeftIcon,
   MoonIcon,
-  PlusIcon,
+  LightbulbIcon,
   SettingsIcon,
   SunIcon,
   UserIcon,
   UserPlusIcon,
 } from '../components/icons';
+import { AssistantButton } from '../features/assistant/AskAssistant';
+import { AssistantProvider, useAssistant } from '../features/assistant/AssistantProvider';
 import { LandingLayout } from '../features/landing/LandingChrome';
 import { QuickSearch } from '../features/search/QuickSearch';
 import { useI18n } from '../i18n/I18nProvider';
@@ -57,6 +59,9 @@ import {
 } from './navigation';
 import { readStorage, writeStorage } from './storage';
 import { useSession, useSignOut } from './session';
+
+// Loaded when it is first opened.
+const AssistantDock = lazy(() => import('../features/assistant/AssistantDock'));
 
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
 const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
@@ -209,7 +214,7 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * « Poser une question » for members (prototype `.header-create`): the solve page opens its ask
+ * « Trouver une solution » for members (prototype `.header-create`): the solve page opens its ask
  * view on `#ask`. Below 1024px only the plus icon shows; the label stays the accessible name.
  */
 function AskButton() {
@@ -222,7 +227,7 @@ function AskButton() {
       href="/solve#ask"
       variant="primary"
       className="shell-ask"
-      icon={<Icon icon={PlusIcon} size="md" />}
+      icon={<Icon icon={LightbulbIcon} size="md" />}
     >
       <span className="shell-ask-label">{t('shell.ask')}</span>
     </Button>
@@ -491,6 +496,14 @@ function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
 
 /** App chrome for every page except the standalone account pages (prototype shell). */
 export function Shell() {
+  return (
+    <AssistantProvider>
+      <ShellFrame />
+    </AssistantProvider>
+  );
+}
+
+function ShellFrame() {
   const { t } = useI18n();
   const signOut = useSignOut();
   const onSignOut = () => {
@@ -498,6 +511,7 @@ export function Shell() {
   };
   const session = useSession();
   const isLanding = useIsLanding();
+  const assistant = useAssistant();
   const [isCollapsed, setCollapsed] = useSideNavCollapsed();
   // The identity of `/` is intentionally undecided until the session is known. Rendering only
   // the route's loading state inside this neutral frame prevents either chrome from flashing.
@@ -522,7 +536,7 @@ export function Shell() {
         height="auto"
         variant="wash"
         contentPadding={0}
-        className="shell"
+        className={assistant.isOpen ? 'shell shell-with-assistant' : 'shell'}
         banner={
           signOut.isError ? (
             <Banner status="error" title={t('account.signOutFailed')} container="section" />
@@ -537,6 +551,7 @@ export function Shell() {
             endContent={
               <span className="shell-actions">
                 <SearchSlot on="phone" />
+                <AssistantButton />
                 <ThemeToggle />
                 <AccountArea onSignOut={onSignOut} />
                 <AskButton />
@@ -566,6 +581,11 @@ export function Shell() {
         <BottomNav />
       </AppShell>
       <SiteFooter isCollapsed={isCollapsed} />
+      {assistant.isOpen ? (
+        <Suspense fallback={null}>
+          <AssistantDock key={session.data?.user?.id ?? 'visitor'} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

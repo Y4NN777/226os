@@ -410,6 +410,60 @@ func TestSimilarQueriesBindArgumentsScanAndReject(t *testing.T) {
 	}
 }
 
+func TestTaggedQueriesAreBoundedVisibleAndReject(t *testing.T) {
+	country := pgtype.Text{String: "BF", Valid: true}
+	lang := pgtype.Text{String: "fr", Valid: true}
+	row := []any{pgtype.UUID{Bytes: [16]byte{1}, Valid: true}, "Titre", "Extrait", "fr", pgtype.Timestamptz{}}
+	type taggedCall func(*fakeDB) ([]string, error)
+	calls := map[string]taggedCall{
+		"questions": func(db *fakeDB) ([]string, error) {
+			rows, err := dbgen.New(db).TaggedQuestions(t.Context(), dbgen.TaggedQuestionsParams{Q: "webhook", Country: country, Lang: lang, RowLimit: 6})
+			return titles(len(rows), func(i int) string { return rows[i].Title }), err
+		},
+		"resources": func(db *fakeDB) ([]string, error) {
+			rows, err := dbgen.New(db).TaggedResources(t.Context(), dbgen.TaggedResourcesParams{Q: "webhook", Country: country, Lang: lang, RowLimit: 6})
+			return titles(len(rows), func(i int) string { return rows[i].Title }), err
+		},
+		"projects": func(db *fakeDB) ([]string, error) {
+			rows, err := dbgen.New(db).TaggedProjects(t.Context(), dbgen.TaggedProjectsParams{Q: "webhook", Country: country, Lang: lang, RowLimit: 6})
+			return titles(len(rows), func(i int) string { return rows[i].Title }), err
+		},
+		"learn": func(db *fakeDB) ([]string, error) {
+			rows, err := dbgen.New(db).TaggedLearn(t.Context(), dbgen.TaggedLearnParams{Q: "webhook", Lang: lang, RowLimit: 6})
+			return titles(len(rows), func(i int) string { return rows[i].Title }), err
+		},
+	}
+	for name, run := range calls {
+		t.Run(name, func(t *testing.T) {
+			db := &fakeDB{many: [][]any{row}}
+			got, err := run(db)
+			if err != nil || len(got) != 1 || got[0] != "Titre" {
+				t.Fatalf("rows %v err %v", got, err)
+			}
+			sql := db.calls[0].sql
+			// An active tag named by the whole query, at most 20 tags, published content only; a negated query reads none.
+			for _, want := range []string{"t.status = 'active' AND t.slug %> i.q", "LIMIT 20", "status = 'published'", "querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0"} {
+				if !strings.Contains(sql, want) {
+					t.Fatalf("tagged query lacks %q:\n%s", want, sql)
+				}
+			}
+			if name == "projects" && !strings.Contains(sql, "visibility = 'public'") {
+				t.Fatalf("a private project could appear:\n%s", sql)
+			}
+			boom := errors.New("db down")
+			if _, err := run(&fakeDB{manyErr: boom}); err == nil {
+				t.Fatal("expected query error")
+			}
+			if _, err := run(&fakeDB{scanErr: boom, many: [][]any{nil}}); err == nil {
+				t.Fatal("expected scan error")
+			}
+			if _, err := run(&fakeDB{rowsErr: boom}); err == nil {
+				t.Fatal("expected rows error")
+			}
+		})
+	}
+}
+
 func titles(n int, at func(int) string) []string {
 	out := make([]string, n)
 	for i := range out {

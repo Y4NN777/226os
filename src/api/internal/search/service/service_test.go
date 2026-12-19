@@ -29,6 +29,24 @@ type fakeReader struct {
 	similar      map[domain.Group]int   // rows the trigram fallback returns per group
 	similarErr   map[domain.Group]error // errors of the trigram fallback per group
 	similarCalls []call
+
+	tagged      map[domain.Group][]string // ids the tag query returns per group
+	taggedErr   map[domain.Group]error
+	taggedCalls []call
+}
+
+func (f *fakeReader) Tagged(_ context.Context, g domain.Group, q domain.Query) ([]domain.Hit, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.taggedCalls = append(f.taggedCalls, call{g, q})
+	if err := f.taggedErr[g]; err != nil {
+		return nil, err
+	}
+	hits := []domain.Hit{}
+	for _, id := range f.tagged[g] {
+		hits = append(hits, domain.Hit{Type: g, ID: id, Title: "tagged"})
+	}
+	return hits, nil
 }
 
 func (f *fakeReader) Similar(_ context.Context, g domain.Group, q domain.Query) ([]domain.Hit, error) {
@@ -317,6 +335,10 @@ func (titledReader) Search(_ context.Context, g domain.Group, _ domain.Query) ([
 }
 
 func (titledReader) Similar(context.Context, domain.Group, domain.Query) ([]domain.Hit, error) {
+	return nil, nil
+}
+
+func (titledReader) Tagged(context.Context, domain.Group, domain.Query) ([]domain.Hit, error) {
 	return nil, nil
 }
 

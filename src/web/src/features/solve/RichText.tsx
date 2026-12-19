@@ -1,7 +1,7 @@
-import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Markdown } from '@astryxdesign/core/Markdown';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { components } from '../../api/schema';
+import { CodeSample, codeParts } from '../assistant/CodeSample';
 
 type Snippet = components['schemas']['Snippet'];
 
@@ -13,17 +13,11 @@ type Snippet = components['schemas']['Snippet'];
 export function RichText({ markdown, snippets = [] }: { markdown: string; snippets?: Snippet[] }) {
   return (
     <VStack gap={3}>
-      <Markdown headingLevelStart={3} contentWidth="100%">
+      <Markdown headingLevelStart={3} contentWidth="100%" components={codeParts}>
         {markdown}
       </Markdown>
       {snippets.map((snippet, index) => (
-        <CodeBlock
-          key={index}
-          code={snippet.code}
-          language={snippet.language}
-          hasCopyButton
-          isWrapped={false}
-        />
+        <CodeSample key={index} code={snippet.code} language={snippet.language} />
       ))}
     </VStack>
   );

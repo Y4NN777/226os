@@ -1,0 +1,203 @@
+/* The assistant beside the page, the line that opens it, and its answers. */
+/* Repeated class: some pages give every button the pill shape and the touch height. */
+button.ask-assistant.ask-assistant.ask-assistant {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--sp-8);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+.ask-assistant:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-background-surface),
+    var(--color-background-muted) 50%
+  );
+}
+.ask-assistant:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
+}
+.ask-assistant svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-icon-accent);
+}
+.ask-assistant-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ask-assistant-text strong {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-assistant-text span {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.assistant {
+  position: fixed;
+  z-index: 2;
+  inset: 57px 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 26rem;
+  border-inline-start: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+  animation: assistant-in var(--duration-base) var(--ease-reveal);
+}
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.assistant-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+}
+.assistant-head > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-icon-accent);
+}
+.assistant-head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.assistant-tools {
+  display: flex;
+  margin-inline-start: auto;
+}
+.assistant-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+  overscroll-behavior: contain;
+}
+.assistant-log > p {
+  margin: 0 0 var(--sp-3);
+  color: var(--color-text-secondary);
+}
+.assistant-turns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.assistant-question {
+  justify-self: end;
+  box-sizing: border-box;
+  max-width: 90%;
+  max-height: 12rem;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  overflow: auto;
+  border-radius: 16px 16px 4px;
+  background: var(--color-background-muted);
+  font-size: 0.9375rem;
+  white-space: pre-wrap;
+}
+.assistant-sources {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  list-style: decimal;
+}
+.assistant-sources li::marker {
+  color: var(--color-text-secondary);
+}
+.assistant-sources p {
+  display: block;
+}
+/* Answers keep the width of the panel: long code scrolls in its own block. */
+.assistant-turn > div,
+.assistant-turn > div > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.assistant-turn h3 {
+  font-size: 1rem;
+}
+.assistant-form {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+}
+.assistant-page {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-inline-start: var(--sp-3);
+  border-radius: var(--radius-field);
+  background: var(--color-background-muted);
+  font-size: 0.875rem;
+}
+.assistant-page > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.assistant-page > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+/* Wide screens: the page makes room, so both are read side by side. */
+@media (min-width: 1440px) {
+  .shell-with-assistant .shell-page {
+    margin-inline-end: 26rem;
+    width: auto;
+  }
+}
+@media (max-width: 767px) {
+  .assistant {
+    z-index: 5;
+    inset: 0;
+    width: auto;
+    border: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant {
+    animation: none;
+  }
+}

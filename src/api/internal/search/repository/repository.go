@@ -111,10 +111,50 @@ func (r *Repository) Similar(ctx context.Context, group domain.Group, q domain.Q
 	return hits, nil
 }
 
-// similarRow is any of the four trigram rows: sqlc gives each query its own type, all with the fields of
+// Tagged returns the content of one group whose tag is named by q.Text, newest first, with the same
+// visibility predicates and filters as Search. Its rows have the shape of the full-text rows.
+func (r *Repository) Tagged(ctx context.Context, group domain.Group, q domain.Query) ([]domain.Hit, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	country, lang := text(q.Country), text(q.Lang)
+	limit := int32(q.Limit) //nolint:gosec // the limit is at most 21
+	var rows []dbgen.SearchQuestionsRow
+	var err error
+	switch group {
+	case domain.Questions:
+		var got []dbgen.TaggedQuestionsRow
+		got, err = r.q.TaggedQuestions(ctx, dbgen.TaggedQuestionsParams{Q: q.Text, Country: country, Lang: lang, RowLimit: limit})
+		rows = convert(got)
+	case domain.Resources:
+		var got []dbgen.TaggedResourcesRow
+		got, err = r.q.TaggedResources(ctx, dbgen.TaggedResourcesParams{Q: q.Text, Country: country, Lang: lang, RowLimit: limit})
+		rows = convert(got)
+	case domain.Projects:
+		var got []dbgen.TaggedProjectsRow
+		got, err = r.q.TaggedProjects(ctx, dbgen.TaggedProjectsParams{Q: q.Text, Country: country, Lang: lang, RowLimit: limit})
+		rows = convert(got)
+	case domain.Learn:
+		var got []dbgen.TaggedLearnRow
+		got, err = r.q.TaggedLearn(ctx, dbgen.TaggedLearnParams{Q: q.Text, Lang: lang, RowLimit: limit})
+		rows = convert(got)
+	default:
+		return nil, fmt.Errorf("tagged: unknown group %q", group)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("tagged %s: %w", group, err)
+	}
+	hits := make([]domain.Hit, 0, len(rows))
+	for _, row := range rows {
+		hits = append(hits, hit(group, row.ID, row.Title, row.Excerpt, row.Language, row.PublishedAt))
+	}
+	return hits, nil
+}
+
+// similarRow is any of the trigram and tag rows: sqlc gives each query its own type, all with the fields of
 // SearchQuestionsRow, so each converts to it.
 type similarRow interface {
-	dbgen.SimilarQuestionsRow | dbgen.SimilarResourcesRow | dbgen.SimilarProjectsRow | dbgen.SimilarLearnRow
+	dbgen.SimilarQuestionsRow | dbgen.SimilarResourcesRow | dbgen.SimilarProjectsRow | dbgen.SimilarLearnRow |
+		dbgen.TaggedQuestionsRow | dbgen.TaggedResourcesRow | dbgen.TaggedProjectsRow | dbgen.TaggedLearnRow
 }
 
 func convert[R similarRow](rows []R) []dbgen.SearchQuestionsRow {

@@ -166,7 +166,7 @@
   margin-inline: auto;
   padding: var(--sp-6) var(--shell-gutter) var(--sp-7);
 }
-/* ---------- « Poser une question » (prototype .header-create) ---------- */
+/* ---------- « Trouver une solution » (prototype .header-create) ---------- */
 .shell-ask-label {
   font-size: 0.875rem;
 }

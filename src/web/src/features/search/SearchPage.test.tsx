@@ -193,16 +193,20 @@ describe('SearchPage', () => {
     expect(screen.getAllByText(/Affinez la recherche/)).toHaveLength(1);
   });
 
-  it('suggests other words when every group is empty', async () => {
+  it('offers to ask the question when every group is empty', async () => {
     setLanguages(['fr-FR']);
     mockApi(searchRoute(empty));
     await renderApp('/recherche?q=zzzz');
     expect((await screen.findAllByText(/Aucun résultat pour .*zzzz/)).length).toBeGreaterThan(0);
     // Astryx may also announce the message in its aria-live status region, so match the visible copy only.
     const visible = screen
-      .getAllByText(/Essayez d’autres mots/)
+      .getAllByText(/la réponse servira aux suivants/)
       .filter((el) => !el.closest('[data-astryx-live-region]'));
     expect(visible).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Poser la question' })).toHaveAttribute(
+      'href',
+      '/solve?title=zzzz',
+    );
     expect(screen.queryByRole('heading', { level: 2, name: 'Catalogue' })).not.toBeInTheDocument();
   });
 
@@ -277,6 +281,6 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Learn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByText(/Refine your search to see more/)).toBeInTheDocument();
-    expect(await screen.findByText(/Sign in to use the assistant/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ask: “/ })).toBeInTheDocument();
   });
 });

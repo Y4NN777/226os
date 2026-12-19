@@ -43,7 +43,7 @@ describe('QuickSearch', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Rechercher sur le site' });
     expect(await within(dialog).findByRole('option', { name: 'Découvrir' })).toBeInTheDocument();
     // Publishing needs an account.
-    expect(within(dialog).queryByRole('option', { name: 'Poser une question' })).toBeNull();
+    expect(within(dialog).queryByRole('option', { name: 'Trouver une solution' })).toBeNull();
   });
 
   it('opens with "/" outside a field, and types it inside one', async () => {

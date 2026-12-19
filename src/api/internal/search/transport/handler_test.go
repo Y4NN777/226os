@@ -35,6 +35,10 @@ func (f fakeReader) Similar(_ context.Context, g domain.Group, q domain.Query) (
 	return f.similar(g, q)
 }
 
+func (fakeReader) Tagged(context.Context, domain.Group, domain.Query) ([]domain.Hit, error) {
+	return nil, nil
+}
+
 type fakeLimiter struct {
 	allowed bool
 	values  []string

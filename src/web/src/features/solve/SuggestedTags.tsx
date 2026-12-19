@@ -1,0 +1,69 @@
+import { PlusIcon } from '../../components/icons';
+import { fold } from '../../components/TagField';
+import { tagOptions } from '../../components/tagOptions';
+import { useI18n } from '../../i18n/I18nProvider';
+import { MAX_TAGS } from './validate';
+
+const MAX_SUGGESTIONS = 4;
+
+/** Words that name a tag without spelling it. */
+const HINTS: Readonly<Record<string, RegExp>> = {
+  webhooks: /\bwebhook/,
+  securite: /\b(signature|hmac|csrf|jwt|chiffr|encrypt)/,
+  paiements: /\b(paiement|payment|rembours|refund)/,
+  'mobile-money': /\b(mobile money|orange money|moov money|wave|mtn)\b/,
+  postgresql: /\bpostgres/,
+  typescript: /```(ts|typescript)\b/,
+  python: /```py|\b(flask|django|fastapi)\b/,
+  agents: /\bagents? (ia|ai)\b|\bagentique/,
+  'node.js': /\b(node|express)\b/,
+  tests: /\btests? (unitaires?|e2e)|\bunit tests?/,
+};
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Tags the text names, in the order of the shared list. Short ones (go, api) need the exact word. */
+export function suggestTags(text: string, chosen: readonly string[]): string[] {
+  const folded = fold(text);
+  return tagOptions
+    .map((option) => option.value)
+    .filter((tag) => !chosen.includes(tag))
+    .filter(
+      (tag) =>
+        HINTS[tag]?.test(folded) ??
+        new RegExp(`(^|[^a-z0-9])${escape(tag.replace(/-/g, ' '))}($|[^a-z0-9])`).test(folded),
+    )
+    .slice(0, MAX_SUGGESTIONS);
+}
+
+export function SuggestedTags({
+  text,
+  chosen,
+  onAdd,
+}: {
+  text: string;
+  chosen: readonly string[];
+  onAdd: (tag: string) => void;
+}) {
+  const { t } = useI18n();
+  const tags = chosen.length < MAX_TAGS ? suggestTags(text, chosen) : [];
+  if (tags.length === 0) return null;
+  return (
+    <ul className="solve-suggested" aria-label={t('solve.tags.suggested')}>
+      {tags.map((tag) => (
+        <li key={tag}>
+          <button
+            type="button"
+            aria-label={t('solve.tags.add', { tag })}
+            onClick={() => {
+              onAdd(tag);
+            }}
+          >
+            <PlusIcon />
+            {tag}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -114,6 +114,7 @@ export const PlusIcon = stroke(<path d="M12 5v14M5 12h14" />);
 export const MenuIcon = stroke(<path d="M4 6h16M4 12h16M4 18h16" />);
 export const XIcon = stroke(<path d="M18 6 6 18M6 6l12 12" />);
 export const ArrowRightIcon = stroke(<path d="M5 12h14M12 5l7 7-7 7" />);
+export const ArrowUpIcon = stroke(<path d="M12 19V5M5 12l7-7 7 7" />);
 export const UsersIcon = stroke(
   <>
     <circle cx="9" cy="8" r="3.5" />
@@ -221,4 +222,9 @@ export const BoldIcon = stroke(<path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1
 export const ListIcon = stroke(<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />);
 export const BracesIcon = stroke(
   <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />,
+);
+
+/** « Trouver une solution ». */
+export const LightbulbIcon = stroke(
+  <path d="M9 18h6M10 21.5h4M12 2.5a6.500 6.500 0 0 0-3.900 11.700c.6.5.9 1.200.9 1.900V18h6v-1.900c0-.7.3-1.400.9-1.900A6.500 6.500 0 0 0 12 2.500z" />,
 );

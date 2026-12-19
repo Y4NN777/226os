@@ -20,7 +20,7 @@ test.describe('Signed-in member', () => {
     await signIn(page, account.email, account.password);
 
     await page.goto('/solve');
-    await page.getByRole('button', { name: 'Poser une question' }).click();
+    await page.getByRole('button', { name: 'Trouver une solution' }).click();
     await page.getByRole('textbox', { name: 'Titre', exact: true }).fill(title);
     await page
       .getByRole('textbox', { name: 'Votre question', exact: true })

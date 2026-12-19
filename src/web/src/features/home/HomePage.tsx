@@ -2,9 +2,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { TextInput } from '@astryxdesign/core/TextInput';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import { useNavigate } from '@tanstack/react-router';
-import { useId, useState, type SyntheticEvent, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -13,14 +13,25 @@ import {
   CompassIcon,
   HammerIcon,
   HelpIcon,
-  NetworkIcon,
+  SearchIcon,
+  SparklesIcon,
+  UserIcon,
   type SvgIcon,
 } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
-import { PageHeader } from '../../components/PageHeader';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useHomeArticles, useHomeProjects, useHomeQuestions, useHomeResources } from './queries';
+import { useAssistant } from '../assistant/AssistantProvider';
+import { inCountry } from '../connect/place';
+import {
+  useHomeArticles,
+  useHomeProjects,
+  useHomeQuestions,
+  useHomeResources,
+  useInterests,
+  useMyQuestions,
+  useQuestionsToHelp,
+} from './queries';
 import { ArticleRow, ProjectRow, QuestionRow, ResourceRow } from './rows';
 import './home.css';
 
@@ -76,77 +87,109 @@ function LiveSection<T>({
   );
 }
 
-/** Connect: the prototype's lead band, one sentence and one action. */
-function ConnectLead() {
+/** The one question of the home page: what is blocking you. Search it, or take it to the assistant. */
+function Composer({ name }: { name: string }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const { open } = useAssistant();
   const headingId = useId();
+  const [value, setValue] = useState('');
+  const search = () => {
+    const q = Array.from(value.trim()).slice(0, SEARCH_MAX_LENGTH).join('');
+    void navigate({ to: '/recherche', search: q ? { q } : {} });
+  };
   return (
-    <section className="feed-lead" aria-labelledby={headingId}>
-      <span className="feed-lead-icon" aria-hidden="true">
-        <Icon icon={NetworkIcon} color="accent" size="lg" />
-      </span>
-      <div className="feed-lead-text">
-        <Heading level={2} id={headingId}>
-          {t('feed.connect.title')}
-        </Heading>
-        <p>{t('feed.connect.body')}</p>
-      </div>
-      <Button
-        className="feed-link-button"
-        variant="primary"
-        href="/connect"
-        label={t('feed.connect.link')}
-      />
+    <section className="feed-hero" aria-labelledby={headingId}>
+      <h1 id={headingId}>{t('feed.hello', { name })}</h1>
+      <form
+        className="feed-composer"
+        onSubmit={(event) => {
+          event.preventDefault();
+          open(value);
+        }}
+      >
+        <TextArea
+          label={t('feed.composer.label')}
+          isLabelHidden
+          placeholder={t('feed.composer.placeholder')}
+          rows={2}
+          width="100%"
+          value={value}
+          onChange={setValue}
+          onKeyDown={(event) => {
+            // Enter sends the form; Shift+Enter, or an input method composing, stays in the text.
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (event.target instanceof HTMLTextAreaElement) event.target.form?.requestSubmit();
+          }}
+        />
+        <div className="feed-composer-actions">
+          <Button
+            variant="ghost"
+            label={t('feed.composer.search')}
+            icon={<Icon icon={SearchIcon} />}
+            onClick={search}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            label={t('assistant.ask')}
+            icon={<Icon icon={SparklesIcon} />}
+          />
+        </div>
+      </form>
     </section>
   );
 }
 
-function SearchForm() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const [value, setValue] = useState('');
-
-  function submit(event: SyntheticEvent) {
-    event.preventDefault();
-    const q = value.trim().slice(0, SEARCH_MAX_LENGTH);
-    if (q) void navigate({ to: '/recherche', search: { q } });
-  }
-
-  return (
-    <form onSubmit={submit} role="search" className="feed-search">
-      <span className="feed-search-field">
-        <TextInput
-          type="search"
-          label={t('feed.search.label')}
-          isLabelHidden
-          startIcon={<Icon icon="search" />}
-          placeholder={t('feed.search.placeholder')}
-          value={value}
-          onChange={setValue}
-          enterKeyHint="search"
-          width="100%"
-        />
-      </span>
-      <Button type="submit" label={t('feed.search.submit')} />
-    </form>
-  );
-}
-
+/**
+ * The member home: what is blocking you, what moved on your questions, where you can help, then
+ * content picked by your country and skills. Nothing is guessed: without a profile, the latest.
+ */
 export function HomePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const session = useSession();
   const name = session.data?.user?.display_name ?? '';
+  const { isReady, username, skills, country } = useInterests();
+  const mine = useMyQuestions(username);
+  const help = useQuestionsToHelp(skills, username);
+  const helps = help.items.length > 0;
+  const latest = useHomeQuestions(isReady && !help.isPending && !helps);
+  const resources = useHomeResources(country, isReady);
+  const [skill] = skills;
+  const matching = useHomeProjects(skill, isReady && skill !== undefined);
+  const matches = skill !== undefined && (matching.data?.items.length ?? 0) > 0;
+  const anyProjects = useHomeProjects(
+    undefined,
+    isReady && (skill === undefined || (!matching.isPending && !matches)),
+  );
   const articles = useHomeArticles();
-  const questions = useHomeQuestions();
-  const resources = useHomeResources();
-  const projects = useHomeProjects();
 
   return (
     <div className="feed-page">
-      <header className="feed-hero">
-        <PageHeader title={t('feed.hello', { name })} />
-        <SearchForm />
-      </header>
+      <Composer name={name} />
+
+      {mine.data && mine.data.items.length > 0 ? (
+        <LiveSection
+          icon={UserIcon}
+          title={t('feed.mine.title')}
+          more={{ href: `/profils/${username ?? ''}`, label: t('feed.mine.more') }}
+          result={mine}
+          empty=""
+          render={(question) => <QuestionRow key={question.id} question={question} />}
+        />
+      ) : null}
+
+      <LiveSection
+        icon={HelpIcon}
+        title={t(helps ? 'feed.help.title' : 'feed.questions.title')}
+        more={{ href: '/solve', label: t('feed.questions.more') }}
+        result={
+          helps ? { data: help, error: null, isPending: false, refetch: () => undefined } : latest
+        }
+        empty={t('feed.questions.empty')}
+        render={(question) => <QuestionRow key={question.id} question={question} />}
+      />
 
       <LiveSection
         icon={BookIcon}
@@ -157,20 +200,13 @@ export function HomePage() {
         render={(article) => <ArticleRow key={article.id} article={article} />}
       />
 
-      <ConnectLead />
-
-      <LiveSection
-        icon={HelpIcon}
-        title={t('feed.questions.title')}
-        more={{ href: '/solve', label: t('feed.questions.more') }}
-        result={questions}
-        empty={t('feed.questions.empty')}
-        render={(question) => <QuestionRow key={question.id} question={question} />}
-      />
-
       <LiveSection
         icon={CompassIcon}
-        title={t('feed.catalog.title')}
+        title={
+          country
+            ? t('feed.catalog.country', { place: inCountry(country, locale) })
+            : t('feed.catalog.title')
+        }
         more={{ href: '/discover', label: t('feed.catalog.more') }}
         result={resources}
         empty={t('feed.catalog.empty')}
@@ -179,9 +215,9 @@ export function HomePage() {
 
       <LiveSection
         icon={HammerIcon}
-        title={t('feed.projects.title')}
+        title={matches ? t('feed.projects.skill', { skill }) : t('feed.projects.title')}
         more={{ href: '/build', label: t('feed.projects.more') }}
-        result={projects}
+        result={matches ? matching : anyProjects}
         empty={t('feed.projects.empty')}
         render={(project) => <ProjectRow key={project.id} project={project} />}
       />

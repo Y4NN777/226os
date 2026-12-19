@@ -16,6 +16,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useAssistantPage } from '../assistant/AssistantProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { relatedPath } from '../related';
 import { categoryLabel } from './categories';
@@ -293,6 +294,7 @@ export function ResourcePage() {
   const { t } = useI18n();
   const { resourceId } = useParams({ from: '/app/discover/$resourceId' });
   const resource = useResource(resourceId);
+  useAssistantPage(resource.data?.name);
 
   if (resource.isPending) {
     return (

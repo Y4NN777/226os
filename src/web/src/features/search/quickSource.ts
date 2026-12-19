@@ -3,7 +3,7 @@ import { homeItem, navSections } from '../../app/navigation';
 import type { components } from '../../api/schema';
 import {
   EditIcon,
-  PlusIcon,
+  LightbulbIcon,
   SearchIcon,
   SettingsIcon,
   UserIcon,
@@ -44,7 +44,7 @@ export function createQuickSource({
   const places = [
     ...(username
       ? [
-          entry('quick.group.actions', PlusIcon, t('shell.ask'), '/solve#ask'),
+          entry('quick.group.actions', LightbulbIcon, t('shell.ask'), '/solve#ask'),
           entry('quick.group.actions', EditIcon, t('account.write'), '/ecrire'),
         ]
       : []),

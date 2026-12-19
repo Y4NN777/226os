@@ -23,6 +23,8 @@ import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagList } from '../../components/Tag';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useAssistantPage } from '../assistant/AssistantProvider';
+import { NearContent } from '../search/NearContent';
 import { relatedPath } from '../related';
 import { AnswerForm } from './AnswerForm';
 import { AcceptButton, useVote, VoteColumn, VoteError } from './Interactions';
@@ -276,7 +278,6 @@ const kindKey = {
 /** Context and linked items, the prototype's side column (only what the contract carries). */
 function Aside({ question }: { question: Question }) {
   const { t } = useI18n();
-  if (!question.country && question.related.length === 0) return null;
   return (
     <div className="ui-columns-aside">
       {question.country ? (
@@ -302,7 +303,39 @@ function Aside({ question }: { question: Question }) {
           />
         </Section>
       ) : null}
+      <NearContent
+        text={`${question.tags.join(' ')} ${question.title}`}
+        title={t('solve.near.next')}
+        exclude={[question.id, ...question.related.map((link) => link.id)]}
+      />
     </div>
+  );
+}
+
+/** Copies the address of the question; says so to everyone, not only by the icon. */
+function CopyLink() {
+  const { t } = useI18n();
+  const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        globalThis.location.origin + globalThis.location.pathname,
+      );
+      setState('done');
+    } catch {
+      setState('failed');
+    }
+  };
+  return (
+    <span className="solve-copy">
+      <span role="status">{state === 'idle' ? '' : t(`solve.copyLink.${state}`)}</span>
+      <IconButton
+        variant="ghost"
+        label={t('solve.copyLink')}
+        icon={<Icon icon={LinkIcon} />}
+        onClick={() => void copy()}
+      />
+    </span>
   );
 }
 
@@ -334,6 +367,7 @@ export function QuestionPage() {
   const { questionId } = useParams({ from: '/app/questions/$questionId' });
   const session = useSession();
   const query = useQuestion(questionId);
+  useAssistantPage(query.data?.question.title);
   const [editing, setEditing] = useState(false);
   const user = session.data?.authenticated ? session.data.user : null;
   const { available } = useInteractions();
@@ -393,16 +427,19 @@ export function QuestionPage() {
           titleLang={question.lang}
           breadcrumbs={crumbs}
           actions={
-            isAuthor && etag ? (
-              <IconButton
-                variant="ghost"
-                label={t('solve.question.edit')}
-                icon={<Icon icon={EditIcon} />}
-                onClick={() => {
-                  setEditing(true);
-                }}
-              />
-            ) : undefined
+            <>
+              <CopyLink />
+              {isAuthor && etag ? (
+                <IconButton
+                  variant="ghost"
+                  label={t('solve.question.edit')}
+                  icon={<Icon icon={EditIcon} />}
+                  onClick={() => {
+                    setEditing(true);
+                  }}
+                />
+              ) : null}
+            </>
           }
           meta={
             <>
