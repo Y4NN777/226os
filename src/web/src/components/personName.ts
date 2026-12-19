@@ -4,6 +4,11 @@ export interface Person {
   username: string;
 }
 
+/** The same person by pseudonym only, for the pages anybody reads before choosing to come in. */
+export function byPseudonym<T extends Person>(person: T): T {
+  return { ...person, display_name: person.username };
+}
+
 /**
  * How a person is written: the name they chose, then `@username`. Someone known by a pseudonym
  * only has the same value in both, so `handle` is null and it is never shown twice.

@@ -5,7 +5,7 @@ import { countryName } from '../../components/CountryCode';
 import { HammerIcon, SearchIcon, UsersIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
-import { personName } from '../../components/personName';
+import { byPseudonym, personName } from '../../components/personName';
 import { usePerson } from '../../components/usePerson';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { TopicList } from '../../components/TopicTag';
@@ -128,7 +128,7 @@ function Block({
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   const { t, locale } = useI18n();
   const needs = project.open_needs_count;
-  const { name: owner } = usePerson(project.owner);
+  const { name: owner } = usePerson(byPseudonym(project.owner));
   return (
     <article className="lp-card lp-project" {...reveal(index % 4)}>
       <span className="lp-cover">
@@ -198,7 +198,7 @@ function People() {
       <div className="lp-grid">
         {people.map((person, i) => {
           const owned = projects.filter((project) => project.owner.username === person.username);
-          const { name } = personName(person);
+          const { name } = personName(byPseudonym(person));
           return (
             <article key={person.username} className="lp-card lp-person" {...reveal(i)}>
               <div className="lp-person-head">
@@ -264,7 +264,7 @@ function Articles() {
   );
 }
 
-const promises = ['verified', 'local', 'lang', 'profile'] as const;
+const promises = ['verified', 'local', 'pseudonym', 'profile'] as const;
 
 function Why() {
   const { t } = useI18n();
