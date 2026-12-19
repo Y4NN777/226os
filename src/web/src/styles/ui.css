@@ -1,6 +1,5 @@
 /*
- * Shared UI pieces (src/components), after the prototype catalogue
- * (prototypes/html/assets/css/components.css, CONVENTIONS.md section 3). Astryx tokens only.
+ * Shared UI pieces (src/components). Astryx tokens only.
  * Few borders: fills and spacing; one hairline between list rows at most.
  */
 
@@ -9,7 +8,7 @@
  * and colour tokens. Page blocks use --sp-5, rows --sp-3/--sp-4 and panels --sp-5.
  */
 
-/* Field labels (prototype `.label`): 14px, medium, in the text colour, not the muted tone. */
+/* Field labels: 14px, medium, in the text colour, not the muted tone. */
 .astryx-field-label {
   color: var(--color-text-primary);
   font-size: 0.875rem;
@@ -75,7 +74,7 @@
   font-size: 0.875rem;
   border-radius: var(--radius-button);
 }
-/* Tabs (mockup `.ong`): the current one is a soft pill. No underline marks it (DESIGN.md). */
+/* Tabs: the current one is a soft pill. No underline marks it (DESIGN.md). */
 .astryx-tab-indicator {
   display: none;
 }
@@ -269,6 +268,14 @@
   min-width: 0;
   container-type: inline-size;
 }
+/* The way back sits right above what it leads out of. */
+.ui-page > nav:first-child {
+  margin-bottom: calc(var(--sp-4) * -1);
+}
+.ui-facts a,
+.ui-facts a * {
+  font-size: inherit;
+}
 .ui-section {
   display: grid;
   gap: var(--sp-3);
@@ -282,7 +289,7 @@
   box-shadow: var(--outline-card);
   min-width: 0;
 }
-/* A filter bar (prototype `.filter-bar`): the panel surface, tighter padding. */
+/* A filter bar: the panel surface, tighter padding. */
 .ui-panel.ui-filter-bar {
   padding: var(--sp-3);
 }
@@ -325,7 +332,7 @@
   line-height: 1.35;
   letter-spacing: 0;
 }
-/* Facts as label/value pairs (prototype `.dl-meta`). */
+/* Facts as label/value pairs. */
 .ui-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -350,7 +357,7 @@
     margin-bottom: var(--sp-2);
   }
 }
-/* Two columns on wide pages: main content, then a 300px side column (prototype `.with-aside`). */
+/* Two columns on wide pages: main content, then a 300px side column. */
 .ui-columns {
   display: grid;
   gap: var(--sp-5);
@@ -711,7 +718,7 @@ ul.ui-card-grid > .learn-row > .learn-row-aside {
   display: inline-flex;
 }
 
-/* ---------- Content pill: what an item is (mockup `.gen`) ---------- */
+/* ---------- Content pill: what an item is ---------- */
 .ui-kind {
   display: inline-flex;
   align-items: center;
@@ -828,7 +835,7 @@ a.ui-tag:hover {
 .ui-avatar-wrap {
   display: inline-flex;
 }
-/* Monogram tiles (prototype `.thumb`, 32/48/72): five token pairs, never a remote image. */
+/* Monogram tiles (32, 48 and 72px): five token pairs, never a remote image. */
 .ui-tile {
   display: inline-grid;
   place-items: center;

@@ -3,7 +3,6 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -13,20 +12,18 @@ import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useSession } from '../../app/session';
-import { Avatar } from '../../components/Avatar';
-import { CountryCode, countryName } from '../../components/CountryCode';
+import { countryName } from '../../components/CountryCode';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { EditIcon } from '../../components/icons';
-import { LangCode } from '../../components/LangCode';
 import { LinkedItems } from '../../components/LinkedItems';
 import { LoadingState } from '../../components/LoadingState';
+import { Trail } from '../../components/Trail';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TopicList } from '../../components/TopicTag';
 import { PersonLabel } from '../../components/PersonLabel';
-import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Channels } from '../collab/Channels';
 import { Team } from '../collab/Team';
@@ -40,7 +37,7 @@ import { Applications } from './Applications';
 import './build.css';
 import { Needs, OpenNeeds } from './Needs';
 import { DateText, stageKey } from './present';
-import { NeedsBadge, ProjectCover } from './ProjectCard';
+import { ProjectCover } from './ProjectCard';
 import { CountryField, LicenseField, StageField } from './ProjectFields';
 import { projectTabs } from './routeSearch';
 import { useProject, useUpdateProject, type Project, type ProjectUpdate } from './queries';
@@ -258,7 +255,7 @@ const kindKey = {
 } as const satisfies Record<Project['related'][number]['type'], MessageKey>;
 
 /**
- * Linked context (prototype `.linked-items`): each card shows its kind above the title. The title is
+ * Linked context: each card shows its kind above the title. The title is
  * the link and covers the card, so the link's name is the title alone.
  */
 function Related({ links }: { links: Project['related'] }) {
@@ -279,56 +276,25 @@ function Related({ links }: { links: Project['related'] }) {
   );
 }
 
-/** Side facts: repository link (github.com only), language, visibility and dates. */
+/** Who answers for the project, and its dates: one quiet card beside the presentation. */
 function About({ project }: { project: Project }) {
   const { t } = useI18n();
   return (
-    <Section as="section" title={t('project.about')} isPanel>
-      {project.github_url.startsWith('https://github.com/') ? (
-        <Link href={project.github_url} isExternalLink newTabLabel={t('discover.newTab')}>
-          {t('project.github')}
-        </Link>
-      ) : null}
+    <Section title={t('project.about')} isPanel>
       <dl className="ui-facts">
-        <dt>{t('project.about.lang')}</dt>
-        <dd>{t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr')}</dd>
-        {project.license_spdx ? (
-          <>
-            <dt>{t('project.about.license')}</dt>
-            <dd>{project.license_spdx}</dd>
-          </>
-        ) : null}
-        <dt>{t('project.about.visibility')}</dt>
-        <dd>{t(project.visibility === 'private' ? 'build.private' : 'build.visibility.public')}</dd>
-        <dt>{t('project.about.updated')}</dt>
+        <dt>{t('project.maintainer')}</dt>
         <dd>
-          <DateText iso={project.updated_at} />
+          <PersonLabel person={project.owner} />
         </dd>
         <dt>{t('project.about.created')}</dt>
         <dd>
           <DateText iso={project.created_at} />
         </dd>
+        <dt>{t('project.about.updated')}</dt>
+        <dd>
+          <DateText iso={project.updated_at} />
+        </dd>
       </dl>
-    </Section>
-  );
-}
-
-function Maintainer({ owner }: { owner: Project['owner'] }) {
-  const { t } = useI18n();
-  const { name } = usePerson(owner);
-  return (
-    <Section title={t('project.maintainer')} isPanel>
-      <div className="build-maintainer">
-        <Avatar name={name} />
-        <div className="build-maintainer-text">
-          <PersonLabel person={owner} />
-          {owner.country ? (
-            <Text type="supporting">
-              <CountryCode code={owner.country} withName />
-            </Text>
-          ) : null}
-        </div>
-      </div>
     </Section>
   );
 }
@@ -410,26 +376,24 @@ export function ProjectPage() {
 
   return (
     <div className="ui-page build-project">
+      <Trail steps={[{ label: t('build.title'), href: '/build' }]} />
       <PageHeader
         title={project.name}
         titleLang={project.lang}
-        breadcrumbs={[
-          { label: t('nav.home'), href: '/' },
-          { label: t('build.title'), href: '/build' },
-          { label: project.name },
-        ]}
         media={<ProjectCover project={project} size="page" />}
         {...(project.summary
           ? { subtitle: <span lang={project.lang}>{project.summary}</span> }
           : {})}
         meta={
           <>
-            <NeedsBadge count={project.open_needs_count} />
             {project.visibility === 'private' ? (
               <StatusBadge kind="private" label={t('build.private')} />
             ) : null}
             <span>{t(stageKey(project.stage))}</span>
             {project.country_code ? <span>{countryName(project.country_code, locale)}</span> : null}
+            {project.license_spdx ? (
+              <span>{t('project.license', { name: project.license_spdx })}</span>
+            ) : null}
           </>
         }
       >
@@ -455,6 +419,15 @@ export function ProjectPage() {
                 }}
               />
             ) : null}
+            {hasRepository ? (
+              <Button
+                variant="ghost"
+                label="GitHub"
+                href={project.github_url}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            ) : null}
           </HStack>
         </div>
       </PageHeader>
@@ -478,17 +451,7 @@ export function ProjectPage() {
         <div className="ui-columns">
           <div className="ui-columns-main">
             {project.description ? (
-              <Section
-                title={t('project.description')}
-                titleAside={
-                  <LangCode
-                    lang={project.lang}
-                    title={t('project.lang.label', {
-                      lang: t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr'),
-                    })}
-                  />
-                }
-              >
+              <Section title={t('project.description')}>
                 <p className="build-prose" lang={project.lang}>
                   {project.description}
                 </p>
@@ -502,7 +465,6 @@ export function ProjectPage() {
             {viewer === 'none' ? null : <OpenNeeds projectId={project.id} viewer={viewer} />}
           </div>
           <aside className="ui-columns-aside">
-            <Maintainer owner={project.owner} />
             <About project={project} />
             <Related links={project.related} />
           </aside>

@@ -9,12 +9,19 @@ const TAG_RE = /^[a-z0-9][a-z0-9.+#-]{0,31}$/;
  * title 3 to 150, need description 1 to 2000, need skills 1 to 10. The server stays the authority; these only
  * give the form an early, translated error. Lengths count code points.
  */
+/** Most characters in the description of a project. */
 export const DESCRIPTION_MAX = 1000;
+/** Most technologies on a project. */
 export const TECHNOLOGIES_MAX = 15;
+/** Most skills on a need. */
 export const NEED_SKILLS_MAX = 10;
+/** Fewest characters in the title of a need. */
 export const NEED_TITLE_MIN = 3;
+/** Most characters in the title of a need. */
 export const NEED_TITLE_MAX = 150;
+/** Most characters in the description of a need. */
 export const NEED_DESCRIPTION_MAX = 2000;
+/** Most characters in the message that offers help. */
 export const MESSAGE_MAX = 2000;
 
 const length = (value: string) => Array.from(value).length;

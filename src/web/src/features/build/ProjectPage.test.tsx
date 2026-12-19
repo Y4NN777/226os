@@ -70,7 +70,7 @@ describe('ProjectPage read view', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'kora-sdk' })).toBeVisible();
     expect(screen.getByText('Un SDK pour les paiements mobiles.')).toBeVisible();
-    expect(screen.getByRole('link', { name: /Voir sur GitHub/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
       'href',
       'https://github.com/kora-dev/kora-sdk',
     );
@@ -153,10 +153,8 @@ describe('ProjectPage layout', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
     const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(within(crumbs).getByRole('link', { name: 'Projets' })).toHaveAttribute('href', '/build');
-    expect(within(crumbs).getByText('kora-sdk')).toHaveAttribute('aria-current', 'page');
     const header = heading.closest<HTMLElement>('.ui-page-header');
     expect(header).not.toBeNull();
-    expect(within(header as HTMLElement).getByText('Cherche 2 personnes')).toBeVisible();
     expect(within(header as HTMLElement).getByText('Privé')).toBeVisible();
     expect(
       within(header as HTMLElement).getByRole('link', { name: 'Rejoindre le projet' }),
@@ -167,16 +165,12 @@ describe('ProjectPage layout', () => {
       'lang',
       'fr',
     );
-    expect(within(description).getByText('FR')).toBeVisible();
 
     const facts = screen.getByRole('region', { name: 'À propos' });
     expect(within(facts).getByText('8 nov. 2026')).toBeVisible();
-    expect(within(facts).getByText('Français')).toBeVisible();
     const technologies = within(header as HTMLElement).getByRole('list', { name: 'Technologies' });
     expect(within(technologies).getByText('Mobile money')).toBeVisible();
-    const maintainer = screen.getByRole('region', { name: 'Responsable' });
-    expect(within(maintainer).getByRole('link', { name: 'Kofi Mensah' })).toBeVisible();
-    expect(within(maintainer).getByText('Burkina Faso')).toBeVisible();
+    expect(within(facts).getByRole('link', { name: 'Kofi Mensah' })).toBeVisible();
   });
 
   it('labels each related link with its kind, outside the link name', async () => {
@@ -209,7 +203,7 @@ describe('ProjectPage layout', () => {
     });
     await renderApp(`/build/${projectId}`);
     await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
-    expect(screen.queryByRole('link', { name: /Voir sur GitHub/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'GitHub' })).not.toBeInTheDocument();
   });
 
   it('tells an anonymous visitor once that reading is open, above the needs', async () => {
@@ -237,7 +231,7 @@ describe('ProjectPage repository link', () => {
     });
     await renderApp(`/build/${projectId}`);
     await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
-    expect(screen.queryByRole('link', { name: /Voir sur GitHub/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'GitHub' })).not.toBeInTheDocument();
   });
 });
 

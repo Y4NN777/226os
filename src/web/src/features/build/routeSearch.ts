@@ -1,5 +1,4 @@
 import type { components } from '../../api/schema';
-import { parseView, type ListView } from '../../components/useListView';
 
 type ProjectStage = components['schemas']['ProjectStage'];
 type ProjectSort = components['schemas']['ProjectSort'];
@@ -11,13 +10,6 @@ export const projectStages = [
   'active',
   'maintained',
 ] as const satisfies readonly ProjectStage[];
-
-/** The first sort is the API default: it is never written in the address. */
-export const projectSorts = [
-  'updated',
-  'created',
-  'needs',
-] as const satisfies readonly ProjectSort[];
 
 /** The shape of a tag slug in the contract (`TagSlug`). */
 const SLUG = /^[a-z0-9][a-z0-9.+#-]{0,31}$/;
@@ -35,8 +27,6 @@ export interface BuildSearch {
   technology?: string;
   /** Absent means « updated », the default. */
   sort?: Exclude<ProjectSort, 'updated'>;
-  /** Cards or list; absent means the browser's remembered choice, then cards. Not a filter. */
-  view?: ListView;
 }
 
 /**
@@ -56,8 +46,6 @@ export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
     out.technology = raw.technology;
   }
   if (raw.sort === 'created' || raw.sort === 'needs') out.sort = raw.sort;
-  const view = parseView(raw.view);
-  if (view) out.view = view;
   return out;
 }
 

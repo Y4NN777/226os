@@ -27,15 +27,14 @@ describe('BuildPage list', () => {
     await renderApp('/build');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Projets' })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByText('Projets')).toHaveAttribute('aria-current', 'page');
+    // A page of the menu has no trail above it.
+    expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).not.toBeInTheDocument();
     const link = await screen.findByRole('link', { name: 'kora-sdk' });
     expect(link).toHaveAttribute('href', `/build/${projectId}`);
     const results = screen.getByRole('region', { name: 'Projets' });
     expect(within(results).getByText('Mobile money')).toBeInTheDocument();
     expect(within(results).getByText('Cherche 1 personne')).toBeInTheDocument();
-    expect(within(results).getByText('Aucun besoin ouvert')).toBeInTheDocument();
+    expect(within(results).getByText('Aucune demande ouverte')).toBeInTheDocument();
     expect(within(results).getAllByText(/Équipe\s: Kofi Mensah/)[0]).toBeInTheDocument();
   });
 
@@ -96,55 +95,19 @@ describe('BuildPage list', () => {
   });
 });
 
-describe('BuildPage rows', () => {
-  it('shows a dense row: state pill, private badge, update date and the origin question', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({
-      'GET /projects': () =>
-        page([
-          project({
-            visibility: 'private',
-            updated_at: '2026-11-08T12:00:00Z',
-            related: [
-              {
-                type: 'question',
-                id: 'b1000000-0000-4000-8000-000000000001',
-                title: 'Signer un webhook en Go',
-              },
-            ],
-          }),
-          second,
-        ]),
-    });
-    await renderApp('/build?view=list');
-    const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
-    expect(row).not.toBeNull();
-    const scope = within(row as HTMLElement);
-    expect(scope.getByText('Privé')).toBeVisible();
-    expect(scope.getByText('Cherche 1 personne')).toBeVisible();
-    expect(scope.getByText('8 nov. 2026').closest('time')).toHaveAttribute(
-      'datetime',
-      '2026-11-08T12:00:00Z',
-    );
-    expect(scope.getByRole('link', { name: 'Signer un webhook en Go' })).toHaveAttribute(
-      'href',
-      '/questions/b1000000-0000-4000-8000-000000000001',
-    );
-    expect(scope.getByText('Un SDK pour les paiements mobiles.')).toHaveAttribute('lang', 'fr');
-  });
-
+describe('BuildPage cards', () => {
   it('words the open-needs pill in English', async () => {
     setLanguages(['en-US']);
     mockApi({ 'GET /projects': () => page([project({ open_needs_count: 3 }), second]) });
-    await renderApp('/build?view=list');
+    await renderApp('/build');
     const results = await screen.findByRole('region', { name: 'Projects' });
     expect(await within(results).findByText('Looking for 3 people')).toBeVisible();
-    expect(within(results).getByText('No open need')).toBeVisible();
+    expect(within(results).getByText('No open request')).toBeVisible();
   });
 });
 
 describe('BuildPage filters', () => {
-  it('searches with q and open_needs, then resets to the full list', async () => {
+  it('searches by name within the filters of the address, then resets to the full list', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({
       'GET /projects': (request) => {
@@ -153,16 +116,10 @@ describe('BuildPage filters', () => {
       },
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/build');
+    await renderApp('/build?open=true');
     await screen.findByRole('link', { name: 'kora-sdk' });
 
     const search = screen.getByRole('search', { name: 'Rechercher un projet' });
-    await user.click(within(search).getByRole('checkbox', { name: /Besoins ouverts uniquement/ }));
-    await waitFor(() => {
-      const urls = callsTo(fetchMock, 'GET /projects').map((r) => new URL(r.url));
-      expect(urls.some((url) => url.searchParams.get('open_needs') === 'true')).toBe(true);
-    });
-
     await user.type(within(search).getByRole('searchbox', { name: /Rechercher/ }), 'zzz{Enter}');
     expect(await screen.findByText('Aucun projet ne correspond')).toBeVisible();
     const last = callsTo(fetchMock, 'GET /projects').at(-1);
@@ -175,9 +132,8 @@ describe('BuildPage filters', () => {
     expect(await screen.findByRole('link', { name: 'kora-sdk' })).toBeVisible();
     const cleared = screen.getByRole('search', { name: 'Rechercher un projet' });
     expect(within(cleared).getByRole('searchbox', { name: /Rechercher/ })).toHaveValue('');
-    expect(
-      within(cleared).getByRole('checkbox', { name: /Besoins ouverts uniquement/ }),
-    ).not.toBeChecked();
+    const again = callsTo(fetchMock, 'GET /projects').at(-1);
+    expect(new URL(again?.url ?? '').searchParams.has('open_needs')).toBe(false);
   });
 });
 

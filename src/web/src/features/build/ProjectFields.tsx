@@ -14,10 +14,7 @@ type FieldProps<T> = {
   error?: MessageKey | undefined;
 };
 
-/*
- * StageField, LicenseField and CountryField are the three optional project fields, shared by the create form and
- * the owner edit form.
- */
+/** How far the project is. Optional, like the licence and the country; the create and edit forms share the three. */
 export function StageField({ value, onChange, error }: FieldProps<Project['stage']>) {
   const { t } = useI18n();
   return (
@@ -34,6 +31,7 @@ export function StageField({ value, onChange, error }: FieldProps<Project['stage
   );
 }
 
+/** The licence of the code, by its SPDX identifier. */
 export function LicenseField({ value, onChange, error }: FieldProps<string>) {
   const { t } = useI18n();
   return (
@@ -52,6 +50,7 @@ export function LicenseField({ value, onChange, error }: FieldProps<string>) {
   );
 }
 
+/** The country the project is built from. */
 export function CountryField({ value, onChange, error }: FieldProps<string | null>) {
   const { t, locale } = useI18n();
   return (
@@ -68,7 +67,9 @@ export function CountryField({ value, onChange, error }: FieldProps<string | nul
   );
 }
 
+/** The experience a need asks for. */
 export type NeedLevel = NonNullable<NeedCreate['level']>;
+/** The time a need takes each week. */
 export type NeedTime = NonNullable<NeedCreate['time_commitment']>;
 const needTimes = ['lt2', '2to5'] as const satisfies readonly NeedTime[];
 const needLevels = ['beginner', 'intermediate', 'advanced'] as const satisfies readonly NeedLevel[];

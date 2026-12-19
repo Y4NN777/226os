@@ -1,10 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi } from '../../test/api';
 import { renderApp, setLanguages } from '../../test/render';
 import { selectOption } from '../../test/select';
-import { getVisibleText } from '../../test/visibleText';
 import { page, project } from './testFixtures';
 
 const second = project({
@@ -19,41 +18,11 @@ function lastParams(fetchMock: ReturnType<typeof mockApi>) {
   return new URL(calls[calls.length - 1]?.url ?? 'http://x').searchParams;
 }
 
-async function pick(label: RegExp, option: string) {
-  await selectOption(
-    screen.getByRole(label.source.includes('Pays') ? 'button' : 'combobox', { name: label }),
-    option,
-  );
-}
+const pickCountry = (option: string) =>
+  selectOption(screen.getByRole('button', { name: /^Pays/ }), option);
 
-describe('BuildPage stage and country', () => {
-  it('writes the stage and the country in each row meta', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({
-      'GET /projects': () => page([project({ stage: 'active', country_code: 'BF' }), second]),
-    });
-    await renderApp('/build?view=list');
-    const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
-    const scope = within(row as HTMLElement);
-    expect(scope.getByText('Actif')).toBeVisible();
-    expect(scope.getByText('BF')).toBeInTheDocument();
-    expect(scope.getByText('Burkina Faso')).toBeInTheDocument();
-    // A project with no country declares none: no empty placeholder.
-    const bare = within(
-      screen.getByRole('link', { name: 'sahel-docs' }).closest('li') as HTMLElement,
-    );
-    expect(bare.getByText('Idée')).toBeVisible();
-    expect(bare.queryByText(/^[A-Z]{2}$/)).not.toBeInTheDocument();
-  });
-
-  it('names the stage in English', async () => {
-    setLanguages(['en-US']);
-    mockApi({ 'GET /projects': () => page([project({ stage: 'maintained' })]) });
-    await renderApp('/build?view=list');
-    const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
-    expect(within(row as HTMLElement).getByText('Maintenance')).toBeVisible();
-  });
-});
+/** The sentence above the projects, its figures included. */
+const summary = () => document.querySelector('.build-summary')?.textContent;
 
 describe('BuildPage count', () => {
   it('counts every project from the total, not only the loaded ones', async () => {
@@ -61,23 +30,26 @@ describe('BuildPage count', () => {
     mockApi({ 'GET /projects': () => page([project(), second], 'cur-2', 12) });
     await renderApp('/build');
     await screen.findByRole('link', { name: 'kora-sdk' });
-    expect(getVisibleText('12 projets')).toBeInTheDocument();
+    expect(summary()).toBe('12 projets');
   });
 
-  it('says « 1 projet » in the singular', async () => {
+  it('says « 1 projet » and « 1 demande ouverte » in the singular', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /projects': () => page([project()]) });
     await renderApp('/build');
     await screen.findByRole('link', { name: 'kora-sdk' });
-    expect(getVisibleText('1 projet')).toBeInTheDocument();
+    expect(summary()).toBe('1 projet, 1 demande ouverte');
   });
 
   it('counts in English', async () => {
     setLanguages(['en-US']);
-    mockApi({ 'GET /projects': () => page([project(), second], null, 2) });
+    mockApi({
+      'GET /projects': () =>
+        page([project({ country_code: 'BF' }), { ...second, country_code: 'SN' }], null, 2),
+    });
     await renderApp('/build');
     await screen.findByRole('link', { name: 'kora-sdk' });
-    expect(getVisibleText('2 projects')).toBeInTheDocument();
+    expect(summary()).toBe('2 projects in 2 countries, 1 open request');
   });
 });
 
@@ -103,65 +75,29 @@ describe('BuildPage URL parameters', () => {
     expect(lastParams(fetchMock).has('sort')).toBe(false);
   });
 
-  it('puts the stage in the address and asks the server for it', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi({ 'GET /projects': () => page([project()]) });
-    const { router } = await renderApp('/build');
-    await screen.findByRole('link', { name: 'kora-sdk' });
-    await pick(/^Étape/, 'Prototype');
-    await waitFor(() => {
-      expect(lastParams(fetchMock).get('stage')).toBe('prototype');
-    });
-    expect(router.state.location.search).toMatchObject({ stage: 'prototype' });
-  });
-
   it('puts the country in the address and asks the server for it', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /projects': () => page([project()]) });
     const { router } = await renderApp('/build');
     await screen.findByRole('link', { name: 'kora-sdk' });
-    await pick(/^Pays/, 'Sénégal');
+    await pickCountry('Sénégal');
     await waitFor(() => {
       expect(lastParams(fetchMock).get('country')).toBe('SN');
     });
     expect(router.state.location.search).toMatchObject({ country: 'SN' });
   });
 
-  it('puts the sort in the address, and drops it for the default one', async () => {
+  it('keeps the rest of the address when the name is searched', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /projects': () => page([project()]) });
-    const { router } = await renderApp('/build');
-    await screen.findByRole('link', { name: 'kora-sdk' });
-    await pick(/^Trier/, 'Créés');
-    await waitFor(() => {
-      expect(lastParams(fetchMock).get('sort')).toBe('created');
-    });
-    expect(router.state.location.search).toMatchObject({ sort: 'created' });
-    await pick(/^Trier/, 'Besoins');
-    await waitFor(() => {
-      expect(lastParams(fetchMock).get('sort')).toBe('needs');
-    });
-    await pick(/^Trier/, 'Récents');
-    await waitFor(() => {
-      expect(lastParams(fetchMock).has('sort')).toBe(false);
-    });
-    expect(router.state.location.search).not.toHaveProperty('sort');
-  });
-
-  it('keeps the text search and the open-needs box in the address', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi({ 'GET /projects': () => page([project()]) });
-    const { router } = await renderApp('/build');
+    const { router } = await renderApp('/build?open=true');
     await screen.findByRole('link', { name: 'kora-sdk' });
     const user = userEvent.setup({ delay: null });
     await user.type(screen.getByRole('searchbox', { name: 'Rechercher un projet' }), 'sms{Enter}');
     await waitFor(() => {
       expect(lastParams(fetchMock).get('q')).toBe('sms');
     });
-    await user.click(screen.getByRole('checkbox', { name: 'Besoins ouverts uniquement' }));
-    await waitFor(() => {
-      expect(lastParams(fetchMock).get('open_needs')).toBe('true');
-    });
+    expect(lastParams(fetchMock).get('open_needs')).toBe('true');
     expect(router.state.location.search).toMatchObject({ q: 'sms', open: true });
   });
 
@@ -178,9 +114,9 @@ describe('BuildPage URL parameters', () => {
     await screen.findByRole('link', { name: 'kora-sdk' });
     await user.click(screen.getByRole('button', { name: 'Afficher plus' }));
     await screen.findByRole('link', { name: 'sahel-docs' });
-    await pick(/^Trier/, 'Créés');
+    await pickCountry('Sénégal');
     await waitFor(() => {
-      expect(lastParams(fetchMock).get('sort')).toBe('created');
+      expect(lastParams(fetchMock).get('country')).toBe('SN');
     });
     expect(lastParams(fetchMock).has('cursor')).toBe(false);
   });
