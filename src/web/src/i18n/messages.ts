@@ -311,7 +311,6 @@ const en: Record<MessageKey, string> = {
   ...home.en,
   ...solve.en,
   ...assistant.en,
-  ...assistant.en,
   ...build.en,
   ...profile.en,
   ...connect.en,
