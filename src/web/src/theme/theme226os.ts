@@ -15,8 +15,11 @@ export const tokens: Record<string, Token> = {
   '--color-border': ['#DCE3D6', '#43503C'],
   // Input, select and textarea outlines: 3:1 or more on the body and card surfaces.
   '--color-border-emphasized': ['#828E7E', '#7E8E75'],
-  // Secondary buttons and segmented tracks: the Astryx default is a blue grey, off the palette.
+  // Secondary surfaces, hovers and the dialog scrim: the Astryx defaults are a blue grey.
   '--color-neutral': ['#E6ECDF', '#2C3926'],
+  '--color-overlay': ['#0B0F0C80', '#0B0F0CB3'],
+  '--color-overlay-hover': ['#2B440E0D', '#F4F7EF0F'],
+  '--color-overlay-pressed': ['#2B440E1A', '#F4F7EF1F'],
   '--color-accent': ['#4D721D', '#BDE874'],
   '--color-on-accent': ['#FFFFFF', '#16220E'],
   '--color-text-accent': ['#4D721D', '#BDE874'],
