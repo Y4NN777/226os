@@ -8,6 +8,8 @@
 # ACME_EMAIL), and its PUBLIC_HOST must equal the PUBLIC_HOST of deploy/<target>.conf (a wrong host for the
 # environment is refused before anything is sent). E2E_USER and E2E_PASSWORD (the CI's test account, kept in the same
 # sops file) are dropped: the server never receives them. Errors name variables, never print values.
+# Exit codes: 0 env written to stdout; 2 refused (missing or malformed image, env rejected by the guard, host
+# mismatch); 64 usage. The plaintext copy lives in a mode 600 temporary file (RAM when available), removed on exit.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -4,6 +4,8 @@
 # AGENTS.md, .mcp.json and .claude/ directories, at any depth. The code under review stays. The deep job runs this right
 # after checking the pull request head out under pr/ (actions/checkout cannot put it outside the workspace).
 # Usage: scripts/review-strip-pr.sh DIR
+# Side effects: deletes files and directories under DIR (never inside a .git directory). Exit codes: 0 stripped and
+# verified; 1 a matching file is still present afterwards; 2 DIR is missing or not a directory.
 set -euo pipefail
 
 dir="${1:-}"

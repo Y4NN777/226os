@@ -7,16 +7,18 @@
 #   --ssh-fingerprint SHA256:...   the fingerprint of YOUR key that logs in as root (`ssh-keygen -lf` of your public
 #                                  key). Without it (or an interactive answer naming it) sshd is not touched.
 #
-# What it does:
-#   1. Docker Engine and the compose plugin, from Docker's official apt repository
-#   2. make, curl and age (the deploy runs `make seed`, the smoke test and the backup encryption on the server) (the deploy runs `make seed` and the smoke test on the server)
-#   3. the `deploy` user, in the docker group, with ONLY the CI public key
-#   4. ufw: deny incoming except the sshd port (rate limited), 80 and 443
-#   5. unattended security upgrades
-#   6. /opt/226os owned by deploy (env/, backups/, state/ inside)
-#   7. sshd: no password login (a drop-in file, checked with sshd -t, then a reload: open sessions keep working).
+# What it does (the numbered steps below match the [n] lines it prints):
+#   1. Docker Engine and the compose plugin from Docker's official apt repository (key pinned by fingerprint), plus
+#      make, curl and age: the deploy runs `make seed`, the smoke test and the backup encryption on the server
+#   2. the `deploy` user, in the docker group, with ONLY the CI public key (prefixed `restrict`)
+#   3. ufw: deny incoming except the sshd port (rate limited), 80 and 443
+#   4. unattended security upgrades
+#   5. /opt/226os owned by deploy (env/, backups/, state/ inside)
+#   6. sshd: no password login (a drop-in file, checked with sshd -t, then a reload: open sessions keep working).
 #      Skipped, with a warning, unless the fingerprint you give is one of the keys in /root/.ssh/authorized_keys.
 #      After the reload `sshd -T` must report passwordauthentication no, or the change is rolled back.
+# Exit codes: 0 done (a skipped sshd step is still 0), 2 refused (not root, unsupported distribution, pinned key or
+# sshd check failed), 64 usage error, any other non-zero from a failing command (set -e).
 # Note: the `docker` group is root-equivalent; ufw does not filter ports that Docker publishes itself (here only
 # Traefik publishes 80 and 443). Nothing prints the key material or any secret.
 set -euo pipefail

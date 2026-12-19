@@ -6,8 +6,9 @@
 # Writes the inventory under $REPORTS_DIR/licenses (default reports/licenses, git-ignored).
 # THIRD_PARTY_NOTICES.md is NOT edited. The licence list itself lives in scripts/check-licenses.py.
 # Network: none beyond what the lockfile-pinned dependencies already are (pnpm reads node_modules metadata).
-# Environment: REPORTS_DIR (output root), GOTOOLCHAIN (defaults to the pinned toolchain). Exit code: that of check-licenses.py,
-# which is exec-ed, so a licence outside the approved list fails the target.
+# Environment: REPORTS_DIR (output root), GOTOOLCHAIN (defaults to the pinned toolchain).
+# Exit code: that of check-licenses.py, which is exec-ed, so a licence outside the approved list fails the target.
+# A failure of go-licenses or pnpm stops the script earlier with a non-zero code.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

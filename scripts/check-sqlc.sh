@@ -27,8 +27,8 @@ if [ -n "$untracked" ]; then
   printf 'check-sqlc: untracked generated files:\n%s\n' "$untracked" >&2
   fail=1
 fi
-# A tracked file that sqlc no longer generates would linger silently: it shows as deleted
-# only if sqlc removed it, so also list tracked files that are missing on disk.
+# Name the tracked generated files that are absent from the working tree. The diff above already fails on
+# them; this lists them. A stale file that sqlc no longer writes is NOT caught: it stays present and unchanged.
 missing="$(git ls-files --deleted -- "$out")"
 if [ -n "$missing" ]; then
   printf 'check-sqlc: tracked generated files missing after generation:\n%s\n' "$missing" >&2

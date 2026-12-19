@@ -15,7 +15,7 @@
 #   check                   verify nothing under secrets/ is plaintext (scripts/check-secrets-encrypted.sh)
 # Profiles: local-dev, staging-test, production-live. Needs sops and age (keygen only needs age-keygen).
 #
-# Test and CI overrides: SECRETS_DIR, SECRETS_OUT_DIR, SECRETS_ENV_TEMPLATE, SOPS_AGE_KEY_FILE.
+# Exit: 0 ok, 1 any failure, 64 usage. Test/CI env overrides: SECRETS_DIR, SECRETS_OUT_DIR, SECRETS_ENV_TEMPLATE, SOPS_AGE_KEY_FILE.
 set -euo pipefail
 umask 077
 # A KMS, PGP or Vault key group set in the caller's environment would silently change who can decrypt (or

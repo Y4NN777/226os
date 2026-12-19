@@ -13,7 +13,8 @@
 #   - any other work branch: pass only if develop contains main.
 # Fails closed: a missing variable, a GitHub API error or a non-numeric answer is a failure.
 #
-# Environment: GITHUB_REPOSITORY (owner/name), GH_TOKEN, BASE_REF, HEAD_REF, HEAD_SHA.
+# Environment: GITHUB_REPOSITORY (owner/name), BASE_REF, HEAD_REF, HEAD_SHA (checked here), and GH_TOKEN (read by
+# `gh`; without it the API calls fail, which also fails closed). Exit codes: 0 pass or not concerned; 1 fail.
 set -euo pipefail
 
 SYNC_BRANCH="chore/platform/sync-main-into-develop"

@@ -3,6 +3,9 @@
 # migration version with the source, always drop the scratch database. Never touches the source database.
 # Usage: scripts/restore-check.sh <profile> <dump>
 # Outside local-dev it needs RESTORE_CHECK_CONFIRM=<profile> (it still never writes to the real database).
+# <dump> must be a regular file (not a symlink) that starts with the pg_dump custom-format magic `PGDMP`.
+# Exit codes: 0 PASS; 1 the table count or the migration version differs; 2 refused (profile, confirmation or
+# dump); any other code is that of the failing step (for example pg_restore, which stops on the first error).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
