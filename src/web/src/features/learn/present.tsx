@@ -147,6 +147,7 @@ function toneOf(id: string): 0 | 1 | 2 {
   return (hash % 3) as 0 | 1 | 2;
 }
 
+/** The tile that stands for a row: the kind icon, tinted per item (series always the first tint). Decorative. */
 export function KindThumb({ kind, id }: { kind: LearnKind; id: string }) {
   const tone = kind === 'series' ? 0 : toneOf(id);
   return (

@@ -120,6 +120,7 @@ function Detail({ series }: { series: TrainingSeries }) {
   );
 }
 
+/** One training series with its lessons: public to read, a 404 shows a not-found state. */
 export function SeriesPage() {
   const { t } = useI18n();
   const { seriesId } = useParams({ from: '/app/apprendre/formations/$seriesId' });

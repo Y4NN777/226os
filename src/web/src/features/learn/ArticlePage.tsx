@@ -139,6 +139,7 @@ function Detail({ article }: { article: Article }) {
   );
 }
 
+/** One article: public to read, a 404 shows a not-found state. Its title is given to the assistant as the page being read. */
 export function ArticlePage() {
   const { t } = useI18n();
   const { articleId } = useParams({ from: '/app/apprendre/articles/$articleId' });
