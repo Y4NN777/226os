@@ -275,6 +275,20 @@ describe('ecrire page', () => {
     });
   });
 
+  it('sends the cover chosen for the article', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = mockApi({ ...member, 'POST /learn/articles': ok });
+    await renderApp('/ecrire');
+    await fillRequired();
+    const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByRole('button', { name: 'Changer' }));
+    await user.click(screen.getByRole('button', { name: 'Tissu 2' }));
+    await publish();
+    await screen.findByRole('heading', { name: 'Article publié' });
+    const [request] = callsTo(fetchMock, 'POST /learn/articles');
+    expect(await bodyOf(request as Request)).toMatchObject({ cover: { variant: 1 } });
+  });
+
   it('offers the 14 themes', async () => {
     setLanguages(['fr-FR']);
     mockApi(member);

@@ -687,6 +687,7 @@ Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] A chosen cover is worn wherever the content is drawn: lists, cards, pages, home, landing and profile; a setup shows its cloth in place of its beads. Tests: `features/covers.test.tsx`, `landing/weave.test.tsx`, `components/Thumbnail.test.tsx`, `setups/placements.test.tsx`.
 - [x] `CoverField`: one button opens six cloths, twelve colours, « D’autres tissus » and « Par défaut », with the preview; keyboard, names and 44 px targets on a phone. Tests: `components/CoverField.test.tsx`.
 - [x] The cover in the forms of a project, new and edited: the preview is the cloth its page shows. Tests: `build/ProjectForm.data.test.tsx`, `build/ProjectPage.data.test.tsx`.
+- [x] The cover in the form of an article. Tests: `learn/WritePage.test.tsx`.
 - [ ] Search results carry no cover in the contract: they keep the cloth of their title. Needs `cover` on `SearchHit`.
 - [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 
