@@ -571,6 +571,12 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] `MarkdownField`: one editor for questions, answers and articles, with marks, a faithful preview and pasted code put in a block.
 - [x] `QuickSearch`: Ctrl K (or "/") opens pages, actions and the first results; it replaces the header field and the phone overlay.
 
+## S12 — Core journey: search, home, question, ask, assistant (owner request 2026-12-18)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `feature/solve/core-journey` (on top of S11) · Contract: none (no API change)
+
+- [x] Search finds content by its tag (`Tagged*` queries, after the full-text hits; never for the assistant's retrieval).
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).

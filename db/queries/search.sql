@@ -180,3 +180,91 @@ SELECT c.id, c.title, left(c.excerpt_src, 600)::text AS excerpt, c.language, c.p
 FROM candidates c CROSS JOIN i
 ORDER BY word_similarity(i.q, c.key) DESC, c.id
 LIMIT sqlc.arg('row_limit');
+
+-- Tag matches. Full text reads titles, summaries and bodies, never the tags, so a question tagged « webhooks »
+-- whose text does not say the word was missed. The service appends these rows after the full-text hits of the
+-- group, for GET /search only (never for the assistant's retrieval). The whole query must name the tag: word
+-- similarity above the pg_trgm default (0.6) lets « webhook » find « webhooks » through tags_slug_trgm_idx, and
+-- at most 20 tags are read. Same visibility, filters and negation guard as above; newest first.
+
+-- name: TaggedQuestions :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent(sqlc.arg('q')::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent(sqlc.arg('q')::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT q.id, q.title, left(q.body_md, 600)::text AS excerpt, q.language, q.published_at
+FROM questions q
+WHERE q.status = 'published'
+  AND EXISTS (SELECT 1 FROM question_tags x JOIN near ON near.id = x.tag_id WHERE x.question_id = q.id)
+  AND (sqlc.narg('country')::text IS NULL OR q.country_code = sqlc.narg('country'))
+  AND (sqlc.narg('lang')::text IS NULL OR q.language = sqlc.narg('lang'))
+ORDER BY q.published_at DESC NULLS LAST, q.id
+LIMIT sqlc.arg('row_limit');
+
+-- name: TaggedResources :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent(sqlc.arg('q')::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent(sqlc.arg('q')::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT r.id, r.name AS title, left(r.summary, 600)::text AS excerpt, r.summary_language AS language, r.published_at
+FROM resources r
+JOIN providers p ON p.id = r.provider_id AND p.status = 'published' AND p.removed_at IS NULL
+WHERE r.status = 'published'
+  AND EXISTS (SELECT 1 FROM resource_tags x JOIN near ON near.id = x.tag_id WHERE x.resource_id = r.id)
+  AND (sqlc.narg('country')::text IS NULL OR EXISTS (
+        SELECT 1 FROM resource_countries c
+        WHERE c.resource_id = r.id AND c.country_code = sqlc.narg('country')))
+  AND (sqlc.narg('lang')::text IS NULL OR r.summary_language = sqlc.narg('lang'))
+ORDER BY r.published_at DESC NULLS LAST, r.id
+LIMIT sqlc.arg('row_limit');
+
+-- name: TaggedProjects :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent(sqlc.arg('q')::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent(sqlc.arg('q')::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT p.id, p.name AS title, left(p.summary, 600)::text AS excerpt, p.language, p.published_at
+FROM projects p
+WHERE p.status = 'published' AND p.visibility = 'public'
+  AND EXISTS (SELECT 1 FROM project_tags x JOIN near ON near.id = x.tag_id WHERE x.project_id = p.id)
+  AND (sqlc.narg('country')::text IS NULL OR p.country_code = sqlc.narg('country'))
+  AND (sqlc.narg('lang')::text IS NULL OR p.language = sqlc.narg('lang'))
+ORDER BY p.published_at DESC NULLS LAST, p.id
+LIMIT sqlc.arg('row_limit');
+
+-- name: TaggedLearn :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent(sqlc.arg('q')::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent(sqlc.arg('q')::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT a.id, a.title, left(COALESCE(NULLIF(a.summary, ''), a.body_md), 600)::text AS excerpt, a.language, a.published_at
+FROM learn_articles a
+WHERE a.status = 'published'
+  AND EXISTS (SELECT 1 FROM learn_article_tags x JOIN near ON near.id = x.tag_id WHERE x.article_id = a.id)
+  AND (sqlc.narg('lang')::text IS NULL OR a.language = sqlc.narg('lang'))
+ORDER BY a.published_at DESC NULLS LAST, a.id
+LIMIT sqlc.arg('row_limit');

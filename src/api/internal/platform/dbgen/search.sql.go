@@ -557,3 +557,273 @@ func (q *Queries) SimilarResources(ctx context.Context, arg SimilarResourcesPara
 	}
 	return items, nil
 }
+
+const taggedLearn = `-- name: TaggedLearn :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent($3::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent($3::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT a.id, a.title, left(COALESCE(NULLIF(a.summary, ''), a.body_md), 600)::text AS excerpt, a.language, a.published_at
+FROM learn_articles a
+WHERE a.status = 'published'
+  AND EXISTS (SELECT 1 FROM learn_article_tags x JOIN near ON near.id = x.tag_id WHERE x.article_id = a.id)
+  AND ($1::text IS NULL OR a.language = $1)
+ORDER BY a.published_at DESC NULLS LAST, a.id
+LIMIT $2
+`
+
+type TaggedLearnParams struct {
+	Lang     pgtype.Text
+	RowLimit int32
+	Q        string
+}
+
+type TaggedLearnRow struct {
+	ID          pgtype.UUID
+	Title       string
+	Excerpt     string
+	Language    string
+	PublishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) TaggedLearn(ctx context.Context, arg TaggedLearnParams) ([]TaggedLearnRow, error) {
+	rows, err := q.db.Query(ctx, taggedLearn, arg.Lang, arg.RowLimit, arg.Q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaggedLearnRow{}
+	for rows.Next() {
+		var i TaggedLearnRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Excerpt,
+			&i.Language,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taggedProjects = `-- name: TaggedProjects :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent($4::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent($4::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT p.id, p.name AS title, left(p.summary, 600)::text AS excerpt, p.language, p.published_at
+FROM projects p
+WHERE p.status = 'published' AND p.visibility = 'public'
+  AND EXISTS (SELECT 1 FROM project_tags x JOIN near ON near.id = x.tag_id WHERE x.project_id = p.id)
+  AND ($1::text IS NULL OR p.country_code = $1)
+  AND ($2::text IS NULL OR p.language = $2)
+ORDER BY p.published_at DESC NULLS LAST, p.id
+LIMIT $3
+`
+
+type TaggedProjectsParams struct {
+	Country  pgtype.Text
+	Lang     pgtype.Text
+	RowLimit int32
+	Q        string
+}
+
+type TaggedProjectsRow struct {
+	ID          pgtype.UUID
+	Title       string
+	Excerpt     string
+	Language    string
+	PublishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) TaggedProjects(ctx context.Context, arg TaggedProjectsParams) ([]TaggedProjectsRow, error) {
+	rows, err := q.db.Query(ctx, taggedProjects,
+		arg.Country,
+		arg.Lang,
+		arg.RowLimit,
+		arg.Q,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaggedProjectsRow{}
+	for rows.Next() {
+		var i TaggedProjectsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Excerpt,
+			&i.Language,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taggedQuestions = `-- name: TaggedQuestions :many
+
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent($4::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent($4::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT q.id, q.title, left(q.body_md, 600)::text AS excerpt, q.language, q.published_at
+FROM questions q
+WHERE q.status = 'published'
+  AND EXISTS (SELECT 1 FROM question_tags x JOIN near ON near.id = x.tag_id WHERE x.question_id = q.id)
+  AND ($1::text IS NULL OR q.country_code = $1)
+  AND ($2::text IS NULL OR q.language = $2)
+ORDER BY q.published_at DESC NULLS LAST, q.id
+LIMIT $3
+`
+
+type TaggedQuestionsParams struct {
+	Country  pgtype.Text
+	Lang     pgtype.Text
+	RowLimit int32
+	Q        string
+}
+
+type TaggedQuestionsRow struct {
+	ID          pgtype.UUID
+	Title       string
+	Excerpt     string
+	Language    string
+	PublishedAt pgtype.Timestamptz
+}
+
+// Tag matches. Full text reads titles, summaries and bodies, never the tags, so a question tagged « webhooks »
+// whose text does not say the word was missed. The service appends these rows after the full-text hits of the
+// group, for GET /search only (never for the assistant's retrieval). The whole query must name the tag: word
+// similarity above the pg_trgm default (0.6) lets « webhook » find « webhooks » through tags_slug_trgm_idx, and
+// at most 20 tags are read. Same visibility, filters and negation guard as above; newest first.
+func (q *Queries) TaggedQuestions(ctx context.Context, arg TaggedQuestionsParams) ([]TaggedQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, taggedQuestions,
+		arg.Country,
+		arg.Lang,
+		arg.RowLimit,
+		arg.Q,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaggedQuestionsRow{}
+	for rows.Next() {
+		var i TaggedQuestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Excerpt,
+			&i.Language,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const taggedResources = `-- name: TaggedResources :many
+WITH i AS NOT MATERIALIZED (SELECT f_unaccent($4::text) AS q,
+  websearch_to_tsquery('simple', f_unaccent($4::text)) AS tsq),
+near AS (
+  SELECT t.id
+  FROM tags t
+  CROSS JOIN i
+  WHERE querytree(i.tsq) NOT IN ('', 'T') AND strpos(i.tsq::text, '!') = 0
+    AND t.status = 'active' AND t.slug %> i.q
+  LIMIT 20
+)
+SELECT r.id, r.name AS title, left(r.summary, 600)::text AS excerpt, r.summary_language AS language, r.published_at
+FROM resources r
+JOIN providers p ON p.id = r.provider_id AND p.status = 'published' AND p.removed_at IS NULL
+WHERE r.status = 'published'
+  AND EXISTS (SELECT 1 FROM resource_tags x JOIN near ON near.id = x.tag_id WHERE x.resource_id = r.id)
+  AND ($1::text IS NULL OR EXISTS (
+        SELECT 1 FROM resource_countries c
+        WHERE c.resource_id = r.id AND c.country_code = $1))
+  AND ($2::text IS NULL OR r.summary_language = $2)
+ORDER BY r.published_at DESC NULLS LAST, r.id
+LIMIT $3
+`
+
+type TaggedResourcesParams struct {
+	Country  pgtype.Text
+	Lang     pgtype.Text
+	RowLimit int32
+	Q        string
+}
+
+type TaggedResourcesRow struct {
+	ID          pgtype.UUID
+	Title       string
+	Excerpt     string
+	Language    string
+	PublishedAt pgtype.Timestamptz
+}
+
+func (q *Queries) TaggedResources(ctx context.Context, arg TaggedResourcesParams) ([]TaggedResourcesRow, error) {
+	rows, err := q.db.Query(ctx, taggedResources,
+		arg.Country,
+		arg.Lang,
+		arg.RowLimit,
+		arg.Q,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TaggedResourcesRow{}
+	for rows.Next() {
+		var i TaggedResourcesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Excerpt,
+			&i.Language,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
