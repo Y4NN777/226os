@@ -286,8 +286,12 @@
 }
 .build-card h3 a {
   color: inherit;
-  font: inherit;
+  font-weight: inherit;
   text-decoration: none;
+}
+/* Astryx Link sets its own weight on the inner text span: the title's weight wins. */
+.build-card h3 a * {
+  font-weight: inherit;
 }
 /* The title link covers the card, so the whole card opens the project. */
 .build-card h3 a::after {

@@ -5,9 +5,12 @@ import { CodeIcon, FileTextIcon, MessageIcon } from '../../components/icons';
 import { ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
-import { Tag, TagList } from '../../components/Tag';
+import { Tag } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
+import { personName } from '../build/present';
+import { NeedsBadge, ProjectCover } from '../build/ProjectCard';
 
 type Question = components['schemas']['Question'];
 type Resource = components['schemas']['Resource'];
@@ -72,11 +75,11 @@ export function QuestionRow({ question }: { question: Question }) {
       title={question.title}
       href={`/questions/${question.id}`}
       lang={question.lang}
-      lead={<Avatar name={question.author.display_name} />}
-      tags={question.tags.length > 0 ? <TagList tags={question.tags.slice(0, 3)} /> : undefined}
+      lead={<Avatar name={personName(question.author, t)} />}
+      tags={question.tags.length > 0 ? <TopicList ids={question.tags.slice(0, 3)} /> : undefined}
       meta={
         <Meta>
-          <MetaItem>{question.author.display_name}</MetaItem>
+          <MetaItem>{personName(question.author, t)}</MetaItem>
           {question.country ? <Country code={question.country} /> : null}
           <MetaItem>
             <time dateTime={question.created_at}>{formatDate(question.created_at, locale)}</time>
@@ -126,38 +129,22 @@ export function ResourceRow({ resource }: { resource: Resource }) {
   );
 }
 
-/** A project as a list row. */
-export function ProjectRow({ project }: { project: Project }) {
+/** One of the member's own projects: the row opens its channels, where the work happens. */
+export function OwnProjectRow({ project }: { project: Project }) {
   const { t } = useI18n();
-  const open = project.open_needs_count;
   return (
     <ListRow
       title={project.name}
-      href={`/build/${project.id}`}
-      lead={<Avatar name={project.name} />}
+      href={`/build/${project.id}?tab=channels`}
+      lead={<ProjectCover project={project} size="mini" />}
       lang={project.lang}
-      excerpt={project.description}
-      tags={
-        project.technologies.length > 0 ? (
-          <TagList tags={project.technologies.slice(0, 3)} />
-        ) : undefined
-      }
+      excerpt={project.summary ?? project.description}
       meta={
         <Meta>
-          <MetaItem>{t('feed.by', { name: project.owner.display_name })}</MetaItem>
-          {project.owner.country ? <Country code={project.owner.country} /> : null}
+          <StatusBadge kind="accepted" label={t('feed.own.mine')} />
         </Meta>
       }
-      aside={
-        open > 0 ? (
-          <>
-            <StatusBadge kind="open" />
-            <span>
-              {open === 1 ? t('feed.row.needs.one') : t('feed.row.needs.many', { n: open })}
-            </span>
-          </>
-        ) : undefined
-      }
+      aside={<NeedsBadge count={project.open_needs_count} />}
     />
   );
 }
@@ -170,7 +157,7 @@ export function ArticleRow({ article }: { article: Article }) {
     <ListRow
       title={article.title}
       href={`/apprendre/articles/${article.id}`}
-      lead={<Avatar name={article.author.display_name} />}
+      lead={<Avatar name={personName(article.author, t)} />}
       lang={article.lang}
       excerpt={article.summary}
       meta={
@@ -178,9 +165,10 @@ export function ArticleRow({ article }: { article: Article }) {
           <MetaItem icon={tutorial ? CodeIcon : FileTextIcon}>
             {t(tutorial ? 'feed.type.tutorial' : 'feed.type.article')}
           </MetaItem>
-          <MetaItem>{article.author.display_name}</MetaItem>
+          <MetaItem>{personName(article.author, t)}</MetaItem>
           <MetaItem>{t(`feed.level.${article.level}`)}</MetaItem>
           <Tag label={article.lang.toUpperCase()} />
+          {article.tags.length > 0 ? <TopicList ids={article.tags.slice(0, 3)} /> : null}
         </Meta>
       }
       aside={

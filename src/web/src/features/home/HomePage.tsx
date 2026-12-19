@@ -4,7 +4,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { useNavigate } from '@tanstack/react-router';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
@@ -16,12 +16,14 @@ import {
   SearchIcon,
   SparklesIcon,
   UserIcon,
+  UsersIcon,
   type SvgIcon,
 } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from '../assistant/AssistantProvider';
+import { ProjectGrid } from '../build/ProjectCard';
 import { inCountry } from '../connect/place';
 import {
   useHomeArticles,
@@ -30,9 +32,11 @@ import {
   useHomeResources,
   useInterests,
   useMyQuestions,
+  useOwnProjects,
   useQuestionsToHelp,
 } from './queries';
-import { ArticleRow, ProjectRow, QuestionRow, ResourceRow } from './rows';
+import { ArticleRow, OwnProjectRow, QuestionRow, ResourceRow } from './rows';
+import { byTrade, examplesFor, trades, useTrade, type TradeId } from './trades';
 import './home.css';
 
 /** The search text is cut to this many characters (code points) before it is sent to the search page. */
@@ -53,15 +57,22 @@ function LiveSection<T>({
   more,
   result,
   empty,
+  order = (items) => items,
   render,
+  renderAll,
 }: {
   icon: SvgIcon;
   title: string;
   more: { href: string; label: string };
   result: LiveQuery<T>;
   empty: string;
-  render: (item: T) => ReactNode;
-}) {
+  /** Changes the order of the entries, never their number. */
+  order?: (items: readonly T[]) => readonly T[];
+} & (
+  | { render: (item: T) => ReactNode; renderAll?: undefined }
+  /** For entries that are not rows: the whole list, named by the section. */
+  | { render?: undefined; renderAll: (items: readonly T[], label: string) => ReactNode }
+)) {
   const headingId = useId();
   let body: ReactNode;
   if (result.isPending) {
@@ -71,7 +82,12 @@ function LiveSection<T>({
   } else if (result.data.items.length === 0) {
     body = <EmptyState title={empty} icon={icon} headingLevel={3} />;
   } else {
-    body = <List label={title}>{result.data.items.map(render)}</List>;
+    const items = order(result.data.items);
+    body = renderAll ? (
+      renderAll(items, title)
+    ) : (
+      <List label={title}>{items.map((item) => render(item))}</List>
+    );
   }
   return (
     <section className="feed-section" aria-labelledby={headingId}>
@@ -89,13 +105,25 @@ function LiveSection<T>({
   );
 }
 
-/** The one question of the home page: what is blocking you. Search it, or take it to the assistant. */
-function Composer({ name }: { name: string }) {
+/**
+ * The one question of the home page: the problem, in words. Search it, or take it to the assistant. The trade above it
+ * puts what belongs to it first in the sections below, and gives examples of that field.
+ */
+function Composer({
+  name,
+  trade,
+  onTrade,
+}: {
+  name: string;
+  trade: TradeId | null;
+  onTrade: (trade: TradeId | null) => void;
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { open } = useAssistant();
   const headingId = useId();
   const [value, setValue] = useState('');
+  const form = useRef<HTMLFormElement>(null);
   const search = () => {
     const q = Array.from(value.trim()).slice(0, SEARCH_MAX_LENGTH).join('');
     void navigate({ to: '/recherche', search: q ? { q } : {} });
@@ -103,7 +131,22 @@ function Composer({ name }: { name: string }) {
   return (
     <section className="feed-hero" aria-labelledby={headingId}>
       <h1 id={headingId}>{t('feed.hello', { name })}</h1>
+      <div className="feed-trades" role="group" aria-label={t('feed.trade.label')}>
+        {trades.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={id === trade}
+            onClick={() => {
+              onTrade(id === trade ? null : id);
+            }}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
       <form
+        ref={form}
         className="feed-composer"
         onSubmit={(event) => {
           event.preventDefault();
@@ -140,36 +183,110 @@ function Composer({ name }: { name: string }) {
           />
         </div>
       </form>
+      <ul className="feed-examples" aria-label={t('feed.ex.label')}>
+        {examplesFor(trade).map((key) => (
+          <li key={key}>
+            <button
+              type="button"
+              onClick={() => {
+                setValue(t(key));
+                form.current?.querySelector('textarea')?.focus();
+              }}
+            >
+              {t(key)}
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 /**
- * The member home: what is blocking you, what moved on your questions, where you can help, then
- * content picked by your country and skills. Nothing is guessed: without a profile, the latest.
+ * The member home: your projects, projects to join, articles, questions, then the catalogue of your country. Choosing a
+ * trade changes the order inside the sections and hides nothing.
  */
 export function HomePage() {
   const { t, locale } = useI18n();
   const session = useSession();
   const name = session.data?.user?.display_name ?? '';
+  const [trade, chooseTrade] = useTrade();
   const { isReady, username, skills, country } = useInterests();
   const mine = useMyQuestions(username);
+  const own = useOwnProjects(username);
   const help = useQuestionsToHelp(skills, username);
   const helps = help.items.length > 0;
   const latest = useHomeQuestions(isReady && !help.isPending && !helps);
   const resources = useHomeResources(country, isReady);
-  const [skill] = skills;
-  const matching = useHomeProjects(skill, isReady && skill !== undefined);
-  const matches = skill !== undefined && (matching.data?.items.length ?? 0) > 0;
-  const anyProjects = useHomeProjects(
-    undefined,
-    isReady && (skill === undefined || (!matching.isPending && !matches)),
-  );
+  const projects = useHomeProjects();
   const articles = useHomeArticles();
+  const ownItems = own.data?.items ?? [];
+  const toJoin = byTrade(
+    trade,
+    (projects.data?.items ?? []).filter((project) => project.owner.username !== username),
+    (project) => project.technologies,
+  );
 
   return (
     <div className="feed-page">
-      <Composer name={name} />
+      <Composer name={name} trade={trade} onTrade={chooseTrade} />
+
+      {ownItems.length > 0 ? (
+        <LiveSection
+          icon={HammerIcon}
+          title={t('feed.own.title')}
+          more={{ href: `/profils/${username ?? ''}`, label: t('feed.mine.more') }}
+          result={own}
+          empty=""
+          render={(project) => <OwnProjectRow key={project.id} project={project} />}
+        />
+      ) : null}
+
+      <LiveSection
+        icon={UsersIcon}
+        title={t('feed.projects.title')}
+        more={{ href: '/build', label: t('feed.projects.more') }}
+        result={{
+          data: projects.data ? { items: toJoin } : undefined,
+          error: projects.error,
+          isPending: projects.isPending,
+          refetch: projects.refetch,
+        }}
+        empty={t('feed.projects.empty')}
+        renderAll={(items, label) => <ProjectGrid label={label} projects={items} />}
+      />
+
+      {isReady && !own.isPending && ownItems.length === 0 ? (
+        <section className="feed-show">
+          <div>
+            <h2>{t('feed.show.title')}</h2>
+            <p>{t('feed.show.body')}</p>
+          </div>
+          <Button variant="secondary" label={t('feed.show.action')} href="/build" />
+        </section>
+      ) : null}
+
+      <LiveSection
+        icon={BookIcon}
+        title={t('feed.learn.title')}
+        more={{ href: '/apprendre', label: t('feed.learn.more') }}
+        result={articles}
+        order={(items) => byTrade(trade, items, (article) => article.tags)}
+        empty={t('feed.learn.empty')}
+        render={(article) => <ArticleRow key={article.id} article={article} />}
+      />
+
+      <LiveSection
+        icon={HelpIcon}
+        title={t(helps ? 'feed.help.title' : 'feed.questions.title')}
+        more={{ href: '/solve', label: t('feed.questions.more') }}
+        result={
+          helps ? { data: help, error: null, isPending: false, refetch: () => undefined } : latest
+        }
+        order={(items) => byTrade(trade, items, (question) => question.tags)}
+        empty={t('feed.questions.empty')}
+        render={(question) => <QuestionRow key={question.id} question={question} />}
+      />
 
       {mine.data && mine.data.items.length > 0 ? (
         <LiveSection
@@ -183,26 +300,6 @@ export function HomePage() {
       ) : null}
 
       <LiveSection
-        icon={HelpIcon}
-        title={t(helps ? 'feed.help.title' : 'feed.questions.title')}
-        more={{ href: '/solve', label: t('feed.questions.more') }}
-        result={
-          helps ? { data: help, error: null, isPending: false, refetch: () => undefined } : latest
-        }
-        empty={t('feed.questions.empty')}
-        render={(question) => <QuestionRow key={question.id} question={question} />}
-      />
-
-      <LiveSection
-        icon={BookIcon}
-        title={t('feed.learn.title')}
-        more={{ href: '/apprendre', label: t('feed.learn.more') }}
-        result={articles}
-        empty={t('feed.learn.empty')}
-        render={(article) => <ArticleRow key={article.id} article={article} />}
-      />
-
-      <LiveSection
         icon={CompassIcon}
         title={
           country
@@ -211,17 +308,14 @@ export function HomePage() {
         }
         more={{ href: '/discover', label: t('feed.catalog.more') }}
         result={resources}
+        order={(items) =>
+          byTrade(trade, items, (item) => [
+            item.category,
+            ...item.sdk_languages.map((sdk) => sdk.language),
+          ])
+        }
         empty={t('feed.catalog.empty')}
         render={(item) => <ResourceRow key={item.id} resource={item} />}
-      />
-
-      <LiveSection
-        icon={HammerIcon}
-        title={matches ? t('feed.projects.skill', { skill }) : t('feed.projects.title')}
-        more={{ href: '/build', label: t('feed.projects.more') }}
-        result={matches ? matching : anyProjects}
-        empty={t('feed.projects.empty')}
-        render={(project) => <ProjectRow key={project.id} project={project} />}
       />
     </div>
   );

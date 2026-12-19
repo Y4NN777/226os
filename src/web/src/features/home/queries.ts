@@ -8,6 +8,8 @@ type QuestionPage = components['schemas']['QuestionPage'];
 
 /** Small previews: the home page shows four entries per section and links to the full lists. */
 const LIMIT = 4;
+/** Projects to join: two rows of cards on a wide screen. */
+const PROJECTS = 8;
 /** Skills used to look for questions, one request each. */
 const SKILLS = 3;
 
@@ -102,12 +104,22 @@ export function useHomeResources(country: string | undefined, enabled: boolean) 
   });
 }
 
-/** Projects, narrowed to the given skill when known. */
-export function useHomeProjects(skill: string | undefined, enabled: boolean) {
-  const query = { limit: LIMIT, ...(skill ? { skill } : {}) };
+/** Projects of everybody, those that look for the most people first. */
+export function useHomeProjects() {
+  const query = { limit: PROJECTS, sort: 'needs' } as const;
   return useQuery({
     queryKey: homeKeys.projects(query),
-    enabled,
+    retry: false,
+    queryFn: () => api.call(() => api.client.GET('/projects', { params: { query } })),
+  });
+}
+
+/** The projects the member owns; disabled until the username is known. */
+export function useOwnProjects(username: string | undefined) {
+  const query = { limit: LIMIT, owner: username ?? '' };
+  return useQuery({
+    queryKey: homeKeys.projects(query),
+    enabled: username !== undefined,
     retry: false,
     queryFn: () => api.call(() => api.client.GET('/projects', { params: { query } })),
   });
