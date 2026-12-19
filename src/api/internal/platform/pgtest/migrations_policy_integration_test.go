@@ -92,6 +92,9 @@ func TestCheckMigrationsScript(t *testing.T) {
 			"00001_a.sql": hdr("00001_a") + "SELECT 1;\n"}, 1},
 		{"missing header field", map[string]string{
 			"00001_a.sql": "-- Purpose: only this\n" + up}, 1},
+		// Longer than a pipe buffer: reading the header through a pipe reported its fields missing.
+		{"long header", map[string]string{
+			"00001_a.sql": hdr("00001_a") + "-- " + strings.Repeat("a", 400_000) + "\n" + up}, 0},
 		{"empty directory", map[string]string{}, 1},
 	}
 	for _, tc := range cases {
