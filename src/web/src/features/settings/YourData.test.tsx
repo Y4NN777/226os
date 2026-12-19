@@ -190,9 +190,9 @@ describe('deleting one’s account', () => {
     await user.click(region.getByRole('button', { name: 'Supprimer mon compte' }));
     expect(await region.findByText(/n’est pas encore ouverte/)).toBeVisible();
     expect(region.getByText(/Rien n’a été supprimé/)).toBeVisible();
-    expect(region.getByRole('link', { name: 'Écrire à l’équipe' })).toHaveAttribute(
+    expect(region.getByRole('link', { name: 'Comment joindre l’équipe' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/^mailto:/),
+      '/aide',
     );
     expect(region.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
   });

@@ -15,7 +15,7 @@ describe('what another footer takes from the legal pages', () => {
       </div>,
     );
     const row = screen.getByTestId('row');
-    const names = ['Confidentialité', 'Conditions', 'Cookies', 'Choisir les cookies'];
+    const names = ['Aide', 'Confidentialité', 'Conditions', 'Cookies', 'Choisir les cookies'];
     expect([...row.children].map((child) => child.textContent)).toEqual(names);
     expect(screen.getByRole('link', { name: 'Cookies' })).toHaveAttribute('href', '/cookies');
     expect(screen.getByRole('button', { name: 'Choisir les cookies' })).toBeInTheDocument();

@@ -4,6 +4,7 @@ import * as collab from '../features/collab/messages';
 import * as connect from '../features/connect/messages';
 import * as consent from '../features/consent/messages';
 import * as discover from '../features/discover/messages';
+import * as help from '../features/help/messages';
 import * as home from '../features/home/messages';
 import * as identity from '../features/identity/messages';
 import * as landing from '../features/landing/messages';
@@ -155,6 +156,14 @@ const core = {
   'form.saved': 'Nom enregistré.',
   'notFound.title': 'Page introuvable',
   'notFound.back': 'Retour à l’accueil',
+  'crash.title': 'Cette page n’a pas pu s’afficher',
+  'crash.body': 'Le problème vient de nous. Réessayez, ou revenez à l’accueil.',
+  'crash.update.title': 'Une nouvelle version est en ligne',
+  'crash.update':
+    'Le site a été mis à jour pendant votre visite. Rechargez la page pour continuer.',
+  'crash.part': 'Cette partie du site n’a pas pu s’afficher. Le reste fonctionne.',
+  'crash.reload': 'Recharger la page',
+  'crash.close': 'Fermer',
   'state.loading': 'Chargement…',
   'state.retry': 'Réessayer',
   'state.reference': 'Référence : {id}',
@@ -300,6 +309,13 @@ const coreEn: Record<keyof typeof core, string> = {
   'form.saved': 'Name saved.',
   'notFound.title': 'Page not found',
   'notFound.back': 'Back to home',
+  'crash.title': 'This page could not be shown',
+  'crash.body': 'The problem is on our side. Try again, or go back to the home page.',
+  'crash.update.title': 'A new version is online',
+  'crash.update': 'The site was updated during your visit. Reload the page to go on.',
+  'crash.part': 'This part of the site could not be shown. The rest works.',
+  'crash.reload': 'Reload the page',
+  'crash.close': 'Close',
   'state.loading': 'Loading…',
   'state.retry': 'Try again',
   'state.reference': 'Reference: {id}',
@@ -338,6 +354,7 @@ const fr = {
   ...connect.fr,
   ...consent.fr,
   ...legal.fr,
+  ...help.fr,
   ...settings.fr,
 };
 
@@ -360,6 +377,7 @@ const en: Record<MessageKey, string> = {
   ...connect.en,
   ...consent.en,
   ...legal.en,
+  ...help.en,
   ...settings.en,
 };
 
@@ -383,6 +401,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   connect.fr,
   consent.fr,
   legal.fr,
+  help.fr,
   settings.fr,
 ];
 

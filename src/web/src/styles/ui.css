@@ -876,6 +876,37 @@ a.ui-tag:hover {
   color: var(--color-text-primary);
 }
 
+/* ---------- A part of the site that did not load: a card, the page stays usable ---------- */
+.load-notice {
+  position: fixed;
+  z-index: 40;
+  right: var(--sp-4);
+  bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - var(--sp-6)));
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: 24px;
+  background: var(--color-background-popover);
+  color: var(--color-text-primary);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--elevation-floating);
+}
+.load-notice p {
+  margin: 0;
+}
+.load-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+@media (max-width: 767px) {
+  #root:has(.shell-bottom-nav) .load-notice {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* ---------- States: empty, error, loading rows ---------- */
 .ui-state {
   display: grid;

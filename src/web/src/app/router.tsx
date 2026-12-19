@@ -34,6 +34,7 @@ import { SeriesPage } from '../features/learn/SeriesPage';
 import { WritePage } from '../features/learn/WritePage';
 import { CookiesPage } from '../features/legal/CookiesPage';
 import { PrivacyPage, TermsPage } from '../features/legal/LegalText';
+import { HelpPage } from '../features/help/HelpPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { NotFound } from '../features/NotFound';
 import { validateSearchSearch } from '../features/search/routeSearch';
@@ -44,6 +45,7 @@ import { SolvePage } from '../features/solve/SolvePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { AuthLayout } from './AuthLayout';
 import { IndexPage } from './IndexPage';
+import { FrameError, PageError } from './PageError';
 import { Shell } from './Shell';
 import { usePageTitle } from './usePageTitle';
 
@@ -64,6 +66,7 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/mot-de-passe-oublie') return 'identity.forgot.title';
   if (pathname === '/reinitialiser') return 'identity.reset.title';
   if (pathname === '/bienvenue') return 'identity.welcome.anonymous.title';
+  if (pathname === '/aide') return 'help.title';
   if (pathname === '/cookies') return 'legal.cookies.title';
   if (pathname === '/confidentialite') return 'legal.privacy.title';
   if (pathname === '/conditions') return 'legal.terms.title';
@@ -89,10 +92,19 @@ function Root() {
 
 // Code-based routing: fully typed, no route-tree generator or router plugin, so no
 // generated file lands in src (and none needs a coverage exclusion).
-const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({
+  component: Root,
+  notFoundComponent: NotFound,
+  errorComponent: FrameError,
+});
 
 // Pages inside the app chrome.
-const appLayout = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: Shell });
+const appLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: Shell,
+  errorComponent: FrameError,
+});
 const homeRoute = createRoute({ getParentRoute: () => appLayout, path: '/', component: IndexPage });
 const settingsRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -186,7 +198,12 @@ const profileRoute = createRoute({
   component: ProfilePage,
 });
 
-// Legal pages, linked from every footer.
+// Help and legal pages, linked from every footer.
+const helpRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/aide',
+  component: HelpPage,
+});
 const cookiesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/cookies',
@@ -208,6 +225,7 @@ const authLayout = createRoute({
   getParentRoute: () => rootRoute,
   id: 'auth',
   component: AuthLayout,
+  errorComponent: FrameError,
 });
 const signInRoute = createRoute({
   getParentRoute: () => authLayout,
@@ -259,6 +277,7 @@ const routeTree = rootRoute.addChildren([
     buildRoute,
     projectRoute,
     profileRoute,
+    helpRoute,
     cookiesRoute,
     privacyRoute,
     termsRoute,
@@ -275,7 +294,12 @@ const routeTree = rootRoute.addChildren([
 
 /** Builds the route tree's router; tests pass a memory `history`. */
 export function createAppRouter(options?: { history?: RouterHistory }) {
-  return createRouter({ routeTree, ...(options?.history ? { history: options.history } : {}) });
+  return createRouter({
+    routeTree,
+    // A page that crashes keeps its frame; the routes that draw a frame bring their own screen.
+    defaultErrorComponent: PageError,
+    ...(options?.history ? { history: options.history } : {}),
+  });
 }
 
 /** The router type registered with TanStack Router for typed links and search params. */

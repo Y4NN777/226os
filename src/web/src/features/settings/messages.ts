@@ -8,7 +8,7 @@ export const fr = {
   'data.export.action': 'Télécharger mes données',
   'data.export.done': 'Fichier enregistré sur votre appareil.',
   'data.export.partial':
-    'Ce fichier n’est pas complet\u00A0: il s’arrête aux 10\u00A0000 premiers éléments. Écrivez à l’équipe pour le reste.',
+    'Ce fichier n’est pas complet\u00A0: il s’arrête aux 10\u00A0000 premiers éléments.',
   'data.export.limit': 'Trois téléchargements par heure. Réessayez plus tard.',
   'data.delete.title': 'Supprimer le compte',
   'data.delete.now':
@@ -27,8 +27,8 @@ export const fr = {
   'data.delete.done.text':
     'Il n’est déjà plus visible. Pour le garder, connectez-vous avant cette date.',
   'data.delete.off': 'La suppression n’est pas encore ouverte',
-  'data.delete.off.text': 'Rien n’a été supprimé. Écrivez à l’équipe pour la demander.',
-  'data.team': 'Écrire à l’équipe',
+  'data.delete.off.text': 'Rien n’a été supprimé.',
+  'data.team': 'Comment joindre l’équipe',
 } as const;
 
 /** English messages; the type forces the same keys as `fr`. */
@@ -39,8 +39,7 @@ export const en: Record<keyof typeof fr, string> = {
     'A JSON file with your account, your profile and what you wrote. It names nobody else.',
   'data.export.action': 'Download my data',
   'data.export.done': 'File saved on your device.',
-  'data.export.partial':
-    'This file is not complete: it stops at the first 10,000 items. Write to the team for the rest.',
+  'data.export.partial': 'This file is not complete: it stops at the first 10,000 items.',
   'data.export.limit': 'Three downloads an hour. Try again later.',
   'data.delete.title': 'Delete the account',
   'data.delete.now':
@@ -58,6 +57,6 @@ export const en: Record<keyof typeof fr, string> = {
   'data.delete.done': 'Your account will be erased on {date}',
   'data.delete.done.text': 'It is already hidden. To keep it, sign in before that date.',
   'data.delete.off': 'Deletion is not open yet',
-  'data.delete.off.text': 'Nothing was deleted. Write to the team to ask for it.',
-  'data.team': 'Write to the team',
+  'data.delete.off.text': 'Nothing was deleted.',
+  'data.team': 'How to reach the team',
 };
