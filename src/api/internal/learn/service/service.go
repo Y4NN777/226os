@@ -15,6 +15,7 @@ import (
 
 	"github.com/Y4NN777/226os/src/api/internal/learn/domain"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -84,6 +85,7 @@ type CreateRequest struct {
 	Summary, Topic, Status           *string
 	Tags                             []string
 	Links                            []domain.LinkRef
+	Cover                            *cover.Cover
 }
 
 // ArticlePage is one article page. NextCursor is empty on the last page; Total counts every article the
@@ -294,7 +296,7 @@ func validate(req CreateRequest, status string) (domain.NewArticle, error) {
 	}
 	return domain.NewArticle{
 		Kind: req.Kind, Title: req.Title, Summary: summary, BodyMD: req.BodyMD, Lang: req.Lang,
-		Level: req.Level, Topic: deref(req.Topic), Status: status, Tags: tags, Links: links,
+		Level: req.Level, Topic: deref(req.Topic), Status: status, Tags: tags, Links: links, Cover: req.Cover,
 	}, nil
 }
 

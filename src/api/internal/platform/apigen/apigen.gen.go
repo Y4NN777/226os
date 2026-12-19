@@ -688,6 +688,9 @@ type Article struct {
 	Author AuthorRef `json:"author"`
 	BodyMd string    `json:"body_md"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
 
@@ -715,6 +718,9 @@ type Article struct {
 // ArticleCreate defines model for ArticleCreate.
 type ArticleCreate struct {
 	BodyMd string `json:"body_md"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang  Lang       `json:"lang"`
@@ -759,6 +765,9 @@ type ArticleStatus string
 type ArticleSummary struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
 
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`

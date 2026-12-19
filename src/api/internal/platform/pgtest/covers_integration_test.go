@@ -27,6 +27,28 @@ var badCovers = []string{
 	`{"variant":1,"family":"salmon"}`, `{"variant":1,"url":"https://evil.example/a.png"}`,
 }
 
+func TestArticleCover(t *testing.T) {
+	s := newS2Stack(t.Context(), t, nil)
+	alice := s.signIn(t, "cov-art", true, 184)
+	body := func(cover string) string { return strings.Replace(articleJSON("published", ""), "{", "{"+cover, 1) }
+	for sent, want := range map[string]string{"": "none", `"cover":{"variant":0,"family":"agents"},`: "0 agents"} {
+		rec := s.publish(t, &alice, body(sent), nil)
+		status(t, "publish", rec, http.StatusCreated)
+		id := decodeAs[apigen.Article](t, rec).Id
+		if got := coverText(decodeAs[apigen.Article](t, s.read(t, nil, "/api/v1/learn/articles/"+id.String())).Cover); got != want {
+			t.Errorf("page: %s, want %s", got, want)
+		}
+		for _, a := range decodeAs[apigen.ArticlePage](t, s.read(t, nil, "/api/v1/learn/articles")).Items {
+			if got := coverText(a.Cover); a.Id == id && got != want {
+				t.Errorf("list: %s, want %s", got, want)
+			}
+		}
+	}
+	for _, bad := range badCovers {
+		assertProblem(t, s.publish(t, &alice, body(`"cover":`+bad+`,`), nil), http.StatusUnprocessableEntity, "VALIDATION_ERROR")
+	}
+}
+
 func TestProjectCover(t *testing.T) {
 	s := newBuildStack(t, &fakeGitHub{})
 	alice, bob, mod := s.signIn(t, "cov-alice", true, 181), s.signIn(t, "cov-bob", true, 182), s.moderator(t, "cov-mod", 183)

@@ -15,6 +15,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/learn/domain"
 	"github.com/Y4NN777/226os/src/api/internal/learn/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -184,6 +185,25 @@ func post(t *testing.T, h *Handler, sub subject.Subject, body string) *httptest.
 	rec := httptest.NewRecorder()
 	h.CreateLearnArticle(rec, req, apigen.CreateLearnArticleParams{})
 	return rec
+}
+
+// The cover is stored as chosen, given back by the page and the list, and left out when there is none.
+func TestArticleCoverOnTheWire(t *testing.T) {
+	chosen := cover.Cover{Variant: 14, Family: "data"}
+	a := article()
+	a.Cover = &chosen
+	st := &fakeStore{article: a, articles: []domain.ArticleSummary{
+		{ID: articleID, Title: "Choisie", Author: alice, Cover: &chosen}, {ID: qID, Title: "Par défaut", Author: alice},
+	}}
+	rec := post(t, handler(t, st), subject.Subject{UserID: userID, EmailVerified: true}, strings.Replace(createBody, "{", `{"cover":{"variant":14,"family":"data"},`, 1))
+	if rec.Code != http.StatusCreated || *st.created[0].Cover != chosen || !strings.Contains(rec.Body.String(), `"cover":{"family":"data","variant":14}`) {
+		t.Fatalf("create %d %s", rec.Code, rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	handler(t, st).ListLearnArticles(rec, get(t, subject.Subject{}), apigen.ListLearnArticlesParams{})
+	if page := decode[apigen.ArticlePage](t, rec); page.Items[0].Cover == nil || page.Items[0].Cover.Variant != 14 || strings.Count(rec.Body.String(), `"cover"`) != 1 {
+		t.Fatalf("list %s", rec.Body)
+	}
 }
 
 func TestCreateLearnArticleAnswers201WithLocation(t *testing.T) {

@@ -6526,6 +6526,8 @@ components:
           $ref: '#/components/schemas/AuthorRef'
         published_at:
           $ref: '#/components/schemas/Timestamp'
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     Article:
       type: object
@@ -6585,6 +6587,8 @@ components:
           - type: 'null'
         updated_at:
           $ref: '#/components/schemas/Timestamp'
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     ArticleCreate:
       type: object
@@ -6636,6 +6640,8 @@ components:
           items:
             $ref: '#/components/schemas/LinkRef'
           maxItems: 10
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     ArticlePage:
       type: object

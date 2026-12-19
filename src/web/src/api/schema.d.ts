@@ -1954,6 +1954,7 @@ export interface components {
             tags: components["schemas"]["TagSlug"][];
             author: components["schemas"]["AuthorRef"];
             published_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         Article: {
             id: components["schemas"]["Uuid"];
@@ -1969,6 +1970,7 @@ export interface components {
             status: components["schemas"]["ArticleStatus"];
             published_at: components["schemas"]["Timestamp"] | null;
             updated_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         ArticleCreate: {
             type: components["schemas"]["ArticleType"];
@@ -1987,6 +1989,7 @@ export interface components {
              */
             status: "draft" | "published";
             links?: components["schemas"]["LinkRef"][];
+            cover?: components["schemas"]["Cover"];
         };
         ArticlePage: {
             items: components["schemas"]["ArticleSummary"][];

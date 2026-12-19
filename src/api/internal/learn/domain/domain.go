@@ -4,6 +4,8 @@ package domain
 import (
 	"errors"
 	"time"
+
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 // Errors the store returns; the service maps them to problem+json.
@@ -48,6 +50,7 @@ type ArticleSummary struct {
 	Tags                                  []string
 	Author                                Author
 	PublishedAt                           time.Time
+	Cover                                 *cover.Cover // nil when the author chose none
 }
 
 // Article is the full article. BodyMD is the original text, stored and returned unchanged.
@@ -58,6 +61,7 @@ type Article struct {
 	Related                                               []Link
 	PublishedAt                                           *time.Time
 	UpdatedAt                                             time.Time
+	Cover                                                 *cover.Cover // nil when the author chose none
 }
 
 // NewArticle is a validated article to insert. Summary and Topic are empty when not given.
@@ -65,6 +69,7 @@ type NewArticle struct {
 	AuthorID, Kind, Title, Summary, BodyMD, Lang, Level, Topic, Status string
 	Tags                                                               []string
 	Links                                                              []LinkRef
+	Cover                                                              *cover.Cover
 }
 
 // ArticleQuery is one article page. Empty filters are unset. Limit includes the look-ahead row.

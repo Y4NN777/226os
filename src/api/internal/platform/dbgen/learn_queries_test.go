@@ -20,29 +20,30 @@ func TestLearnQueries(t *testing.T) {
 	ts := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
 	text := pgtype.Text{String: "payments", Valid: true}
 
-	listRow := []any{id, "tutorial", "Titre", "", "fr", "beginner", ts, other, "alice", "Alice", "BF"}
+	cloth := pgtype.Int2{Int16: 14, Valid: true}
+	listRow := []any{id, "tutorial", "Titre", "", "fr", "beginner", ts, other, "alice", "Alice", "BF", cloth, text}
 	db := &fakeDB{many: [][]any{listRow}}
 	arts, err := dbgen.New(db).ListLearnArticles(ctx, dbgen.ListLearnArticlesParams{Topic: text, AfterPublished: ts, AfterID: id, RowLimit: 21})
-	if err != nil || len(arts) != 1 || arts[0].AuthorCountry != "BF" {
+	if err != nil || len(arts) != 1 || arts[0].AuthorCountry != "BF" || arts[0].CoverVariant != cloth || arts[0].CoverFamily != text {
 		t.Fatalf("ListLearnArticles = %+v, %v", arts, err)
 	}
 	assertCall(t, db, "ORDER BY a.published_at DESC, a.id DESC", []any{pgtype.Text{}, text, pgtype.Text{}, pgtype.Text{}, pgtype.Text{}, ts, id, int32(21)})
 
-	db = &fakeDB{rowVals: []any{id, "article", "Titre", "R", "# B", "fr", "beginner", "draft", pgtype.Timestamptz{}, ts, other, "alice", "Alice", ""}}
+	db = &fakeDB{rowVals: []any{id, "article", "Titre", "R", "# B", "fr", "beginner", "draft", pgtype.Timestamptz{}, ts, other, "alice", "Alice", "", cloth, pgtype.Text{}}}
 	art, err := dbgen.New(db).GetLearnArticle(ctx, dbgen.GetLearnArticleParams{ID: id, ViewerID: other})
-	if err != nil || art.Status != "draft" || art.BodyMd != "# B" {
+	if err != nil || art.Status != "draft" || art.BodyMd != "# B" || art.CoverVariant != cloth {
 		t.Fatalf("GetLearnArticle = %+v, %v", art, err)
 	}
 	assertCall(t, db, "a.author_id = $2::uuid", []any{id, other})
 
 	db = &fakeDB{rowVals: []any{id}}
 	newID, err := dbgen.New(db).InsertLearnArticle(ctx, dbgen.InsertLearnArticleParams{
-		AuthorID: other, Kind: "article", Title: "T", BodyMd: "B", Language: "fr", Level: "beginner", Topic: text, Status: "published",
+		AuthorID: other, Kind: "article", Title: "T", BodyMd: "B", Language: "fr", Level: "beginner", Topic: text, Status: "published", CoverVariant: cloth, CoverFamily: text,
 	})
 	if err != nil || newID != id {
 		t.Fatalf("InsertLearnArticle = %v, %v", newID, err)
 	}
-	assertCall(t, db, "INSERT INTO learn_articles", []any{other, "article", "T", pgtype.Text{}, "B", "fr", "beginner", text, "published"})
+	assertCall(t, db, "INSERT INTO learn_articles", []any{other, "article", "T", pgtype.Text{}, "B", "fr", "beginner", text, "published", cloth, text})
 
 	db = &fakeDB{}
 	if err := dbgen.New(db).EnsureTags(ctx, dbgen.EnsureTagsParams{CreatedBy: other, Slugs: []string{"api"}}); err != nil {
