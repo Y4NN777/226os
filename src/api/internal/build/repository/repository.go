@@ -103,6 +103,9 @@ func (r *Repository) CreateProject(ctx context.Context, in domain.NewProject) (s
 	if err := addLinks(ctx, q, id, owner, in.Links); err != nil {
 		return "", err
 	}
+	if err := q.EnsureChannels(ctx, id); err != nil {
+		return "", fmt.Errorf("build project channels: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", fmt.Errorf("build create commit: %w", err)
 	}
@@ -300,6 +303,9 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	}
 	if err := q.InsertNeedSkills(ctx, dbgen.InsertNeedSkillsParams{NeedID: row.ID, Slugs: in.Skills}); err != nil {
 		return domain.Need{}, fmt.Errorf("build need skills: %w", err)
+	}
+	if err := q.EnsureChannels(ctx, pid); err != nil {
+		return domain.Need{}, fmt.Errorf("build need channel: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.Need{}, fmt.Errorf("build need commit: %w", err)

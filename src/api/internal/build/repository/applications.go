@@ -109,6 +109,11 @@ func (r *Repository) DecideApplication(ctx context.Context, id, actorID, status 
 	if n == 0 {
 		return domain.ErrStateConflict
 	}
+	if status == domain.ApplicationAccepted {
+		if err := q.JoinProject(ctx, aid); err != nil {
+			return fmt.Errorf("build join project: %w", err)
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("build decide commit: %w", err)
 	}
