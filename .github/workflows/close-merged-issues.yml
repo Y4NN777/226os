@@ -1,11 +1,11 @@
 # After a merge into develop: close the issues the pull request names.
 #
-# Job `settle` (a pull request of this repository merged into develop), scripts from the BASE branch after the merge,
+# Job `close` (a pull request of this repository merged into develop), scripts from the BASE branch after the merge,
 # GITHUB_TOKEN with issues: write only (issue edits need not trigger other workflows): scripts/close-merged-issues.py
 # closes as completed, with one comment, the issues the pull request BODY names with a closing keyword (closes, fixes,
 # resolves... #N); `needs-owner` issues get a comment and stay open. It reads no commit and no comment, is idempotent and
 # mentions nobody. Not a required check.
-name: Review merged
+name: Close merged issues
 
 on:
   pull_request:
@@ -20,11 +20,11 @@ defaults:
     shell: bash
 
 concurrency:
-  group: review-merged-${{ github.event.pull_request.number }}
+  group: close-merged-issues-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  settle:
+  close:
     name: Close named issues
     if: >-
       github.event.pull_request.merged == true

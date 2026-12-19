@@ -9,10 +9,8 @@ Reads the BODY of pull request PR_NUMBER (never its commits or comments). When i
 repository, every `close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved #N` (any case, an optional colon) names
 an issue of this repository. For each one that is open: one comment "Fixed in #<pr> (merged into develop, <short sha>)."
 then close it as completed. Left alone: pull requests, issues already closed, missing issues, another repository's
-`owner/repo#N`, issues labelled `review-batch`, and every issue named by a batch fix pull request (fix/review/batch-*:
-`findings.py settle` settles its sources from trusted keys and closes the batch after them). An issue
-labelled `needs-owner` gets a comment and is left open by this script. Idempotent: the comment carries a hidden marker
-and is written once; a closed issue is never touched again. The comment contains no @-mention.
+`owner/repo#N`. An issue labelled `needs-owner` gets a comment and is left open by this script. Idempotent: the comment
+carries a hidden marker and is written once; a closed issue is never touched again. The comment contains no @-mention.
 
 Fails CLOSED: a GitHub error is "close-merged: FAILED" with exit 1 (the job is not a required check). Exit codes: 0 done
 or nothing to close (including a pull request that is not merged into develop from this repository), 1 GitHub error,
@@ -27,7 +25,6 @@ import sys
 
 KEYWORD = re.compile(r"(?<![\w/])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#(\d+)(?!\d)", re.I)
 MARK = "<!-- closed-by-merge:PR%s -->"
-SKIP_LABEL = "review-batch"
 OWNER_LABEL = "needs-owner"
 
 
@@ -66,7 +63,7 @@ def close_one(binary, repo, pr, sha, number):
         print("close-merged: #%s does not exist, skipped" % number)
         return
     labels = {x if isinstance(x, str) else x.get("name", "") for x in issue.get("labels") or []}
-    if "pull_request" in issue or issue.get("state") != "open" or SKIP_LABEL in labels:
+    if "pull_request" in issue or issue.get("state") != "open":
         return
     mark = MARK % pr
     comments = get(binary, "repos/%s/issues/%s/comments?per_page=100" % (repo, number)) or []
@@ -94,11 +91,6 @@ def main():
         head_repo = ((info.get("head") or {}).get("repo") or {}).get("full_name")
         if not info.get("merged_at") or (info.get("base") or {}).get("ref") != "develop" or head_repo != repo:
             print("close-merged: #%s is not a pull request of this repository merged into develop: nothing to close" % pr)
-            return 0
-        if ((info.get("head") or {}).get("ref") or "").startswith("fix/review/batch-"):
-            # The body of a batch fix pull request is partly written by the model: its sources are settled by
-            # `findings.py settle` from the trusted item keys, never from closing keywords.
-            print("close-merged: #%s is a batch fix pull request: its sources are left to findings.py settle" % pr)
             return 0
         sha = (info.get("merge_commit_sha") or "")[:7] or "?"
         numbers = named_issues(info.get("body"))
