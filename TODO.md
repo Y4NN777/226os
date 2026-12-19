@@ -614,6 +614,7 @@ Look
 - [x] Visitor page: projects, people of the directory, articles, answers, catalogue, closing band; the woven map and its card. Tests: `landing/LandingPage.test.tsx`, `landing/Globe.test.tsx`.
 - [x] Djéli welcomes a visitor once: bubble after a moment, guided visit of three sections, never takes the focus. Tests: `landing/DjeliWelcome.test.tsx`.
 - [x] `TopicTag`: readable names in both languages, family colour, official logo for technologies; used on the landing. Tests: `components/TopicTag.test.tsx`.
+- [x] Visitor page on a narrow screen: one « Menu » button reaches the five areas. Tests: `landing/LandingPage.test.tsx`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects
@@ -643,6 +644,33 @@ Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
 
+Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
+- [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
+- [x] The verification and reset e-mails name Open Stack in their subject. Tests: `identity/service/maillink_test.go`.
+- [x] Every message says Open Stack; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
+- [x] Base look: round cards and fields, quiet outline, no line under the top bar, outlined tags, one coloured pill per content type (`components/ContentPill.tsx`), contrast AA in light and dark. Tests: `theme/theme226os.test.tsx`, `components/ContentPill.test.tsx`.
+- [x] Cookie choice: nothing optional before it, refusing as visible as accepting, one switch per purpose, asked again after six months, reopened from every footer, a withdrawal deletes what the purpose stored (`features/consent/`). Tests: `consent.test.ts`, `ConsentLayer.test.tsx`.
+- [x] `/cookies`, `/confidentialite`, `/conditions` in French and English, marked as drafts for a lawyer, linked from the app and account footers. A new cookie or storage key fails a test until it is listed. Tests: `features/legal/`.
+- [x] A pseudonym is never written twice (`components/personName.ts`); the imported GitHub people show their login and initials only, no real name and no photo. Tests: `personName.test.ts`, `Avatar.pseudonym.test.tsx`, `ConnectPage.github.test.tsx`.
+- [x] Sign-up: the pseudonym is enough, the shown name is optional. Tests: `SignUpPage.test.tsx`.
+- [x] Settings, « Comment on vous voit »: the pseudonym alone or a name beside it, with the byline previewed. Tests: `SettingsPage.test.tsx`.
+- [x] `LegalFooterItems` and `useConsentDecided`, ready for the landing footer and Djéli's welcome. Tests: `LegalLinks.test.tsx`.
+- [x] Settings, « Liens »: the GitHub login with its audience, removable, and the warning that it can reveal a real name. Tests: `ProfileLinks.test.tsx`.
+- [x] Menu: one flat list, « Projets » first after the home, same addresses. Tests: `Shell.test.tsx`.
+- [x] Portfolio link: edited beside GitHub with its audience, removable; on the profile only a parsed `https:` address is a link. Tests: `portfolio.test.ts`, `ProfileLinks.test.tsx`, `ProfilePage.test.tsx`.
+- [x] A deleted author is « Membre supprimé » / « Deleted member », without a link, in solve, learn and the channels. Tests: `PersonLabel.test.tsx`, `ArticlePage.test.tsx`.
+- [x] Settings, « Vos données »: the download as a JSON file, then the deletion of the account with the password, its date, the 14 days and what stays. Where the server has it switched off, the page says so and nothing is promised. Tests: `YourData.test.tsx`.
+- [x] Sign-in of an account that is closing: explained, and kept only on request. Tests: `ClosingAccount.test.tsx`.
+- [x] Privacy page: the download and the deletion as they behave, where the deletion is open and where it is not. Tests: `LegalPages.test.tsx`.
+- [x] The current tab is a soft pill, without an underline; the top bar stays on one row from 1024 px. Tests: `theme/theme226os.test.tsx`.
+
+Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
+- [x] A page that crashes says so in plain words inside the frame, with a retry that asks the server again and a way home; a part that cannot load after a deployment offers a reload, never by itself. Tests: `app/errors.test.tsx`.
+- [x] `/aide`: the ways that work, and the public issue tracker of the project with the advice to write nothing personal. Linked from every footer. Tests: `features/help/HelpPage.test.tsx`.
+- [x] One way to write a person in the team, the landing, the account menu and the welcome; a deleted account has no way to be removed from a team. Tests: `collab/Team.test.tsx`.
+- [x] The assistant prompt and the `mailcheck` mail name Open Stack. Tests: `assistant/domain/domain_test.go`, `app/mailcheck_test.go`.
+- [ ] `support@226os.tech` receives nothing (no MX record on 2026-12-19): Connect still offers it to ask for a removal (ADR-0016).
+
 ## S15 — The name Open Stack (owner request 2026-12-19)
 
 - Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `docs/platform/open-stack-name`
@@ -651,6 +679,12 @@ Around
 - [x] DESIGN.md forbids decorative bars and edges.
 - [ ] The site: page titles, texts, logo (the ribbons and « Open Stack »), e-mails.
 - Kept on purpose: the repository, the domain `226os.tech`, package and image names, storage keys, cookies, problem types.
+
+## S16 — One standard for the comments (owner request 2026-12-19)
+
+- Owner: `Y4NN777` · Status: REVIEW · Branch: `docs/platform/code-comments`
+
+- [x] Go, TypeScript, SQL and scripts follow the written standard of their language. Comments only: no behaviour changes.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

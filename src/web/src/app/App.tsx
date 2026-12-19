@@ -3,6 +3,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { useState } from 'react';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { ThemePreferenceProvider } from '../theme/ThemeProvider';
+import { AppBoundary } from './PageError';
 import { createAppRouter, type AppRouter } from './router';
 
 /**
@@ -17,7 +18,9 @@ export function App({ router }: { router?: AppRouter }) {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <ThemePreferenceProvider>
-          <RouterProvider router={appRouter} />
+          <AppBoundary>
+            <RouterProvider router={appRouter} />
+          </AppBoundary>
         </ThemePreferenceProvider>
       </I18nProvider>
     </QueryClientProvider>

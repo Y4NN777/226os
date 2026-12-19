@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { useI18n } from '../../i18n/I18nProvider';
 import { locales, type Locale, type MessageKey } from '../../i18n/messages';
@@ -39,6 +39,71 @@ function Ribbons() {
   );
 }
 
+function AreaLinks() {
+  const { t } = useI18n();
+  return (
+    <ul>
+      {areas.map((area) => (
+        <li key={area.href}>
+          <RouterAnchor href={area.href}>{t(area.label)}</RouterAnchor>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The areas behind one button, where the header has no room for them in a row. A list of links that
+ * follows its button, not a menu widget: Tab walks through it, Escape gives the focus back.
+ */
+function AreaMenu() {
+  const { t } = useI18n();
+  const [isOpen, setOpen] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    const onElsewhere = (event: Event) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onElsewhere);
+    document.addEventListener('pointerdown', onElsewhere);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onElsewhere);
+      document.removeEventListener('pointerdown', onElsewhere);
+    };
+  }, [isOpen]);
+
+  return (
+    <nav ref={root} className="lh-menu" aria-label={t('landing.nav.menu')}>
+      <button
+        ref={toggle}
+        type="button"
+        className="lp-btn lp-btn-quiet"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        onClick={() => {
+          setOpen(!isOpen);
+        }}
+      >
+        {t('landing.nav.menu')}
+      </button>
+      <div id={panelId} className="lh-panel" hidden={!isOpen}>
+        <AreaLinks />
+      </div>
+    </nav>
+  );
+}
+
 /** The landing's own header: the areas of the site and the two account entries. */
 function LandingHeader() {
   const { t } = useI18n();
@@ -49,14 +114,9 @@ function LandingHeader() {
         <b>Open Stack</b>
       </RouterAnchor>
       <nav className="lh-nav" aria-label={t('landing.nav.label')}>
-        <ul>
-          {areas.map((area) => (
-            <li key={area.href}>
-              <RouterAnchor href={area.href}>{t(area.label)}</RouterAnchor>
-            </li>
-          ))}
-        </ul>
+        <AreaLinks />
       </nav>
+      <AreaMenu />
       <div className="lh-actions">
         <RouterAnchor href="/connexion" className="lp-btn lp-btn-quiet">
           {t('landing.nav.signin')}

@@ -20,7 +20,7 @@ export const fr = {
   'landing.projects.needs.many': '{n} demandes ouvertes',
   'landing.people.title': 'Qui construit ici',
   'landing.people.all': 'Toutes les personnes',
-  'landing.articles.title': 'Développer à l’ère des agents',
+  'landing.articles.title': 'À lire',
   'landing.articles.all': 'Tous les articles',
   'landing.catalogue.title': 'Modèles, données et outils',
   'landing.catalogue.all': 'Tout le catalogue',
@@ -41,6 +41,7 @@ export const fr = {
   'landing.end.title': 'Montrez ce que vous construisez.',
 
   'landing.nav.label': 'Rubriques',
+  'landing.nav.menu': 'Menu',
   'landing.nav.home': 'Open Stack, accueil',
   'landing.nav.projects': 'Projets',
   'landing.nav.solve': 'Résoudre',
@@ -97,7 +98,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.projects.needs.many': '{n} open requests',
   'landing.people.title': 'Who builds here',
   'landing.people.all': 'Everyone',
-  'landing.articles.title': 'Building in the age of agents',
+  'landing.articles.title': 'Worth reading',
   'landing.articles.all': 'All articles',
   'landing.catalogue.title': 'Models, data and tools',
   'landing.catalogue.all': 'The whole catalogue',
@@ -117,6 +118,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.end.title': 'Show what you are building.',
 
   'landing.nav.label': 'Areas',
+  'landing.nav.menu': 'Menu',
   'landing.nav.home': 'Open Stack, home',
   'landing.nav.projects': 'Projects',
   'landing.nav.solve': 'Solve',

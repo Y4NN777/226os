@@ -27,7 +27,7 @@ export interface Topic {
   fr: string;
   en: string;
   family: TopicFamily;
-  /** Only for a technology that has its own mark. */
+  /** Only for a technology that has its own mark; `agents` carries the one of AGENTS.md. */
   logo?: TechLogo;
   /** false: named when it is met, but not offered in the fields. */
   isSuggested?: false;
@@ -39,7 +39,7 @@ export interface Topic {
  * the tags already used by the demo data, so one subject keeps one tag.
  */
 const TOPICS: Readonly<Record<string, Topic>> = {
-  agents: { fr: 'Agents IA', en: 'AI agents', family: 'agents' },
+  agents: { fr: 'Agents IA', en: 'AI agents', family: 'agents', logo: 'agentsmd' },
   android: { fr: 'Android', en: 'Android', family: 'devices' },
   api: { fr: 'API', en: 'API', family: 'api' },
   auth: { fr: 'Authentification', en: 'Authentication', family: 'security' },

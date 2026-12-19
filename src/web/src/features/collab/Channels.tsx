@@ -25,9 +25,11 @@ import {
   type SvgIcon,
 } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
+import { PersonLabel } from '../../components/PersonLabel';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
-import { DateText, PersonLink } from '../build/present';
+import { DateText } from '../build/present';
 import { FailureNotice } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
@@ -177,12 +179,13 @@ function MessageRow({
 }) {
   const { t } = useI18n();
   const { author } = message;
+  const { name } = usePerson(author);
   return (
     <li className="collab-message">
-      <Avatar name={author.display_name} size="sm" />
+      <Avatar name={name} size="sm" />
       <div className="collab-message-main">
         <div className="collab-message-head">
-          <PersonLink username={author.username} name={author.display_name} />
+          <PersonLabel person={author} />
           {message.author_role ? (
             <span className="collab-role">{t(`collab.role.${message.author_role}`)}</span>
           ) : null}
@@ -194,7 +197,7 @@ function MessageRow({
               className="collab-message-remove"
               variant="ghost"
               size="sm"
-              label={t('collab.message.remove', { name: author.display_name })}
+              label={t('collab.message.remove', { name })}
               icon={<Icon icon="close" size="sm" />}
               onClick={onRemove}
             />

@@ -77,12 +77,12 @@ describe('BuildPage list', () => {
     expect(await screen.findByRole('link', { name: 'kora-sdk' })).toBeVisible();
   });
 
-  it('turns Construire into a live navigation link', async () => {
+  it('turns Projets into a live navigation link', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /projects': () => page([]) });
     await renderApp('/build');
     const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    expect(within(nav).getByRole('link', { name: 'Construire' })).toHaveAttribute('href', '/build');
+    expect(within(nav).getByRole('link', { name: 'Projets' })).toHaveAttribute('href', '/build');
   });
 
   it('invites an anonymous visitor to sign in, with a safe next', async () => {

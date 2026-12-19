@@ -36,6 +36,27 @@ describe('Team', () => {
     expect(screen.queryByRole('button', { name: /Retirer|Quitter/ })).toBeNull();
   });
 
+  it('writes a deleted account in words, without a link or a way to remove it', async () => {
+    setLanguages(['en-US']);
+    const gone = {
+      ...self(),
+      member: {
+        id: '00000000-0000-0000-0000-000000000000',
+        username: 'deleted-account',
+        display_name: 'Membre supprimé',
+        deleted: true,
+      },
+    };
+    owner({
+      ...collabRoutes([]),
+      [`GET ${team}`]: () => jsonResponse({ items: [gone, gone] }),
+    });
+    await open();
+    expect(await screen.findAllByText('Deleted member')).toHaveLength(2);
+    expect(document.body.textContent).not.toContain('supprimé');
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+  });
+
   it('lets a member stop appearing, then says who still sees them', async () => {
     let listed = true;
     const fetchMock = member({

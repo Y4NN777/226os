@@ -1,5 +1,4 @@
 import { AppShell, useAppShellMobile } from '@astryxdesign/core/AppShell';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import {
@@ -24,7 +23,9 @@ import {
 import { TopNav } from '@astryxdesign/core/TopNav';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
+import { personName } from '../components/personName';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
   EditIcon,
@@ -43,19 +44,19 @@ import {
 import { AssistantButton, AssistantPanel } from '../features/assistant/AssistantHost';
 import { AssistantProvider, useAssistant } from '../features/assistant/AssistantProvider';
 import { LandingLayout } from '../features/landing/LandingChrome';
+import { useConsentDecided } from '../features/consent/useConsent';
+import { LegalFooterItems, LegalLinks } from '../features/legal/LegalLinks';
 import { QuickSearch } from '../features/search/QuickSearch';
 import { useI18n } from '../i18n/I18nProvider';
 import { locales, type Locale } from '../i18n/messages';
 import { useResolvedTheme, useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
 import {
   bottomNavItems,
-  homeItem,
   isCurrent,
-  navSections,
+  navItems,
   projectLinks,
   railQuery,
   type NavItem,
-  type NavSection,
 } from './navigation';
 import { readStorage, writeStorage } from './storage';
 import { useSession, useSignOut } from './session';
@@ -172,8 +173,8 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
           <IconButton
             {...props}
             variant="ghost"
-            label={user.display_name}
-            icon={<Avatar name={user.display_name} size="sm" tooltip={false} />}
+            label={personName(user).name}
+            icon={<Avatar name={personName(user).name} size="sm" />}
           />
         )}
       >
@@ -254,25 +255,15 @@ function NavEntry({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-/** The grouped navigation items; the sidebar and the phone drawer both render it. */
-export function NavSections({
-  sections,
-  pathname,
-}: {
-  sections: readonly NavSection[];
-  pathname: string;
-}) {
+/** The areas as one untitled list; the sidebar and the phone drawer both render it. */
+export function NavEntries({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
   const { t } = useI18n();
   return (
-    <>
-      {sections.map((section) => (
-        <SideNavSection key={section.title} title={t(section.title)}>
-          {section.items.map((item) => (
-            <NavEntry key={item.label} item={item} pathname={pathname} />
-          ))}
-        </SideNavSection>
+    <SideNavSection title={t('nav.label')} isHeaderHidden>
+      {items.map((item) => (
+        <NavEntry key={item.label} item={item} pathname={pathname} />
       ))}
-    </>
+    </SideNavSection>
   );
 }
 
@@ -298,7 +289,7 @@ function RailNav({ pathname }: { pathname: string }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t('nav.label')} className="shell-rail">
-      {[homeItem, ...navSections.flatMap((section) => section.items)].map((item) => {
+      {navItems.map((item) => {
         const Glyph = item.icon;
         const label = <span>{t(item.label)}</span>;
         if (!item.to) {
@@ -363,16 +354,9 @@ function PrimaryNav({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isRail = useIsRail();
   if (isRail && !isDrawer) return <RailNav pathname={pathname} />;
-  const sections = (
-    <>
-      <SideNavSection title={t(homeItem.label)} isHeaderHidden>
-        <NavEntry item={homeItem} pathname={pathname} />
-      </SideNavSection>
-      <NavSections sections={navSections} pathname={pathname} />
-    </>
-  );
+  const entries = <NavEntries items={navItems} pathname={pathname} />;
   if (isDrawer) {
-    return <SideNavRenderContext value="drawer-content">{sections}</SideNavRenderContext>;
+    return <SideNavRenderContext value="drawer-content">{entries}</SideNavRenderContext>;
   }
   return (
     <SideNav
@@ -388,7 +372,7 @@ function PrimaryNav({
         </SideNavCollapseButton>
       }
     >
-      {sections}
+      {entries}
     </SideNav>
   );
 }
@@ -431,7 +415,7 @@ function DrawerAccount({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * Phone bottom bar (prototype `.bottom-nav`): Accueil, Apprendre, Résoudre, Découvrir, then
+ * Phone bottom bar (prototype `.bottom-nav`): Accueil, Projets, Résoudre, Découvrir, then
  * « Plus », which opens the drawer with the rest. Only below the shell's phone breakpoint.
  */
 function BottomNav() {
@@ -469,7 +453,7 @@ function BottomNav() {
   );
 }
 
-/** « 226os » and links to the project documents that exist (prototype `.app-footer`). */
+/** « Open Stack », the project documents that exist, the legal pages and the cookie choice. */
 function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useI18n();
   const className = ['shell-footer', isCollapsed && 'shell-footer-collapsed']
@@ -486,6 +470,7 @@ function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
             </Link>
           </li>
         ))}
+        <LegalLinks />
       </ul>
     </footer>
   );
@@ -507,6 +492,7 @@ function ShellFrame() {
     signOut.mutate();
   };
   const isLanding = useIsLanding();
+  const consentDecided = useConsentDecided();
   const assistant = useAssistant();
   const [isCollapsed, setCollapsed] = useSideNavCollapsed();
   // The identity of `/` is intentionally undecided until the session is known. Rendering only
@@ -521,7 +507,7 @@ function ShellFrame() {
   // The public landing has its own header and footer, not the app's.
   if (isLanding) {
     return (
-      <LandingLayout>
+      <LandingLayout legal={<LegalFooterItems />} consentDecided={consentDecided}>
         <Outlet />
       </LandingLayout>
     );

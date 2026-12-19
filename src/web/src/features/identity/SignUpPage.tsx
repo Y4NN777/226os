@@ -85,7 +85,7 @@ export function SignUpPage() {
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
 
   const form = useForm({
-    defaultValues: { name: '', username: '', email: '', password: '' },
+    defaultValues: { username: '', name: '', email: '', password: '' },
     onSubmitInvalid: focusFirstInvalid,
     onSubmit: async ({ value }) => {
       if (countdown.seconds > 0) return;
@@ -99,7 +99,8 @@ export function SignUpPage() {
               email: value.email.trim(),
               password: value.password,
               username: value.username,
-              ...(name ? { display_name: name } : {}),
+              // A pseudonym is enough: without a name, it is the one shown.
+              display_name: name || value.username,
               ui_lang: locale,
             },
           }),
@@ -146,32 +147,6 @@ export function SignUpPage() {
       >
         <VStack gap={4}>
           <form.Field
-            name="name"
-            validators={{
-              onBlur: ({ value }) => checkName(value),
-              onSubmit: ({ value }) => checkName(value),
-            }}
-          >
-            {(field) => {
-              const key = field.state.meta.errors[0] ?? serverErrors.name;
-              return (
-                <TextInput
-                  label={t('identity.signUp.name.label')}
-                  isOptional
-                  value={field.state.value}
-                  htmlName={field.name}
-                  autoComplete="name"
-                  onBlur={field.handleBlur}
-                  onChange={(value) => {
-                    forget('name');
-                    field.handleChange(value);
-                  }}
-                  {...errorStatus(key ? t(key) : undefined)}
-                />
-              );
-            }}
-          </form.Field>
-          <form.Field
             name="username"
             validators={{
               onBlur: ({ value }) => checkUsername(value),
@@ -193,6 +168,33 @@ export function SignUpPage() {
                   onBlur={field.handleBlur}
                   onChange={(value) => {
                     forget('username');
+                    field.handleChange(value);
+                  }}
+                  {...errorStatus(key ? t(key) : undefined)}
+                />
+              );
+            }}
+          </form.Field>
+          <form.Field
+            name="name"
+            validators={{
+              onBlur: ({ value }) => checkName(value),
+              onSubmit: ({ value }) => checkName(value),
+            }}
+          >
+            {(field) => {
+              const key = field.state.meta.errors[0] ?? serverErrors.name;
+              return (
+                <TextInput
+                  label={t('identity.signUp.name.label')}
+                  description={t('identity.signUp.name.description')}
+                  isOptional
+                  value={field.state.value}
+                  htmlName={field.name}
+                  autoComplete="nickname"
+                  onBlur={field.handleBlur}
+                  onChange={(value) => {
+                    forget('name');
                     field.handleChange(value);
                   }}
                   {...errorStatus(key ? t(key) : undefined)}

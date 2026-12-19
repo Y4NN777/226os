@@ -28,7 +28,7 @@ function member(routes = {}) {
   return mockApi({ 'GET /auth/session': () => jsonResponse(memberSession), ...routes });
 }
 
-// « Enregistrer » is also the display-name button, so scope to the privacy section.
+// « Enregistrer » and the audiences also exist in other sections, so scope to the privacy one.
 function privacySection() {
   return within(screen.getByRole('region', { name: 'Confidentialité' }));
 }
@@ -56,12 +56,14 @@ describe('Profile visibility setting (parametres)', () => {
     expect(privacySection().queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   });
 
-  it('says that bylines still show the name and username', async () => {
+  it('says that what is published stays signed, by the pseudonym or the chosen name', async () => {
     setLanguages(['en-US']);
     member({ 'GET /me': () => jsonResponse({ account: memberAccount, profile }) });
     await renderApp('/parametres');
     expect(
-      await screen.findByText(/your name and username always show on what you publish/i),
+      await screen.findByText(
+        /what you publish stays signed, with your username or the name you chose/i,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -76,8 +78,11 @@ describe('Profile visibility setting (parametres)', () => {
       },
     });
     await renderApp('/parametres');
-    expect(await screen.findByRole('radio', { name: /Public/ })).toBeChecked();
-    await userEvent.setup({ delay: null }).click(screen.getByRole('radio', { name: /Membres/ }));
+    await screen.findByRole('region', { name: 'Confidentialité' });
+    expect(await privacySection().findByRole('radio', { name: /Public/ })).toBeChecked();
+    await userEvent
+      .setup({ delay: null })
+      .click(privacySection().getByRole('radio', { name: /Membres/ }));
     await userEvent
       .setup({ delay: null })
       .click(privacySection().getByRole('button', { name: 'Enregistrer' }));
@@ -116,16 +121,17 @@ describe('Profile visibility setting (parametres)', () => {
       'PATCH /me/profile': () => problemResponse(429, 'RATE_LIMITED', { retryAfter: 20 }),
     });
     await renderApp('/parametres');
+    await screen.findByRole('region', { name: 'Confidentialité' });
     await userEvent
       .setup({ delay: null })
-      .click(await screen.findByRole('radio', { name: /Privé/ }));
+      .click(await privacySection().findByRole('radio', { name: /Privé/ }));
     await userEvent
       .setup({ delay: null })
       .click(privacySection().getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => {
       expect(screen.getByText(/Réessayez dans 20/)).toBeVisible();
     });
-    expect(screen.getByRole('radio', { name: /Privé/ })).toBeChecked();
+    expect(privacySection().getByRole('radio', { name: /Privé/ })).toBeChecked();
   });
 });
 

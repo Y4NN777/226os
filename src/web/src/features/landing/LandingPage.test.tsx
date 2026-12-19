@@ -254,6 +254,56 @@ describe('landing header and footer', () => {
     expect(screen.queryByRole('navigation', { name: 'Barre du site' })).not.toBeInTheDocument();
   });
 
+  it('opens the same areas from a menu button, for a narrow screen', async () => {
+    setLanguages(['fr-FR']);
+    const { router } = await open();
+    const user = userEvent.setup({ delay: null });
+    const banner = within(screen.getByRole('banner'));
+    const toggle = banner.getByRole('button', { name: 'Menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    expect(panel).not.toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const links = within(panel as HTMLElement).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Projets', '/build'],
+      ['Résoudre', '/solve'],
+      ['Découvrir', '/discover'],
+      ['Apprendre', '/apprendre'],
+      ['Connect', '/connect'],
+    ]);
+    // The list follows its button: the next Tab is its first link.
+    await user.tab();
+    expect(links[0]).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(panel).not.toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    await user.click(within(panel as HTMLElement).getByRole('link', { name: 'Découvrir' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/discover');
+    });
+  });
+
+  it('closes the menu when the focus or the pointer goes elsewhere', async () => {
+    setLanguages(['fr-FR']);
+    await open();
+    const user = userEvent.setup({ delay: null });
+    const toggle = within(screen.getByRole('banner')).getByRole('button', { name: 'Menu' });
+    await user.click(toggle);
+    await user.click(screen.getByRole('heading', { level: 1 }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    act(() => {
+      screen.getByRole('searchbox').focus();
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('switches the page language from the footer', async () => {
     setLanguages(['fr-FR']);
     const { main } = await open();
@@ -336,7 +386,7 @@ describe('sections', () => {
     for (const name of ['Projets à rejoindre', 'Qui construit ici', 'Modèles, données et outils']) {
       await main.findByRole('region', { name });
     }
-    await main.findByRole('region', { name: 'Développer à l’ère des agents' });
+    await main.findByRole('region', { name: 'À lire' });
     const titles = [...mainElement.querySelectorAll('section[id]')].map((s) => [
       s.id,
       s.querySelector('h1, h2')?.textContent,
@@ -345,7 +395,7 @@ describe('sections', () => {
       ['accueil', h1Fr],
       ['projets', 'Projets à rejoindre'],
       ['personnes', 'Qui construit ici'],
-      ['articles', 'Développer à l’ère des agents'],
+      ['articles', 'À lire'],
       ['reponses', 'Des réponses qui tiennent la route'],
       ['catalogue', 'Modèles, données et outils'],
     ]);
@@ -522,9 +572,7 @@ describe('articles and catalogue', () => {
           ),
       }),
     );
-    const articles = within(
-      await main.findByRole('region', { name: 'Développer à l’ère des agents' }),
-    );
+    const articles = within(await main.findByRole('region', { name: 'À lire' }));
     expect(articles.getAllByRole('article')).toHaveLength(3);
     expect(articles.getAllByText('Tutoriel')).toHaveLength(3);
     expect(articles.getByRole('link', { name: 'Article 1' })).toHaveAttribute(

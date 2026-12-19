@@ -163,7 +163,7 @@ Useful upstream commands (verify current syntax against the installed CLI): `ast
 ### Spacing, sizing and shape
 
 - Shared spacing steps are **4, 8, 12, 16, 24, 32, 48, 64, 96 and 128px** (`--sp-1` through `--sp-10`). Pages compose these tokens instead of adding local spacing scales.
-- Shape roles: **12px** cards and tiles (`--radius-card` / Astryx `--radius-container`), **10px** inputs and selectors (`--radius-field`), **28px** media and large visual frames (`--radius-media` / Astryx `--radius-page`), and **fully rounded** buttons, link-buttons and segmented controls (`--radius-button` / Astryx `--radius-full`). Portraits remain circles.
+- Shape roles: **20px** cards and tiles (`--radius-card` / Astryx `--radius-container`), **13px** inputs and selectors (`--radius-field`), **28px** media and large visual frames (`--radius-media` / Astryx `--radius-page`), and **fully rounded** buttons, link-buttons and segmented controls (`--radius-button` / Astryx `--radius-full`). Portraits remain circles.
 - Elevation is sparse. Ordinary content uses spacing and surface contrast; borders remain for inputs and tables. `--elevation-raised` is for overlays or media that must separate from a surface, and `--elevation-night-header` is for the scrolled night header.
 - Interactive targets: aim for 44 × 44px where feasible on touch devices; never below WCAG 2.2's minimum target requirements without an applicable exception.
 - Control heights come from `--control-sm`, `--control-md` and `--control-lg` (`src/web/src/styles/tokens.css`): 34, 40 and 46px with a mouse from 1024px; 36, 44 and 52px below 1024px or with a coarse pointer. Text inputs and selectors use the medium height. Segmented controls use the same overall height, with fully rounded tracks and items.

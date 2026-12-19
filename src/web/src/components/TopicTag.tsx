@@ -6,10 +6,20 @@ import { TECH_LOGOS, type TechLogo } from './techLogos';
 import './topicTag.css';
 
 function Logo({ name }: { name: TechLogo }) {
-  const logo: { color?: string; path: string } = TECH_LOGOS[name];
+  const logo: { color?: string; path: string; stroke?: number } = TECH_LOGOS[name];
   return (
     <svg className="topic-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path fill={logo.color ?? 'currentColor'} d={logo.path} />
+      <path
+        d={logo.path}
+        {...(logo.stroke
+          ? {
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: logo.stroke,
+              strokeLinecap: 'round' as const,
+            }
+          : { fill: logo.color ?? 'currentColor' })}
+      />
     </svg>
   );
 }

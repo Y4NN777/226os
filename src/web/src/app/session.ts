@@ -78,6 +78,14 @@ export function useApplySession() {
   );
 }
 
+/** Forgets the session of this tab once the server has ended it, then reads the new state. */
+export async function forgetSession(queryClient: QueryClient) {
+  bumpSessionEpoch();
+  api.csrf.set(null);
+  forgetPrivateData(queryClient);
+  await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+}
+
 /** POST /auth/sign-out, then forget the token (revoked with the session) and re-read the session. */
 export function useSignOut() {
   const queryClient = useQueryClient();
@@ -90,11 +98,6 @@ export function useSignOut() {
         if (!(error instanceof ApiError && error.status === 401)) throw error;
       }
     },
-    onSuccess: async () => {
-      bumpSessionEpoch();
-      api.csrf.set(null);
-      forgetPrivateData(queryClient);
-      await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
-    },
+    onSuccess: () => forgetSession(queryClient),
   });
 }

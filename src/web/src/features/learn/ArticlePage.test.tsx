@@ -43,6 +43,32 @@ describe('ArticlePage', () => {
     expect(screen.getByRole('link', { name: '@fatou' })).toHaveAttribute('href', '/profils/fatou');
   });
 
+  it('names an author known by a pseudonym once, as the link to the profile', async () => {
+    setLanguages(['en-US']);
+    mockApi(route(article({ author: { ...article().author, display_name: 'fatou' } })));
+    await renderApp(`/apprendre/articles/${articleId}`);
+    expect(await screen.findByRole('link', { name: 'fatou' })).toHaveAttribute(
+      'href',
+      '/profils/fatou',
+    );
+    expect(screen.queryByText('@fatou')).toBeNull();
+  });
+
+  it('keeps a lesson readable once its author is gone, without a profile link', async () => {
+    setLanguages(['en-US']);
+    const author = {
+      id: '00000000-0000-0000-0000-000000000000',
+      username: 'deleted-account',
+      display_name: 'Membre supprimé',
+      deleted: true,
+    };
+    mockApi(route(article({ author })));
+    await renderApp(`/apprendre/articles/${articleId}`);
+    expect(await screen.findByText('By Deleted member')).toBeVisible();
+    expect(document.querySelector('a[href^="/profils/"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('deleted-account');
+  });
+
   it('heads the lesson with type, level and language pills, the country and the date', async () => {
     setLanguages(['fr-FR']);
     mockApi(

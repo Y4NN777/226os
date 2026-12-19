@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { LoadBoundary } from '../../components/LoadBoundary';
 import { SearchIcon } from '../../components/icons';
 import { useI18n } from '../../i18n/I18nProvider';
 import './search.css';
@@ -40,6 +41,11 @@ export function QuickSearch() {
     };
   }, []);
 
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+
   return (
     <>
       <button
@@ -58,14 +64,11 @@ export function QuickSearch() {
         <kbd aria-hidden="true">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
       </button>
       {isOpen ? (
-        <Suspense fallback={null}>
-          <QuickPalette
-            onClose={() => {
-              setOpen(false);
-              trigger.current?.focus();
-            }}
-          />
-        </Suspense>
+        <LoadBoundary onClose={close}>
+          <Suspense fallback={null}>
+            <QuickPalette onClose={close} />
+          </Suspense>
+        </LoadBoundary>
       ) : null}
     </>
   );

@@ -408,7 +408,7 @@ func (s *Service) sendVerification(ctx context.Context, acct domain.Account) {
 // verificationMail is the verification mail of a sign-up or a resend.
 func (s *Service) verificationMail(to, plain string) mailer.Message {
 	return mailer.Message{
-		To: []string{to}, Subject: "Verify your 226os e-mail",
+		To: []string{to}, Subject: "Verify your Open Stack e-mail",
 		Text: s.mailBody("Confirm your e-mail address:", "/verifier-email", plain, "24 hours"),
 	}
 }
@@ -689,7 +689,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 	// hits and one lookup), so neither the response time nor a store error
 	// tells them apart. A failed write simply sends no mail; the person asks again.
 	expires, msg := s.now().Add(resetTTL), mailer.Message{
-		To: []string{acct.Email}, Subject: "Reset your 226os password",
+		To: []string{acct.Email}, Subject: "Reset your Open Stack password",
 		Text: s.mailBody("Reset your password:", "/reinitialiser", plain, "30 minutes"),
 	}
 	s.spawn(func() {
