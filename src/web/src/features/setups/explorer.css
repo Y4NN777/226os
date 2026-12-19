@@ -43,6 +43,14 @@
   height: 640px;
 }
 
+/* A few files may be short: the card follows them up to the same height. With more, it never moves. */
+.fx-columns[data-few] {
+  grid-template-rows: minmax(0, 1fr);
+  height: auto;
+  min-height: 240px;
+  max-height: 640px;
+}
+
 /* ---------- The tree ---------- */
 .fx-tree {
   overflow: auto;
@@ -257,6 +265,14 @@
   border-radius: 14px;
   background: var(--color-background-muted);
 }
+/* Rows told apart by one hairline, without the grid that Astryx draws. */
+.fx-prose .astryx-table,
+.fx-prose .astryx-table :is(th, td) {
+  border-width: 0;
+}
+.fx-prose .astryx-table tr {
+  box-shadow: var(--fx-line);
+}
 .fx-image {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
@@ -278,9 +294,11 @@
   .fx-title {
     flex: 1 0 100%;
   }
-  .fx-columns {
+  .fx-columns,
+  .fx-columns[data-few] {
     display: block;
     height: auto;
+    max-height: none;
   }
   .fx-tree {
     padding: 10px;

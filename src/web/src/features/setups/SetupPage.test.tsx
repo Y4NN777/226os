@@ -5,6 +5,7 @@ import { callsTo, memberAccount, mockApi, problemResponse } from '../../test/api
 import { stubDialog } from '../../test/dialog';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 import { selectOption } from '../../test/select';
+import { catchDownloads } from './testDownloads';
 import { member, setup, setupId } from './testFixtures';
 
 const PAGE = `/connect/facons/${setupId}`;
@@ -63,6 +64,31 @@ describe('the page of a setup', () => {
     expect(dialog).toHaveTextContent('Rien ne s’installe tout seul.');
     expect(dialog).toHaveTextContent('git clone https://github.com/nom/depot');
     expect(dialog).not.toHaveTextContent('tree/main');
+    expect(within(dialog).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
+  });
+
+  it('offers the files in one zip, and only the steps when there is no file', async () => {
+    const saved = catchDownloads();
+    mockApi({ [GET]: () => jsonResponse(setup()) });
+    const view = await renderApp(PAGE);
+    const take = async () => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Reprendre cette façon de faire' }),
+      );
+      return screen.findByRole('dialog', { name: 'Reprendre cette façon de faire' });
+    };
+    const dialog = await take();
+    expect(dialog).toHaveTextContent('Rien ne s’installe tout seul. Téléchargez les fichiers');
+    await user.click(within(dialog).getByRole('button', { name: 'Tout télécharger' }));
+    expect(saved.map(({ name }) => name)).toEqual(['un-agent-relit-une-personne-decide.zip']);
+    expect(await within(dialog).findByText('Zip prêt')).toBeVisible();
+    view.unmount();
+
+    mockApi({ [GET]: () => jsonResponse(setup({ source: 'text', files: [], file_count: 0 })) });
+    await renderApp(PAGE);
+    const steps = await take();
+    expect(steps).toHaveTextContent('1. Je décris la tâche');
+    expect(within(steps).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
   });
 
   it('makes no link of an address that is not a GitHub repository', async () => {

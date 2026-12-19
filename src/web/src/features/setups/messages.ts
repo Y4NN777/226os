@@ -69,8 +69,8 @@ export const fr = {
   'setups.take.repository':
     'Rien ne s’installe tout seul. Récupérez le dépôt, lisez les règles, gardez ce qui vous sert.',
   'setups.take.text': 'Rien ne s’installe tout seul. Copiez le texte et adaptez-le.',
-  'setups.take.file':
-    'Rien ne s’installe tout seul. Voici {path}\u00A0; les autres fichiers se copient un par un dans la page.',
+  'setups.take.files':
+    'Rien ne s’installe tout seul. Téléchargez les fichiers, lisez-les, gardez ce qui vous sert.',
   'setups.take.close': 'Fermer',
   'setups.facts': 'Repères',
   'setups.facts.tools': 'Outils',
@@ -255,8 +255,8 @@ export const en: Record<keyof typeof fr, string> = {
   'setups.take.repository':
     'Nothing installs itself. Get the repository, read the rules, keep what helps you.',
   'setups.take.text': 'Nothing installs itself. Copy the text and adapt it.',
-  'setups.take.file':
-    'Nothing installs itself. Here is {path}; the other files are copied one by one on the page.',
+  'setups.take.files':
+    'Nothing installs itself. Download the files, read them, keep what helps you.',
   'setups.take.close': 'Close',
   'setups.facts': 'Key facts',
   'setups.facts.tools': 'Tools',

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 import { readImport } from './readImport';
+import { catchDownloads } from './testDownloads';
 import { setup, setupId } from './testFixtures';
 import type { SetupFile } from './types';
 
@@ -40,25 +41,6 @@ const names = (tree: HTMLElement) =>
     .getAllByRole('button')
     .map((button) => button.textContent);
 const reader = (path: string) => screen.findByRole('region', { name: path });
-
-/** Keeps what the page hands to the browser: the name and the content of each file. */
-function catchDownloads() {
-  const saved: { name: string; blob: Blob }[] = [];
-  let blob = new Blob();
-  Object.assign(URL, {
-    createObjectURL: (given: Blob) => {
-      blob = given;
-      return 'blob:x';
-    },
-    revokeObjectURL: () => undefined,
-  });
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    saved.push({ name: this.download, blob });
-  });
-  return saved;
-}
 
 beforeEach(() => {
   setLanguages(['fr-FR']);
