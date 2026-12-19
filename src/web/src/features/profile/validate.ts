@@ -4,6 +4,7 @@ import type { MessageKey } from '../../i18n/messages';
 type Intent = components['schemas']['Intent'];
 type ProfileUpdate = components['schemas']['ProfileUpdate'];
 
+/** Profile intents, in display order; mirrors the contract's `Intent` enum. */
 export const intents = [
   'ask',
   'help',
@@ -12,6 +13,7 @@ export const intents = [
   'learn',
 ] as const satisfies readonly Intent[];
 
+/** Narrows a form value to a contract intent. */
 export function isIntent(value: string): value is Intent {
   return (intents as readonly string[]).includes(value);
 }
@@ -28,12 +30,16 @@ export const checklistItems = [
 ] as const;
 export type ChecklistItem = (typeof checklistItems)[number];
 
+// Client-side mirrors of the server's profile limits (identity service profile.go): a failure
+// here only saves a round trip, the server stays the authority and answers 422 on its own.
 const TAG_RE = /^[a-z0-9][a-z0-9.+#-]{0,31}$/;
 const COUNTRY_RE = /^[A-Z]{2}$/;
 const LANGUAGE_RE = /^[a-z]{2,3}$/;
 const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const BIO_MAX = 500;
+/** At most this many languages per profile (server limit). */
 export const MAX_LANGUAGES = 10;
+/** At most this many skills per profile (server limit). */
 export const MAX_SKILLS = 30;
 
 /** "Go, react" becomes ["go", "react"]: lowercase, trimmed, no duplicates. */
@@ -48,6 +54,7 @@ export function parseList(value: string): string[] {
   ];
 }
 
+/** How one checklist field is validated and turned into a partial profile update. */
 interface Rule {
   check: (value: string) => MessageKey | undefined;
   body: (value: string) => ProfileUpdate;
@@ -92,12 +99,14 @@ const rules: Record<Exclude<ChecklistItem, 'intent' | 'open_to_collab'>, Rule> =
   },
 };
 
+/** Returns the message key of the first problem with `value` for `item`, or undefined when valid. */
 export function checkItem(item: ChecklistItem, value: string): MessageKey | undefined {
   if (item === 'intent') return isIntent(value) ? undefined : 'profile.err.intent';
   if (item === 'open_to_collab') return undefined;
   return rules[item].check(value);
 }
 
+/** Builds the partial profile update for `item`; call after `checkItem` returned undefined. */
 export function bodyOf(item: ChecklistItem, value: string): ProfileUpdate {
   if (item === 'intent') return { intent: isIntent(value) ? value : null };
   if (item === 'open_to_collab') return { open_to_collab: value === 'true' };

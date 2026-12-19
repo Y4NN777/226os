@@ -1,8 +1,10 @@
-// Same bounds as the contract and the server (1 to 80 characters after trimming; owner decision on #146).
+/** Same bounds as the contract and the server: 1 to 80 characters after trimming (owner decision on #146). */
 export const DISPLAY_NAME_MAX_LENGTH = 80;
 
+/** Message keys for a rejected display name. */
 export type DisplayNameError = 'form.name.required' | 'form.name.tooLong';
 
+/** Counts code points, not UTF-16 units, as the server counts runes. */
 export function validateDisplayName(value: string): DisplayNameError | undefined {
   const length = Array.from(value.trim()).length;
   if (length === 0) return 'form.name.required';
