@@ -103,11 +103,6 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
-.srch-assistant {
-  padding: var(--sp-5);
-  border-radius: var(--radius-card);
-  background: var(--color-background-surface);
-}
 .srch-page .ui-list,
 .srch-page .ui-state,
 .srch-page .ui-skeleton-list {
@@ -122,9 +117,6 @@
   padding: var(--sp-3) var(--sp-4);
 }
 @media (forced-colors: active) {
-  .srch-assistant {
-    border: 1px solid CanvasText;
-  }
 }
 
 /* ---------- Site search: the top bar button and the Ctrl K palette ---------- */

@@ -12,6 +12,8 @@ import { ApiError } from '../../api/http';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useAssistantPage } from '../assistant/AssistantProvider';
+import { codeParts } from '../assistant/CodeSample';
 import type { MessageKey } from '../../i18n/messages';
 import { relatedPath } from '../related';
 import {
@@ -106,7 +108,7 @@ function Detail({ article }: { article: Article }) {
                   fenced code is a CodeBlock with its copy button. */}
               <div className="learn-prose">
                 {/* "## Section" is an h2 under the page h1, as the writing hint teaches. */}
-                <Markdown headingLevelStart={1} contentWidth="100%">
+                <Markdown headingLevelStart={1} contentWidth="100%" components={codeParts}>
                   {article.body_md}
                 </Markdown>
               </div>
@@ -141,6 +143,7 @@ export function ArticlePage() {
   const { t } = useI18n();
   const { articleId } = useParams({ from: '/app/apprendre/articles/$articleId' });
   const article = useArticle(articleId);
+  useAssistantPage(article.data?.title);
 
   if (article.isPending) return <LoadingState />;
   if (article.isError) {

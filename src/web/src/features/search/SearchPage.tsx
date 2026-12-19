@@ -14,7 +14,7 @@ import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { useI18n } from '../../i18n/I18nProvider';
-import { AssistantPanel } from './AssistantPanel';
+import { AskAssistant } from '../assistant/AskAssistant';
 import { searchGroups } from './hits';
 import { isSearchable, normalizeQuery, searchQuery } from './searchQuery';
 import './search.css';
@@ -169,10 +169,8 @@ export function SearchPage() {
         />
       ) : (
         <>
+          <AskAssistant question={q} label={t('assistant.ask.q', { q })} />
           <Outcome q={q} />
-          <div className="srch-assistant">
-            <AssistantPanel key={q} q={q} />
-          </div>
         </>
       )}
     </div>

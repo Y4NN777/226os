@@ -23,6 +23,7 @@ import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagList } from '../../components/Tag';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useAssistantPage } from '../assistant/AssistantProvider';
 import { relatedPath } from '../related';
 import { AnswerForm } from './AnswerForm';
 import { AcceptButton, useVote, VoteColumn, VoteError } from './Interactions';
@@ -334,6 +335,7 @@ export function QuestionPage() {
   const { questionId } = useParams({ from: '/app/questions/$questionId' });
   const session = useSession();
   const query = useQuestion(questionId);
+  useAssistantPage(query.data?.question.title);
   const [editing, setEditing] = useState(false);
   const user = session.data?.authenticated ? session.data.user : null;
   const { available } = useInteractions();

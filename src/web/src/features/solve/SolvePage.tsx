@@ -17,7 +17,7 @@ import { ResultsMeta } from '../../components/ResultsMeta';
 import { SortSelect } from '../../components/SortSelect';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useSession } from '../../app/session';
-import { AssistantPanel } from '../search/AssistantPanel';
+import { AskAssistant } from '../assistant/AskAssistant';
 import { useIdempotencyKey } from './idempotency';
 import { QuestionForm, type LinkDraft, type QuestionDraft } from './QuestionForm';
 import { QuestionRow } from './QuestionRow';
@@ -187,10 +187,9 @@ function AskView({
         onCancel={onClose}
         initialLink={link}
         assistant={(draft) => (
-          <AssistantPanel
-            q={[draft.title.trim(), draft.body.trim()].filter(Boolean).join('\n\n')}
-            free={false}
-            signInNext="/solve"
+          <AskAssistant
+            question={[draft.title.trim(), draft.body.trim()].filter(Boolean).join('\n\n')}
+            hint={t('assistant.ask.draft')}
           />
         )}
       />

@@ -1,3 +1,4 @@
+import * as assistant from '../features/assistant/messages';
 import * as build from '../features/build/messages';
 import * as connect from '../features/connect/messages';
 import * as discover from '../features/discover/messages';
@@ -287,6 +288,7 @@ const fr = {
   ...landing.fr,
   ...home.fr,
   ...solve.fr,
+  ...assistant.fr,
   ...build.fr,
   ...profile.fr,
   ...connect.fr,
@@ -303,6 +305,8 @@ const en: Record<MessageKey, string> = {
   ...landing.en,
   ...home.en,
   ...solve.en,
+  ...assistant.en,
+  ...assistant.en,
   ...build.en,
   ...profile.en,
   ...connect.en,
@@ -320,6 +324,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   landing.fr,
   home.fr,
   solve.fr,
+  assistant.fr,
   build.fr,
   profile.fr,
   connect.fr,

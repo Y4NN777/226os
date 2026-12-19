@@ -277,6 +277,6 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Learn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByText(/Refine your search to see more/)).toBeInTheDocument();
-    expect(await screen.findByText(/Sign in to use the assistant/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ask: “/ })).toBeInTheDocument();
   });
 });
