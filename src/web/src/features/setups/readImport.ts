@@ -1,4 +1,5 @@
 import { kindOf } from './classify';
+import { isSafePath } from './paths';
 import { looksSecret } from './secret';
 import type { SetupFile } from './types';
 import { ImportError, readZip, type ImportEntry } from './zip';
@@ -8,7 +9,6 @@ export const importLimits = {
   files: 300,
   fileBytes: 200_000,
   totalBytes: 2_000_000,
-  pathLength: 240,
   zipBytes: 20_000_000,
   /** Everything unpacked or read, kept or not: many small bombs stop here. */
   readBytes: 20_000_000,
@@ -46,18 +46,6 @@ const PRIVATE =
 const TEXT =
   /(\.(md|mdc|txt|json|jsonc|toml|ya?ml|sh|py|js|mjs|ts|go|rs|rb)|(^|\/)(\.cursorrules|LICENSE|Makefile))$/i;
 
-/**
- * A relative path the server accepts: no empty, « . » or « .. » part, no control character, and none that reorders the
- * text (bidirectional controls), which can make a name read as another.
- */
-function isCleanPath(path: string): boolean {
-  return (
-    path.length <= importLimits.pathLength &&
-    !/[\p{Cc}\\\uFFFD\u202A-\u202E\u2066-\u2069]/u.test(path) &&
-    path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
-  );
-}
-
 /** Strict UTF-8 without NUL nor the sign of a lost character, or null: the server takes neither for text. */
 function decode(bytes: Uint8Array): string | null {
   if (bytes.includes(0)) return null;
@@ -81,7 +69,7 @@ function fromFile(file: File): ImportEntry {
 /** The reason to leave an entry out that its name and declared size already give. */
 function refusedByName({ path, size, isLink }: ImportEntry): SetAsideReason | undefined {
   if (PRIVATE.test(path)) return 'private';
-  if (isLink || !isCleanPath(path)) return 'path';
+  if (isLink || !isSafePath(path)) return 'path';
   if (!TEXT.test(path)) return 'notText';
   return size > importLimits.fileBytes ? 'tooBig' : undefined;
 }
