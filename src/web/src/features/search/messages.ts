@@ -1,12 +1,6 @@
 // search catalogue, merged by src/i18n/messages.ts. Keys start with 'search.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
 export const fr = {
-  'quick.trigger': 'Rechercher',
-  'quick.placeholder': 'Question, API, article, page',
-  'quick.all': 'Rechercher «\u00A0{q}\u00A0»',
-  'quick.group.search': 'Recherche',
-  'quick.group.actions': 'Actions',
-  'quick.group.pages': 'Pages',
   'search.title': 'Recherche',
   'search.label': 'Votre recherche',
   'search.placeholder': 'Ex. webhook, USSD, Go',
@@ -23,16 +17,14 @@ export const fr = {
   'search.filter.label': 'Filtrer',
   'search.filter.all': 'Tout',
   'search.none.action': 'Trouver une solution',
+  'search.field.label': 'Rechercher ou demander',
+  'search.field.all': 'Voir tous les résultats',
+  'search.field.count.one': '1 résultat proposé',
+  'search.field.count.other': '{n} résultats proposés',
 } as const;
 
 /** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
-  'quick.trigger': 'Search',
-  'quick.placeholder': 'Question, API, article, page',
-  'quick.all': 'Search “{q}”',
-  'quick.group.search': 'Search',
-  'quick.group.actions': 'Actions',
-  'quick.group.pages': 'Pages',
   'search.title': 'Search',
   'search.label': 'Your search',
   'search.placeholder': 'E.g. webhook, USSD, Go',
@@ -49,4 +41,8 @@ export const en: Record<keyof typeof fr, string> = {
   'search.filter.label': 'Filter',
   'search.filter.all': 'All',
   'search.none.action': 'Find a solution',
+  'search.field.label': 'Search or ask',
+  'search.field.all': 'See all results',
+  'search.field.count.one': '1 suggested result',
+  'search.field.count.other': '{n} suggested results',
 };

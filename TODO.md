@@ -625,6 +625,7 @@ Look
 - [x] Découvrir: one line of filters, needs as chips with payment last, one list of woven rows. Tests: `discover/DiscoverPage.test.tsx`, `discover/needs.test.ts`.
 - [x] Catalogue entry: woven tile, quiet status, « À savoir », sources, facts at the side, « À voir aussi » as pills. Tests: `discover/ResourcePage.test.tsx`.
 - [x] Search page: one field, the assistant's line, kinds as chips with true counts, the words of the query marked. Tests: `search/SearchPage.test.tsx`, `search/highlight.test.ts`.
+- [x] Site search typed in the top bar itself: results in a panel under the field, no dialog, Ctrl K takes the cursor there, a link to the search page on a phone. Tests: `search/SearchField.test.tsx`.
 - [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 

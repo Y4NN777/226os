@@ -3,8 +3,9 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import type { ConnectSearch } from './routeSearch';
 
-/** A member's directory entry, and a GitHub developer imported from committers.top (ADR-0016). */
+/** A member as the directory lists them, with only the fields they show. */
 export type ProfileSummary = components['schemas']['ProfileSummary'];
+/** A public GitHub profile imported from committers.top, without an account here (ADR-0016). */
 export type ExternalDeveloper = components['schemas']['ExternalDeveloper'];
 
 /** Key root `profiles`; the filters are part of the key, so each filter set caches apart. */

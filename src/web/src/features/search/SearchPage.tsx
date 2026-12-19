@@ -3,7 +3,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
 import { ContentPill, type ContentKind } from '../../components/ContentPill';
 import { EmptyState } from '../../components/EmptyState';
@@ -16,6 +16,7 @@ import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { AskAssistant } from '../assistant/AskAssistant';
 import { FilterChips } from '../discover/FilterChips';
+import { requestFieldFocus, takeFieldFocus } from './fieldFocus';
 import { highlightParts } from './highlight';
 import { pageGroups, type GroupName } from './hits';
 import { isSearchable, normalizeQuery, searchQuery } from './searchQuery';
@@ -28,12 +29,20 @@ function SearchForm({ initial }: { initial: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [value, setValue] = useState(initial);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (takeFieldFocus()) form.current?.querySelector('input')?.focus();
+  }, []);
   const submit = () => {
     const q = normalizeQuery(value);
+    if (q === initial) return;
+    // A new search mounts a new form: the cursor follows.
+    requestFieldFocus();
     void navigate({ to: '/recherche', search: q ? { q } : {} });
   };
   return (
     <form
+      ref={form}
       role="search"
       className="srch-form"
       onSubmit={(event) => {
