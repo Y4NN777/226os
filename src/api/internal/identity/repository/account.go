@@ -69,33 +69,43 @@ func (r *Repository) ExportEntries(ctx context.Context, userID string, limit int
 	return out, nil
 }
 
-// DueErasures returns the ids of at most limit accounts whose delay is over, oldest first.
-func (r *Repository) DueErasures(ctx context.Context, now time.Time, limit int) ([]string, error) {
+// DueErasures returns at most limit accounts whose delay is over, oldest first.
+func (r *Repository) DueErasures(ctx context.Context, now time.Time, limit int) ([]domain.DueErasure, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 	rows, err := r.q.DueErasures(ctx, dbgen.DueErasuresParams{Now: ts(now), RowLimit: int32(limit)}) //nolint:gosec // the job passes a constant
 	if err != nil {
 		return nil, fmt.Errorf("identity due erasures: %w", err)
 	}
-	ids := make([]string, len(rows))
-	for i, id := range rows {
-		ids[i] = uuidString(id)
+	due := make([]domain.DueErasure, len(rows))
+	for i, row := range rows {
+		due[i] = domain.DueErasure{UserID: uuidString(row.ID), Username: row.Username}
 	}
-	return ids, nil
+	return due, nil
 }
 
-// EraseAccount erases one account that is closing and due, completely or not at all. It returns false, and changes
-// nothing, for any other account.
-func (r *Repository) EraseAccount(ctx context.Context, userID string, now time.Time) (bool, error) {
+// EraseAccount erases one account that is closing and due, completely or not at all, and reserves its username, given
+// as a hash, for a year. It returns false, and changes nothing, for any other account.
+func (r *Repository) EraseAccount(ctx context.Context, userID string, usernameHash [32]byte, now time.Time) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, eraseTimeout)
 	defer cancel()
 	uid, err := parseUUID(userID)
 	if err != nil {
 		return false, domain.ErrNotFound
 	}
-	n, err := r.q.EraseAccount(ctx, dbgen.EraseAccountParams{Now: ts(now), ID: uid})
+	n, err := r.q.EraseAccount(ctx, dbgen.EraseAccountParams{Now: ts(now), ID: uid, UsernameHash: usernameHash[:]})
 	if err != nil {
 		return false, fmt.Errorf("identity erase account: %w", err)
 	}
 	return n == 1, nil
+}
+
+// PurgeUsernameReservations removes the reservations that have expired.
+func (r *Repository) PurgeUsernameReservations(ctx context.Context, now time.Time) error {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	if err := r.q.PurgeUsernameReservations(ctx, ts(now)); err != nil {
+		return fmt.Errorf("identity purge username reservations: %w", err)
+	}
+	return nil
 }

@@ -30,8 +30,8 @@ func TestAccountQueries(t *testing.T) {
 			return dbgen.New(db).ReopenAccount(ctx, dbgen.ReopenAccountParams{Now: ts, ID: id})
 		}, "AND status = 'closing'", []any{ts, id}},
 		"EraseAccount": {func(db *fakeDB) (int64, error) {
-			return dbgen.New(db).EraseAccount(ctx, dbgen.EraseAccountParams{Now: ts, ID: id})
-		}, "u.status = 'closing' AND u.erase_after <=", []any{ts, id}},
+			return dbgen.New(db).EraseAccount(ctx, dbgen.EraseAccountParams{Now: ts, ID: id, UsernameHash: []byte{7}})
+		}, "u.status = 'closing' AND u.erase_after <=", []any{ts, id, []byte{7}}},
 	} {
 		db := &fakeDB{}
 		if n, err := q.call(db); err != nil || n != 3 { // the fake answers "DELETE 3"
@@ -43,16 +43,26 @@ func TestAccountQueries(t *testing.T) {
 		}
 	}
 
-	db := &fakeDB{many: [][]any{{id}}}
-	if ids, err := dbgen.New(db).DueErasures(ctx, dbgen.DueErasuresParams{Now: ts, RowLimit: 50}); err != nil || len(ids) != 1 || ids[0] != id {
+	db := &fakeDB{many: [][]any{{id, "ann"}}}
+	if ids, err := dbgen.New(db).DueErasures(ctx, dbgen.DueErasuresParams{Now: ts, RowLimit: 50}); err != nil || len(ids) != 1 || ids[0].ID != id || ids[0].Username != "ann" {
 		t.Fatalf("DueErasures = %v, %v", ids, err)
 	}
-	assertCall(t, db, "ORDER BY erase_after, id", []any{ts, int32(50)})
+	assertCall(t, db, "ORDER BY u.erase_after, u.id", []any{ts, int32(50)})
 	db = &fakeDB{many: [][]any{{"question", id, ts, []byte(`{}`)}}}
 	if rows, err := dbgen.New(db).ExportEntries(ctx, dbgen.ExportEntriesParams{ID: id, RowLimit: 9}); err != nil || len(rows) != 1 || rows[0].Kind != "question" || string(rows[0].Data) != `{}` {
 		t.Fatalf("ExportEntries = %v, %v", rows, err)
 	}
 	assertCall(t, db, "ORDER BY e.created_at, e.kind, e.id", []any{id, int32(9)})
+	db = &fakeDB{rowVals: []any{true}}
+	if reserved, err := dbgen.New(db).UsernameReserved(ctx, []byte{7}); err != nil || !reserved {
+		t.Fatalf("UsernameReserved = %t, %v", reserved, err)
+	}
+	assertCall(t, db, "AND expires_at > now()", []any{[]byte{7}})
+	db = &fakeDB{}
+	if err := dbgen.New(db).PurgeUsernameReservations(ctx, ts); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "WHERE expires_at <= $1", []any{ts})
 	for name, call := range map[string]func(*fakeDB) error{
 		"DueErasures": func(db *fakeDB) error {
 			_, err := dbgen.New(db).DueErasures(ctx, dbgen.DueErasuresParams{})

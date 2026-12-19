@@ -255,3 +255,13 @@ func TestExportMyData(t *testing.T) {
 		t.Fatalf("no store: %v", err)
 	}
 }
+
+// Sign-up and the erasure job must agree on the hash of a username, and the hash must depend on the secret.
+func TestUsernameHasher(t *testing.T) {
+	secret := []byte("0123456789abcdef0123456789abcdef")
+	svc, _, _, _ := accountSvc(t, true)
+	hash := UsernameHasher(secret)
+	if hash("ann") != svc.usernameHash("ann") || hash("ann") == hash("bob") || hash("ann") == UsernameHasher([]byte("another secret of thirty-two byte"))("ann") {
+		t.Fatal("unexpected username hash")
+	}
+}

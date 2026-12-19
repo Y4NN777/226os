@@ -98,6 +98,7 @@ INSERT INTO rate_limit_buckets (scope, key_hash, window_start) VALUES
 INSERT INTO github_developers (country_code, login, rank, name, avatar_url, contributions, organizations, generated_at) VALUES
   ('BF', 'fixture-dev', 1, 'Fixture Dev', 'https://avatars.githubusercontent.com/u/1', 10, '{acme}', now());
 INSERT INTO github_developer_optouts (login) VALUES ('fixture-optout');
+INSERT INTO username_reservations (name_hash, expires_at) VALUES (decode(repeat('04', 32), 'hex'), now() + interval '1 year');
 
 INSERT INTO questions (id, author_id, title, body_md, language, country_code) VALUES
   ('` + qAlice + `', '` + uAlice + `', 'Webhook signature fails', 'HMAC mismatch on retry', 'en', 'BF'),
