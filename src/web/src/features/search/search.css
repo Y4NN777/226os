@@ -13,9 +13,6 @@
 .srch-page button.ask-assistant.ask-assistant.ask-assistant {
   border-radius: var(--radius-button);
 }
-.srch-page .ui-row {
-  padding: 14px 20px;
-}
 .srch-page .ui-row-title mark {
   padding: 1px;
   border-radius: 3px;

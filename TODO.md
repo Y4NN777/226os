@@ -673,6 +673,8 @@ People
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
+- [x] A woven thumbnail on every row of articles, questions, catalogue entries and search results, with the logo of the first technology or the sign of the kind; the large version on the article that opens Apprendre and at the top of an article. Fifty rows: 522 nodes. Tests: `components/Thumbnail.test.tsx`, `learn/LearnPage.test.tsx`, `learn/ArticlePage.test.tsx`.
+- [ ] Search results carry no tags in the contract: their thumbnail has the colours of the brand, not those of the subject. Needs `tags` on `SearchHit`.
 - [x] One article and one series: contents as a card, steps, what to read next. Tests: `learn/ArticlePage.test.tsx`, `learn/SeriesPage.test.tsx`.
 - [x] Writing an article: one column, the angle and the theme. Tests: `learn/WritePage.test.tsx`.
 - [x] Résoudre: describe a problem, subjects, one list, the rest behind « Filtrer ». Tests: `solve/SolvePage*.test.tsx`.

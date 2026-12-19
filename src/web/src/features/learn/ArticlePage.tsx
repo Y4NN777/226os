@@ -9,6 +9,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
 import { NextCard } from '../../components/NextCard';
+import { Illustration } from '../../components/Thumbnail';
 import { TopicList } from '../../components/TopicTag';
 import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -141,6 +142,12 @@ function Detail({ article }: { article: Article }) {
           inside it say theirs. */}
       <article lang={article.lang}>
         <header>
+          <Illustration
+            name={article.title}
+            tags={article.tags}
+            kind={angleOf(article.type)}
+            isBanner
+          />
           <h1>{article.title}</h1>
           {article.summary ? <p className="learn-lede">{article.summary}</p> : null}
           <div className="learn-page-meta" lang={locale}>

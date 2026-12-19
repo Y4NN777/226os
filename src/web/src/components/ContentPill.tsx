@@ -29,7 +29,8 @@ export const contentKinds = [
 ] as const;
 export type ContentKind = (typeof contentKinds)[number];
 
-const icons: Record<ContentKind, SvgIcon> = {
+/** The sign of each kind of content. */
+export const contentIcons: Record<ContentKind, SvgIcon> = {
   question: HelpIcon,
   answer: CheckCircleIcon,
   announcement: FlagIcon,
@@ -50,7 +51,7 @@ const icons: Record<ContentKind, SvgIcon> = {
  */
 export function ContentPill({ kind, label }: { kind: ContentKind; label?: string }) {
   const { t } = useI18n();
-  const Glyph = icons[kind];
+  const Glyph = contentIcons[kind];
   return (
     <span className={`ui-kind ui-kind-${kind}`}>
       <Glyph />

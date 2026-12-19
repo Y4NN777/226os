@@ -13,6 +13,8 @@ import { BookIcon, EditIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
+import { RouterAnchor } from '../../components/RouterAnchor';
+import { Illustration, Thumbnail } from '../../components/Thumbnail';
 import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import './learn.css';
@@ -31,24 +33,33 @@ import { validateLearnSearch, type LearnSearch, type LearnType } from './routeSe
 import { Steps, stepsOf } from './Steps';
 import { topicCodes, topicKey } from './topics';
 
-/** The article that opens the page: the most recent one that is not a step of a series. */
+/**
+ * The article that opens the page: the most recent one that is not a step of a series. Its picture is a second way
+ * to it for a pointer only; the keyboard and the screen readers have the title.
+ */
 function Featured({ article }: { article: ArticleSummary }) {
+  const href = `/apprendre/articles/${article.id}`;
   return (
     <article className="learn-card learn-featured">
-      <AnglePill type={article.type} />
-      <h2 lang={article.lang}>
-        <Link href={`/apprendre/articles/${article.id}`} type="inherit" color="inherit">
-          {article.title}
-        </Link>
-      </h2>
-      {article.summary ? (
-        <p className="learn-featured-sum" lang={article.lang}>
-          {article.summary}
-        </p>
-      ) : null}
-      <Meta>
-        <AuthorLine author={article.author} />
-      </Meta>
+      <div>
+        <AnglePill type={article.type} />
+        <h2 lang={article.lang}>
+          <Link href={href} type="inherit" color="inherit">
+            {article.title}
+          </Link>
+        </h2>
+        {article.summary ? (
+          <p className="learn-featured-sum" lang={article.lang}>
+            {article.summary}
+          </p>
+        ) : null}
+        <Meta>
+          <AuthorLine author={article.author} />
+        </Meta>
+      </div>
+      <RouterAnchor href={href} tabIndex={-1} aria-hidden="true">
+        <Illustration name={article.title} tags={article.tags} kind={angleOf(article.type)} />
+      </RouterAnchor>
     </article>
   );
 }
@@ -57,6 +68,7 @@ function ArticleRow({ article }: { article: ArticleSummary }) {
   return (
     <ListRow
       title={article.title}
+      lead={<Thumbnail name={article.title} tags={article.tags} kind={angleOf(article.type)} />}
       href={`/apprendre/articles/${article.id}`}
       lang={article.lang}
       {...(article.summary ? { excerpt: article.summary } : {})}

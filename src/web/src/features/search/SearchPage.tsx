@@ -12,6 +12,7 @@ import { SearchIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { Section } from '../../components/Section';
+import { Thumbnail } from '../../components/Thumbnail';
 import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { AskAssistant } from '../assistant/AskAssistant';
@@ -77,7 +78,10 @@ function Start() {
   );
 }
 
-/** One result as a row: the title with the words of the query marked, an excerpt, and what it is. */
+/**
+ * One result as a row: the title with the words of the query marked, an excerpt, and what it is. A result comes
+ * without its tags, so its picture is woven from the title alone, in the colours of the brand.
+ */
 function Hit({
   hit,
   href,
@@ -97,6 +101,7 @@ function Hit({
         part.isMatch ? <mark key={index}>{part.text}</mark> : part.text,
       )}
       href={href}
+      lead={<Thumbnail name={hit.title} kind={kind} />}
       lang={lang}
       excerpt={hit.snippet || undefined}
       meta={<ContentPill kind={kind} />}

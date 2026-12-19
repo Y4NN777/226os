@@ -198,9 +198,7 @@ export function DiscoverPage() {
                       }}
                     />
                   ) : null}
-                  {hasFilters ? (
-                    <Button variant="secondary" label={t('discover.reset')} onClick={reset} />
-                  ) : null}
+                  <Button variant="secondary" label={t('discover.reset')} onClick={reset} />
                 </HStack>
               ) : undefined
             }

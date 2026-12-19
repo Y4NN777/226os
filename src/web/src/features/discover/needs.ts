@@ -33,6 +33,12 @@ export const needFamily: Readonly<Record<Need, TopicFamily>> = {
   payment: 'payment',
 };
 
+/** The families of the cloth of an entry, from its category: the same on its row and on its page. */
+export function familiesOf(category: string): TopicFamily[] {
+  const need = needOf(category);
+  return need ? [needFamily[need]] : [];
+}
+
 /** Tells whether a value of the address is a need. */
 export function isNeed(value: unknown): value is Need {
   return needs.some((need) => need === value);

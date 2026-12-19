@@ -5,7 +5,8 @@ import { FAMILY_COLORS, topicLabel, topicOf } from './tagOptions';
 import { TECH_LOGOS, type TechLogo } from './techLogos';
 import './topicTag.css';
 
-function Logo({ name }: { name: TechLogo }) {
+/** The official mark of a technology, drawn as its owner gives it. Decorative: its name is always written beside it. */
+export function TopicLogo({ name }: { name: TechLogo }) {
   const logo: { color?: string; path: string; stroke?: number } = TECH_LOGOS[name];
   return (
     <svg className="topic-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -37,7 +38,7 @@ export function TopicTag({ id, href }: { id: string; href?: string }) {
   const content = (
     <>
       {topic?.logo ? (
-        <Logo name={topic.logo} />
+        <TopicLogo name={topic.logo} />
       ) : topic ? (
         <span className="topic-dot" aria-hidden="true" />
       ) : null}

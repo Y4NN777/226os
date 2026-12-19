@@ -76,7 +76,7 @@ function Header({ resource }: { resource: Resource }) {
   return (
     <PageHeader
       title={resource.name}
-      media={<ResourceTile name={resource.name} category={resource.category} size="lg" />}
+      media={<ResourceTile name={resource.name} category={resource.category} />}
       meta={
         <>
           {resource.provider.url ? (

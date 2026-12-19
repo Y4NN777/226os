@@ -142,6 +142,9 @@ describe('SearchPage', () => {
       'href',
       '/build/7a1c2a34-0000-4000-8000-0000000000d1',
     );
+    // Each result has its woven picture, with the sign of its own kind.
+    const signs = [...document.querySelectorAll('li .thumb .thumb-mark')].map((m) => m.innerHTML);
+    expect(new Set(signs).size).toBe(4);
     expect(callsTo(fetchMock, 'GET /search')).toHaveLength(1);
   });
 

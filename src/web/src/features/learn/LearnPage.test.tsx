@@ -57,6 +57,12 @@ describe('LearnPage', () => {
     const card = featured.closest('article') as HTMLElement;
     expect(within(card).getByText('Comprendre')).toBeVisible();
     expect(within(card).getByText('Fatou Diallo')).toBeVisible();
+    // The other half of the card is its picture: it opens the article too, but only for a pointer.
+    const picture = card.querySelector('.thumb-large')?.closest('a');
+    expect(picture).toHaveAttribute('href', `/apprendre/articles/${first.id}`);
+    expect(picture).toHaveAttribute('aria-hidden', 'true');
+    expect(picture).toHaveAttribute('tabindex', '-1');
+    expect(within(card).getAllByRole('link')).toHaveLength(2);
 
     // The step « Recevoir le webhook » is read in its series: the list does not repeat it.
     expect(await titles()).toEqual([second.title, 'Premiers pas avec une API de paiement']);
@@ -83,6 +89,7 @@ describe('LearnPage', () => {
     ) as HTMLElement;
     expect(within(row).getByText('Comprendre')).toBeVisible();
     expect(within(row).getByText('Sécurité')).toBeVisible();
+    expect(row.querySelector('.thumb[aria-hidden="true"]')).not.toBeNull();
     expect(within(row).getByText('Fatou Diallo')).toBeVisible();
     expect(within(row).queryByText('Intermédiaire')).toBeNull();
     expect(within(row).queryByText('FR')).toBeNull();
