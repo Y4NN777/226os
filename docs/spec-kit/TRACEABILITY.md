@@ -1,6 +1,6 @@
 # Tiseo Requirements Traceability
 
-**Status:** SPECIFIED; execution evidence NOT RUN
+**Status:** SPECIFIED. G1 to G4 run in CI; what is built and what is not is in [TODO.md](../../TODO.md).
 
 Story-level traceability (every `US-*`, its API/module, minimum BDD cases and gate) lives only in [SPEC.md section 8](../SPEC.md#8-traceability-map). This file maps domains, differentiators and journeys to scope IDs and tasks.
 
@@ -10,15 +10,15 @@ Story-level traceability (every `US-*`, its API/module, minimum BDD cases and ga
 |---|---|---|---|---|---|
 | DOM-SOLVE | Solve | Q&A, snippets, tags, votes, accepted answer, search, relations | US-SOLVE-001 | TASK-API-001, TASK-WEB-001 | G0-G5 |
 | DOM-DISCOVER | Discover | catalogue, country/category filters, sourced resource detail, relations | US-DISCOVER-001 | TASK-DATA-001, TASK-API-001, TASK-WEB-001 | G0-G6 |
-| DOM-BUILD | Build | public GitHub URL, project, contribution need, unique application, private applications | US-BUILD-001 | TASK-DATA-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
-| DOM-LEARN | Learn (PRD 5.9, amendment 3.1; priorities approved by the owner on 2026-11-11) | read/publish articles and tutorials (Markdown, code, tags, level, language), relations, public free training series; APPROVED (amendment 3.2, 2026-11-12): ask a question about a lesson, topic threads | US-LEARN-001; US-LEARN-002 (APPROVED, PRD 3.2) | TASK-DATA-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
-| DOM-IDENTITY | Identity & Community | account, session, minimum profile, shared identity | US-IDENTITY-001 | TASK-SEC-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
-| DOM-CONNECT | Connect | roadmap contract; no false CADEV promise; APPROVED (amendment 3.2, 2026-11-12): read-only member directory (`listProfiles`, backend PR #193, `connect` page PR #213) | US-CONNECT-001 (APPROVED, PRD 3.2); PRD 5.5, 8 | TASK-SPEC-001 | G0 |
+| DOM-BUILD | Build | public GitHub URL, project, contribution need, unique application, private applications, chosen cover; team and channels (ADR-0017) | US-BUILD-001, US-COLLAB-001 | TASK-DATA-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
+| DOM-LEARN | Learn (PRD 5.9, amendment 3.1; priorities approved by the owner on 2026-11-11) | read/publish articles of three kinds, Comprendre, Mettre en œuvre, Expérimenter (Markdown, code, tags, level, language), relations, public series to follow in order; APPROVED (amendment 3.2, 2026-11-12): ask a question about an article, topic threads; amendment 3.4 (2026-12-19): « À suivre », shared readings, « Où s'informer » (ADR-0020) | US-LEARN-001; US-LEARN-002 (APPROVED, PRD 3.2) | TASK-DATA-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
+| DOM-IDENTITY | Identity & Community | account, session, minimum profile, shared identity; pseudonym enough, private defaults, data download, account deletion off by default (ADR-0019), cookie choice | US-IDENTITY-001 | TASK-SEC-001, TASK-API-001, TASK-WEB-001 | G0-G5 |
+| DOM-CONNECT | Connect | roadmap contract; no false CADEV promise; APPROVED (amendment 3.2, 2026-11-12): read-only member directory (`listProfiles`, backend PR #193, `connect` page PR #213); public GitHub developers as labelled entries (ADR-0016); amendment 3.4: how a member works (`/setups`, ADR-0023 proposed) | US-CONNECT-001 (PRD 3.2 and 3.4); PRD 5.5, 8 | TASK-SPEC-001 | G0-G5 |
 | DOM-LANGUAGE | Language | FR/EN UI, original content preserved; translation/search later | US-IDENTITY-001; PRD 5.6 | TASK-WEB-001, TASK-SPEC-001 | G0, G5 |
-| DOM-ACCESS | Access | responsive, low-bandwidth P0; offline drafts later | US-ACCESS-001 | TASK-WEB-001, TASK-OPS-001 | G0, G5, G6 |
+| DOM-ACCESS | Access | responsive, low-bandwidth P0, cards or list, the list kept on screen while the next filter loads; offline drafts later | US-ACCESS-001 | TASK-WEB-001, TASK-OPS-001 | G0, G5, G6 |
 | DOM-INTELLIGENCE | Intelligence | deterministic PostgreSQL search and context links; sourced assistant is P0 per the PRD (APPROVED, amendment 3.2, 2026-11-12; integrated in PR #161 and disabled by configuration, `AI_ENABLED`, until the owner enables it); semantic search and summaries later (P2) | US-DISCOVER-001, US-IDENTITY-001; US-INTEL-001 (APPROVED, PRD 3.2); PRD 5.8 | TASK-DATA-001, TASK-API-001 | G0-G6 |
 
-LEARN P1/P2 (structured series with progress, author highlights, richer formats; certificates, interactive exercises) and the other P1/P2 domains remain in the product vision. They are roadmap scope, not hidden deletions, and must not be represented by fake UI. Rows marked APPROVED come from PRD amendment 3.2 (approved 2026-11-12). Their contract changes for Learn (topic code, PR #79) and the assistant (`askAssistant`, PR #81) are merged; the Connect directory (`listProfiles`) is merged too: contract and backend in PR #193, the `connect` page in PR #213 (2026-11-14).
+LEARN P1/P2 (progress in a series, author highlights, richer formats; certificates, interactive exercises) and the other P1/P2 domains remain in the product vision. They are roadmap scope, not hidden deletions, and must not be represented by fake UI. Rows marked APPROVED come from PRD amendment 3.2 (approved 2026-11-12). Their contract changes for Learn (topic code, PR #79) and the assistant (`askAssistant`, PR #81) are merged; the Connect directory (`listProfiles`) is merged too: contract and backend in PR #193, the `connect` page in PR #213 (2026-11-14).
 
 ## Differentiating experiences
 

@@ -123,7 +123,7 @@ Git inspection, staging, committing and non-force pushing are permitted when exp
 - Require an execution rationale: command, purpose, permitted paths, expected side effects, expected artifacts, and time/cost impact. Group operations conservatively; no long exploratory shell chains.
 - For unavoidable commands not yet covered by a reviewed Make target, request human approval before execution and record why a structured tool/Make target was insufficient.
 - No `curl | sh`, remote installer scripts, `sudo`, destructive filesystem operations, git history rewrites, secrets access, infrastructure provisioning, `docker compose down -v`, cloud mutations, or deploy without explicit approval and a documented task scope. A documented explicit authorization may permit a bounded non-force Git push of in-scope documentation commits.
-- Never create fake PASS results from stubs, skipped commands, or previously cached output. Report `NOT RUN` when unexecuted. G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`; do not report them as PASS.
+- Never create fake PASS results from stubs, skipped commands, or previously cached output. Report `NOT RUN` when unexecuted. G5 (`make test-e2e`) needs a deployed site and is `NOT RUN` without `E2E_BASE_URL`, G6 is `NOT IMPLEMENTED`, and G7 is a manual gate, `NOT RUN` without evidence for the SHA; do not report them as PASS.
 
 ### 4. Human approval & final evidence contract
 

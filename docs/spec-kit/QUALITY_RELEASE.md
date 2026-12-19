@@ -1,6 +1,6 @@
 # Tiseo Quality and Release Evidence
 
-**Status:** G1 to G4 run in CI through `make quality`; G5 and G6 are NOT IMPLEMENTED; G7 is NOT RUN (nothing is deployed). The gate matrix, thresholds and commands are owned by [docs/TEST.md](../TEST.md); the exclusion policy by [docs/quality/COVERAGE_SCOPE.md](../quality/COVERAGE_SCOPE.md).
+**Status:** G1 to G4 run in CI, in parallel groups that cover the steps of `make quality` (ADR-0010). G5 is partial: a Playwright suite (`make test-e2e`) runs against a deployed site, outside `make quality`; the accessibility audit is not built. G6 is NOT IMPLEMENTED. G7 is a manual gate, proved for one SHA at a time; its state is in [TODO.md](../../TODO.md). The gate matrix, thresholds and commands are owned by [docs/TEST.md](../TEST.md); the exclusion policy by [docs/quality/COVERAGE_SCOPE.md](../quality/COVERAGE_SCOPE.md).
 
 No `NOT RUN` or `NOT IMPLEMENTED` result is a pass. No exclusion, threshold or exception may be created to hide a failure.
 

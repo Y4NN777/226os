@@ -44,6 +44,6 @@ Reviewer pairs and areas are in [ADR-0008](docs/decisions/0008-team-work-areas-a
 
 Human approval is required for product scope, accepted ADRs, authentication/security exceptions, migrations, new dependencies, storage services, secrets, costs, remote access, deployment, and release.
 
-## Branch protection (current state, observed 2026-11-12)
+## Branch protection (current state: `docs/GIT_WORKFLOW.md`)
 
-`develop` and `main` require the status checks "Validate branch promotion" and `quality`; `main` requires 0 approvals (owner setting, see `docs/GIT_WORKFLOW.md`). Direct pushes are prohibited; deployment jobs remain `NOT IMPLEMENTED`.
+`develop` and `main` require the status checks "Validate branch promotion" and `quality`, and `develop` also "Review gate", which reviews nothing (ADR-0022); `main` requires 0 approvals (owner setting, see `docs/GIT_WORKFLOW.md`). Direct pushes are prohibited. Deployment is `.github/workflows/deploy.yml`, described in [`docs/SHIP.md`](docs/SHIP.md).

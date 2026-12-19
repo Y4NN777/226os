@@ -1,6 +1,6 @@
 # Tiseo Architecture Decision Registry
 
-**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0022 are accepted since; ADR-0023 is proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`.
+**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0022 were accepted since, of which ADR-0014 and ADR-0015 are superseded by ADR-0022; ADR-0023 is proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 to ADR-0023 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 (`make test-e2e`) runs against a deployed site, outside `make quality`; G6 is `NOT IMPLEMENTED`; G7 is `NOT RUN` without evidence for the SHA.
 
 The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit/G0_DECISIONS.md); each row points to the ADR that records it.
 

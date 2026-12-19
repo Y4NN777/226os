@@ -93,7 +93,7 @@ compliance_review: "CLOSED par le propriétaire le 2026-11-13 : confirmation con
 
 ### Constats du propriétaire (consignés le 2026-11-12)
 
-- Le nom est **Tiseo** (décision du propriétaire, 2026-12-19), sans indicatif de pays. L'ancien nom, « 226os », se lisait « 226 Tiseo » ; il reste dans le domaine et le dépôt.
+- Le nom est **Tiseo** (décision du propriétaire, 2026-12-19), sans indicatif de pays. L'ancien nom, « 226os », se lisait « 226 Open Stack » ; l'ancien domaine reste et redirigera.
 - Positionnement : **né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent** (PRD, amendement 3.3).
 - Les références servent d'**inspiration** : comportements et principes étudiés, jamais de code, de texte, de visuels, de marque ni de données copiés.
 - Aucun contact avec 225 Open Source n'est jugé nécessaire.

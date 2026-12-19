@@ -1,10 +1,10 @@
 # Workflow de déploiement (B4, S8)
 
-**Statut : écrit, non encore exécuté.** Le workflow `.github/workflows/deploy.yml` existe depuis la PR `feature/ops/deploy-pipeline`. Il ne fait rien tant que le propriétaire (`Y4NN777`) n'a pas créé les environnements GitHub, les secrets, les variables, le DNS et préparé les deux serveurs : [`runbooks/deploy-setup.md`](runbooks/deploy-setup.md). G7 reste **NOT RUN** jusqu'au premier déploiement réel. (Le nom du fichier est conservé pour les liens existants.)
+**Statut :** le workflow `.github/workflows/deploy.yml` existe depuis la PR `feature/ops/deploy-pipeline`. Il ne fait rien tant que le propriétaire (`Y4NN777`) n'a pas créé les environnements GitHub, les secrets, les variables, le DNS et préparé les deux serveurs : [`runbooks/deploy-setup.md`](runbooks/deploy-setup.md). G7 reste **NOT RUN** sans preuve pour le SHA visé ; l'état de chaque environnement est dans [TODO](../TODO.md), section S18. (Le nom du fichier est conservé pour les liens existants.)
 
 ## Ce que le workflow garantit
 
-1. **Le SHA testé, rien d'autre.** Staging construit les images du SHA de `develop` dont `quality` est vert et les pousse dans GHCR (`ghcr.io/y4nn777/226os-{api,web,migrate}`). Tout est déployé par empreinte (`@sha256:`), jamais par étiquette.
+1. **Le SHA testé, rien d'autre.** Staging construit les images du SHA de `develop` dont `quality` est vert et les pousse dans GHCR (`ghcr.io/y4nn777/tiseo-{api,web,migrate}`). Tout est déployé par empreinte (`@sha256:`), jamais par étiquette.
 2. **Production ne reconstruit jamais.** Elle déploie les empreintes étiquetées `tested-<arbre>` : l'étiquette n'est posée qu'après un déploiement staging, une fumée et des tests E2E réussis pour cet arbre Git. Un commit de fusion `develop` vers `main` a le même arbre que le sommet de `develop` testé. Sans empreinte testée pour l'arbre, le job échoue avec un message, avant la demande d'approbation.
 3. **Une porte humaine pour la production** : l'environnement `production` (relecteur requis, réglé par le propriétaire).
 4. **Sauvegarde avant migration.** `scripts/backup.sh` puis `scripts/migrate-up.sh` avec `BACKUP_EVIDENCE` ; une migration sans preuve est refusée.

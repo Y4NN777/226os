@@ -25,7 +25,7 @@ React 19 + TypeScript + Vite + TanStack Router/Query/Form; Astryx primary UI and
 ## Session starting rule
 1. Read task-specific docs (not all repository files into context).
 2. Check Git state, the slice in `TODO.md` and the branch policy.
-3. G0 is closed (ADR-0001 to ADR-0010 accepted). Application work is allowed inside an open slice from `TODO.md`. Anything outside the slice, or needing a new ADR, security/legal review or an owner setting, waits for the owner.
+3. G0 is closed (accepted ADRs: `docs/decisions/README.md`). Application work is allowed inside an open slice from `TODO.md`. Anything outside the slice, or needing a new ADR, security/legal review or an owner setting, waits for the owner.
 4. `/start-slice TASK-ID`, `/verify-slice TASK-ID` and `/advisor` are user-invoked: the user types them. When asked, follow their checklists (files, tests, gates, stop conditions, named owner/reviewer).
 5. Before declaring success, report PASS/FAIL/NOT RUN/BLOCKED from actual evidence.
 

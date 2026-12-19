@@ -14,7 +14,7 @@ The test of every string: would a francophone developer write it like this in a 
 | Element | Limit | Rule |
 |---|---|---|
 | Page title / h1 | ≤ 4 words | A noun or an infinitive. No final period. Landing hero only: ≤ 8 words. |
-| Lede under a title | 0 by default | Allowed only where the title does not name the content: the landing hero, and the Découvrir, Construire and Connect pages. 1 sentence, ≤ 10 words. Never a lede that restates the title or the buttons. |
+| Lede under a title | 0 by default | Allowed only where the title does not name the content: the landing hero, and the Découvrir, Projets and Connect pages. 1 sentence, ≤ 10 words. Never a lede that restates the title or the buttons. |
 | Button | ≤ 3 words | Infinitive verb + object: « Publier la question », « Rechercher », « Effacer les filtres ». Sign-in gates may say « Se connecter pour + verbe ». |
 | Link | ≤ 4 words | « Voir les projets », « Tous les articles », « Retour aux questions ». |
 | Field label | ≤ 3 words | A noun. Drop the form’s context: « Langue », not « Langue de la question ». |
@@ -40,13 +40,17 @@ The test of every string: would a francophone developer write it like this in a 
 ## Glossary (FR / EN)
 | Use | EN | Notes |
 |---|---|---|
-| Apprendre, Connect, Résoudre, Découvrir, Construire | Learn, Connect, Solve, Discover, Build | Pillar names, used in nav and titles only. Connect stays in English (proper noun). |
+| Projets, Résoudre, Découvrir, Apprendre, Connect | Projects, Solve, Discover, Learn, Connect | Area names, in the order of the menu, used in nav and titles only. Connect stays in English (proper noun). |
 | fiche | listing | An entry in the Discover catalogue. Replaces « API ou outil » as a content kind. |
 | catalogue | catalogue | The set of fiches. |
 | Trouver une solution | Find a solution | The main action (owner, 2026-12-19): describe a problem, see what already answers it, then publish. « Poser une question » stays for asking about one article. |
 | question, réponse, réponse acceptée | question, answer, accepted answer | Question states: « Sans réponse », « Avec réponse », « Résolue ». |
 | étiquette | tag | For questions and articles. Replaces « mot-clé ». |
-| article, tutoriel, formation, leçon | article, tutorial, course, lesson | A formation is a series. Replaces « série » and « parcours ». |
+| article : Comprendre, Mettre en œuvre, Expérimenter | article: Understand, Put into practice, Experiment | The three kinds of article (2026-12-19). « tutoriel », « formation », « leçon » and « cours » are banned (`i18n/vocabulary.test.ts`). |
+| série, à suivre dans l’ordre, étapes | series, to follow in order, steps | A series is articles to follow in order. |
+| façon de travailler, Reprendre | way of working, Reuse | Agents, skills, rules and steps of a member. |
+| Djéli | Djéli | The agent. The only name of the assistant in the interface. |
+| pseudo, nom affiché | username, display name | A real name is never needed. |
 | projet, besoin, candidature, postuler | project, need, application, apply | « Besoins » alone on the project page. |
 | membre, profil, annuaire | member, profile, directory | Connect is the annuaire. |
 | source, Vérifié, Déclaré, À revérifier, Contesté | source, Verified, Claimed, Needs recheck, Disputed | Status badges. |
@@ -56,7 +60,7 @@ The test of every string: would a francophone developer write it like this in a 
 | Contenus liés | Related | Replaces « À voir aussi », « Liens associés » and « Contenu lié ». |
 | Se connecter, Créer un compte, Se déconnecter | Sign in, Create an account, Sign out | |
 
-Words to avoid: pour le moment, pour l’instant, momentanément, simplement, facilement, gratuitement, n’hésitez pas, veuillez, Soyez le premier / la première personne, Voici, Ici, il faut, Lancer la recherche, Réinitialiser, Réglages, Série, Mot-clé, Prêt à…?
+Words to avoid: pour le moment, pour l’instant, momentanément, simplement, facilement, gratuitement, n’hésitez pas, veuillez, Soyez le premier / la première personne, Voici, Ici, il faut, Lancer la recherche, Réinitialiser, Réglages, Mot-clé, Prêt à…?
 
 ## Sources
 Read directly:
