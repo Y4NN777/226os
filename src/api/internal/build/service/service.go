@@ -41,7 +41,7 @@ const (
 
 // Store loads and saves Build content. The service owns this port.
 //
-// UpdateProject and CreateNeed lock the project and call authorize with its owner and visibility
+// UpdateProject, CreateNeed and SetNeedStatus lock the project or the need and call authorize with its owner and visibility
 // inside the writing transaction; an error from authorize aborts the write and is returned as is.
 type Store interface {
 	URLTaken(ctx context.Context, url string) (bool, error)
@@ -52,6 +52,7 @@ type Store interface {
 	CountProjects(ctx context.Context, q domain.ProjectQuery) (int, error)
 	ProjectAccess(ctx context.Context, id string) (domain.Access, error)
 	CreateNeed(ctx context.Context, in domain.NewNeed, authorize func(domain.Access) error) (domain.Need, error)
+	SetNeedStatus(ctx context.Context, id, status string, authorize func(domain.Access) error) (domain.Need, error)
 	ListNeeds(ctx context.Context, q domain.NeedQuery) ([]domain.Need, error)
 	CreateApplication(ctx context.Context, in domain.NewApplication, authorize func(domain.NeedAccess) error) (string, error)
 	DecideApplication(ctx context.Context, id, actorID, status string, authorize func(domain.ApplicationAccess) error) error
@@ -110,10 +111,11 @@ type NeedListRequest struct {
 	Limit  *int
 }
 
-// CreateNeedRequest is the createContributionNeed body.
+// CreateNeedRequest is the createContributionNeed body. Level and Time are both given or both nil.
 type CreateNeedRequest struct {
 	Title, Description, Lang string
 	Skills                   []string
+	Level, Time              *string
 }
 
 // ProjectPage is one project page. NextCursor is empty on the last page; Total counts every project the
@@ -381,13 +383,40 @@ func (s *Service) CreateNeed(ctx context.Context, sub subject.Subject, projectID
 	if !usableText(req.Description) {
 		return domain.Need{}, invalid("/description", "invalid_value", "description must be non-blank valid text.")
 	}
+	// A read shows a level only next to a time (db/queries/build.sql), so one is never stored alone.
+	switch {
+	case req.Level == nil && req.Time != nil:
+		return domain.Need{}, invalid("/level", "required", "level goes with time_commitment.")
+	case req.Level != nil && req.Time == nil:
+		return domain.Need{}, invalid("/time_commitment", "required", "time_commitment goes with level.")
+	}
 	if err := s.hit(ctx, writeScope, sub.UserID, writeLimit, writeWindow); err != nil {
 		return domain.Need{}, err
 	}
 	need, err := s.store.CreateNeed(ctx, domain.NewNeed{
 		ProjectID: projectID, CreatedBy: sub.UserID, Title: req.Title, Description: req.Description,
 		Lang: req.Lang, Skills: dedupe(req.Skills),
+		Level: deref(req.Level), Time: deref(req.Time),
 	}, ownerOnly(sub))
+	if err != nil {
+		return domain.Need{}, storeErr(err)
+	}
+	return need, nil
+}
+
+// SetNeedStatus closes or reopens a need of a project the subject owns (C1: owner only). Setting the current status
+// again is not an error, so a double click is harmless.
+func (s *Service) SetNeedStatus(ctx context.Context, sub subject.Subject, needID, status string) (domain.Need, error) {
+	if sub.Anonymous() {
+		return domain.Need{}, unauthenticated()
+	}
+	if status != domain.NeedOpen && status != domain.NeedFilled && status != domain.NeedClosed {
+		return domain.Need{}, invalid("/status", "invalid_value", "status must be open, filled or closed.")
+	}
+	if err := s.hit(ctx, writeScope, sub.UserID, writeLimit, writeWindow); err != nil {
+		return domain.Need{}, err
+	}
+	need, err := s.store.SetNeedStatus(ctx, needID, status, ownerOnly(sub))
 	if err != nil {
 		return domain.Need{}, storeErr(err)
 	}

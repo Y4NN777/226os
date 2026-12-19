@@ -213,6 +213,33 @@ func (s *Server) ConfirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 	s.auth.ConfirmPasswordReset(w, r)
 }
 
+// RequestAccountDeletion closes the caller's account (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.RequestAccountDeletion(w, r)
+		return
+	}
+	s.auth.RequestAccountDeletion(w, r)
+}
+
+// CancelAccountDeletion keeps an account that is closing (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.CancelAccountDeletion(w, r)
+		return
+	}
+	s.auth.CancelAccountDeletion(w, r)
+}
+
+// ExportMyData serves the caller's own data (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) ExportMyData(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.ExportMyData(w, r)
+		return
+	}
+	s.auth.ExportMyData(w, r)
+}
+
 // GetMe serves the caller's account and own profile. A server built without WithIdentity stays unimplemented.
 func (s *Server) GetMe(w http.ResponseWriter, r *http.Request) {
 	if s.auth == nil {
@@ -337,6 +364,15 @@ func (s *Server) ListContributionNeeds(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	s.build.ListContributionNeeds(w, r, projectID, params)
+}
+
+// UpdateContributionNeed closes or reopens the owner's need. A server built without WithBuild stays unimplemented.
+func (s *Server) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needID apigen.NeedId) {
+	if s.build == nil {
+		s.Unimplemented.UpdateContributionNeed(w, r, needID)
+		return
+	}
+	s.build.UpdateContributionNeed(w, r, needID)
 }
 
 // CreateContributionNeed publishes the owner's need. A server built without WithBuild stays unimplemented.

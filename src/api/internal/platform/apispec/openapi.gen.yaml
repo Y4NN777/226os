@@ -124,7 +124,8 @@ paths:
         allow: anonymous
         matrix: POST /sessions
         notes: Generic INVALID_CREDENTIALS for unknown email or wrong password (equal timing class). Rotates session
-          id; sets HttpOnly cookie; returns a fresh CSRF token. Rate-limited, fail closed.
+          id; sets HttpOnly cookie; returns a fresh CSRF token. Rate-limited, fail closed. An account that is closing
+          answers 403 ACCOUNT_CLOSING to the right password only, and stays closing (ADR-0019).
       security:
       - csrfToken: []
       requestBody:
@@ -371,6 +372,47 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /auth/deletion/cancel:
+    post:
+      operationId: cancelAccountDeletion
+      tags:
+      - auth
+      summary: Keep an account that is closing
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: anonymous
+        notes: 'ADR-0019. Makes a closing account active again; the caller then signs in. Same INVALID_CREDENTIALS for an unknown
+          e-mail, a wrong password and an account that is not closing. Shares the sign-in limits, fail closed.'
+      security:
+      - csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '204':
+          description: The account is active again.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /me:
     get:
       operationId: getMe
@@ -399,6 +441,85 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/deletion:
+    post:
+      operationId: requestAccountDeletion
+      tags:
+      - me
+      summary: Ask for the deletion of the own account
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own account only)
+        matrix: POST /me/deletion
+        notes: 'ADR-0019. The current password is checked again (422 on /password when wrong). Every session ends, the cookie
+          is cleared and the person is hidden at once; the erasure is final at erase_after, 14 days later. 5 tries per 15
+          minutes per account, in a bucket apart from sign-in. 503 while account deletion is switched off.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+      responses:
+        '202':
+          description: Accepted. The account is closing; an e-mail gives the date.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /me/export:
+    get:
+      operationId: exportMyData
+      tags:
+      - me
+      summary: Download what the caller gave and wrote
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own account only)
+        matrix: GET /me/export
+        notes: 'ADR-0019. Subject from the session only. Never cached, 3 per hour per account. No name or text of another person,
+          no password hash, token or network address.'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: The caller's data, as a file to save.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /me/profile:
     patch:
       operationId: updateMyProfile
@@ -1648,6 +1769,57 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /contribution-needs/{needId}:
+    patch:
+      operationId: updateContributionNeed
+      tags:
+      - projects
+      summary: Close or reopen a contribution need
+      x-priority: P0
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: owner
+        matrix: PATCH /contribution-needs/{id}
+        non_owner: 403 if public, 404 if private
+        notes: 'Sets the state of a need: filled (somebody was found), closed (no longer needed) or open again. Setting
+          the current state answers 200 and changes nothing. A need that is not open takes no application; the ones already
+          received stay as they are.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/NeedId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NeedUpdate'
+      responses:
+        '200':
+          description: Updated need
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionNeed'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
@@ -3392,6 +3564,19 @@ components:
       - open
       - filled
       - closed
+    NeedLevel:
+      type: string
+      description: What the contributor should already know.
+      enum:
+      - beginner
+      - intermediate
+      - advanced
+    NeedTime:
+      type: string
+      description: 'Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.'
+      enum:
+      - lt2
+      - 2to5
     ProjectVisibility:
       type: string
       enum:
@@ -3474,6 +3659,7 @@ components:
       - EMAIL_NOT_VERIFIED
       - SELF_VOTE_FORBIDDEN
       - REAUTH_REQUIRED
+      - ACCOUNT_CLOSING
       - NOT_FOUND
       - DUPLICATE_APPLICATION
       - DUPLICATE_REVIEW
@@ -3501,6 +3687,7 @@ components:
         EMAIL_NOT_VERIFIED: 403
         SELF_VOTE_FORBIDDEN: 403
         REAUTH_REQUIRED: 403
+        ACCOUNT_CLOSING: 403
         NOT_FOUND: 404
         DUPLICATE_APPLICATION: 409
         DUPLICATE_REVIEW: 409
@@ -3779,6 +3966,82 @@ components:
         profile:
           $ref: '#/components/schemas/MyProfile'
       additionalProperties: false
+    AccountDeletionRequest:
+      type: object
+      required:
+      - password
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+          writeOnly: true
+      additionalProperties: false
+    AccountDeletion:
+      type: object
+      required:
+      - erase_after
+      properties:
+        erase_after:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    AccountExport:
+      type: object
+      required:
+      - exported_at
+      - account
+      - profile
+      - entries
+      - complete
+      properties:
+        exported_at:
+          $ref: '#/components/schemas/Timestamp'
+        account:
+          $ref: '#/components/schemas/Account'
+        profile:
+          $ref: '#/components/schemas/MyProfile'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportEntry'
+          maxItems: 10000
+          description: Oldest first.
+        complete:
+          type: boolean
+          description: False when there is more than the list can hold.
+      additionalProperties: false
+    ExportEntry:
+      type: object
+      required:
+      - kind
+      - id
+      - created_at
+      - data
+      properties:
+        kind:
+          type: string
+          enum:
+          - question
+          - answer
+          - vote
+          - article
+          - series
+          - project
+          - contribution_need
+          - application
+          - membership
+          - message
+          - error_report
+        id:
+          $ref: '#/components/schemas/Uuid'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        data:
+          type: object
+          description: The fields the caller filled in, by name.
+          additionalProperties: true
+      additionalProperties: false
     MyProfile:
       type: object
       required:
@@ -3789,6 +4052,7 @@ components:
       - country
       - languages
       - github
+      - portfolio_url
       - bio
       - open_to_collab
       - field_visibility
@@ -3833,6 +4097,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio; null when not given."
         bio:
           type:
           - string
@@ -3842,8 +4112,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
+            and open_to_collab are public. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3854,6 +4124,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3908,6 +4180,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it."
         bio:
           type:
           - string
@@ -3917,8 +4195,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
+            and open_to_collab are public. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3929,6 +4207,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3982,6 +4262,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio, omitted when hidden from this caller or not given."
         open_to_collab:
           type: boolean
         profile_visibility:
@@ -4034,6 +4320,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          description: Always the login, kept for older clients. The real name of a person without an account is
+            neither stored nor returned (ADR-0018).
         avatar_url:
           type: string
           maxLength: 500
@@ -4126,6 +4414,8 @@ components:
       additionalProperties: false
     AuthorRef:
       type: object
+      description: 'Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the
+        names are the same for everybody: show the text without a link (ADR-0019).'
       required:
       - id
       - username
@@ -4143,6 +4433,9 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CountryCode'
           - type: 'null'
+        deleted:
+          type: boolean
+          description: True when the account is closing or deleted; absent otherwise.
       additionalProperties: false
     LinkRef:
       type: object
@@ -5013,6 +5306,8 @@ components:
       - lang
       - skills
       - status
+      - level
+      - time_commitment
       - viewer_application
       - created_at
       properties:
@@ -5038,6 +5333,16 @@ components:
           uniqueItems: true
         status:
           $ref: '#/components/schemas/NeedStatus'
+        level:
+          description: Null for a need published before the level was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedLevel'
+          - type: 'null'
+        time_commitment:
+          description: Null for a need published before the time was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedTime'
+          - type: 'null'
         viewer_application:
           description: The authenticated caller's own application to this need, or null (no application, or
             anonymous). Other applicants are never exposed here.
@@ -5061,6 +5366,7 @@ components:
       additionalProperties: false
     NeedCreate:
       type: object
+      description: level and time_commitment go together; one without the other is a 422.
       required:
       - title
       - description
@@ -5084,6 +5390,18 @@ components:
           maxItems: 10
           uniqueItems: true
           minItems: 1
+        level:
+          $ref: '#/components/schemas/NeedLevel'
+        time_commitment:
+          $ref: '#/components/schemas/NeedTime'
+      additionalProperties: false
+    NeedUpdate:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/NeedStatus'
       additionalProperties: false
     NeedPage:
       type: object

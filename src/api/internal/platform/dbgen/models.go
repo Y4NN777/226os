@@ -61,6 +61,15 @@ type AuditLog struct {
 	Details    []byte
 }
 
+type Byline struct {
+	UserID            pgtype.UUID
+	Username          string
+	DisplayName       string
+	ProfileVisibility string
+	CountryVisibility string
+	CountryCode       pgtype.Text
+}
+
 type ChannelMessage struct {
 	ID        pgtype.UUID
 	ChannelID pgtype.UUID
@@ -230,6 +239,8 @@ type Profile struct {
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	ProfileVisibility      string
+	PortfolioUrl           pgtype.Text
+	PortfolioVisibility    string
 }
 
 type Project struct {
@@ -476,6 +487,7 @@ type User struct {
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	EraseAfter      pgtype.Timestamptz
 }
 
 type UserCredential struct {

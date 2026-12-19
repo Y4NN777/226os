@@ -16,6 +16,7 @@ const profile: MyProfile = {
   country: null,
   languages: [],
   github: null,
+  portfolio_url: null,
   bio: null,
   open_to_collab: false,
   field_visibility: {},

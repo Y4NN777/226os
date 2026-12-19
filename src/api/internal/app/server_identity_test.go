@@ -109,6 +109,9 @@ func TestServerIdentityUnimplementedWithoutOption(t *testing.T) {
 		{"ConfirmPasswordReset", s.ConfirmPasswordReset},
 		{"GetMe", s.GetMe},
 		{"UpdateMyProfile", s.UpdateMyProfile},
+		{"RequestAccountDeletion", s.RequestAccountDeletion},
+		{"CancelAccountDeletion", s.CancelAccountDeletion},
+		{"ExportMyData", s.ExportMyData},
 	}
 	for _, c := range calls {
 		rec := httptest.NewRecorder()
@@ -213,6 +216,15 @@ func TestServerIdentityDelegates(t *testing.T) {
 	s.GetProfile(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil), "user")
 	if rec.Code == http.StatusNotImplemented {
 		t.Fatal("getProfile stayed unimplemented")
+	}
+	for name, op := range map[string]http.HandlerFunc{
+		"requestAccountDeletion": s.RequestAccountDeletion, "cancelAccountDeletion": s.CancelAccountDeletion, "exportMyData": s.ExportMyData,
+	} {
+		rec = httptest.NewRecorder()
+		op(rec, postJSON(t, `{"email":"a@b.co","password":"correct-horse"}`))
+		if rec.Code == http.StatusNotImplemented {
+			t.Fatalf("%s stayed unimplemented", name)
+		}
 	}
 	rec = httptest.NewRecorder()
 	s.ListProfiles(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil), apigen.ListProfilesParams{})

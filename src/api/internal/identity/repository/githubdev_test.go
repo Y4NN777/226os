@@ -28,7 +28,7 @@ func TestGitHubGeneratedAt(t *testing.T) {
 }
 
 func TestReplaceGitHubDevelopers(t *testing.T) {
-	devs := []domain.GitHubDeveloper{{Login: "a", Rank: 1, Name: "A", GeneratedAt: ghTime}, {Login: "b", Rank: 2, Name: "B", Organizations: []string{"o"}}}
+	devs := []domain.GitHubDeveloper{{Login: "a", Rank: 1, GeneratedAt: ghTime}, {Login: "b", Rank: 2, Organizations: []string{"o"}}}
 	if err := New(&fakeDB{steps: []dbStep{{}, {}, {}}}).ReplaceGitHubDevelopers(context.Background(), "BF", devs); err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestReplaceGitHubDevelopers(t *testing.T) {
 }
 
 func TestListExternalMapsRowsAndKeyset(t *testing.T) {
-	row := []any{"BF", "ada", int32(1), "Ada", "https://avatars.githubusercontent.com/u/1", int32(5), []string(nil), pgtype.Timestamptz{Time: ghTime, Valid: true}}
+	row := []any{"BF", "ada", int32(1), "https://avatars.githubusercontent.com/u/1", int32(5), []string(nil), pgtype.Timestamptz{Time: ghTime, Valid: true}}
 	db := &fakeDB{queryRows: [][]any{row}}
 	got, err := New(db).ListExternal(context.Background(), domain.ExternalQuery{Member: true, Country: "BF", AfterRank: 3, AfterCountry: "BF", AfterLogin: "z", Limit: 21})
 	if err != nil || len(got) != 1 {

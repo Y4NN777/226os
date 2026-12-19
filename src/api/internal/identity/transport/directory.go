@@ -47,14 +47,15 @@ func (h *Handler) ListProfiles(w http.ResponseWriter, r *http.Request, params ap
 	writeJSON(w, http.StatusOK, out)
 }
 
-// externalDeveloperJSON maps a committers.top entry (ADR-0016); source is always "committers.top".
+// externalDeveloperJSON maps a committers.top entry (ADR-0016); source is always "committers.top". The contract keeps
+// `name` for older clients and it repeats the login: a real name is never shown (ADR-0018).
 func externalDeveloperJSON(d domain.GitHubDeveloper) apigen.ExternalDeveloper {
 	orgs := d.Organizations
 	if orgs == nil {
 		orgs = []string{}
 	}
 	return apigen.ExternalDeveloper{
-		Login: d.Login, Name: d.Name, AvatarUrl: d.AvatarURL, Country: apigen.CountryCode(d.Country),
+		Login: d.Login, Name: d.Login, AvatarUrl: d.AvatarURL, Country: apigen.CountryCode(d.Country),
 		Rank: d.Rank, Contributions: d.Contributions, Organizations: orgs, GeneratedAt: d.GeneratedAt.UTC(),
 		Source: apigen.CommittersTop,
 	}

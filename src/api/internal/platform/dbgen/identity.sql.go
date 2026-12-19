@@ -240,7 +240,7 @@ SELECT p.user_id, p.username, p.display_name, p.intent, p.country_code,
        p.languages, p.github_username, p.bio, p.bio_language, p.open_to_collab,
        p.country_visibility, p.languages_visibility, p.skills_visibility,
        p.github_visibility, p.bio_visibility, p.open_to_collab_visibility,
-       p.profile_visibility, p.created_at, p.updated_at,
+       p.profile_visibility, p.portfolio_url, p.portfolio_visibility, p.created_at, p.updated_at,
        COALESCE((SELECT array_agg(t.slug ORDER BY t.slug)
                  FROM user_skills us JOIN tags t ON t.id = us.tag_id
                  WHERE us.user_id = p.user_id AND t.status = 'active'), '{}'::text[])::text[] AS skills
@@ -266,6 +266,8 @@ type GetProfileByUserIDRow struct {
 	BioVisibility          string
 	OpenToCollabVisibility string
 	ProfileVisibility      string
+	PortfolioUrl           pgtype.Text
+	PortfolioVisibility    string
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	Skills                 []string
@@ -295,6 +297,8 @@ func (q *Queries) GetProfileByUserID(ctx context.Context, userID pgtype.UUID) (G
 		&i.BioVisibility,
 		&i.OpenToCollabVisibility,
 		&i.ProfileVisibility,
+		&i.PortfolioUrl,
+		&i.PortfolioVisibility,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Skills,
@@ -307,7 +311,7 @@ SELECT p.user_id, p.username, p.display_name, p.intent, p.country_code,
        p.languages, p.github_username, p.bio, p.bio_language, p.open_to_collab,
        p.country_visibility, p.languages_visibility, p.skills_visibility,
        p.github_visibility, p.bio_visibility, p.open_to_collab_visibility,
-       p.profile_visibility, p.created_at, p.updated_at,
+       p.profile_visibility, p.portfolio_url, p.portfolio_visibility, p.created_at, p.updated_at,
        u.status AS account_status, u.created_at AS joined_at, u.provenance,
        COALESCE((SELECT array_agg(t.slug ORDER BY t.slug)
                  FROM user_skills us JOIN tags t ON t.id = us.tag_id
@@ -335,6 +339,8 @@ type GetProfileByUsernameRow struct {
 	BioVisibility          string
 	OpenToCollabVisibility string
 	ProfileVisibility      string
+	PortfolioUrl           pgtype.Text
+	PortfolioVisibility    string
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	AccountStatus          string
@@ -367,6 +373,8 @@ func (q *Queries) GetProfileByUsername(ctx context.Context, username string) (Ge
 		&i.BioVisibility,
 		&i.OpenToCollabVisibility,
 		&i.ProfileVisibility,
+		&i.PortfolioUrl,
+		&i.PortfolioVisibility,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.AccountStatus,
@@ -746,6 +754,8 @@ UPDATE profiles SET
     github_visibility     = CASE WHEN $24::boolean THEN $25 ELSE github_visibility END,
     bio_visibility        = CASE WHEN $26::boolean THEN $27 ELSE bio_visibility END,
     profile_visibility    = CASE WHEN $28::boolean THEN $29 ELSE profile_visibility END,
+    portfolio_url         = CASE WHEN $30::boolean THEN $31 ELSE portfolio_url END,
+    portfolio_visibility  = CASE WHEN $32::boolean THEN $33 ELSE portfolio_visibility END,
     updated_at            = now()
   WHERE profiles.user_id = $1
 RETURNING profiles.user_id
@@ -781,6 +791,10 @@ type UpdateProfileParams struct {
 	BioVisibility       string
 	Column28            bool
 	ProfileVisibility   string
+	Column30            bool
+	PortfolioUrl        pgtype.Text
+	Column32            bool
+	PortfolioVisibility string
 }
 
 // UpdateProfile applies a resolved JSON Merge Patch: every column is guarded
@@ -821,6 +835,10 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (p
 		arg.BioVisibility,
 		arg.Column28,
 		arg.ProfileVisibility,
+		arg.Column30,
+		arg.PortfolioUrl,
+		arg.Column32,
+		arg.PortfolioVisibility,
 	)
 	var user_id pgtype.UUID
 	err := row.Scan(&user_id)

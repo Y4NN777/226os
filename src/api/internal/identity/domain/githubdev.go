@@ -3,12 +3,12 @@ package domain
 import "time"
 
 // GitHubDeveloper is one public GitHub user ranked by committers.top in a country (ADR-0016). It is an
-// external directory entry: no account, profile or user row exists for it.
+// external directory entry: no account, profile or user row exists for it. It carries no real name on purpose: the
+// person never agreed to have theirs shown here, the login is the only name (ADR-0018).
 type GitHubDeveloper struct {
 	Country       string
 	Login         string
 	Rank          int
-	Name          string
 	AvatarURL     string
 	Contributions int
 	Organizations []string

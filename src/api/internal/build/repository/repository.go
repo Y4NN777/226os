@@ -294,6 +294,7 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	}
 	row, err := q.InsertNeed(ctx, dbgen.InsertNeedParams{
 		ProjectID: pid, Title: in.Title, DescriptionMd: in.Description, Language: in.Lang, CreatedBy: by,
+		Level: text(in.Level), TimeCommitment: text(in.Time),
 	})
 	if err != nil {
 		return domain.Need{}, fmt.Errorf("build insert need: %w", err)
@@ -313,6 +314,46 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	return domain.Need{
 		ID: idString(row.ID), ProjectID: in.ProjectID, Title: in.Title, Description: in.Description,
 		Lang: in.Lang, Status: row.Status, Skills: in.Skills, CreatedAt: row.CreatedAt.Time,
+		Level: in.Level, Time: in.Time,
+	}, nil
+}
+
+// SetNeedStatus locks the need, lets authorize decide on its project's owner and visibility, then sets the status in
+// the same transaction. A missing need or a removed project is domain.ErrNotFound; the current status is kept as is.
+func (r *Repository) SetNeedStatus(ctx context.Context, id, status string, authorize func(domain.Access) error) (domain.Need, error) {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	nid, err := requiredID(id)
+	if err != nil {
+		return domain.Need{}, err
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build need status begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := dbgen.New(tx)
+	access, err := q.LockNeedAccess(ctx, nid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Need{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build lock need: %w", err)
+	}
+	if err := authorize(domain.Access{OwnerID: idString(access.OwnerID), Visibility: access.Visibility}); err != nil {
+		return domain.Need{}, err
+	}
+	row, err := q.SetNeedStatus(ctx, dbgen.SetNeedStatusParams{Status: status, NeedID: nid})
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build need status: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.Need{}, fmt.Errorf("build need status commit: %w", err)
+	}
+	return domain.Need{
+		ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
+		Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
+		Level: row.Level, Time: row.TimeCommitment,
 	}, nil
 }
 
@@ -344,6 +385,7 @@ func (r *Repository) ListNeeds(ctx context.Context, q domain.NeedQuery) ([]domai
 		out[i] = domain.Need{
 			ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
 			Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
+			Level: row.Level, Time: row.TimeCommitment,
 		}
 		if row.ViewerApplicationID.Valid {
 			out[i].ViewerApplication = &domain.ViewerApplication{ID: idString(row.ViewerApplicationID), Status: row.ViewerApplicationStatus.String}

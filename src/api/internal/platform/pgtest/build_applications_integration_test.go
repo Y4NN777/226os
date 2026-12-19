@@ -128,6 +128,68 @@ func TestBuildApplicationLifecycle(t *testing.T) {
 	assertProblem(t, s.apply(t, &carol, n, nil), http.StatusConflict, "STATE_CONFLICT")
 }
 
+// The owner marks a need as filled and opens it again: the count of the project follows, a filled need takes no
+// application, and nobody else can change it.
+func TestBuildNeedCloseAndReopen(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice := s.signIn(t, "state-alice", true, 86)
+	bob := s.signIn(t, "state-bob", true, 87)
+	pub := s.createProject(t, &alice, "https://github.com/alice/state", "public")
+	priv := s.createProject(t, &alice, "https://github.com/alice/state-private", "private")
+	base := "/api/v1/projects/" + pub.Id.String()
+
+	// A level comes with a time; a need without either says neither, even though the column has a default.
+	for _, half := range []string{`"level":"advanced"`, `"time_commitment":"lt2"`, `"level":"guru","time_commitment":"lt2"`, `"level":"advanced","time_commitment":"gt10"`} {
+		rec := s.write(t, &alice, http.MethodPost, base+"/contribution-needs", `{"title":"Titre","description":"d","lang":"fr","skills":["go"],`+half+`}`, nil)
+		assertProblem(t, rec, http.StatusUnprocessableEntity, "VALIDATION_ERROR")
+	}
+	plain := s.need(t, &alice, pub)
+	if plain.Level != nil || plain.TimeCommitment != nil {
+		t.Fatalf("a need published without level and time says %v, %v", plain.Level, plain.TimeCommitment)
+	}
+	rec := s.write(t, &alice, http.MethodPost, base+"/contribution-needs",
+		`{"title":"Modèle de langue","description":"Comparer deux versions.","lang":"fr","skills":["go"],"level":"advanced","time_commitment":"2to5"}`, nil)
+	n := decodeAs[apigen.ContributionNeed](t, rec)
+	if rec.Code != http.StatusCreated || n.Level == nil || *n.Level != "advanced" || n.TimeCommitment == nil || *n.TimeCommitment != "2to5" {
+		t.Fatalf("create %d %s", rec.Code, rec.Body.String())
+	}
+	page := decodeAs[apigen.NeedPage](t, s.read(t, nil, base+"/contribution-needs"))
+	if len(page.Items) != 2 || page.Items[0].Level == nil || *page.Items[0].Level != "advanced" || page.Items[1].Level != nil || page.Items[1].TimeCommitment != nil {
+		t.Fatalf("list %+v", page.Items)
+	}
+
+	set := func(m *member, id, status string) *httptest.ResponseRecorder {
+		return s.write(t, m, http.MethodPatch, "/api/v1/contribution-needs/"+id, `{"status":"`+status+`"}`, nil)
+	}
+	open := func() int { return decodeAs[apigen.Project](t, s.read(t, nil, base)).OpenNeedsCount }
+	hidden := s.need(t, &alice, priv)
+	assertProblem(t, set(nil, n.Id.String(), "filled"), http.StatusUnauthorized, "UNAUTHENTICATED")
+	assertProblem(t, set(&bob, n.Id.String(), "filled"), http.StatusForbidden, "FORBIDDEN")
+	assertProblem(t, set(&bob, hidden.Id.String(), "filled"), http.StatusNotFound, "NOT_FOUND")
+	assertProblem(t, set(&alice, pub.Id.String(), "filled"), http.StatusNotFound, "NOT_FOUND") // not a need
+	assertProblem(t, set(&alice, n.Id.String(), "paused"), http.StatusUnprocessableEntity, "VALIDATION_ERROR")
+	if got := open(); got != 2 {
+		t.Fatalf("%d open needs after refused changes, want 2", got)
+	}
+
+	for range 2 { // the second click changes nothing and is not an error
+		rec := set(&alice, n.Id.String(), "filled")
+		if got := decodeAs[apigen.ContributionNeed](t, rec); rec.Code != http.StatusOK || got.Status != "filled" || len(got.Skills) != 1 || *got.Level != "advanced" {
+			t.Fatalf("fill %d %s", rec.Code, rec.Body.String())
+		}
+	}
+	if got := open(); got != 1 {
+		t.Fatalf("%d open needs, want 1", got)
+	}
+	assertProblem(t, s.apply(t, &bob, n, nil), http.StatusConflict, "STATE_CONFLICT")
+	if rec := set(&alice, n.Id.String(), "open"); rec.Code != http.StatusOK || open() != 2 {
+		t.Fatalf("reopen %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := s.apply(t, &bob, n, nil); rec.Code != http.StatusCreated {
+		t.Fatalf("apply after reopening %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 // A double click without an Idempotency-Key: two concurrent requests, one 201, one 409, one row.
 func TestBuildApplicationDoubleClick(t *testing.T) {
 	s := newBuildStack(t, &fakeGitHub{})

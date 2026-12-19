@@ -29,7 +29,7 @@ PostgreSQL remains the source of truth and initial search engine (BASE-005). Tab
 
 | Entity | Delete mode | Why |
 |---|---|---|
-| `users` | Soft, **within 30 days of the request**: `status='deleted'`, `deleted_at`, email replaced by `deleted-<uuid>@invalid`, credentials/sessions/tokens hard-deleted, profile personal data scrubbed (username replaced by `deleted-<8 hex>`). Authored public content is **kept and shown as "membre supprimé"** (the API returns no username or display name for a deleted author). | Keeps answers/votes/relations referentially intact while honouring erasure requests (ADR-0005). |
+| `users` | Soft, **within 30 days of the request** (ADR-0019: `status='closing'` and `erase_after` 14 days after the request, then one statement, `EraseAccount`; bylines read the `bylines` view, which shows no name from the request on): `status='deleted'`, `deleted_at`, email replaced by `deleted-<uuid>@invalid`, credentials/sessions/tokens hard-deleted, profile personal data scrubbed (username replaced by `deleted-<8 hex>`). Authored public content is **kept and shown as "membre supprimé"** (the API returns no username or display name for a deleted author). | Keeps answers/votes/relations referentially intact while honouring erasure requests (ADR-0005). |
 | `questions`, `answers`, `resources`, `providers`, `projects`, `learn_articles`, `training_series`, `training_lessons` | Soft: `status='removed'`, `removed_at`; a moderator hide writes `audit_log` in the same transaction and a restore sets `status='published'` and clears `removed_at`. Hard delete only by a documented, approved privacy/legal procedure. | Referenced by relations, votes, applications, reports. |
 | `contribution_needs` | Status `closed` (no removal column) | Needs are closed, not deleted; moderators hide the parent project. |
 | `applications` | Soft: status `withdrawn`; never hard-deleted by users. A withdrawn row is reused when the applicant re-applies. | Preserves the unique `(user_id, contribution_need_id)` rule and the owner's audit trail. |
@@ -191,6 +191,7 @@ DDL: see `db/migrations/00003_identity.sql`.
 Semantics (`ROADMAP.md` section 10, C14):
 
 - `GET /profiles/{username}`: `public` is visible to everyone, `members` to authenticated members only, `private` to the owner only. Everyone else gets a 404 whose body is identical to an unknown or deleted username. Moderators get no special profile access.
+- `portfolio_url text NULL` and `portfolio_visibility text NOT NULL DEFAULT 'public'` (`db/migrations/00016_profile_portfolio.sql`, owner request of 2026-12-19): the link of the member's portfolio and its audience, with the rule and the default of `github_username`. `profiles_portfolio_url_ck` refuses anything but an `https://` address of at most 300 characters without a space; the API also requires a domain name and refuses an IP address, `localhost` and a user name. The server never opens the link, and neither search nor the directory reads it.
 - Author bylines on published content keep showing the username and display name whatever `profile_visibility` says; deleted accounts still show "membre supprimé" (1.1).
 - People directory (E5): a profile is listed for a caller only if the user is `active`, `profile_visibility` allows that caller, `open_to_collab = true` and `open_to_collab_visibility` allows that caller. Demo seed accounts (`provenance = 'demo'`) are listed only in `local-dev` (`include_demo`, set from `APP_ENV`). Listed fields and filters use only fields visible to the caller. Email is never selected.
 - Not decided: how suspended users are treated by `GET /profiles/{username}`.
@@ -319,7 +320,7 @@ DDL: see `db/migrations/00007_build.sql`.
 
 DDL: see `db/migrations/00007_build.sql`.
 
-**`contribution_needs`** - a concrete contribution need (the SPEC/OpenAPI name; "project_needs" in the brief). Enforces: existing project (FK), bounded state, skills linked (`SPEC section 5`).
+**`contribution_needs`** - a concrete contribution need (the SPEC/OpenAPI name; "project_needs" in the brief). Enforces: existing project (FK), bounded state, skills linked (`SPEC section 5`). Level and time (2026-12-19, no migration: `level` and `time_commitment` exist since `00007`): the API writes both or none, and a read gives a level only next to a time, because needs published before hold the column default `beginner` that nobody chose. The API offers `lt2` and `2to5`. The owner moves a need between `open`, `filled` and `closed`; `closed_at` follows.
 
 DDL: see `db/migrations/00007_build.sql`.
 
@@ -493,6 +494,8 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00011_taxonomy_ai_topics` | 5 `learn_topics`, 3 `resource_categories`, 4 relabels (3.1, 3.4); no deletions | `INSERT`/`UPDATE` on small reference tables. Not in `00002` (immutable). |
 | `00012_profile_visibility` | `profiles.profile_visibility` with its named CHECK (3.2) | Constant-default `ADD COLUMN` (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECK scans `profiles`, small at P0. Separate file from E2; not in `00003`. |
 | `00013_error_report_source` | `error_reports.source_id` with a composite FK to `resource_sources (id, resource_id)` (S2 error reports, PR #96) | Lock notes in the migration header. Correction (issue #117 note, 2026-11-14): adding the foreign key takes the SHARE ROW EXCLUSIVE lock on **both** tables, `error_reports` and the referenced `resource_sources`, not only on `error_reports` as the header says; both locks are short (the new column is NULL everywhere, so validation is trivial). The merged migration stays unchanged (immutable). |
+| `00016_profile_portfolio` | `profiles.portfolio_url`, `profiles.portfolio_visibility` with their named CHECKs (3.2) | Nullable column and constant default (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECKs scan `profiles`, small at P0. |
+| `00017_account_closing` | `users.erase_after`, the `closing` status, `users_closing_ck`, `users_erase_after_idx`, view `bylines` (ADR-0019) | `ACCESS EXCLUSIVE` on `users` for two checks that scan it, small at P0. No row is written. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 

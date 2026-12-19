@@ -14,7 +14,7 @@ import (
 func profileVals(withNulls bool) []any {
 	uid := pguuid()
 	ts := tsVal(testTime)
-	var intent, country, github, bio, bioLang pgtype.Text
+	var intent, country, github, bio, bioLang, portfolio pgtype.Text
 	var langs, skills []string
 	if !withNulls {
 		intent = pgtype.Text{String: "help", Valid: true}
@@ -22,12 +22,14 @@ func profileVals(withNulls bool) []any {
 		github = pgtype.Text{String: "octocat", Valid: true}
 		bio = pgtype.Text{String: "hi", Valid: true}
 		bioLang = pgtype.Text{String: "en", Valid: true}
+		portfolio = pgtype.Text{String: "https://ann.example.org", Valid: true}
 		langs = []string{"fr", "en"}
 		skills = []string{"go", "rust"}
 	}
 	return []any{
 		uid, "ann", "Ann", intent, country, langs, github, bio, bioLang,
 		true, "public", "members", "private", "public", "members", "public", "public",
+		portfolio, "members",
 		ts, ts, skills,
 	}
 }
@@ -50,7 +52,8 @@ func TestProfileByUserID(t *testing.T) {
 	}
 	if p.Username != "ann" || p.Intent == nil || *p.Intent != "help" ||
 		p.CountryCode == nil || *p.CountryCode != "FR" || p.Bio == nil ||
-		len(p.Languages) != 2 || len(p.Skills) != 2 || p.VisSkills != domain.VisibilityPrivate {
+		len(p.Languages) != 2 || len(p.Skills) != 2 || p.VisSkills != domain.VisibilityPrivate ||
+		p.Portfolio == nil || *p.Portfolio != "https://ann.example.org" || p.VisPortfolio != domain.VisibilityMembers {
 		t.Fatalf("mapped profile %+v", p)
 	}
 	if p.UserID != testUUID.String() {
@@ -63,7 +66,7 @@ func TestProfileByUserID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Intent != nil || p.CountryCode != nil || p.GitHub != nil || p.Bio != nil || p.Languages != nil {
+	if p.Intent != nil || p.CountryCode != nil || p.GitHub != nil || p.Bio != nil || p.Languages != nil || p.Portfolio != nil {
 		t.Fatalf("expected nil optionals, got %+v", p)
 	}
 

@@ -20,8 +20,7 @@ import (
 const (
 	// TopN is how many ranked users of a country are kept.
 	TopN                 = 500
-	maxNameRunes         = 200 // github_developers_name_ck
-	maxOrganizations     = 50  // github_developers_organizations_ck
+	maxOrganizations     = 50 // github_developers_organizations_ck
 	maxOrganizationRunes = 100
 	avatarPrefix         = "https://avatars.githubusercontent.com/"
 	maxAvatarLen         = 500 // github_developers_avatar_ck
@@ -36,9 +35,9 @@ type Snapshot struct {
 	Developers []domain.GitHubDeveloper
 }
 
+// fileUser leaves out the real name the file gives for a person (ADR-0018).
 type fileUser struct {
 	Rank          int64  `yaml:"rank"`
-	Name          string `yaml:"name"`
 	Login         string `yaml:"login"`
 	AvatarURL     string `yaml:"avatarUrl"`
 	Contributions int64  `yaml:"contributions"`
@@ -98,12 +97,8 @@ func validUser(u fileUser) (domain.GitHubDeveloper, bool) {
 		!strings.HasPrefix(u.AvatarURL, avatarPrefix) || len(u.AvatarURL) > maxAvatarLen {
 		return domain.GitHubDeveloper{}, false
 	}
-	name := truncate(clean(u.Name), maxNameRunes)
-	if name == "" {
-		name = u.Login
-	}
 	return domain.GitHubDeveloper{
-		Login: u.Login, Rank: int(u.Rank), Name: name, AvatarURL: u.AvatarURL,
+		Login: u.Login, Rank: int(u.Rank), AvatarURL: u.AvatarURL,
 		Contributions: int(u.Contributions), Organizations: organizations(u.Organizations),
 	}, true
 }

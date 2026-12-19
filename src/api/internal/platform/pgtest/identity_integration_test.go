@@ -677,6 +677,66 @@ func TestIdentityProfilesEndToEnd(t *testing.T) {
 	}
 }
 
+// The portfolio link through the real contract, router and database: refused addresses name the field, and the
+// stored link follows its own audience for an anonymous visitor, another member and the owner.
+func TestIdentityProfilePortfolio(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	s := newIdentityStack(ctx, t)
+	s.signUp(t, "folio@example.com", "folio")
+	s.signUp(t, "reader@example.com", "reader")
+	owner, csrf := s.signInMember(t, "folio@example.com")
+	reader, _ := s.signInMember(t, "reader@example.com")
+	patch := func(body string) *httptest.ResponseRecorder {
+		return s.do(t, http.MethodPatch, "/api/v1/me/profile", body, map[string]string{"X-CSRF-Token": csrf}, owner)
+	}
+
+	for _, body := range []string{
+		`{"portfolio_url":"http://folio.example.org"}`, `{"portfolio_url":"javascript:alert(1)"}`,
+		`{"portfolio_url":"https://localhost/"}`, `{"portfolio_url":"https://192.0.2.1/"}`,
+		`{"portfolio_url":"https://a:b@folio.example.org"}`,
+	} {
+		rec := patch(body)
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%s: %d %s", body, rec.Code, rec.Body.String())
+		}
+		assertProblemViolations(t, rec, "/portfolio_url", "invalid_format")
+	}
+	rec := patch(`{"portfolio_url":"https://folio.example.org/` + strings.Repeat("a", 300) + `"}`)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("too long: %d %s", rec.Code, rec.Body.String())
+	}
+	assertProblemViolations(t, rec, "/portfolio_url", "too_long")
+
+	const link = `"portfolio_url":"https://folio.example.org/work"`
+	for _, tc := range []struct {
+		audience          string
+		anonymous, member bool
+	}{{"public", true, true}, {"members", false, true}, {"private", false, false}} {
+		rec := patch(`{"portfolio_url":"https://folio.example.org/work","field_visibility":{"portfolio":"` + tc.audience + `"}}`)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), link) ||
+			!strings.Contains(rec.Body.String(), `"portfolio":"`+tc.audience+`"`) {
+			t.Fatalf("%s: patch %d %s", tc.audience, rec.Code, rec.Body.String())
+		}
+		for who, c := range map[string]struct {
+			rec  *httptest.ResponseRecorder
+			want bool
+		}{
+			"anonymous": {s.do(t, http.MethodGet, "/api/v1/profiles/folio", "", nil), tc.anonymous},
+			"member":    {s.do(t, http.MethodGet, "/api/v1/profiles/folio", "", nil, reader), tc.member},
+			"owner":     {s.do(t, http.MethodGet, "/api/v1/profiles/folio", "", nil, owner), true},
+		} {
+			// Hidden means the key is absent, as for the GitHub field.
+			if got := strings.Contains(c.rec.Body.String(), `"portfolio_url"`); c.rec.Code != http.StatusOK || got != c.want {
+				t.Errorf("%s as %s: %d, link shown = %t, want %t", tc.audience, who, c.rec.Code, got, c.want)
+			}
+		}
+	}
+	if rec := patch(`{"portfolio_url":null}`); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"portfolio_url":null`) {
+		t.Fatalf("clear: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestIdentityRateLimitPurgesOldWindows(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 120*time.Second)
 	defer cancel()

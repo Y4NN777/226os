@@ -27,6 +27,7 @@ func seedOwnProfile(t *testing.T, st *fakeStore, email string) domain.ProfileRec
 			Visibility: domain.VisibilityPublic, VisCountry: domain.VisibilityPublic,
 			VisLanguages: domain.VisibilityPublic, VisSkills: domain.VisibilityPublic,
 			VisGitHub: domain.VisibilityPublic, VisBio: domain.VisibilityPublic,
+			VisPortfolio:  domain.VisibilityPublic,
 			VisOpenCollab: domain.VisibilityPublic,
 			Languages:     []string{}, Skills: []string{},
 		},
@@ -361,10 +362,10 @@ func TestUpdateMyProfileFullPatch(t *testing.T) {
 	st.tagIDs["go"] = "tag-1"
 	rec := memberCall(t, h, st, h.UpdateMyProfile, http.MethodPatch, "/api/v1/me/profile",
 		`{"display_name":"Full","intent":"help","country":"FR","languages":["fr","en"],`+
-			`"github":"octocat","bio":"bio text","open_to_collab":true,`+
+			`"github":"octocat","portfolio_url":"https://ann.dev","bio":"bio text","open_to_collab":true,`+
 			`"profile_visibility":"members",`+
 			`"field_visibility":{"bio":"members","country":"private","languages":"public",`+
-			`"skills":"members","github":"private"},"skills":["go"]}`,
+			`"skills":"members","github":"private","portfolio":"members"},"skills":["go"]}`,
 		"full@example.com",
 		func() { seedOwnProfile(t, st, "full@example.com") })
 	if rec.Code != http.StatusOK {
@@ -378,8 +379,10 @@ func TestUpdateMyProfileFullPatch(t *testing.T) {
 		Bio               *string  `json:"bio"`
 		OpenToCollab      bool     `json:"open_to_collab"`
 		ProfileVisibility string   `json:"profile_visibility"`
+		Portfolio         *string  `json:"portfolio_url"`
 		FieldVisibility   struct {
-			Bio *string `json:"bio"`
+			Bio       *string `json:"bio"`
+			Portfolio *string `json:"portfolio"`
 		} `json:"field_visibility"`
 		Skills []string `json:"skills"`
 	}
@@ -388,7 +391,9 @@ func TestUpdateMyProfileFullPatch(t *testing.T) {
 	}
 	if out.Intent == nil || *out.Intent != "help" || out.Country == nil || *out.Country != "FR" ||
 		len(out.Languages) != 2 || out.Github == nil || out.Bio == nil || !out.OpenToCollab ||
-		out.ProfileVisibility != "members" || len(out.Skills) != 1 {
+		out.ProfileVisibility != "members" || len(out.Skills) != 1 ||
+		out.Portfolio == nil || *out.Portfolio != "https://ann.dev" ||
+		out.FieldVisibility.Portfolio == nil || *out.FieldVisibility.Portfolio != "members" {
 		t.Fatalf("body %s", rec.Body.String())
 	}
 }
@@ -396,13 +401,14 @@ func TestUpdateMyProfileFullPatch(t *testing.T) {
 func TestUpdateMyProfileNullScalars(t *testing.T) {
 	h, _, st, _ := testStack(t, false)
 	rec := memberCall(t, h, st, h.UpdateMyProfile, http.MethodPatch, "/api/v1/me/profile",
-		`{"intent":null,"country":null,"github":null}`,
+		`{"intent":null,"country":null,"github":null,"portfolio_url":null}`,
 		"nulls@example.com",
 		func() {
 			r := seedOwnProfile(t, st, "nulls@example.com")
 			r.Intent = strptrLocal("help")
 			r.CountryCode = strptrLocal("FR")
 			r.GitHub = strptrLocal("octocat")
+			r.Portfolio = strptrLocal("https://ann.dev")
 			st.profiles[r.Username] = r
 		})
 	if rec.Code != http.StatusOK {
@@ -416,7 +422,7 @@ func TestUpdateMyProfileNullScalars(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if out.Intent != nil || out.Country != nil || out.Github != nil {
+	if out.Intent != nil || out.Country != nil || out.Github != nil || !strings.Contains(rec.Body.String(), `"portfolio_url":null`) {
 		t.Fatalf("expected cleared, body %s", rec.Body.String())
 	}
 }

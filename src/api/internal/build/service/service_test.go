@@ -49,6 +49,7 @@ type fakeStore struct {
 	needs      []domain.Need
 	needsErr   error
 	needQuery  domain.NeedQuery
+	needStatus string // the last status a need was really moved to
 	apps       appFake
 	total      int
 	countErr   error
@@ -102,6 +103,17 @@ func (f *fakeStore) CreateNeed(_ context.Context, in domain.NewNeed, authorize f
 		return domain.Need{}, err
 	}
 	return domain.Need{ID: "n1", Title: in.Title}, nil
+}
+
+func (f *fakeStore) SetNeedStatus(_ context.Context, id, status string, authorize func(domain.Access) error) (domain.Need, error) {
+	if f.needErr != nil {
+		return domain.Need{}, f.needErr
+	}
+	if err := authorize(f.access); err != nil {
+		return domain.Need{}, err
+	}
+	f.needStatus = status
+	return domain.Need{ID: id, Status: status}, nil
 }
 
 func (f *fakeStore) ListNeeds(_ context.Context, q domain.NeedQuery) ([]domain.Need, error) {
@@ -642,9 +654,10 @@ func TestListNeedsFollowsProjectVisibility(t *testing.T) {
 
 func TestCreateNeedOwnerOnly(t *testing.T) {
 	st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "private"}}
-	req := CreateNeedRequest{Title: "Backend Go", Description: "Écrire l'API", Lang: "fr", Skills: []string{"go", "go"}}
+	req := CreateNeedRequest{Title: "Backend Go", Description: "Écrire l'API", Lang: "fr", Skills: []string{"go", "go"}, Level: ptr("advanced"), Time: ptr("lt2")}
 	n, err := newSvc(t, st, nil, nil).CreateNeed(t.Context(), alice, projID, req)
-	if err != nil || n.ID != "n1" || st.newNeed.CreatedBy != aliceID || st.newNeed.ProjectID != projID || strings.Join(st.newNeed.Skills, ",") != "go" {
+	if err != nil || n.ID != "n1" || st.newNeed.CreatedBy != aliceID || st.newNeed.ProjectID != projID || strings.Join(st.newNeed.Skills, ",") != "go" ||
+		st.newNeed.Level != "advanced" || st.newNeed.Time != "lt2" {
 		t.Fatalf("need %+v %v %+v", n, err, st.newNeed)
 	}
 	tests := []struct {
@@ -659,6 +672,8 @@ func TestCreateNeedOwnerOnly(t *testing.T) {
 		{name: "unverified", sub: unverif, req: req, code: apperr.CodeEmailNotVerified},
 		{name: "blank title", sub: alice, req: CreateNeedRequest{Title: "   ", Description: "d"}, code: apperr.CodeValidation},
 		{name: "nul description", sub: alice, req: CreateNeedRequest{Title: "Titre", Description: "\x00"}, code: apperr.CodeValidation},
+		{name: "level without a time", sub: alice, req: CreateNeedRequest{Title: "Titre", Description: "d", Level: ptr("beginner")}, code: apperr.CodeValidation},
+		{name: "time without a level", sub: alice, req: CreateNeedRequest{Title: "Titre", Description: "d", Time: ptr("lt2")}, code: apperr.CodeValidation},
 		{name: "rate limited", sub: alice, req: req, lim: &fakeLimiter{scope: writeScope, deny: true}, code: apperr.CodeRateLimited},
 		{name: "non-owner public", sub: bob, req: req, st: &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "public"}}, code: apperr.CodeForbidden},
 		{name: "non-owner private", sub: bob, req: req, st: &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "private"}}, code: apperr.CodeNotFound},
@@ -673,6 +688,49 @@ func TestCreateNeedOwnerOnly(t *testing.T) {
 			}
 			_, err := newSvc(t, st, nil, tc.lim).CreateNeed(t.Context(), tc.sub, projID, tc.req)
 			wantCode(t, err, tc.code)
+		})
+	}
+}
+
+// A client that asks neither the level nor the time still publishes: the need then says neither.
+func TestCreateNeedWithoutLevelAndTime(t *testing.T) {
+	st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "public"}}
+	_, err := newSvc(t, st, nil, nil).CreateNeed(t.Context(), alice, projID, CreateNeedRequest{Title: "Titre", Description: "d", Lang: "fr"})
+	if err != nil || st.newNeed.Level != "" || st.newNeed.Time != "" {
+		t.Fatalf("need %+v, %v", st.newNeed, err)
+	}
+}
+
+func TestSetNeedStatusOwnerOnly(t *testing.T) {
+	for _, status := range []string{"filled", "closed", "open"} {
+		st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "private"}}
+		n, err := newSvc(t, st, nil, nil).SetNeedStatus(t.Context(), alice, "n1", status)
+		if err != nil || n.Status != status || st.needStatus != status {
+			t.Fatalf("%s: %+v %v", status, n, err)
+		}
+	}
+	public := domain.Access{OwnerID: aliceID, Visibility: "public"}
+	for name, tc := range map[string]struct {
+		sub    subject.Subject
+		status string
+		st     *fakeStore
+		lim    *fakeLimiter
+		code   apperr.Code
+	}{
+		"anonymous":         {sub: anon, status: "filled", st: &fakeStore{access: public}, code: apperr.CodeUnauthenticated},
+		"unknown status":    {sub: alice, status: "paused", st: &fakeStore{access: public}, code: apperr.CodeValidation},
+		"rate limited":      {sub: alice, status: "filled", st: &fakeStore{access: public}, lim: &fakeLimiter{scope: writeScope, deny: true}, code: apperr.CodeRateLimited},
+		"non-owner public":  {sub: bob, status: "filled", st: &fakeStore{access: public}, code: apperr.CodeForbidden},
+		"non-owner private": {sub: bob, status: "open", st: &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "private"}}, code: apperr.CodeNotFound},
+		"missing need":      {sub: alice, status: "filled", st: &fakeStore{needErr: domain.ErrNotFound}, code: apperr.CodeNotFound},
+		"store":             {sub: alice, status: "filled", st: &fakeStore{needErr: errDB}, code: apperr.CodeInternal},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := newSvc(t, tc.st, nil, tc.lim).SetNeedStatus(t.Context(), tc.sub, "n1", tc.status)
+			wantCode(t, err, tc.code)
+			if tc.st.needStatus != "" {
+				t.Fatalf("a refused change moved the need to %q", tc.st.needStatus)
+			}
 		})
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/collab"
 	"github.com/Y4NN777/226os/src/api/internal/discover"
 	"github.com/Y4NN777/226os/src/api/internal/identity/committers"
+	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
@@ -103,7 +104,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	// where the API is served over plain HTTP.
 	secureCookies := cfg.AppEnv != "local-dev"
 	identRepo := repository.New(pool)
-	identSvc := service.New(identRepo, mail, cfg.CursorKey, service.WithBaseURL(cfg.AppBaseURL), service.WithCursors(codec), service.WithDemoProfiles(demoProfilesEnabled(cfg.AppEnv)), service.WithGitHubDevelopers(identRepo))
+	identSvc := service.New(identRepo, mail, cfg.CursorKey, service.WithBaseURL(cfg.AppBaseURL), service.WithCursors(codec), service.WithDemoProfiles(demoProfilesEnabled(cfg.AppEnv)), service.WithGitHubDevelopers(identRepo), service.WithAccounts(identRepo, cfg.AccountDeletion))
 	authHandler := identitytransport.New(identSvc, secureCookies, logger)
 	limiter := ratelimit.New(pool, cfg.CursorKey, logger)
 	catalogue := discover.NewHandler(pool, codec, limiter, logger)
@@ -127,6 +128,8 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	defer stopPurge()
 	stopImport := startGitHubImport(ctx, cfg.GitHubImport, identRepo, logger)
 	defer stopImport()
+	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, logger)
+	defer stopErasure()
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Addr)
 	if err != nil {
 		logger.Error("listen failed", "error", err)
@@ -159,6 +162,15 @@ func startGitHubImport(ctx context.Context, enabled bool, store committers.Store
 		return func() {}
 	}
 	return committers.Start(ctx, committers.NewJob(committers.New(), store, logger))
+}
+
+// startErasure runs the account erasure job (ADR-0019) when account deletion is switched on, until the returned function
+// is called, which waits for it. Disabled, it starts nothing and no account is ever erased.
+func startErasure(ctx context.Context, enabled bool, store erasure.Store, logger *slog.Logger) (stop func()) {
+	if !enabled {
+		return func() {}
+	}
+	return erasure.Start(ctx, store, erasure.Every, time.Now, logger)
 }
 
 // Main runs the API and calls exit only on failure (exit(0) would be a no-op).
