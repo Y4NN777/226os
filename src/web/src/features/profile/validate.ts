@@ -28,6 +28,7 @@ export const checklistItems = [
   'bio',
   'open_to_collab',
 ] as const;
+/** One field of the profile checklist. */
 export type ChecklistItem = (typeof checklistItems)[number];
 
 // Client-side mirrors of the server's profile limits (identity service profile.go): a failure

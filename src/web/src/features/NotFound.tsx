@@ -3,6 +3,7 @@ import { EmptyState } from '../components/EmptyState';
 import { CompassIcon } from '../components/icons';
 import { useI18n } from '../i18n/I18nProvider';
 
+/** Fallback for an unmatched URL; it renders outside any layout, so it draws its own frame. */
 export function NotFound() {
   const { t } = useI18n();
   return (
