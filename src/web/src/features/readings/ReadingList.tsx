@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import { Meta, MetaItem } from '../../components/Meta';
-import { RouterAnchor } from '../../components/RouterAnchor';
+import { PersonLabel } from '../../components/PersonLabel';
 import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatDate } from '../discover/present';
@@ -18,7 +18,6 @@ import './readings.css';
 
 function Row({ reading, onRemove }: { reading: SharedReading; onRemove?: () => void }) {
   const { t, locale } = useI18n();
-  const by = reading.shared_by;
   return (
     <li className="ui-row">
       <div className="ui-row-main">
@@ -34,12 +33,7 @@ function Row({ reading, onRemove }: { reading: SharedReading; onRemove?: () => v
         <Meta>
           <MetaItem>
             <span>
-              {t('readings.by')}{' '}
-              {by.deleted ? (
-                <span>{t('project.person.deleted')}</span>
-              ) : (
-                <RouterAnchor href={`/profils/${by.username}`}>{by.display_name}</RouterAnchor>
-              )}
+              {t('readings.by')} <PersonLabel person={reading.shared_by} />
             </span>
           </MetaItem>
           <MetaItem>{t(`industry.theme.${reading.theme}`)}</MetaItem>
