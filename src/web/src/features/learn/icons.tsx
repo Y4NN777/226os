@@ -28,6 +28,7 @@ function stroke(paths: ReactNode): SvgIcon {
   };
 }
 
+/* The icons below are all `stroke()` glyphs from that set, named after what they depict. */
 export const BookIcon = stroke(
   <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5V4.5" />,
 );

@@ -24,6 +24,7 @@ const kindIcon: Record<LearnKind, SvgIcon> = {
   series: BookIcon,
 };
 
+/** Tags as a plain list of chips, as lists show them. */
 export function TagList({ tags }: { tags: readonly string[] }) {
   return (
     <HStack as="ul" gap={1} wrap="wrap">
@@ -100,6 +101,7 @@ export function Code({ code, name }: { code: string; name: string }) {
   );
 }
 
+/** The content language as a short code, with its full name for screen readers. */
 export function LangCode({ lang }: { lang: Lang }) {
   const { t } = useI18n();
   return <Code code={lang} name={t(`learn.lang.${lang}`)} />;
@@ -117,6 +119,7 @@ export function KindBadge({ kind }: { kind: LearnKind }) {
   );
 }
 
+/** The difficulty level as a text badge. */
 export function LevelBadge({ level }: { level: Level }) {
   const { t } = useI18n();
   return <Badge label={t(`learn.level.${level}`)} />;

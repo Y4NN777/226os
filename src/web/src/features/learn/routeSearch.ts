@@ -9,11 +9,13 @@ import { topicCodes, type TopicCode } from './topics';
 export const linkTypes = ['question', 'resource', 'project'] as const;
 export type LinkType = (typeof linkTypes)[number];
 
+/** A link of an article being written: the kind and UUID of the content it is about. */
 export interface LinkDraft {
   type: LinkType;
   id: string;
 }
 
+/** The write page's URL search: only an optional pre-filled link. */
 export interface WriteSearch {
   /** "question:<uuid>": the content the article is about, set by the page that links here. */
   link?: string;
@@ -29,6 +31,7 @@ export function parseLink(value: string | undefined): LinkDraft | undefined {
   return known && UUID_RE.test(id) ? { type: known, id: id.toLowerCase() } : undefined;
 }
 
+/** Keeps `link` (lowercased) only when `parseLink` accepts it; everything else in the URL is dropped. */
 export function validateWriteSearch(raw: Record<string, unknown>): WriteSearch {
   return typeof raw.link === 'string' && parseLink(raw.link)
     ? { link: raw.link.toLowerCase() }
@@ -38,6 +41,7 @@ export function validateWriteSearch(raw: Record<string, unknown>): WriteSearch {
 /** Type chips: the two article kinds (listLearnArticles `type`) and the training series. */
 export const learnTypes = ['article', 'tutorial', 'series'] as const;
 export type LearnType = (typeof learnTypes)[number];
+/* The level and language values the filters accept; anything else in the URL is dropped. */
 export const learnLevels = [
   'beginner',
   'intermediate',
@@ -59,6 +63,7 @@ export interface LearnSearch {
   view?: ListView;
 }
 
+/** Returns the allowed value equal to `raw`, or undefined; narrows an untrusted URL value without a cast. */
 function pick<T extends string>(values: readonly T[], raw: unknown): T | undefined {
   return values.find((value) => value === raw);
 }
