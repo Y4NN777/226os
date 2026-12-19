@@ -9,33 +9,18 @@ import { useState } from 'react';
 import type { components } from '../../api/schema';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import {
-  BookIcon,
-  CompassIcon,
-  HammerIcon,
-  HelpIcon,
-  SearchIcon,
-  type SvgIcon,
-} from '../../components/icons';
+import { SearchIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { useI18n } from '../../i18n/I18nProvider';
-import type { MessageKey } from '../../i18n/messages';
 import { AssistantPanel } from './AssistantPanel';
+import { searchGroups } from './hits';
 import { isSearchable, normalizeQuery, searchQuery } from './searchQuery';
 import './search.css';
 
 type SearchResults = components['schemas']['SearchResults'];
 type SearchHit = components['schemas']['SearchHit'];
-type GroupName = keyof SearchResults['groups'];
-
-const groupOrder = [
-  ['resources', 'search.group.resources', CompassIcon],
-  ['questions', 'search.group.questions', HelpIcon],
-  ['learn', 'search.group.learn', BookIcon],
-  ['projects', 'search.group.projects', HammerIcon],
-] as const satisfies readonly (readonly [GroupName, MessageKey, SvgIcon])[];
 
 function SearchForm({ initial }: { initial: string }) {
   const { t } = useI18n();
@@ -102,32 +87,18 @@ function Start() {
   );
 }
 
-const pathByGroup: Record<GroupName, (id: string) => string> = {
-  resources: (id) => `/discover/${id}`,
-  questions: (id) => `/questions/${id}`,
-  learn: (id) => `/apprendre/articles/${id}`,
-  projects: (id) => `/build/${id}`,
-};
-
 /** One hit as a shared dense row: the title link and the plain-text snippet. */
-function Hit({ hit, group }: { hit: SearchHit; group: GroupName }) {
+function Hit({ hit, href }: { hit: SearchHit; href: string }) {
   const { locale } = useI18n();
   const lang = hit.lang && hit.lang !== locale ? hit.lang : undefined;
-  return (
-    <ListRow
-      title={hit.title}
-      href={pathByGroup[group](hit.id)}
-      lang={lang}
-      excerpt={hit.snippet || undefined}
-    />
-  );
+  return <ListRow title={hit.title} href={href} lang={lang} excerpt={hit.snippet || undefined} />;
 }
 
 function Results({ q, data }: { q: string; data: SearchResults }) {
   const { t } = useI18n();
-  const groups = groupOrder.flatMap(([name, label, icon]) => {
+  const groups = searchGroups.flatMap(({ name, label, icon, path }) => {
     const group = data.groups[name];
-    return group && group.items.length > 0 ? [{ name, label, icon, group }] : [];
+    return group && group.items.length > 0 ? [{ name, label, icon, path, group }] : [];
   });
   if (groups.length === 0) {
     return (
@@ -140,7 +111,7 @@ function Results({ q, data }: { q: string; data: SearchResults }) {
   }
   return (
     <div className="srch-groups">
-      {groups.map(({ name, label, icon, group }) => (
+      {groups.map(({ name, label, icon, path, group }) => (
         <section key={name} className="srch-section" aria-labelledby={`search-group-${name}`}>
           <div className="srch-head">
             <Icon icon={icon} color="secondary" />
@@ -154,7 +125,7 @@ function Results({ q, data }: { q: string; data: SearchResults }) {
           </div>
           <List label={t(label)}>
             {group.items.map((hit) => (
-              <Hit key={hit.id} hit={hit} group={name} />
+              <Hit key={hit.id} hit={hit} href={path(hit.id)} />
             ))}
           </List>
           {group.has_more ? <p className="srch-more">{t('search.more')}</p> : null}
