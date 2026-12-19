@@ -106,7 +106,7 @@ describe('PageHeader', () => {
     expect(screen.getByRole('button', { name: 'Proposer une ressource' })).toBeInTheDocument();
   });
 
-  it('orders the header as the prototype: breadcrumbs, then the title row with its actions, then the lead', () => {
+  it('orders the header: breadcrumbs, then the title row with its actions, then the lead', () => {
     setLanguages(['fr-FR']);
     const { container } = renderWithProviders(
       <PageHeader
@@ -125,7 +125,7 @@ describe('PageHeader', () => {
     expect(follows(trail, heading)).toBe(true);
     expect(follows(heading, action)).toBe(true);
     expect(follows(action, lead)).toBe(true);
-    // The title and its actions share one row, as `.page-header-row` does in the prototype.
+    // The title and its actions share one row.
     expect(heading.parentElement).toBe(action.closest('.ui-page-header-actions')?.parentElement);
     // The trail links up and marks the current page as text.
     expect(within(trail).getByRole('link', { name: 'Découvrir' })).toHaveAttribute(

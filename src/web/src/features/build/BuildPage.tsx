@@ -1,41 +1,28 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { Selector } from '@astryxdesign/core/Selector';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSession } from '../../app/session';
 import { countryOptions } from '../../components/countries';
-import { CountryCode } from '../../components/CountryCode';
-import { ResultsMeta } from '../../components/ResultsMeta';
-import { SortSelect } from '../../components/SortSelect';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { LinkIcon, PlusIcon } from '../../components/icons';
-import { List, ListRow } from '../../components/List';
+import { PlusIcon } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
-import { Meta, MetaItem } from '../../components/Meta';
 import { PageHeader } from '../../components/PageHeader';
-import { Section } from '../../components/Section';
-import { StatusBadge } from '../../components/StatusBadge';
 import { TagField, toSlug } from '../../components/TagField';
 import { topicOf, topicOptions } from '../../components/tagOptions';
-import { TopicList, TopicTag } from '../../components/TopicTag';
-import { useListView, type ListView } from '../../components/useListView';
-import { ViewToggle } from '../../components/ViewToggle';
+import { TopicTag } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
-import { relatedPath } from '../related';
 import { signInHref } from '../solve/signIn';
 import './build.css';
-import { DateText, PersonLink, stageKey } from './present';
-import { NeedsBadge, ProjectCover, ProjectGrid } from './ProjectCard';
+import { ProjectGrid } from './ProjectCard';
 import { ProjectForm } from './ProjectForm';
 import {
   useCreateNeed,
@@ -44,79 +31,7 @@ import {
   type Project,
   type ProjectFilters,
 } from './queries';
-import { projectSorts, projectStages, validateBuildSearch, type BuildSearch } from './routeSearch';
-
-/** How many technology tags a row shows before it says "+n". */
-const ROW_TAGS = 3;
-
-/**
- * One dense project row (prototype `build.html`, `.list > .row`) on the shared ListRow: the
- * woven cover, title link, excerpt, technologies, a meta line, and the needs badge at the end. The owner and origin-question links sit above the row
- * link and keep their own names.
- */
-export function ProjectRow({ project }: { project: Project }) {
-  const { t } = useI18n();
-  const shown = project.technologies.slice(0, ROW_TAGS);
-  const more = project.technologies.length - shown.length;
-  const origin = project.related.find((link) => link.type === 'question');
-  return (
-    <ListRow
-      title={project.name}
-      href={`/build/${project.id}`}
-      titleLang={project.lang}
-      lead={<ProjectCover project={project} size="mini" />}
-      {...(project.description ? { excerpt: project.description } : {})}
-      {...(shown.length > 0
-        ? {
-            tags: (
-              <>
-                <TopicList ids={shown} />
-                {more > 0 ? (
-                  <>
-                    <span aria-hidden="true">+{more}</span>
-                    <VisuallyHidden>{t('build.row.moreTags', { n: more })}</VisuallyHidden>
-                  </>
-                ) : null}
-              </>
-            ),
-          }
-        : {})}
-      meta={
-        <Meta>
-          <MetaItem>
-            <PersonLink username={project.owner.username} name={project.owner.display_name} />
-          </MetaItem>
-          <MetaItem>{t(stageKey(project.stage))}</MetaItem>
-          {project.country_code ? (
-            <MetaItem>
-              <CountryCode code={project.country_code} withName />
-            </MetaItem>
-          ) : null}
-          <MetaItem>
-            <VisuallyHidden>{`${t('build.row.updated')} `}</VisuallyHidden>
-            <DateText iso={project.updated_at} />
-          </MetaItem>
-          {origin ? (
-            <MetaItem icon={LinkIcon}>
-              <VisuallyHidden>{`${t('build.row.origin')} `}</VisuallyHidden>
-              <span lang={origin.lang} className="build-origin">
-                <Link href={relatedPath(origin)}>{origin.title}</Link>
-              </span>
-            </MetaItem>
-          ) : null}
-        </Meta>
-      }
-      aside={
-        <>
-          <NeedsBadge count={project.open_needs_count} />
-          {project.visibility === 'private' ? (
-            <StatusBadge kind="private" label={t('build.private')} />
-          ) : null}
-        </>
-      }
-    />
-  );
-}
+import { validateBuildSearch, type BuildSearch } from './routeSearch';
 
 /**
  * Publishes the project, then its first need when there is one. If only the need fails, the project is already public:
@@ -170,13 +85,48 @@ function skillOptions(current: string | undefined, locale: Locale) {
     : known;
 }
 
+/** A sentence with its figures in bold. */
+function strongFigures(sentence: string) {
+  return sentence
+    .split(/(\d+)/)
+    .map((part, index) => (index % 2 === 1 ? <b key={index}>{part}</b> : part));
+}
+
+/** « 16 projets dans 11 pays, 69 demandes ouvertes »: the last two only once every project is on the page. */
+function Summary({
+  total,
+  items,
+  isComplete,
+}: {
+  total: number;
+  items: readonly Project[];
+  isComplete: boolean;
+}) {
+  const { t } = useI18n();
+  const count = t(total === 1 ? 'build.count.one' : 'build.count.many', { n: total });
+  if (!isComplete) return strongFigures(count);
+  const countries = new Set(items.flatMap((project) => project.country_code ?? [])).size;
+  const needs = items.reduce((sum, project) => sum + project.open_needs_count, 0);
+  const sentence = [
+    count,
+    countries > 1 ? ` ${t('build.count.countries', { n: countries })}` : '',
+    needs > 0
+      ? `, ${t(needs === 1 ? 'build.count.needs.one' : 'build.count.needs.many', { n: needs })}`
+      : '',
+  ].join('');
+  return strongFigures(sentence);
+}
+
 /** The technologies of the projects on the page that have an official logo, the chosen one first. One at a time. */
 function Technologies({
   items,
+  isComplete,
   chosen,
   onChoose,
 }: {
   items: readonly Project[];
+  /** Every project is on the page: only then is a count true. */
+  isComplete: boolean;
   chosen: string | undefined;
   onChoose: (technology: string | undefined) => void;
 }) {
@@ -184,6 +134,8 @@ function Technologies({
   const seen = items.flatMap((project) => project.technologies).filter((id) => topicOf(id)?.logo);
   const ids = [...new Set([...(chosen ? [chosen] : []), ...seen])];
   if (ids.length === 0) return null;
+  const countOf = (id: string) =>
+    items.filter((project) => project.technologies.includes(id)).length;
   return (
     <div className="build-techs" role="group" aria-label={t('build.filter.technology')}>
       {ids.map((id) => (
@@ -196,13 +148,17 @@ function Technologies({
           }}
         >
           <TopicTag id={id} />
+          {isComplete ? <small>{countOf(id)}</small> : null}
         </button>
       ))}
     </div>
   );
 }
 
-/** The filters the contract serves (q, country, skill, stage, open_needs), all held in the address. */
+/**
+ * The name, the country and the skill in one row, held in the address. An address may also carry
+ * `stage`, `open` and `sort`: they still apply, and the cross clears them with the rest.
+ */
 function Filters({
   value,
   seenCountries,
@@ -223,7 +179,7 @@ function Filters({
     apply(text ? { ...value, q: text } : without(value, 'q'));
   };
   // The raw value goes through the same validation as the address, so only a known one stays.
-  const withKey = (key: 'stage' | 'country' | 'skill', picked: string | null): BuildSearch =>
+  const withKey = (key: 'country' | 'skill', picked: string | null): BuildSearch =>
     picked ? validateBuildSearch({ ...value, [key]: picked }) : without(value, key);
   return (
     <form
@@ -249,69 +205,50 @@ function Filters({
           width="100%"
         />
       </div>
-      <div className="build-filters-bar">
-        <HStack gap={3} vAlign="center" wrap="wrap">
-          <Selector
-            label={t('build.filter.country')}
-            placeholder={t('build.filter.country.any')}
-            hasClear
-            hasSearch
-            options={countryOptions(
-              [...seenCountries, ...(value.country ? [value.country] : [])],
-              locale,
-            )}
-            value={value.country ?? null}
-            onChange={(picked) => {
-              apply(withKey('country', picked));
-            }}
-          />
-          <TagField
-            label={t('build.filter.skill')}
-            placeholder={t('build.filter.skill.any')}
-            options={skillOptions(value.skill, locale)}
-            normalize={toSlug}
-            max={1}
-            value={value.skill ? [value.skill] : []}
-            onChange={([picked]) => {
-              apply(withKey('skill', picked ?? null));
-            }}
-          />
-          <Selector
-            label={t('build.filter.stage')}
-            placeholder={t('build.filter.stage.any')}
-            hasClear
-            options={projectStages.map((stage) => ({ value: stage, label: t(stageKey(stage)) }))}
-            value={value.stage ?? null}
-            onChange={(picked) => {
-              apply(withKey('stage', picked));
-            }}
-          />
-          <CheckboxInput
-            label={t('build.filter.openOnly')}
-            value={value.open === true}
-            onChange={(checked) => {
-              apply(checked ? { ...value, open: true } : without(value, 'open'));
-            }}
-          />
-        </HStack>
-        {active ? (
-          <IconButton
-            variant="ghost"
-            label={t('build.filter.resetIcon')}
-            icon={<Icon icon="close" />}
-            onClick={() => {
-              setQ('');
-              apply({});
-            }}
-          />
-        ) : null}
-      </div>
+      <Selector
+        label={t('build.filter.country')}
+        isLabelHidden
+        placeholder={t('build.filter.country.any')}
+        hasClear
+        hasSearch
+        options={countryOptions(
+          [...seenCountries, ...(value.country ? [value.country] : [])],
+          locale,
+        )}
+        value={value.country ?? null}
+        onChange={(picked) => {
+          apply(withKey('country', picked));
+        }}
+      />
+      <TagField
+        label={t('build.filter.skill')}
+        isLabelHidden
+        placeholder={t('build.filter.skill.any')}
+        options={skillOptions(value.skill, locale)}
+        normalize={toSlug}
+        max={1}
+        value={value.skill ? [value.skill] : []}
+        onChange={([picked]) => {
+          apply(withKey('skill', picked ?? null));
+        }}
+      />
+      {active ? (
+        <IconButton
+          variant="ghost"
+          label={t('build.filter.resetIcon')}
+          icon={<Icon icon="close" />}
+          onClick={() => {
+            setQ('');
+            apply({});
+          }}
+        />
+      ) : null}
     </form>
   );
 }
 
 /**
- * The projects list with its filters and view (cards or list) kept in the URL. Reading is public; proposing a
+ * The projects as cards, with the filters kept in the URL. Reading is public; proposing a
  * project needs a session.
  */
 export function BuildPage() {
@@ -319,9 +256,10 @@ export function BuildPage() {
   const session = useSession();
   const navigate = useNavigate();
   // Router merges the raw parent search over the validated one: validate again here.
-  const { view: addressView, ...filters } = validateBuildSearch(useSearch({ from: '/app/build' }));
-  const { view, remember } = useListView('build', addressView);
-  const [proposing, setProposing] = useState(false);
+  const filters = validateBuildSearch(useSearch({ from: '/app/build' }));
+  // « Publier un projet » of the home opens the form at once.
+  const hash = useLocation({ select: (location) => location.hash });
+  const [proposing, setProposing] = useState(hash === 'publier');
   const list = useProjectList(filters);
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const total = list.data?.pages.at(-1)?.total;
@@ -333,13 +271,8 @@ export function BuildPage() {
     filters.country !== undefined ||
     filters.skill !== undefined ||
     filters.technology !== undefined;
-  // The view stays in the address when the address already holds it.
   const go = (next: BuildSearch) => {
-    void navigate({ to: '/build', search: addressView ? { ...next, view: addressView } : next });
-  };
-  const switchView = (next: ListView) => {
-    remember(next);
-    void navigate({ to: '/build', search: { ...filters, view: next } });
+    void navigate({ to: '/build', search: next });
   };
   const clearFilters = () => {
     go({});
@@ -347,13 +280,11 @@ export function BuildPage() {
   const seenCountries = items.flatMap((project) =>
     project.country_code ? [project.country_code] : [],
   );
-  const sortOptions = projectSorts.map((sort) => ({ value: sort, label: t(`build.sort.${sort}`) }));
 
   return (
     <div className="ui-page">
       <PageHeader
         title={t('build.title')}
-        breadcrumbs={[{ label: t('nav.home'), href: '/' }, { label: t('build.title') }]}
         lead={t('build.lede')}
         actions={
           proposing && signedIn ? undefined : signedIn ? (
@@ -384,33 +315,21 @@ export function BuildPage() {
         </div>
       ) : null}
       <Filters key={filters.q ?? ''} value={filters} seenCountries={seenCountries} onChange={go} />
-      <Technologies
-        items={items}
-        chosen={filters.technology}
-        onChoose={(technology) => {
-          go(technology ? { ...filters, technology } : without(filters, 'technology'));
-        }}
-      />
-      {/* The prototype shows « Projets » above the list, as Connect shows « Membres ». */}
-      <Section title={t('build.results.label')} titleId="build-results-heading">
+      <section className="build-results" aria-label={t('build.results.label')}>
         {/* Always mounted, so a count that appears later is announced. */}
-        <ResultsMeta
-          summary={
-            total === undefined || items.length === 0
-              ? null
-              : t(total === 1 ? 'build.count.one' : 'build.count.many', { n: total })
-          }
-        >
-          <SortSelect
-            label={t('build.sort.label')}
-            options={sortOptions}
-            value={filters.sort ?? 'updated'}
-            onChange={(sort) => {
-              go(sort === 'updated' ? without(filters, 'sort') : { ...filters, sort });
-            }}
-          />
-          <ViewToggle value={view} onChange={switchView} />
-        </ResultsMeta>
+        <p className="build-summary" aria-live="polite">
+          {total === undefined || items.length === 0 ? null : (
+            <Summary total={total} items={items} isComplete={!list.hasNextPage} />
+          )}
+        </p>
+        <Technologies
+          items={items}
+          isComplete={!list.hasNextPage}
+          chosen={filters.technology}
+          onChoose={(technology) => {
+            go(technology ? { ...filters, technology } : without(filters, 'technology'));
+          }}
+        />
         {list.isPending ? <LoadingState rows={4} /> : null}
         {list.isError && !list.data ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
@@ -433,15 +352,7 @@ export function BuildPage() {
         ) : null}
         {items.length > 0 ? (
           <>
-            {view === 'cards' ? (
-              <ProjectGrid label={t('build.results.label')} projects={items} />
-            ) : (
-              <List label={t('build.results.label')}>
-                {items.map((project) => (
-                  <ProjectRow key={project.id} project={project} />
-                ))}
-              </List>
-            )}
+            <ProjectGrid label={t('build.results.label')} projects={items} />
             {list.isError ? (
               <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />
             ) : null}
@@ -456,7 +367,7 @@ export function BuildPage() {
             ) : null}
           </>
         ) : null}
-      </Section>
+      </section>
     </div>
   );
 }

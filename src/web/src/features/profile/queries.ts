@@ -5,7 +5,9 @@ import { meQueryKey } from '../settings/useMe';
 
 /** Contract shapes: a profile as others see it, a partial update, and the member's own profile. */
 export type PublicProfile = components['schemas']['PublicProfile'];
+/** The fields of a profile to change; the others stay. */
 export type ProfileUpdate = components['schemas']['ProfileUpdate'];
+/** The profile as its owner reads it, hidden fields and audiences included. */
 export type MyProfile = components['schemas']['MyProfile'];
 
 /** Key root `profiles`, so it is dropped with the other private data on user change. */

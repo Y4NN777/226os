@@ -2,6 +2,7 @@ import { Tokenizer } from '@astryxdesign/core/Tokenizer';
 import type { SearchableItem, SearchSource } from '@astryxdesign/core/Typeahead';
 import { useMemo, useRef } from 'react';
 
+/** A suggestion: what is stored, and what a person reads. */
 export interface TagOption {
   value: string;
   label: string;
@@ -53,6 +54,7 @@ function clearInput(input: HTMLInputElement) {
  */
 export function TagField({
   label,
+  isLabelHidden = false,
   description,
   placeholder,
   options,
@@ -66,6 +68,7 @@ export function TagField({
   onBlur,
 }: {
   label: string;
+  isLabelHidden?: boolean;
   description?: string;
   placeholder?: string;
   options: readonly TagOption[];
@@ -141,6 +144,7 @@ export function TagField({
         debounceMs={0}
         width="100%"
         isOptional={isOptional}
+        isLabelHidden={isLabelHidden}
         {...(description ? { description } : {})}
         {...(placeholder ? { placeholder } : {})}
         {...(status ? { status } : {})}

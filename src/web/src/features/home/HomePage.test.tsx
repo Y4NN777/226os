@@ -140,6 +140,42 @@ describe('HomePage', () => {
     ]);
   });
 
+  it('weaves a cloth beside the problem, in the colours of the chosen trade, and shows Djéli', async () => {
+    setLanguages(['fr-FR']);
+    signedIn(() => jsonResponse(page));
+    await renderApp('/');
+    const hero = await screen.findByRole('region', { name: /^Bonjour Awa Traoré/ });
+    const fills = () =>
+      [...hero.querySelectorAll('.feed-weave rect')].map((band) => band.getAttribute('fill'));
+    const before = fills();
+    expect(before.length).toBeGreaterThan(5);
+    expect(hero.querySelector('.feed-weave')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    await userEvent
+      .setup({ delay: null })
+      .click(within(hero).getByRole('button', { name: 'Blockchain' }));
+    expect(fills()).not.toEqual(before);
+    const ask = within(hero).getByRole('button', { name: 'Demander à Djéli' });
+    expect(ask.querySelector('svg.dj')).not.toBeNull();
+  });
+
+  it('writes the countries of the catalogue in words, beside a cloth and not initials', async () => {
+    setLanguages(['fr-FR']);
+    signedIn(() =>
+      jsonResponse({
+        ...page,
+        items: [{ ...resource('1', 'Mobile Money Alpha'), countries: ['CI', 'SN'] }],
+      }),
+    );
+    await renderApp('/');
+    const row = (await screen.findByRole('link', { name: 'Mobile Money Alpha' })).closest(
+      'li',
+    ) as HTMLElement;
+    expect(within(row).getByText('Côte d’Ivoire, Sénégal')).toBeVisible();
+    expect(within(row).queryByText('CI')).toBeNull();
+    expect(row.querySelector('.feed-tile svg')).not.toBeNull();
+    expect(row.querySelector('.astryx-avatar')).toBeNull();
+  });
+
   it('greets in English too', async () => {
     setLanguages(['en-US']);
     signedIn(() => jsonResponse(page));
@@ -221,14 +257,13 @@ describe('HomePage', () => {
     ).toBeVisible();
   });
 
-  it('shows each row the prototype way: state pill, counts, meta and a "see all" link', async () => {
+  it('says on each row what it is, its subjects and who wrote it, with a "see all" link by section', async () => {
     setLanguages(['fr-FR']);
     signedIn(() => jsonResponse(page));
     await renderApp('/');
     const learn = within(await screen.findByRole('region', { name: 'À lire' }));
     await learn.findByRole('link', { name: 'Recevoir un webhook sans doublon' });
-    expect(learn.getByText('Tutoriel')).toBeVisible();
-    expect(learn.getByText('Intermédiaire')).toBeVisible();
+    expect(learn.getByText('Mettre en œuvre')).toBeVisible();
     expect(learn.getByRole('link', { name: 'Tous les articles' })).toHaveAttribute(
       'href',
       '/apprendre',
@@ -248,8 +283,8 @@ describe('HomePage', () => {
     const catalogue = within(section('À brancher dans vos projets'));
     await catalogue.findByRole('link', { name: 'Mobile Money Alpha' });
     expect(catalogue.getAllByText('Vérifié')).toHaveLength(2);
-    expect(catalogue.getAllByText('le 1 nov. 2026')).toHaveLength(2);
-    expect(catalogue.getAllByText('BF')).toHaveLength(2);
+    expect(catalogue.getAllByText(/^Mis à jour le /)).toHaveLength(2);
+    expect(catalogue.getAllByText('Burkina Faso')).toHaveLength(2);
 
     const built = within(section('Projets à rejoindre'));
     await built.findByRole('link', { name: 'momo-sdk' });
@@ -391,7 +426,7 @@ describe('HomePage for a member with a profile', () => {
     });
   }
 
-  it('shows their questions, where they can help and their country', async () => {
+  it('shows where they can help, and the catalogue of their country first', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = withProfile(() => projects);
     await renderApp('/');
@@ -400,10 +435,7 @@ describe('HomePage for a member with a profile', () => {
     expect(help.getAllByRole('link', { name: open?.title ?? '' })).toHaveLength(1);
     expect(help.queryByText('Déjà résolue')).not.toBeInTheDocument();
     expect(help.queryByText('De moi')).not.toBeInTheDocument();
-    expect(
-      await within(section('Vos questions')).findByRole('link', { name: 'Ma question' }),
-    ).toBeVisible();
-    expect(section('API disponibles au Sénégal')).toBeVisible();
+    expect(section('À brancher dans vos projets')).toBeVisible();
     const tags = callsTo(fetchMock, 'GET /questions').map((request) =>
       new URL(request.url).searchParams.get('tag'),
     );
@@ -443,7 +475,7 @@ describe('HomePage for a member with a profile', () => {
     expect(await screen.findByRole('heading', { name: 'Montrer votre projet' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Publier un projet' })).toHaveAttribute(
       'href',
-      '/build',
+      '/build#publier',
     );
     expect(screen.queryByRole('region', { name: 'Vos projets' })).not.toBeInTheDocument();
   });

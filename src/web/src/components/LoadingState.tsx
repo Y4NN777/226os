@@ -6,7 +6,7 @@ import type { MessageKey } from '../i18n/messages';
 
 /**
  * Polite, labelled loading indicator. With `rows`, placeholder rows in the shape of a list
- * (prototype `.skeleton-row`) instead of the spinner, so the page does not jump when it loads.
+ * instead of the spinner, so the page does not jump when it loads.
  */
 export function LoadingState({
   label = 'state.loading',

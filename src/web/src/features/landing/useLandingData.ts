@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/http';
 import type { components } from '../../api/schema';
 
+/** A project as the contract gives it. */
 export type Project = components['schemas']['Project'];
 
 /** How many recent items to read per list: enough to skip the ones the page must not show. */

@@ -1,6 +1,5 @@
 /*
- * App shell, after the HTML prototype shell (prototypes/html/assets/css/layout.css):
- * the top bar and the sidebar on the page background, without a line between them, content
+ * App shell: the top bar and the sidebar on the page background, without a line between them, content
  * on the shared 1200px product frame. Shared layout tokens and Astryx semantic tokens
  * only; selectors use the documented Astryx theming classes of the components in the shell.
  */
@@ -10,9 +9,15 @@
   --shell-header-height: 56px;
   --shell-sidebar-width: 232px;
   --shell-rail-width: 92px;
-  --shell-sidebar-collapsed-width: var(--sp-8);
   --shell-content-max: var(--content-max);
   --shell-bottom-nav-height: 60px;
+}
+/* A narrower gutter than the landing's: the menu already frames the content. */
+@media (min-width: 1280px) {
+  .shell,
+  .shell-footer {
+    --shell-gutter: 32px;
+  }
 }
 
 /* ---------- Top bar ---------- */
@@ -33,7 +38,7 @@
   min-height: var(--size-element-md);
   border-radius: var(--radius-card);
 }
-/* The logo: the ribbons and the name as text (mockup `.brand`). */
+/* The logo: the ribbons and the name as text. */
 .shell-brand {
   gap: var(--sp-2);
   color: var(--color-text-primary);
@@ -66,7 +71,7 @@
     font-size: 1rem;
   }
 }
-/* A visitor's narrow phone: the ribbons alone, so « Créer un compte » fits (mockup). The link keeps
+/* A visitor's narrow phone: the ribbons alone, so « Créer un compte » fits. The link keeps
    its accessible name. */
 @media (max-width: 430px) {
   .shell-topnav:has(.shell-sign-up) .brand-name {
@@ -74,7 +79,7 @@
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  /* Aligned with the rail, as in the prototype. */
+  /* Aligned with the rail. */
   .shell-topnav .shell-brand {
     min-width: calc(var(--shell-rail-width) - var(--shell-gutter) * 2 + 40px);
   }
@@ -82,6 +87,7 @@
 @media (min-width: 1024px) {
   /* One row: the search gives way before the account actions wrap under it. */
   .shell-topnav {
+    display: flex;
     flex-wrap: nowrap;
   }
   .shell-topnav > * {
@@ -89,10 +95,18 @@
   }
   .shell-topnav > :last-child {
     flex: none;
+    margin-inline-start: auto;
   }
-  /* The search starts where the content column starts, as in the prototype. */
+  /* The search starts where the content starts: the name takes the width of the menu, no more. */
+  .shell-topnav > :first-child {
+    flex: none;
+  }
+  .shell-topnav > :nth-child(2):not(:last-child) {
+    flex: 1 1 0;
+    justify-content: flex-start;
+  }
   .shell-topnav .shell-brand {
-    min-width: calc(var(--shell-sidebar-width) - var(--shell-gutter) - 4px);
+    min-width: calc(var(--shell-sidebar-width) - var(--shell-gutter) + var(--sp-2));
   }
 }
 .shell-actions,
@@ -107,7 +121,7 @@
   background: transparent;
 }
 /* SideNav pads its own list by 8px: with this, items sit 12px from the edge and 16px under the
-   top bar, as in the prototype. */
+   top bar. */
 .shell-sidenav {
   width: var(--shell-sidebar-width);
   padding: 0 var(--sp-1);
@@ -151,7 +165,7 @@
   color: var(--color-text-secondary);
 }
 
-/* ---------- Tablet rail, 768-1023px (prototype .nav-item as a rail) ---------- */
+/* ---------- Tablet rail, 768-1023px ---------- */
 .shell-rail {
   display: flex;
   flex-direction: column;
@@ -198,20 +212,15 @@
   color: var(--color-text-secondary);
 }
 
-/* Collapsed to the area icons (the Astryx collapse button); the footer follows the width. */
-.shell-sidenav.shell-sidenav-collapsed {
-  width: var(--shell-sidebar-collapsed-width);
-}
-
 /* ---------- Content column ---------- */
 .shell-page {
   box-sizing: border-box;
   width: 100%;
   max-width: calc(var(--shell-content-max) + var(--shell-gutter) * 2);
   margin-inline: auto;
-  padding: var(--sp-6) var(--shell-gutter) var(--sp-7);
+  padding: var(--sp-5) var(--shell-gutter) var(--sp-7);
 }
-/* ---------- « Trouver une solution » (prototype .header-create) ---------- */
+/* ---------- « Trouver une solution » ---------- */
 .shell-ask-label {
   font-size: 0.875rem;
 }
@@ -232,19 +241,19 @@
   }
 }
 
-/* ---------- Footer (prototype .app-footer) ---------- */
+/* ---------- Footer ---------- */
 .shell-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2) var(--sp-4);
+  gap: var(--sp-2) 20px;
   box-sizing: border-box;
-  padding: var(--sp-5) var(--shell-gutter) var(--sp-6);
+  padding: var(--sp-5) var(--shell-gutter) var(--sp-8);
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
 @media (min-width: 768px) {
-  /* Under the content column, beside the rail, as in the prototype grid. */
+  /* Under the content column, beside the rail. */
   .shell-footer {
     padding-inline-start: calc(var(--shell-rail-width) + var(--shell-gutter));
   }
@@ -254,12 +263,10 @@
   .shell-footer {
     padding-inline-start: calc(var(--shell-sidebar-width) + var(--shell-gutter));
   }
-  .shell-footer.shell-footer-collapsed {
-    padding-inline-start: calc(var(--shell-sidebar-collapsed-width) + var(--shell-gutter));
-  }
 }
 .shell-footer-name {
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  font-weight: 680;
 }
 .shell-footer-links {
   display: flex;
@@ -274,7 +281,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-accent);
 }
 /* Astryx Link sizes its label span itself; the footer keeps one 14px size. */
 .shell-footer-links a,
@@ -282,10 +289,10 @@
   font-size: 0.875rem;
 }
 .shell-footer-links a:hover {
-  color: var(--color-text-primary);
+  text-decoration: underline;
 }
 
-/* ---------- Phone bottom bar (prototype .bottom-nav) ---------- */
+/* ---------- Phone bottom bar ---------- */
 .shell-bottom-nav {
   position: fixed;
   inset: auto 0 0 0;
@@ -343,11 +350,11 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* ---------- Account pages (prototype layout-account) ---------- */
+/* ---------- Account pages ---------- */
 .auth-brand {
   justify-content: center;
 }
-/* The prototype's account card is a white surface without a border. */
+/* The account card is a white surface without a border. */
 .auth-card {
   border-color: transparent;
 }
@@ -366,9 +373,6 @@
   }
   .shell-actions {
     flex-wrap: nowrap;
-  }
-  .shell-theme-toggle {
-    display: none;
   }
   .shell-sign-up {
     min-height: var(--size-element-md);

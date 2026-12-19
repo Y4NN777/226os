@@ -42,13 +42,7 @@ function word(pattern: string): RegExp {
  * Messages of other features, waiting for the change of their own page. Each line goes away with that
  * change. Never add one for a new text.
  */
-const waiting: readonly string[] = [
-  'feed.type.tutorial',
-  'identity.welcome.learn.text',
-  'discover.related.series',
-  'project.kind.series',
-  'legal.privacy.keep.progress',
-];
+const waiting: readonly string[] = [];
 
 type Catalogue = Record<Locale, Record<string, string>>;
 const files = import.meta.glob<Catalogue>(['../features/*/messages.ts', './messages.ts'], {

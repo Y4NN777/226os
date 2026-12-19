@@ -20,6 +20,7 @@ export const FAMILY_COLORS = {
   devices: '#96501f',
   infrastructure: '#46606e',
 } as const;
+/** A family of subjects: it gives a tag its colour. */
 export type TopicFamily = keyof typeof FAMILY_COLORS;
 
 /** What the interface knows about a tag, a skill or a technology. */
@@ -165,6 +166,7 @@ const ALIASES: Readonly<Record<string, string>> = {
   'vue.js': 'vue',
 };
 
+/** Every subject the platform knows, as stored. */
 export const TOPIC_SLUGS: readonly string[] = Object.keys(TOPICS);
 
 /** What is known about a tag; undefined for one that nobody described here. */

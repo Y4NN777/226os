@@ -40,7 +40,8 @@ describe('a project card', () => {
     expect(scope.getByText('Cherche 3 personnes')).toHaveClass('build-seeks');
     expect(scope.getByText(/Équipe\s: Kofi Mensah, Bob et 3 autres/)).toBeInTheDocument();
     expect(scope.getByText('Go')).toBeVisible();
-    expect(scope.getByRole('link', { name: 'kora-sdk' })).toBeInTheDocument();
+    // The name is written once: the cloth above it carries no second title.
+    expect(scope.getAllByText('kora-sdk')).toHaveLength(1);
   });
 
   it('stays plain when nobody is looked for, and names a deleted owner as such', async () => {
@@ -61,8 +62,15 @@ describe('a project card', () => {
     });
     await renderApp('/build');
     const scope = await card();
-    expect(scope.getByText('No open need')).not.toHaveClass('build-seeks');
+    expect(scope.getByText('No open request')).not.toHaveClass('build-seeks');
     expect(scope.getByText(/Team: Deleted member/)).toBeInTheDocument();
+  });
+
+  it('says on its card that a project is private', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({ 'GET /projects': () => page([project({ visibility: 'private' })]) });
+    await renderApp('/build');
+    expect((await card()).getByText('Privé')).toBeVisible();
   });
 
   it('wears the same cloth on every visit', async () => {
@@ -94,12 +102,12 @@ describe('the skill and technology filters', () => {
     const group = within(screen.getByRole('group', { name: 'Techno' }));
     // Only what has an official logo is offered here: « Mobile money » is a subject.
     expect(group.getAllByRole('button')).toHaveLength(1);
-    await user.click(group.getByRole('button', { name: 'Go' }));
+    await user.click(group.getByRole('button', { name: /^Go\s*1$/ }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ technology: 'go' });
     });
     expect(lastQuery(fetchMock).get('technology')).toBe('go');
-    const pressed = await screen.findByRole('button', { name: 'Go', pressed: true });
+    const pressed = await screen.findByRole('button', { name: /^Go\s*1$/, pressed: true });
     await user.click(pressed);
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});

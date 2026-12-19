@@ -58,11 +58,6 @@ function questionsQuery(
   };
 }
 
-/** The member's own questions; disabled until the username is known. */
-export function useMyQuestions(username: string | undefined) {
-  return useQuery(questionsQuery({ author: username ?? '' }, username !== undefined));
-}
-
 /**
  * Questions still without a solution on the member's subjects, asked by someone else: one
  * request per skill, merged without duplicates and cut to the preview size. `isPending` stays

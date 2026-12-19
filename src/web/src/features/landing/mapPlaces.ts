@@ -1,6 +1,7 @@
 import { DOTS } from './globeData';
 import { motifPaint, motifPath, type Motif } from './weave';
 
+/** A place in the units of the map drawing. */
 export type Point = readonly [x: number, y: number];
 
 /** The part of the drawing that is shown, in its own units. */

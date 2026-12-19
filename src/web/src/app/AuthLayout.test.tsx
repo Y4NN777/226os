@@ -11,7 +11,7 @@ describe('AuthLayout', () => {
     const main = await screen.findByRole('main');
     const home = within(main).getByRole('link', { name: 'Open Stack, accueil' });
     expect(home).toHaveAttribute('href', '/');
-    // The ribbons and the name as text (mockup `logo`), not an image.
+    // The ribbons and the name as text, not an image.
     expect(home.textContent).toBe('Open Stack');
     // Logo first, then the card with the page's one h1.
     const heading = within(main).getByRole('heading', { level: 1 });

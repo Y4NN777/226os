@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Avatar, type AvatarScale } from './Avatar';
 
-/** Pixel sizes of the `Avatar` scale (Astryx `xsm` 20, `sm` 24, `md` 36, `lg` 48; hero 72). */
-const pixels: Record<AvatarScale, number> = { xs: 20, sm: 24, md: 36, lg: 48, xl: 72 };
+/** Pixel sizes of the `Avatar` scale (Astryx `xsm` 20, `sm` 24, `md` 36, `lg` 48; hero 96). */
+const pixels: Record<AvatarScale, number> = { xs: 20, sm: 24, md: 36, lg: 48, xl: 96 };
 
 // Mirrors the `github` pattern of the API contract.
 const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;

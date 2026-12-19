@@ -13,11 +13,17 @@ import type { BuildSearch } from './routeSearch';
 
 /** Wire types of the projects API, re-exported from the generated schema. */
 export type Project = components['schemas']['Project'];
+/** What a member sends to publish a project. */
 export type ProjectCreate = components['schemas']['ProjectCreate'];
+/** The fields of a project its owner changes; the others stay. */
 export type ProjectUpdate = components['schemas']['ProjectUpdate'];
+/** A request for help on a project. */
 export type Need = components['schemas']['ContributionNeed'];
+/** What an owner sends to ask for help. */
 export type NeedCreate = components['schemas']['NeedCreate'];
+/** An offer of help on a need, seen by its author and the owner of the project. */
 export type Application = components['schemas']['Application'];
+/** Where an offer of help stands. */
 export type ApplicationStatus = components['schemas']['ApplicationStatus'];
 
 /** The list filters the contract serves, as the address holds them. Empty means no filter. */

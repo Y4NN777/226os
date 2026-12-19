@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readStorage, removeLegacyDisplayName, writeStorage } from './storage';
+import { readStorage, removeLegacyKeys, writeStorage } from './storage';
 
 describe('storage', () => {
   it('round-trips a value', () => {
@@ -22,22 +22,22 @@ describe('storage', () => {
   });
 });
 
-describe('removeLegacyDisplayName', () => {
+describe('removeLegacyKeys', () => {
   it('deletes the display name an earlier version kept on this device', () => {
     localStorage.setItem('226os.displayName', 'Awa');
-    removeLegacyDisplayName();
+    removeLegacyKeys();
     expect(localStorage.getItem('226os.displayName')).toBeNull();
   });
 
   it('does nothing when the key is absent, and never throws when storage is unavailable', () => {
     expect(() => {
-      removeLegacyDisplayName();
+      removeLegacyKeys();
     }).not.toThrow();
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('denied');
     });
     expect(() => {
-      removeLegacyDisplayName();
+      removeLegacyKeys();
     }).not.toThrow();
   });
 });

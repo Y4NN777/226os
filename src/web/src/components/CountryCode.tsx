@@ -11,7 +11,7 @@ export function countryName(code: string, locale: string): string {
 }
 
 /**
- * A country as its ISO code in a small mono chip, never a flag (prototype `.country`). Screen
+ * A country as its ISO code in a small mono chip, never a flag. Screen
  * readers hear the full name instead of the letters; `withName` also writes the name next to the
  * chip (read once). Without `name`, the name comes from the platform in the UI language.
  */

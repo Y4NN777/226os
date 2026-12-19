@@ -1,15 +1,17 @@
 import type { components } from '../../api/schema';
 import { Avatar } from '../../components/Avatar';
-import { CountryCode } from '../../components/CountryCode';
-import { CodeIcon, FileTextIcon, MessageIcon } from '../../components/icons';
+import { ContentPill } from '../../components/ContentPill';
+import { countryName } from '../../components/CountryCode';
+import { MapPinIcon, MessageIcon } from '../../components/icons';
 import { ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
-import { Tag } from '../../components/Tag';
 import { TopicList } from '../../components/TopicTag';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
-import { personName } from '../build/present';
+import { categoryLabel } from '../discover/categories';
+import { subjectsOf, Weave } from '../landing/weave';
 import { NeedsBadge, ProjectCover } from '../build/ProjectCard';
 
 type Question = components['schemas']['Question'];
@@ -17,11 +19,6 @@ type Resource = components['schemas']['Resource'];
 type Project = components['schemas']['Project'];
 type Article = components['schemas']['ArticleSummary'];
 type VerificationStatus = components['schemas']['VerificationStatus'];
-
-/**
- * The member home's rows (prototype accueil.html `ul.list > li.row`), built on the shared
- * List/ListRow, StatusBadge, TagList, CountryCode, Meta and Avatar. Only contract fields.
- */
 
 /** Formats a timestamp as a medium date in UTC, so server and browser agree on the day. */
 export function formatDate(iso: string, locale: Locale): string {
@@ -31,19 +28,20 @@ export function formatDate(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
-/** Country name in the UI language from an ISO 3166-1 alpha-2 code; the code itself if unknown. */
-export function countryName(code: string, locale: Locale): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
+/** How many countries a row names before it says « +n ». */
+const ROW_COUNTRIES = 3;
 
-/** A country code chip with its full name for assistive technology. */
-export function Country({ code }: { code: string }) {
+/** Countries in words, in the language of the interface; never the bare codes. */
+export function Countries({ codes }: { codes: readonly string[] }) {
   const { locale } = useI18n();
-  return <CountryCode code={code} name={countryName(code, locale)} />;
+  const names = codes.slice(0, ROW_COUNTRIES).map((code) => countryName(code, locale));
+  const more = codes.length - names.length;
+  return (
+    <MetaItem icon={MapPinIcon}>
+      {names.join(', ')}
+      {more > 0 ? ` +${String(more)}` : ''}
+    </MetaItem>
+  );
 }
 
 /** Verification as a status pill; claimed and disputed keep their own word. */
@@ -61,9 +59,22 @@ export function VerificationStatusBadge({ status }: { status: VerificationStatus
   return <StatusBadge kind={verificationKind[status]} label={t(`feed.verification.${status}`)} />;
 }
 
-/** A question as a list row. */
+/** The first sentences of a Markdown text as plain words, for a two-line summary. */
+export function plainExcerpt(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^[ \t]*(#+|[-*+>]|\d+\.)[ \t]+/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}
+
+/** A question as a list row: what is asked, then how many answered, the subjects and who asks. */
 export function QuestionRow({ question }: { question: Question }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const author = usePerson(question.author);
   const answers =
     question.answer_count === 0
       ? t('feed.row.noAnswer')
@@ -75,55 +86,54 @@ export function QuestionRow({ question }: { question: Question }) {
       title={question.title}
       href={`/questions/${question.id}`}
       lang={question.lang}
-      lead={<Avatar name={personName(question.author, t)} />}
-      tags={question.tags.length > 0 ? <TopicList ids={question.tags.slice(0, 3)} /> : undefined}
+      lead={<Avatar name={author.name} />}
+      excerpt={plainExcerpt(question.body_md)}
       meta={
         <Meta>
-          <MetaItem>{personName(question.author, t)}</MetaItem>
-          {question.country ? <Country code={question.country} /> : null}
-          <MetaItem>
-            <time dateTime={question.created_at}>{formatDate(question.created_at, locale)}</time>
-          </MetaItem>
+          <span className={question.answer_count > 0 ? 'feed-answered' : 'feed-unanswered'}>
+            <MetaItem icon={MessageIcon}>{answers}</MetaItem>
+          </span>
+          {question.tags.length > 0 ? <TopicList ids={question.tags.slice(0, 3)} /> : null}
+          <MetaItem>{author.name}</MetaItem>
         </Meta>
-      }
-      aside={
-        <>
-          {question.accepted_answer_id ? <StatusBadge kind="accepted" /> : null}
-          <MetaItem icon={MessageIcon}>{answers}</MetaItem>
-        </>
       }
     />
   );
 }
 
+/** What the cloth of a resource is woven from: the same on the landing and on the home. */
+export function resourceSubjects(resource: Resource) {
+  return subjectsOf([resource.category, ...resource.sdk_languages.map((sdk) => sdk.language)]);
+}
+
 /** A resource as a list row. */
 export function ResourceRow({ resource }: { resource: Resource }) {
   const { t, locale } = useI18n();
-  const checked = resource.verification_status === 'verified' ? resource.last_verified_at : null;
   return (
     <ListRow
       title={resource.name}
       href={`/discover/${resource.id}`}
-      lead={<Avatar name={resource.name} />}
+      lead={
+        <span className="feed-tile" aria-hidden="true">
+          <Weave
+            name={resource.name}
+            subjects={resourceSubjects(resource)}
+            width={240}
+            height={240}
+          />
+        </span>
+      }
       excerpt={resource.summary}
       meta={
         <Meta>
-          <MetaItem>{t('feed.catalog.provider', { name: resource.provider.name })}</MetaItem>
-          {resource.countries.slice(0, 4).map((code) => (
-            <Country key={code} code={code} />
-          ))}
+          <MetaItem>{categoryLabel(resource.category, t)}</MetaItem>
+          {resource.countries.length > 0 ? <Countries codes={resource.countries} /> : null}
+          <MetaItem>{t(`feed.verification.${resource.verification_status}`)}</MetaItem>
+          <MetaItem>
+            {t('feed.row.updated', { date: formatDate(resource.updated_at, locale) })}
+          </MetaItem>
+          {resource.provenance === 'demo' ? <MetaItem>{t('state.demo')}</MetaItem> : null}
         </Meta>
-      }
-      aside={
-        <>
-          <VerificationStatusBadge status={resource.verification_status} />
-          {resource.provenance === 'demo' ? <StatusBadge kind="demo" /> : null}
-          {checked ? (
-            <time dateTime={checked}>
-              {t('feed.row.checkedOn', { date: formatDate(checked, locale) })}
-            </time>
-          ) : null}
-        </>
       }
     />
   );
@@ -131,7 +141,6 @@ export function ResourceRow({ resource }: { resource: Resource }) {
 
 /** One of the member's own projects: the row opens its channels, where the work happens. */
 export function OwnProjectRow({ project }: { project: Project }) {
-  const { t } = useI18n();
   return (
     <ListRow
       title={project.name}
@@ -139,40 +148,26 @@ export function OwnProjectRow({ project }: { project: Project }) {
       lead={<ProjectCover project={project} size="mini" />}
       lang={project.lang}
       excerpt={project.summary ?? project.description}
-      meta={
-        <Meta>
-          <StatusBadge kind="accepted" label={t('feed.own.mine')} />
-        </Meta>
-      }
       aside={<NeedsBadge count={project.open_needs_count} />}
     />
   );
 }
 
-/** An article as a list row. */
+/** An article as a list row: what it says, what it is for, its subjects and who wrote it. */
 export function ArticleRow({ article }: { article: Article }) {
-  const { t, locale } = useI18n();
-  const tutorial = article.type === 'tutorial';
+  const author = usePerson(article.author);
   return (
     <ListRow
       title={article.title}
       href={`/apprendre/articles/${article.id}`}
-      lead={<Avatar name={personName(article.author, t)} />}
       lang={article.lang}
       excerpt={article.summary}
       meta={
         <Meta>
-          <MetaItem icon={tutorial ? CodeIcon : FileTextIcon}>
-            {t(tutorial ? 'feed.type.tutorial' : 'feed.type.article')}
-          </MetaItem>
-          <MetaItem>{personName(article.author, t)}</MetaItem>
-          <MetaItem>{t(`feed.level.${article.level}`)}</MetaItem>
-          <Tag label={article.lang.toUpperCase()} />
+          <ContentPill kind={article.type === 'tutorial' ? 'apply' : 'understand'} />
           {article.tags.length > 0 ? <TopicList ids={article.tags.slice(0, 3)} /> : null}
+          <MetaItem>{author.name}</MetaItem>
         </Meta>
-      }
-      aside={
-        <time dateTime={article.published_at}>{formatDate(article.published_at, locale)}</time>
       }
     />
   );

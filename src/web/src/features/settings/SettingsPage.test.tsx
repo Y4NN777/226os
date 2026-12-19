@@ -33,11 +33,21 @@ function member(routes = {}) {
   });
 }
 
+/** Opens the form of « Comment on vous voit », which waits behind its row. */
+async function openName() {
+  await renderApp('/parametres');
+  await userEvent
+    .setup({ delay: null })
+    .click(
+      await screen.findByRole('button', { name: /(Comment on vous voit|How people see you)$/ }),
+    );
+}
+
 describe('SettingsPage display-name form (live profile)', () => {
   it('loads the display name from the API', async () => {
     setLanguages(['fr-FR']);
     member();
-    await renderApp('/parametres');
+    await openName();
     expect(await screen.findByLabelText(/Nom affiché/)).toHaveValue('Awa Traoré');
   });
 
@@ -54,10 +64,10 @@ describe('SettingsPage display-name form (live profile)', () => {
   it('rejects an empty name on submit and sends nothing', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member();
-    await renderApp('/parametres');
+    await openName();
     await userEvent.setup({ delay: null }).clear(await screen.findByLabelText(/Nom affiché/));
     await userEvent.setup({ delay: null }).click(
-      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Compte' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
@@ -74,7 +84,7 @@ describe('SettingsPage display-name form (live profile)', () => {
   it('accepts a one-character name, as the contract does', async () => {
     setLanguages(['en-US']);
     const fetchMock = member();
-    await renderApp('/parametres');
+    await openName();
     const input = await screen.findByLabelText(/Display name/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'A');
@@ -83,7 +93,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(input).toBeValid();
     expect(screen.queryByText(/at least|Enter a name/)).not.toBeInTheDocument();
     await userEvent.setup({ delay: null }).click(
-      within(screen.getByRole('region', { name: 'Profile' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Account' })).getByRole('button', {
         name: 'Save',
       }),
     );
@@ -101,12 +111,12 @@ describe('SettingsPage display-name form (live profile)', () => {
         return jsonResponse({ ...profile, display_name: 'Awa K.' });
       },
     });
-    await renderApp('/parametres');
+    await openName();
     const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, '  Awa K.  ');
     await userEvent.setup({ delay: null }).click(
-      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Compte' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
@@ -122,12 +132,12 @@ describe('SettingsPage display-name form (live profile)', () => {
     member({
       'PATCH /me/profile': () => jsonResponse({ ...profile, display_name: 'Awa K.' }),
     });
-    await renderApp('/parametres');
+    await openName();
     const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'Awa K.');
     await userEvent.setup({ delay: null }).click(
-      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Compte' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
@@ -145,7 +155,7 @@ describe('SettingsPage display-name form (live profile)', () => {
         return jsonResponse({ ...profile, display_name: 'awa' });
       },
     });
-    await renderApp('/parametres');
+    await openName();
     const user = userEvent.setup({ delay: null });
     const group = within(await screen.findByRole('radiogroup', { name: 'Comment on vous voit' }));
     expect(group.getByRole('radio', { name: 'Un nom et mon pseudo' })).toBeChecked();
@@ -160,7 +170,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(preview.textContent).toBe('awa');
     expect(screen.queryByLabelText(/Nom affiché/)).toBeNull();
     await user.click(
-      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Compte' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
@@ -179,7 +189,7 @@ describe('SettingsPage display-name form (live profile)', () => {
           profile: { ...profile, display_name: 'awa' },
         }),
     });
-    await renderApp('/parametres');
+    await openName();
     const user = userEvent.setup({ delay: null });
     const group = within(await screen.findByRole('radiogroup', { name: 'How people see you' }));
     expect(group.getByRole('radio', { name: 'My username' })).toBeChecked();
@@ -195,12 +205,12 @@ describe('SettingsPage display-name form (live profile)', () => {
           violations: [{ field: '/display_name', code: 'too_long' }],
         }),
     });
-    await renderApp('/parametres');
+    await openName();
     const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'Awa');
     await userEvent.setup({ delay: null }).click(
-      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Compte' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
@@ -213,22 +223,19 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(screen.queryByText('Nom enregistré.')).toBeNull();
   });
 
-  it('keeps unsaved edits when the language changes, and only relabels the UI', async () => {
+  it('changes the language of the page at once, and remembers it', async () => {
     setLanguages(['fr-FR']);
     member();
-    await renderApp('/parametres');
-    const input = await screen.findByLabelText(/Nom affiché/);
-    await userEvent.setup({ delay: null }).clear(input);
-    await userEvent.setup({ delay: null }).type(input, 'Moussa');
-    await selectSegment(screen.getByRole('radio', { name: 'English' }));
-    expect(await screen.findByLabelText(/Display name/)).toHaveValue('Moussa');
+    await renderApp('/parametres#apparence');
+    await selectSegment(await screen.findByRole('radio', { name: 'English' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
     expect(localStorage.getItem('226os.locale')).toBe('en');
   });
 
   it('lets the user choose a theme preference', async () => {
     setLanguages(['fr-FR']);
     member();
-    await renderApp('/parametres');
+    await renderApp('/parametres#apparence');
     expect(await screen.findByRole('radio', { name: 'Système' })).toBeChecked();
     await selectSegment(screen.getByRole('radio', { name: 'Sombre' }));
     await waitFor(() => {
@@ -240,54 +247,69 @@ describe('SettingsPage display-name form (live profile)', () => {
 });
 
 describe('SettingsPage layout', () => {
-  it('groups the settings in named sections, each reachable from the section nav', async () => {
+  const titles = ['Compte', 'Profil public', 'Confidentialité', 'Apparence', 'Données'];
+
+  it('shows one section at a time, the account first, the others from the menu', async () => {
     setLanguages(['fr-FR']);
     member();
     await renderApp('/parametres');
-    const nav = await screen.findByRole('navigation', { name: 'Sections des paramètres' });
-    const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByText('Paramètres')).toHaveAttribute('aria-current', 'page');
-    const anchors = [
-      ['Profil', 'profil'],
-      ['Préférences', 'preferences'],
-      ['Confidentialité', 'confidentialite'],
-    ] as const;
-    for (const [name, id] of anchors) {
-      expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', `#${id}`);
-      expect(screen.getByRole('region', { name })).toHaveAttribute('id', id);
-    }
-    expect(
-      within(screen.getByRole('region', { name: 'Préférences' })).getByText('Thème'),
-    ).toBeVisible();
-    expect(
-      await within(screen.getByRole('region', { name: 'Profil' })).findByLabelText(/Nom affiché/),
-    ).toBeVisible();
-    expect(
-      await within(screen.getByRole('region', { name: 'Confidentialité' })).findByRole(
-        'radiogroup',
-        { name: /Qui peut voir votre profil/ },
-      ),
-    ).toBeVisible();
+    const nav = within(await screen.findByRole('navigation', { name: 'Sections des paramètres' }));
+    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual(titles);
+    expect(nav.getByRole('link', { name: 'Compte' })).toHaveAttribute('aria-current', 'page');
+    const account = within(await screen.findByRole('region', { name: 'Compte' }));
+    expect(await account.findByText('awa@example.org · Confirmée')).toBeVisible();
+    expect(account.getByRole('link', { name: 'Modifier\u00A0: Mot de passe' })).toHaveAttribute(
+      'href',
+      '/mot-de-passe-oublie',
+    );
+    await userEvent
+      .setup({ delay: null })
+      .click(nav.getByRole('link', { name: 'Confidentialité' }));
+    expect(await screen.findByRole('region', { name: 'Confidentialité' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Compte' })).toBeNull();
+    // No trail above a page of the menu.
+    expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).toBeNull();
+  });
+
+  it.each([
+    ['#confidentialite', 'Confidentialité'],
+    ['#donnees', 'Données'],
+    ['#liens', 'Profil public'],
+    ['#preferences', 'Apparence'],
+    ['#inconnu', 'Compte'],
+  ])('opens the section of the address %s', async (hash, title) => {
+    setLanguages(['fr-FR']);
+    member();
+    await renderApp(`/parametres${hash}`);
+    expect(await screen.findByRole('region', { name: title })).toBeVisible();
+  });
+
+  it('gives the focus back to the row when its form closes', async () => {
+    setLanguages(['fr-FR']);
+    member({ 'PATCH /me/profile': () => jsonResponse({ ...profile, bio: 'Des outils.' }) });
+    await renderApp('/parametres#profil');
+    const user = userEvent.setup({ delay: null });
+    const row = await screen.findByRole('button', { name: 'Ajouter\u00A0: Présentation' });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    await user.click(row);
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+    await user.type(screen.getByRole('textbox', { name: /Présentation/ }), 'Des outils.');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Des outils.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Modifier\u00A0: Présentation' })).toHaveFocus();
   });
 
   it('names the sections in English too', async () => {
     setLanguages(['en-US']);
     member();
     await renderApp('/parametres');
-    const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
-    expect(within(nav).getByRole('link', { name: 'Profile' })).toBeVisible();
-    expect(within(nav).getByRole('link', { name: 'Preferences' })).toBeVisible();
-    expect(within(nav).getByRole('link', { name: 'Privacy' })).toBeVisible();
-  });
-});
-
-describe('SettingsPage preferences', () => {
-  it('shows a visible label above the theme and language switches', async () => {
-    setLanguages(['fr-FR']);
-    mockApi();
-    await renderApp('/parametres');
-    expect(await screen.findByText('Thème')).toBeVisible();
-    expect(screen.getByText('Langue')).toBeVisible();
+    const nav = within(await screen.findByRole('navigation', { name: 'Settings sections' }));
+    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Account',
+      'Public profile',
+      'Privacy',
+      'Appearance',
+      'Data',
+    ]);
   });
 });

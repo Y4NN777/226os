@@ -2,10 +2,10 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { useId, type ReactNode } from 'react';
 
 /**
- * A titled block of a page (prototype `.section`, `.card` with an `h2`), named by its heading so
+ * A titled block of a page, named by its heading so
  * it is a landmark region (or a complementary block with `as="aside"`). `isPanel` puts it on the
- * layered surface. One scale for every page: ui.css owns the sizes (h2 20px, h3 16px, as the
- * prototype's base.css), the page only picks plain or panel.
+ * layered surface. One scale for every page: ui.css owns the sizes (h2 20px, h3 16px), the
+ * page only picks plain or panel.
  */
 export function Section({
   title,

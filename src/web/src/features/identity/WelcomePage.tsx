@@ -9,9 +9,10 @@ import { LoadingState } from '../../components/LoadingState';
 import { personName } from '../../components/personName';
 import { useI18n } from '../../i18n/I18nProvider';
 import { BookIcon, NetworkIcon, UserIcon, type SvgIcon } from '../../components/icons';
+import { PrivateFields } from '../profile/PrivateFields';
 import { CardHead } from './AuthCard';
 
-/** The prototype's choice tile (bienvenue.html): icon, title, one line; the title link covers it. */
+/** One choice: icon, title, one line; the title link covers it. */
 function WelcomeTile({
   icon,
   href,
@@ -98,6 +99,7 @@ export function WelcomePage() {
           text={t('identity.welcome.profile.text')}
         />
       </ul>
+      <PrivateFields />
     </VStack>
   );
 }

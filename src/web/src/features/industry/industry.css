@@ -54,3 +54,18 @@
 .industry-elsewhere {
   margin: 0 0 var(--sp-4);
 }
+
+/* The theme of a link: white on the colour of its family, 4.5:1 or more in both modes. */
+.industry-theme {
+  padding: 2px 10px;
+  border-radius: var(--radius-button);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+@media (forced-colors: active) {
+  .industry-theme {
+    border: 1px solid CanvasText;
+  }
+}

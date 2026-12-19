@@ -43,14 +43,16 @@ export const fr = {
     'Ce que vous publiez\u00A0: projets, messages, questions, réponses, articles.',
   'legal.privacy.keep.profile':
     'Ce que vous ajoutez au profil\u00A0: pays, langues, compétences, présentation, liens.',
-  'legal.privacy.keep.progress': 'Votre avancée dans les formations.',
+  'legal.privacy.keep.progress': 'Votre avancée dans les séries d’articles.',
   'legal.privacy.keep.reports':
     'Vos signalements, et une copie du texte signalé\u00A0: 90 jours au plus, 30 jours après la décision.',
   'legal.privacy.keep.logs':
     'Des journaux techniques du serveur\u00A0: adresse IP, navigateur, page demandée.',
   'legal.privacy.public': 'Ce qui est public',
   'legal.privacy.public.default':
-    'Au départ, votre profil est public. Vous pouvez le réserver aux membres ou le garder pour vous.',
+    'Votre page de profil est publique au départ\u00A0: pseudo, nom affiché, date d’arrivée et publications. Vous pouvez la réserver aux membres ou la garder pour vous.',
+  'legal.privacy.public.fields':
+    'Sur un nouveau compte, le pays, les langues, les compétences, la présentation et les liens ne sont visibles que par vous, jusqu’à votre choix. Un compte plus ancien garde ses réglages, modifiables dans les paramètres.',
   'legal.privacy.public.pseudonym': 'Un pseudo suffit\u00A0: un vrai nom n’est jamais demandé.',
   'legal.privacy.public.email': 'Votre adresse e-mail n’apparaît jamais.',
   'legal.privacy.public.directory':
@@ -142,13 +144,15 @@ export const en: Record<keyof typeof fr, string> = {
     'What you publish: projects, messages, questions, answers, articles.',
   'legal.privacy.keep.profile':
     'What you add to your profile: country, languages, skills, introduction, links.',
-  'legal.privacy.keep.progress': 'Your progress in the courses.',
+  'legal.privacy.keep.progress': 'Your progress in the series of articles.',
   'legal.privacy.keep.reports':
     'Your reports, and a copy of the reported text: 90 days at most, 30 days after the decision.',
   'legal.privacy.keep.logs': 'Technical server logs: IP address, browser, page requested.',
   'legal.privacy.public': 'What is public',
   'legal.privacy.public.default':
-    'Your profile starts public. You can limit it to members or keep it to yourself.',
+    'Your profile page starts public: username, display name, join date and what you published. You can limit it to members or keep it to yourself.',
+  'legal.privacy.public.fields':
+    'On a new account, the country, languages, skills, introduction and links are visible to you only, until you choose. An older account keeps its settings, which you can change.',
   'legal.privacy.public.pseudonym': 'A username is enough: a real name is never asked for.',
   'legal.privacy.public.email': 'Your email address never shows.',
   'legal.privacy.public.directory': 'You are in the member directory only if you ask to be.',

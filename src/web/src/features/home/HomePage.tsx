@@ -6,37 +6,29 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { useNavigate } from '@tanstack/react-router';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
+import { Djeli } from '../../components/Djeli';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import {
-  BookIcon,
-  CompassIcon,
-  HammerIcon,
-  HelpIcon,
-  SearchIcon,
-  SparklesIcon,
-  UserIcon,
-  UsersIcon,
-  type SvgIcon,
-} from '../../components/icons';
+import { SearchIcon } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
+import { personName } from '../../components/personName';
 import { useI18n } from '../../i18n/I18nProvider';
+import { IndustrySection } from '../industry/IndustrySection';
 import { useAssistant } from '../assistant/AssistantProvider';
 import { ProjectGrid } from '../build/ProjectCard';
-import { inCountry } from '../connect/place';
+import { Weave } from '../landing/weave';
 import {
   useHomeArticles,
   useHomeProjects,
   useHomeQuestions,
   useHomeResources,
   useInterests,
-  useMyQuestions,
   useOwnProjects,
   useQuestionsToHelp,
 } from './queries';
 import { ArticleRow, OwnProjectRow, QuestionRow, ResourceRow } from './rows';
-import { byTrade, examplesFor, trades, useTrade, type TradeId } from './trades';
+import { byTrade, examplesFor, subjectsOfTrade, trades, useTrade, type TradeId } from './trades';
 import './home.css';
 
 /** The search text is cut to this many characters (code points) before it is sent to the search page. */
@@ -52,7 +44,6 @@ interface LiveQuery<T> {
 
 /** One section on live data: head with its "see all" link, then loading, error, empty or rows. */
 function LiveSection<T>({
-  icon,
   title,
   more,
   result,
@@ -61,7 +52,6 @@ function LiveSection<T>({
   render,
   renderAll,
 }: {
-  icon: SvgIcon;
   title: string;
   more: { href: string; label: string };
   result: LiveQuery<T>;
@@ -80,7 +70,7 @@ function LiveSection<T>({
   } else if (result.error || !result.data) {
     body = <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
   } else if (result.data.items.length === 0) {
-    body = <EmptyState title={empty} icon={icon} headingLevel={3} />;
+    body = <EmptyState title={empty} headingLevel={3} />;
   } else {
     const items = order(result.data.items);
     body = renderAll ? (
@@ -92,7 +82,6 @@ function LiveSection<T>({
   return (
     <section className="feed-section" aria-labelledby={headingId}>
       <div className="feed-head">
-        <Icon icon={icon} color="secondary" />
         <Heading level={2} id={headingId}>
           {title}
         </Heading>
@@ -130,6 +119,9 @@ function Composer({
   };
   return (
     <section className="feed-hero" aria-labelledby={headingId}>
+      <span className="feed-weave" aria-hidden="true">
+        <Weave name="Open Stack" subjects={subjectsOfTrade(trade)} width={360} height={420} />
+      </span>
       <h1 id={headingId}>{t('feed.hello', { name })}</h1>
       <div className="feed-trades" role="group" aria-label={t('feed.trade.label')}>
         {trades.map(({ id, label }) => (
@@ -179,7 +171,7 @@ function Composer({
             type="submit"
             variant="primary"
             label={t('assistant.ask')}
-            icon={<Icon icon={SparklesIcon} />}
+            icon={<Djeli size="mini" />}
           />
         </div>
       </form>
@@ -203,16 +195,18 @@ function Composer({
 }
 
 /**
- * The member home: your projects, projects to join, articles, questions, then the catalogue of your country. Choosing a
+ * The member home: the problem, projects to join, yours, what the industry says,
+ * articles, questions, then the catalogue, which starts with your country. Choosing a
  * trade changes the order inside the sections and hides nothing.
  */
 export function HomePage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const showId = useId();
   const session = useSession();
-  const name = session.data?.user?.display_name ?? '';
+  const user = session.data?.user;
+  const name = user ? personName(user).name : '';
   const [trade, chooseTrade] = useTrade();
   const { isReady, username, skills, country } = useInterests();
-  const mine = useMyQuestions(username);
   const own = useOwnProjects(username);
   const help = useQuestionsToHelp(skills, username);
   const helps = help.items.length > 0;
@@ -231,19 +225,7 @@ export function HomePage() {
     <div className="feed-page">
       <Composer name={name} trade={trade} onTrade={chooseTrade} />
 
-      {ownItems.length > 0 ? (
-        <LiveSection
-          icon={HammerIcon}
-          title={t('feed.own.title')}
-          more={{ href: `/profils/${username ?? ''}`, label: t('feed.mine.more') }}
-          result={own}
-          empty=""
-          render={(project) => <OwnProjectRow key={project.id} project={project} />}
-        />
-      ) : null}
-
       <LiveSection
-        icon={UsersIcon}
         title={t('feed.projects.title')}
         more={{ href: '/build', label: t('feed.projects.more') }}
         result={{
@@ -256,18 +238,30 @@ export function HomePage() {
         renderAll={(items, label) => <ProjectGrid label={label} projects={items} />}
       />
 
+      {ownItems.length > 0 ? (
+        <LiveSection
+          title={t('feed.own.title')}
+          more={{ href: `/profils/${username ?? ''}`, label: t('feed.mine.more') }}
+          result={own}
+          empty=""
+          render={(project) => <OwnProjectRow key={project.id} project={project} />}
+        />
+      ) : null}
+
       {isReady && !own.isPending && ownItems.length === 0 ? (
-        <section className="feed-show">
-          <div>
-            <h2>{t('feed.show.title')}</h2>
-            <p>{t('feed.show.body')}</p>
-          </div>
-          <Button variant="secondary" label={t('feed.show.action')} href="/build" />
+        <section className="feed-show" aria-labelledby={showId}>
+          <span className="feed-weave" aria-hidden="true">
+            <Weave name="Open Stack" width={360} height={420} />
+          </span>
+          <h2 id={showId}>{t('feed.show.title')}</h2>
+          <p>{t('feed.show.body')}</p>
+          <Button variant="primary" label={t('feed.show.action')} href="/build#publier" />
         </section>
       ) : null}
 
+      <IndustrySection />
+
       <LiveSection
-        icon={BookIcon}
         title={t('feed.learn.title')}
         more={{ href: '/apprendre', label: t('feed.learn.more') }}
         result={articles}
@@ -277,7 +271,6 @@ export function HomePage() {
       />
 
       <LiveSection
-        icon={HelpIcon}
         title={t(helps ? 'feed.help.title' : 'feed.questions.title')}
         more={{ href: '/solve', label: t('feed.questions.more') }}
         result={
@@ -288,24 +281,8 @@ export function HomePage() {
         render={(question) => <QuestionRow key={question.id} question={question} />}
       />
 
-      {mine.data && mine.data.items.length > 0 ? (
-        <LiveSection
-          icon={UserIcon}
-          title={t('feed.mine.title')}
-          more={{ href: `/profils/${username ?? ''}`, label: t('feed.mine.more') }}
-          result={mine}
-          empty=""
-          render={(question) => <QuestionRow key={question.id} question={question} />}
-        />
-      ) : null}
-
       <LiveSection
-        icon={CompassIcon}
-        title={
-          country
-            ? t('feed.catalog.country', { place: inCountry(country, locale) })
-            : t('feed.catalog.title')
-        }
+        title={t('feed.catalog.title')}
         more={{ href: '/discover', label: t('feed.catalog.more') }}
         result={resources}
         order={(items) =>

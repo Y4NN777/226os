@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { readStorage, writeStorage } from '../../app/storage';
+import type { TopicFamily } from '../../components/tagOptions';
 import type { MessageKey } from '../../i18n/messages';
+import { subjectsOf } from '../landing/weave';
 
 /** A field of work: the tags that belong to it, and problems of that field to start from. */
 interface Trade {
@@ -10,7 +12,7 @@ interface Trade {
   examples: readonly MessageKey[];
 }
 
-/** The choices under the greeting, in the order of the approved mockup. */
+/** The choices under the greeting. */
 export const trades = [
   {
     id: 'ai',
@@ -104,6 +106,7 @@ export const trades = [
   },
 ] as const satisfies readonly Trade[];
 
+/** A trade, as the device keeps it. */
 export type TradeId = (typeof trades)[number]['id'];
 
 /** The examples before any choice: several fields, so that nobody feels the site is for somebody else. */
@@ -116,6 +119,11 @@ const tradeOf = (id: string | null): Trade | undefined => trades.find((trade) =>
 /** The problems offered under the field, for the chosen trade or for everybody. */
 export function examplesFor(id: TradeId | null): readonly MessageKey[] {
   return tradeOf(id)?.examples ?? anyExamples;
+}
+
+/** The subjects woven beside the question: those of the trade, or the cloth of the site. */
+export function subjectsOfTrade(id: TradeId | null): readonly TopicFamily[] {
+  return subjectsOf(tradeOf(id)?.tags ?? []).slice(0, 3);
 }
 
 /**

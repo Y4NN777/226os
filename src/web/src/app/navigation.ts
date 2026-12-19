@@ -27,7 +27,7 @@ export function isCurrent(pathname: string, to: string) {
 }
 
 /**
- * The site in one flat list (mockup `NAV`): the home, the projects, then the other areas. The
+ * The site in one flat list: the home, the projects, then the other areas. The
  * sidebar, the rail, the drawer and the quick search read it. The projects keep their address.
  */
 export const navItems: readonly LiveNavItem[] = [
@@ -39,7 +39,7 @@ export const navItems: readonly LiveNavItem[] = [
   { label: 'nav.connect', icon: UsersIcon, to: '/connect' },
 ];
 
-/** The prototype's tablet range, where the sidebar becomes an icon rail (92px). */
+/** The tablet range, where the sidebar becomes an icon rail (92px). */
 export const railQuery = '(min-width: 768px) and (max-width: 1023px)';
 
 /**
@@ -50,11 +50,7 @@ export const bottomNavItems = navItems.slice(0, 4);
 
 const repository = 'https://github.com/Y4NN777/226os/blob/main';
 
-/**
- * Footer links (prototype `footer.*`) that point at a document that exists in the public
- * repository. The prototype's code of conduct and privacy links have no document yet: left out.
- */
-export const projectLinks: readonly { label: MessageKey; href: string }[] = [
-  { label: 'shell.footer.licence', href: `${repository}/LICENSE` },
-  { label: 'shell.footer.contribute', href: `${repository}/CONTRIBUTING.md` },
-];
+/** How to take part, in the public repository: named in every footer. */
+export const contributeUrl = `${repository}/CONTRIBUTING.md`;
+/** The text of the licence, in the public repository. */
+export const licenceUrl = `${repository}/LICENSE`;

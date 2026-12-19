@@ -26,7 +26,7 @@ export const storedItems: readonly StoredItem[] = [
     type: 'legal.cookies.device',
   },
   {
-    names: ['226os.view.*', '226os.sideNavCollapsed'],
+    names: ['226os.view.*'],
     purpose: 'legal.cookies.layout',
     type: 'legal.cookies.device',
   },

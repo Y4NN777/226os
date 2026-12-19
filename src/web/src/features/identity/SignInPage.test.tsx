@@ -28,7 +28,7 @@ describe('SignInPage', () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/connexion?next=/recherche');
-    // The card greets like the prototype; the document title stays « Connexion ».
+    // The card greets; the document title stays « Connexion ».
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Connexion à Open Stack' }),
     ).toBeInTheDocument();

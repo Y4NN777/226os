@@ -2,7 +2,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import type { ReactNode } from 'react';
 import type { SvgIcon } from './icons';
 
-/** A line of small muted facts: author, date, counts (prototype `.meta`). Numbers line up. */
+/** A line of small muted facts: author, date, counts. Numbers line up. */
 export function Meta({ children }: { children: ReactNode }) {
   return <div className="ui-meta">{children}</div>;
 }

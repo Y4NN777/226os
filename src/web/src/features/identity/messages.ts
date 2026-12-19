@@ -100,7 +100,7 @@ export const fr = {
   'identity.welcome.learn': 'Apprendre',
   'identity.welcome.connect': 'Connect',
   'identity.welcome.profile': 'Mon profil',
-  'identity.welcome.learn.text': 'Articles, tutoriels et formations',
+  'identity.welcome.learn.text': 'Des articles écrits par ceux qui font',
   'identity.welcome.connect.text': 'Des développeurs près de chez vous',
   'identity.welcome.profile.text': 'Ce que les autres voient de vous',
 } as const;
@@ -203,7 +203,7 @@ export const en: Record<keyof typeof fr, string> = {
   'identity.welcome.learn': 'Learn',
   'identity.welcome.connect': 'Connect',
   'identity.welcome.profile': 'My profile',
-  'identity.welcome.learn.text': 'Articles, tutorials and courses',
+  'identity.welcome.learn.text': 'Articles by people who do the work',
   'identity.welcome.connect.text': 'Developers near you',
   'identity.welcome.profile.text': 'What others see about you',
 };

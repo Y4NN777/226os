@@ -52,34 +52,30 @@ describe('ProjectPage stage, country and licence', () => {
     expect(screen.queryByText('Burkina Faso')).not.toBeInTheDocument();
   });
 
-  it('lists the licence in the side facts, next to the repository link', async () => {
+  it('names the licence under the title, and links the repository there', async () => {
     setLanguages(['fr-FR']);
     mockApi(routesFor({ license_spdx: 'Apache-2.0' }));
     await renderApp(`/build/${projectId}`);
-    const about = await screen.findByRole('region', { name: 'À propos' });
-    expect(within(about).getByText('Licence')).toBeVisible();
-    expect(within(about).getByText('Apache-2.0')).toBeVisible();
-    expect(within(about).getByRole('link', { name: /Voir sur GitHub/ })).toHaveAttribute(
+    expect(await screen.findByText('Licence Apache-2.0')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
       'href',
       'https://github.com/kora-dev/kora-sdk',
     );
   });
 
-  it('shows no licence line when none is declared', async () => {
+  it('shows no licence when none is declared', async () => {
     setLanguages(['fr-FR']);
     mockApi(routesFor());
     await renderApp(`/build/${projectId}`);
-    const about = await screen.findByRole('region', { name: 'À propos' });
-    expect(within(about).queryByText('Licence')).not.toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
+    expect(within(screen.getByRole('main')).queryByText(/^Licence/)).not.toBeInTheDocument();
   });
 
-  it('writes the licence label in English', async () => {
+  it('writes the licence in English', async () => {
     setLanguages(['en-US']);
     mockApi(routesFor({ license_spdx: 'MIT' }));
     await renderApp(`/build/${projectId}`);
-    const about = await screen.findByRole('region', { name: 'About' });
-    expect(within(about).getByText('Licence')).toBeVisible();
-    expect(within(about).getByText('MIT')).toBeVisible();
+    expect(await screen.findByText('MIT licence')).toBeVisible();
   });
 });
 

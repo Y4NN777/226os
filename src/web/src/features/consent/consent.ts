@@ -16,8 +16,10 @@ import { readStorage, writeStorage } from '../../app/storage';
 
 /** Every optional use, in the order the dialog shows them. */
 export const purposes = ['audience', 'feed'] as const;
+/** A use that needs a yes. */
 export type Purpose = (typeof purposes)[number];
 
+/** Where the browser keeps the choice. */
 export const CONSENT_KEY = '226os.consent';
 
 /** Raise it when a purpose is added or changes meaning: everyone is then asked again. */
@@ -68,16 +70,19 @@ function isCurrent({ decidedAt }: Consent): boolean {
   return now < end.getTime();
 }
 
+/** The current choice, or null when there is none or it has expired. */
 export function getConsent(): Consent | null {
   const raw = unsaved ?? readStorage(CONSENT_KEY);
   if (raw !== cache.raw) cache = { raw, consent: parse(raw) };
   return cache.consent && isCurrent(cache.consent) ? cache.consent : null;
 }
 
+/** Whether the question has an answer that still holds. */
 export function hasChosen(): boolean {
   return getConsent() !== null;
 }
 
+/** Whether this use has a current yes. No answer means no. */
 export function isAllowed(purpose: Purpose): boolean {
   return getConsent()?.[purpose] ?? false;
 }
@@ -118,14 +123,17 @@ export function saveConsent(choice: Record<Purpose, boolean>): void {
   notify();
 }
 
+/** Says no to every optional use. */
 export function refuseAll(): void {
   saveConsent({ audience: false, feed: false });
 }
 
+/** Says yes to every optional use. */
 export function acceptAll(): void {
   saveConsent({ audience: true, feed: true });
 }
 
+/** Calls `listener` at each change, in this tab or another one. Returns the way to stop. */
 export function subscribeConsent(listener: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     // `null`: the whole storage was cleared.

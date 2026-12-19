@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
- * The three ribbons of the mark (mockup `MARQUE`). Decorative: the name next to it is the text.
+ * The three ribbons of the mark. Decorative: the name next to it is the text.
  * The first ribbon takes the text colour, the two greens come from the theme, so the mark follows
  * the light, dark and night surfaces without a second image.
  */
