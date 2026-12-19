@@ -28,3 +28,9 @@ fddf1a3462c72cb0c6bf645daccd143dbc34de5f:scripts/verify-containers.sh:generic-ap
 # #329 and pushed history is not rewritten. Merge #329 with a merge commit so the commit keeps its id.
 # Requested by the owner Y4NN777 ("fix the failing required checks"), 2026-11-15.
 7f75aef490c50b6ac759219063388088c8281a7f:src/api/internal/platform/config/connect_test.go:generic-api-key:39
+#
+# 0eb95d2: docs/ai-usage/2026-12-19-project-channels.md carried a list of changed paths ("api/openapi.yaml",
+# "src/api/internal/collab") that the generic-api-key rule read as a key and its value. There is no credential. The list
+# was rewritten in a later commit, so the working tree is clean; the commit is pushed on #399 and pushed history is not
+# rewritten. Merge #399 with a merge commit so the commit keeps its id. Approved by the owner Y4NN777, 2026-12-19.
+0eb95d24a71b1f327ce050888f2f5c2ac6c836f5:docs/ai-usage/2026-12-19-project-channels.md:generic-api-key:9
