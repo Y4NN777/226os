@@ -12,7 +12,7 @@ import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { categoryLabel } from '../discover/categories';
-import { Countries, formatDate, resourceSubjects, VerificationStatusBadge } from '../home/rows';
+import { Countries, formatDate, ResourceThumbnail, VerificationStatusBadge } from '../home/rows';
 import { signInHref } from '../solve/signIn';
 import { Globe } from './Globe';
 import './landing.css';
@@ -300,16 +300,7 @@ function Catalogue() {
               key={resource.id}
               title={resource.name}
               href={`/discover/${resource.id}`}
-              lead={
-                <span className="lp-swatch">
-                  <Weave
-                    name={resource.name}
-                    subjects={resourceSubjects(resource)}
-                    width={240}
-                    height={240}
-                  />
-                </span>
-              }
+              lead={<ResourceThumbnail resource={resource} />}
               excerpt={resource.summary}
               meta={
                 <Meta>

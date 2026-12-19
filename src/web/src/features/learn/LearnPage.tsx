@@ -197,7 +197,7 @@ export function LearnPage() {
     <div className="learn-page">
       <div className="learn-head">
         <div>
-          <h1>{t('learn.title')}</h1>
+          <h1>{t('learn.heading')}</h1>
           <p>{t('learn.lead')}</p>
         </div>
         <div className="learn-head-actions">

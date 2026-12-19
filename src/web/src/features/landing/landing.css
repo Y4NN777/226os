@@ -632,18 +632,6 @@
 .lp-promise {
   gap: 6px;
 }
-.lp-swatch {
-  display: block;
-  overflow: hidden;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-}
-.lp-swatch svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 .lp .ui-list {
   border-radius: 20px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border) 70%, transparent);

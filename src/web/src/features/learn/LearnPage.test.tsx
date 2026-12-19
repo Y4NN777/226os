@@ -48,7 +48,9 @@ describe('LearnPage', () => {
     mockApi(base);
     await renderApp('/apprendre');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Apprendre' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Développer à l’ère des agents' }),
+    ).toBeVisible();
     const featured = await screen.findByRole('heading', { level: 2, name: first.title });
     expect(within(featured).getByRole('link')).toHaveAttribute(
       'href',
@@ -331,7 +333,9 @@ describe('LearnPage filters', () => {
     mockApi({ 'GET /learn/articles': () => page([]), 'GET /learn/series': () => page([]) });
     const { router } = await renderApp('/apprendre?type=tutorial');
     expect(await screen.findByText('No article matches')).toBeVisible();
-    expect(screen.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Building software in the age of agents' }),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Put into practice' })).toHaveAttribute(
       'aria-pressed',
       'true',

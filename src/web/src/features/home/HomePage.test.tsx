@@ -172,7 +172,7 @@ describe('HomePage', () => {
     ) as HTMLElement;
     expect(within(row).getByText('Côte d’Ivoire, Sénégal')).toBeVisible();
     expect(within(row).queryByText('CI')).toBeNull();
-    expect(row.querySelector('.feed-tile svg')).not.toBeNull();
+    expect(row.querySelector('.thumb-cloth')).not.toBeNull();
     expect(row.querySelector('.astryx-avatar')).toBeNull();
   });
 

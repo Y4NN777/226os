@@ -147,20 +147,6 @@
 }
 
 /* The cloth of a catalogue entry, in place of initials. */
-.feed-tile {
-  display: block;
-  flex: none;
-  overflow: hidden;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-}
-.feed-tile svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 /* « Montrer votre projet », for somebody who has none here yet: a night card with the cloth. */
 .feed-show {
   --color-accent: var(--color-night-accent);
