@@ -133,6 +133,37 @@ describe('ProjectPage owner edit of stage, licence and country', () => {
     });
   });
 
+  it('changes the cover alone, and takes it back with null', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = owner({
+      ...routesFor({ cover: { variant: 14, family: 'maps' } }),
+      [`PATCH ${base}`]: () => jsonResponse(project({ cover: { variant: 14, family: 'data' } })),
+    });
+    const user = await edit();
+    await user.click(screen.getByRole('button', { name: 'Changer' }));
+    expect(screen.getByRole('button', { name: 'Tissu 15' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Données' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(callsTo(fetchMock, `PATCH ${base}`)).toHaveLength(1);
+    });
+    await user.click(await screen.findByRole('button', { name: 'Modifier le projet' }));
+    await user.click(screen.getByRole('button', { name: 'Changer' }));
+    await user.click(screen.getByRole('button', { name: 'Par défaut' }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(callsTo(fetchMock, `PATCH ${base}`)).toHaveLength(2);
+    });
+    const bodies = callsTo(fetchMock, `PATCH ${base}`).map((request) => request.clone().json());
+    expect(await Promise.all(bodies)).toEqual([
+      { cover: { variant: 14, family: 'data' } },
+      { cover: null },
+    ]);
+  });
+
   it('refuses a licence that is not an SPDX identifier, without calling the server', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = owner(routesFor());

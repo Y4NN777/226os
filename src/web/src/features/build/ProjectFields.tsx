@@ -1,9 +1,11 @@
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { countryOptions } from '../../components/countries';
+import { CoverField } from '../../components/CoverField';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { errorStatus } from '../identity/validation';
+import { subjectsOf, type Cover } from '../landing/weave';
 import { levelKey, stageKey, timeKey } from './present';
 import type { NeedCreate, Project } from './queries';
 import { projectStages } from './routeSearch';
@@ -27,6 +29,30 @@ export function StageField({ value, onChange, error }: FieldProps<Project['stage
         if (stage) onChange(stage);
       }}
       {...errorStatus(error ? t(error) : undefined)}
+    />
+  );
+}
+
+/** The cover of the project, woven as `ProjectCover` weaves it. */
+export function ProjectCoverField({
+  name,
+  technologies,
+  value,
+  onChange,
+}: {
+  name: string;
+  technologies: readonly string[];
+  value: Cover | null;
+  onChange: (cover: Cover | null) => void;
+}) {
+  return (
+    <CoverField
+      name={name}
+      subjects={subjectsOf(technologies)}
+      width={640}
+      height={320}
+      value={value}
+      onChange={onChange}
     />
   );
 }

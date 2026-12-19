@@ -35,6 +35,12 @@ export function parseTags(value: string): string[] {
   return [...new Set(tags)];
 }
 
+/** The repository in a GitHub address, which names the project; empty until the address is whole. */
+export function repositoryName(value: string): string {
+  if (checkGithubUrl(value)) return '';
+  return (value.trim().split('/').at(-1) ?? '').replace(/\.git$/, '');
+}
+
 /** Returns the error key unless the trimmed URL is at most 200 characters and an https github.com owner/repo. */
 export function checkGithubUrl(value: string): MessageKey | undefined {
   const url = value.trim();
