@@ -42,17 +42,35 @@ var _ service.Store = (*Repository)(nil)
 
 // ---------- accounts ----------
 
-// CreateAccount writes user + credential + profile in one statement: the CTE
-// is atomic, so no partial account can exist.
+// CreateAccount writes user + credential + profile in one statement. A username
+// reserved by an erased account (ADR-0019) is refused like a taken one: the
+// reservation is read after the insert, in the same transaction, so an erasure
+// that frees the name at the same instant cannot slip between the two.
 func (r *Repository) CreateAccount(ctx context.Context, in service.NewAccount) (domain.Account, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	user, err := r.q.CreateAccount(ctx, dbgen.CreateAccountParams{
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return domain.Account{}, fmt.Errorf("identity create account begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := r.q.WithTx(tx)
+	user, err := q.CreateAccount(ctx, dbgen.CreateAccountParams{
 		Email: in.Email, PasswordHash: in.PasswordHash,
 		Username: in.Username, DisplayName: in.DisplayName,
 	})
 	if err != nil {
 		return domain.Account{}, mapWriteErr(err, "identity create account")
+	}
+	reserved, err := q.UsernameReserved(ctx, in.UsernameHash[:])
+	if err != nil {
+		return domain.Account{}, fmt.Errorf("identity username reservation: %w", err)
+	}
+	if reserved {
+		return domain.Account{}, domain.ErrUsernameTaken
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.Account{}, fmt.Errorf("identity create account commit: %w", err)
 	}
 	return accountFromRow(user.ID, user.Email, user.EmailVerifiedAt, user.Role, user.Status,
 		user.CreatedAt, in.PasswordHash, in.Username, in.DisplayName), nil

@@ -18,9 +18,10 @@ UPDATE users SET status = 'active', erase_after = NULL, updated_at = sqlc.arg('n
 WHERE id = sqlc.arg('id')::uuid AND status = 'closing';
 
 -- name: DueErasures :many
-SELECT id FROM users
-WHERE status = 'closing' AND erase_after <= sqlc.arg('now')::timestamptz
-ORDER BY erase_after, id
+-- The username comes along so that the caller can hash it for EraseAccount: the key never reaches the database.
+SELECT u.id, p.username FROM users u JOIN profiles p ON p.user_id = u.id
+WHERE u.status = 'closing' AND u.erase_after <= sqlc.arg('now')::timestamptz
+ORDER BY u.erase_after, u.id
 LIMIT sqlc.arg('row_limit');
 
 -- name: EraseAccount :execrows
@@ -91,6 +92,10 @@ WITH target AS (
   SELECT lower(t.github_username) FROM target t
   WHERE t.github_username IS NOT NULL AND t.github_visibility = 'public'
   ON CONFLICT DO NOTHING
+), reserved AS (
+  INSERT INTO username_reservations (name_hash, expires_at)
+  SELECT sqlc.arg('username_hash')::bytea, sqlc.arg('now')::timestamptz + interval '1 year' FROM target
+  ON CONFLICT (name_hash) DO UPDATE SET expires_at = EXCLUDED.expires_at
 ), person AS (
   UPDATE profiles x SET
     username = 'deleted-' || left(replace(gen_random_uuid()::text, '-', ''), 8), display_name = 'Membre supprimé',
@@ -104,6 +109,15 @@ WITH target AS (
 UPDATE users x SET email = 'deleted-' || x.id::text || '@invalid', email_verified_at = NULL, role = 'member',
   status = 'deleted', erase_after = NULL, deleted_at = sqlc.arg('now')::timestamptz, updated_at = sqlc.arg('now')::timestamptz
 FROM target t WHERE x.id = t.id;
+
+-- name: UsernameReserved :one
+-- An expired reservation never blocks, whether or not it has been removed yet.
+SELECT EXISTS (
+  SELECT 1 FROM username_reservations WHERE name_hash = sqlc.arg('name_hash')::bytea AND expires_at > now()
+)::boolean;
+
+-- name: PurgeUsernameReservations :exec
+DELETE FROM username_reservations WHERE expires_at <= sqlc.arg('now')::timestamptz;
 
 -- name: ExportEntries :many
 -- What the member gave and wrote, oldest first, each with its own fields as JSON. Ids of other people's things are kept

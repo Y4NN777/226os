@@ -621,7 +621,7 @@ Projects
 - [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
 - [ ] Project page: presentation, needs, channels, team, activity.
 - [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
-- [ ] Close and reopen a need; time and level of a need: the pages.
+- [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 
 People

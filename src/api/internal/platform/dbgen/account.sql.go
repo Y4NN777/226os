@@ -42,9 +42,9 @@ func (q *Queries) CloseAccount(ctx context.Context, arg CloseAccountParams) (int
 }
 
 const dueErasures = `-- name: DueErasures :many
-SELECT id FROM users
-WHERE status = 'closing' AND erase_after <= $1::timestamptz
-ORDER BY erase_after, id
+SELECT u.id, p.username FROM users u JOIN profiles p ON p.user_id = u.id
+WHERE u.status = 'closing' AND u.erase_after <= $1::timestamptz
+ORDER BY u.erase_after, u.id
 LIMIT $2
 `
 
@@ -53,19 +53,25 @@ type DueErasuresParams struct {
 	RowLimit int32
 }
 
-func (q *Queries) DueErasures(ctx context.Context, arg DueErasuresParams) ([]pgtype.UUID, error) {
+type DueErasuresRow struct {
+	ID       pgtype.UUID
+	Username string
+}
+
+// The username comes along so that the caller can hash it for EraseAccount: the key never reaches the database.
+func (q *Queries) DueErasures(ctx context.Context, arg DueErasuresParams) ([]DueErasuresRow, error) {
 	rows, err := q.db.Query(ctx, dueErasures, arg.Now, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []pgtype.UUID{}
+	items := []DueErasuresRow{}
 	for rows.Next() {
-		var id pgtype.UUID
-		if err := rows.Scan(&id); err != nil {
+		var i DueErasuresRow
+		if err := rows.Scan(&i.ID, &i.Username); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -137,6 +143,10 @@ WITH target AS (
   SELECT lower(t.github_username) FROM target t
   WHERE t.github_username IS NOT NULL AND t.github_visibility = 'public'
   ON CONFLICT DO NOTHING
+), reserved AS (
+  INSERT INTO username_reservations (name_hash, expires_at)
+  SELECT $3::bytea, $1::timestamptz + interval '1 year' FROM target
+  ON CONFLICT (name_hash) DO UPDATE SET expires_at = EXCLUDED.expires_at
 ), person AS (
   UPDATE profiles x SET
     username = 'deleted-' || left(replace(gen_random_uuid()::text, '-', ''), 8), display_name = 'Membre supprimé',
@@ -153,8 +163,9 @@ FROM target t WHERE x.id = t.id
 `
 
 type EraseAccountParams struct {
-	Now pgtype.Timestamptz
-	ID  pgtype.UUID
+	Now          pgtype.Timestamptz
+	ID           pgtype.UUID
+	UsernameHash []byte
 }
 
 // The whole erasure in one statement: it happens completely or not at all. It only acts on an account that is closing
@@ -162,7 +173,7 @@ type EraseAccountParams struct {
 // shows no name); what nobody else could read is emptied. A project stays when it is public and somebody else joined
 // it, applied to it or wrote in it; otherwise it is removed with its texts.
 func (q *Queries) EraseAccount(ctx context.Context, arg EraseAccountParams) (int64, error) {
-	result, err := q.db.Exec(ctx, eraseAccount, arg.Now, arg.ID)
+	result, err := q.db.Exec(ctx, eraseAccount, arg.Now, arg.ID, arg.UsernameHash)
 	if err != nil {
 		return 0, err
 	}
@@ -256,6 +267,15 @@ func (q *Queries) ExportEntries(ctx context.Context, arg ExportEntriesParams) ([
 	return items, nil
 }
 
+const purgeUsernameReservations = `-- name: PurgeUsernameReservations :exec
+DELETE FROM username_reservations WHERE expires_at <= $1::timestamptz
+`
+
+func (q *Queries) PurgeUsernameReservations(ctx context.Context, now pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeUsernameReservations, now)
+	return err
+}
+
 const reopenAccount = `-- name: ReopenAccount :execrows
 UPDATE users SET status = 'active', erase_after = NULL, updated_at = $1::timestamptz
 WHERE id = $2::uuid AND status = 'closing'
@@ -272,4 +292,18 @@ func (q *Queries) ReopenAccount(ctx context.Context, arg ReopenAccountParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const usernameReserved = `-- name: UsernameReserved :one
+SELECT EXISTS (
+  SELECT 1 FROM username_reservations WHERE name_hash = $1::bytea AND expires_at > now()
+)::boolean
+`
+
+// An expired reservation never blocks, whether or not it has been removed yet.
+func (q *Queries) UsernameReserved(ctx context.Context, nameHash []byte) (bool, error) {
+	row := q.db.QueryRow(ctx, usernameReserved, nameHash)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }

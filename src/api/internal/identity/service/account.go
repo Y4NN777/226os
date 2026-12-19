@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -40,6 +42,19 @@ type Accounts interface {
 // where the erasure job runs, so that no erasure is promised and then never done.
 func WithAccounts(store Accounts, deletion bool) Option {
 	return func(s *Service) { s.accounts, s.deletion = store, deletion }
+}
+
+// UsernameHasher returns the keyed hash under which the username of an erased account stays reserved for a year. Sign-up
+// and the erasure job must use the same secret. The username is hashed as it is stored: the contract and
+// profiles_username_ck only allow one spelling, in lower case.
+func UsernameHasher(secret []byte) func(username string) [32]byte {
+	key := subkey(secret, "username-reservation")
+	return func(username string) (out [32]byte) {
+		m := hmac.New(sha256.New, key)
+		m.Write([]byte(username))
+		copy(out[:], m.Sum(nil))
+		return out
+	}
 }
 
 // RequestDeletion closes the caller's account after checking their password again, and returns the date of the

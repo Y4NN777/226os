@@ -503,6 +503,11 @@ type UserSkill struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type UsernameReservation struct {
+	NameHash  []byte
+	ExpiresAt pgtype.Timestamptz
+}
+
 type Vote struct {
 	UserID     pgtype.UUID
 	TargetType string

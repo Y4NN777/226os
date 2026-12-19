@@ -4,12 +4,14 @@ package pgtest
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 
 	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
+	"github.com/Y4NN777/226os/src/api/internal/identity/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 )
@@ -25,6 +28,65 @@ import (
 // Deleting an account and downloading its data (ADR-0019), on a migrated database.
 
 const afterTheDelay = 15 * 24 * time.Hour
+
+// hashName is the reservation hash of the stack: its service is built with the same secret.
+var hashName = service.UsernameHasher(s2Secret)
+
+func (s *s2Stack) signUpAs(t *testing.T, email, username string, network int) *httptest.ResponseRecorder {
+	t.Helper()
+	return s.write(t, nil, http.MethodPost, "/api/v1/auth/sign-up",
+		`{"email":"`+email+`","password":"correct-horse-battery","username":"`+username+`"}`, map[string]string{"X-Forwarded-For": fmt.Sprintf("198.51.%d.9", network)})
+}
+
+// holders counts the accounts that have this username.
+func (s *s2Stack) holders(t *testing.T, username string) (n int) {
+	t.Helper()
+	if err := s.conn.QueryRow(t.Context(), `SELECT count(*) FROM profiles WHERE username = $1`, username).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// The username of an erased account stays out of reach for a year, and nobody can tell it from a taken one.
+func TestErasedUsernameStaysReservedForAYear(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	repo := repository.New(s.pool)
+	one, two := s.signIn(t, "gone-one", true, 107), s.signIn(t, "gone-two", true, 108)
+	s.signIn(t, "still-here", true, 109)
+	if _, err := s.conn.Exec(t.Context(), `UPDATE users SET status = 'closing', erase_after = now() WHERE id IN ($1, $2)`, one.id, two.id); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup // two processes, two accounts due at the same time
+	for range 2 {
+		wg.Go(func() { erasure.Once(t.Context(), repo, hashName, time.Now(), slog.New(slog.DiscardHandler)) })
+	}
+	wg.Wait()
+	var rows, plain int
+	if err := s.conn.QueryRow(t.Context(), `SELECT count(*), count(*) FILTER (WHERE r::text ILIKE '%gone%' OR expires_at NOT BETWEEN now() + interval '364 days' AND now() + interval '367 days') FROM username_reservations r`).Scan(&rows, &plain); err != nil || rows != 2 || plain != 0 {
+		t.Fatalf("%d reservations, %d readable or with another end, %v; want 2 and 0", rows, plain, err)
+	}
+
+	taken := s.signUpAs(t, "new-a@example.com", "still-here", 110)
+	for i, name := range []string{"gone-one", "gone-two"} {
+		reserved := s.signUpAs(t, fmt.Sprintf("new-%d@example.com", i), name, 111+i)
+		if reserved.Code != taken.Code || reserved.Body.String() != taken.Body.String() || s.holders(t, name) != 0 {
+			t.Fatalf("%s: %d %s, a taken name answers %d %s, %d holders", name, reserved.Code, reserved.Body.String(), taken.Code, taken.Body.String(), s.holders(t, name))
+		}
+	}
+
+	// A year later the name is free, even though no job has removed the reservation.
+	if _, err := s.conn.Exec(t.Context(), `UPDATE username_reservations SET expires_at = now() - interval '1 second'`); err != nil {
+		t.Fatal(err)
+	}
+	status(t, "after the year", s.signUpAs(t, "new-c@example.com", "gone-one", 113), http.StatusAccepted)
+	if s.holders(t, "gone-one") != 1 {
+		t.Fatal("the name is still refused after the year")
+	}
+	erasure.Once(t.Context(), repo, hashName, time.Now(), slog.New(slog.DiscardHandler))
+	if err := s.conn.QueryRow(t.Context(), `SELECT count(*) FROM username_reservations`).Scan(&rows); err != nil || rows != 0 {
+		t.Fatalf("%d old reservations left, %v", rows, err)
+	}
+}
 
 func (s *s2Stack) accountStatus(t *testing.T, id string) string {
 	t.Helper()
@@ -78,7 +140,7 @@ func TestAccountDeletionFromTheRequestToTheErasure(t *testing.T) {
 	request()
 	hidden("closing")
 	assertProblem(t, signIn("/api/v1/auth/sign-in"), http.StatusForbidden, "ACCOUNT_CLOSING")
-	if done, err := repo.EraseAccount(t.Context(), alice.id, time.Now()); done || err != nil || s.accountStatus(t, alice.id) != "closing" {
+	if done, err := repo.EraseAccount(t.Context(), alice.id, hashName("leaver-alice"), time.Now()); done || err != nil || s.accountStatus(t, alice.id) != "closing" {
 		t.Fatalf("erased before the date: %t %v", done, err)
 	}
 
@@ -86,7 +148,7 @@ func TestAccountDeletionFromTheRequestToTheErasure(t *testing.T) {
 	status(t, "cancel", signIn("/api/v1/auth/deletion/cancel"), http.StatusNoContent)
 	status(t, "profile is back", s.read(t, &bob, "/api/v1/profiles/leaver-alice"), http.StatusOK)
 	assertProblem(t, signIn("/api/v1/auth/deletion/cancel"), http.StatusUnauthorized, "INVALID_CREDENTIALS")
-	if done, err := repo.EraseAccount(t.Context(), alice.id, time.Now().Add(afterTheDelay)); done || err != nil {
+	if done, err := repo.EraseAccount(t.Context(), alice.id, hashName("leaver-alice"), time.Now().Add(afterTheDelay)); done || err != nil {
 		t.Fatalf("an active account was erased: %t %v", done, err)
 	}
 
@@ -101,7 +163,7 @@ func TestAccountDeletionFromTheRequestToTheErasure(t *testing.T) {
 	}
 	request()
 	for range 2 {
-		erasure.Once(t.Context(), repo, time.Now().Add(afterTheDelay), slog.New(slog.DiscardHandler))
+		erasure.Once(t.Context(), repo, hashName, time.Now().Add(afterTheDelay), slog.New(slog.DiscardHandler))
 	}
 	if got := s.accountStatus(t, alice.id); got != "deleted" {
 		t.Fatalf("status %s after the delay", got)
@@ -115,9 +177,10 @@ func TestAccountDeletionFromTheRequestToTheErasure(t *testing.T) {
 		(SELECT count(*) FROM contribution_needs WHERE project_id = $2 AND status = 'open')`, alice.id, project.Id.String()).Scan(&erasures, &openNeeds); err != nil || erasures != 1 || openNeeds != 0 {
 		t.Fatalf("%d erasures recorded, %d open needs, %v", erasures, openNeeds, err)
 	}
-	// The address is free again.
-	if again := s.signIn(t, "leaver-alice", false, 104); again.id == alice.id {
-		t.Fatal("the new account reuses the erased one")
+	// The address is free again, the username is not.
+	status(t, "sign up with the freed address", s.signUpAs(t, "leaver-alice@example.com", "leaver-alice-two", 104), http.StatusAccepted)
+	if got := s.holders(t, "leaver-alice-two"); got != 1 {
+		t.Fatalf("%d accounts with the freed address", got)
 	}
 }
 
@@ -162,8 +225,9 @@ func TestExportHoldsOnlyTheCallersData(t *testing.T) {
 // it is personal, and erases it in db/queries/account.sql when it is.
 var textColumns = map[string]string{
 	"users.email": "erased", "users.role": "fixed list", "users.status": "fixed list", "users.provenance": "fixed list",
-	"user_credentials.password_hash": "erased",
-	"profiles.username":              "erased", "profiles.display_name": "erased", "profiles.intent": "erased", "profiles.country_code": "erased",
+	"username_reservations.name_hash": "keyed hash of the freed username, one year",
+	"user_credentials.password_hash":  "erased",
+	"profiles.username":               "erased", "profiles.display_name": "erased", "profiles.intent": "erased", "profiles.country_code": "erased",
 	"profiles.languages": "erased", "profiles.github_username": "erased", "profiles.portfolio_url": "erased",
 	"profiles.bio": "erased", "profiles.bio_language": "erased",
 	"profiles.country_visibility": "fixed list", "profiles.languages_visibility": "fixed list", "profiles.skills_visibility": "fixed list",
@@ -214,7 +278,7 @@ func TestEveryTextColumnHasAnErasureDecision(t *testing.T) {
 		FROM information_schema.columns c
 		WHERE c.table_schema = 'public' AND c.is_generated = 'NEVER' AND NOT c.table_name = ANY ($1)
 		  AND c.data_type IN ('text','character varying','character','bytea','json','jsonb','cidr','inet','ARRAY','USER-DEFINED')
-		  AND (c.table_name = 'users' OR c.table_name IN (
+		  AND (c.table_name IN ('users', 'username_reservations') OR c.table_name IN (
 		       SELECT conrelid::regclass::text FROM pg_constraint WHERE contype = 'f' AND confrelid = 'public.users'::regclass))
 		ORDER BY 1`, catalogueTables)
 	if err != nil {
@@ -322,7 +386,7 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 
 	repo := repository.New(conn)
 	for i, want := range []bool{true, false} { // the second run finds nothing to do
-		if done, err := repo.EraseAccount(ctx, who, time.Now().Add(time.Minute)); err != nil || done != want {
+		if done, err := repo.EraseAccount(ctx, who, hashName("zzmark-name"), time.Now().Add(time.Minute)); err != nil || done != want {
 			t.Fatalf("run %d: erased %t, %v", i+1, done, err)
 		}
 	}
