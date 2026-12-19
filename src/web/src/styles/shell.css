@@ -254,6 +254,7 @@
 .shell-footer-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-1) var(--sp-4);
   margin: 0;
   padding: 0;
