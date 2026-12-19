@@ -8,8 +8,8 @@ export const fr = {
   'setups.profile.empty.body': 'Vos agents, vos skills, vos règles, et ce que vous en avez appris.',
   'setups.profile.empty.action': 'Le raconter',
   'setups.latest.title': 'Comment ils travaillent',
-  'setups.latest.mine': 'Montrer la mienne',
-  'setups.latest.invite': 'Montrer ma façon de travailler',
+  'setups.latest.mine': 'Partager mon setup',
+  'setups.latest.invite': 'Partager mon setup',
   'setups.project.title': 'Comment on y travaille',
   'setups.more': 'Afficher plus',
 
@@ -163,8 +163,8 @@ export const en: Record<keyof typeof fr, string> = {
   'setups.profile.empty.body': 'Your agents, your skills, your rules, and what they taught you.',
   'setups.profile.empty.action': 'Tell it',
   'setups.latest.title': 'How they work',
-  'setups.latest.mine': 'Show mine',
-  'setups.latest.invite': 'Show how I work',
+  'setups.latest.mine': 'Share my setup',
+  'setups.latest.invite': 'Share my setup',
   'setups.project.title': 'How we work here',
   'setups.more': 'Show more',
 

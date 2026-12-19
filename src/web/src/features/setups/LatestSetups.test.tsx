@@ -22,7 +22,7 @@ describe('the latest setups in Connect', () => {
     expect(within(section).getAllByRole('listitem')[0]).toHaveTextContent(
       /2 Agents1 Skill.*Données.*IA.*Claude Code, Jupyter.*kofi/,
     );
-    expect(within(section).getByRole('link', { name: 'Montrer la mienne' })).toHaveAttribute(
+    expect(within(section).getByRole('link', { name: 'Partager mon setup' })).toHaveAttribute(
       'href',
       '/connect/partager',
     );
@@ -37,7 +37,7 @@ describe('the latest setups in Connect', () => {
     mockApi({ 'GET /profiles': people, 'GET /setups': answer });
     await renderApp('/connect');
     expect(
-      await screen.findByRole('link', { name: 'Montrer ma façon de travailler' }),
+      await screen.findByRole('link', { name: 'Partager mon setup' }),
     ).toHaveAttribute('href', '/connect/partager');
     expect(screen.queryByText('Comment ils travaillent')).toBeNull();
     expect(screen.queryByText('Les personnes')).toBeNull();
