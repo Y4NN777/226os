@@ -8,8 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"net/url"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -17,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/Y4NN777/226os/src/api/internal/industry/domain"
+	"github.com/Y4NN777/226os/src/api/internal/platform/weburl"
 )
 
 const (
@@ -210,28 +209,8 @@ func cleanTitle(raw string) string {
 	return s
 }
 
-// trackers are query parameters that say where a reader comes from. utm_ is matched as a prefix.
-var trackers = map[string]bool{
-	"fbclid": true, "gclid": true, "dclid": true, "msclkid": true, "yclid": true, "igshid": true, "mc_cid": true, "mc_eid": true,
-	"_hsenc": true, "_hsmi": true, "ref": true, "ref_src": true, "source": true, "cmpid": true,
-}
-
 // cleanURL accepts an https address on host only, and returns it without fragment or tracking parameter.
 func cleanURL(raw, host string) (string, bool) {
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Host, host) {
-		return "", false
-	}
-	q := u.Query()
-	for name := range q {
-		if lower := strings.ToLower(name); trackers[lower] || strings.HasPrefix(lower, "utm_") {
-			q.Del(name)
-		}
-	}
-	u.RawQuery, u.Fragment, u.RawFragment, u.Host = q.Encode(), "", "", strings.ToLower(u.Host)
-	if strings.Contains(u.Path, "//") {
-		u.Path, u.RawPath = path.Clean(u.Path), ""
-	}
-	out := u.String()
-	return out, len(out) <= maxURL
+	address, got, ok := weburl.Clean(raw)
+	return address, ok && got == host && !strings.HasPrefix(address, "https://"+host+":") && len(address) <= maxURL
 }

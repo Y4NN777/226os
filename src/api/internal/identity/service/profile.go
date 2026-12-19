@@ -3,16 +3,14 @@ package service
 import (
 	"context"
 	"errors"
-	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/weburl"
 )
 
 // Profile-store port additions live on Store (service.go); this file holds the
@@ -33,13 +31,9 @@ const (
 var (
 	// The contract also accepts region subtags (fr-BF); the server rejects
 	// them with 422 on purpose until profiles_languages_ck is widened.
-	languagePattern = regexp.MustCompile(`^[a-z]{2,3}$`)
-	githubPattern   = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`)
-	countryPattern  = regexp.MustCompile(`^[A-Z]{2}$`)
-	// portfolioHost is a domain name in ASCII: two labels or more, the last one starting with a letter, so no
-	// IPv4 address in any notation passes. An accented name is written in its xn-- form, which also keeps
-	// look-alike letters out.
-	portfolioHost    = regexp.MustCompile(`^(?i:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?)$`)
+	languagePattern  = regexp.MustCompile(`^[a-z]{2,3}$`)
+	githubPattern    = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`)
+	countryPattern   = regexp.MustCompile(`^[A-Z]{2}$`)
 	skillSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9.+#-]*$`)
 	// githubLoginPattern is github_developers_login_ck: a committers.top login in a directory cursor.
 	githubLoginPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}$`)
@@ -233,7 +227,7 @@ func validateProfileWrite(w *domain.ProfileWrite) error {
 	if w.Portfolio.Present && w.Portfolio.Value != nil {
 		if utf8.RuneCountInString(*w.Portfolio.Value) > maxPortfolioRunes {
 			add("/portfolio_url", "too_long")
-		} else if !validPortfolio(*w.Portfolio.Value) {
+		} else if !weburl.Valid(*w.Portfolio.Value) {
 			add("/portfolio_url", "invalid_format")
 		}
 	}
@@ -301,28 +295,6 @@ func deriveBioLanguage(w *domain.ProfileWrite) {
 	}
 	lang := "en"
 	w.BioLanguage = domain.PatchField[string]{Present: true, Value: &lang}
-}
-
-// validPortfolio accepts an absolute https address on a public-looking domain name, and changes nothing: what
-// does not pass is refused, never repaired. The address is only ever shown as a link, the server never opens it.
-func validPortfolio(raw string) bool {
-	if !strings.HasPrefix(raw, "https://") || !utf8.ValidString(raw) ||
-		strings.ContainsFunc(raw, func(r rune) bool {
-			return r == '\\' || unicode.IsSpace(r) || unicode.In(r, unicode.Cc, unicode.Cf)
-		}) {
-		return false
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.User != nil || strings.HasSuffix(u.Host, ":") {
-		return false
-	}
-	if p := u.Port(); p != "" {
-		if n, err := strconv.ParseUint(p, 10, 16); err != nil || n == 0 {
-			return false
-		}
-	}
-	host := strings.ToLower(u.Hostname())
-	return portfolioHost.MatchString(host) && !strings.HasSuffix(host, ".localhost")
 }
 
 // validText refuses what PostgreSQL text cannot hold (NUL, invalid UTF-8):
