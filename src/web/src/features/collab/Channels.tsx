@@ -507,16 +507,17 @@ export function Channels({
             }}
           />
         ) : null}
-        {isCreating ? (
-          <NewChannel
-            projectId={projectId}
-            onClose={() => {
-              setCreating(false);
-            }}
-          />
-        ) : null}
       </div>
-      <Conversation key={current.id} projectId={projectId} channel={current} isOwner={isOwner} />
+      {isCreating ? (
+        <NewChannel
+          projectId={projectId}
+          onClose={() => {
+            setCreating(false);
+          }}
+        />
+      ) : (
+        <Conversation key={current.id} projectId={projectId} channel={current} isOwner={isOwner} />
+      )}
     </div>
   );
 }

@@ -80,6 +80,9 @@
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+.collab-conversation > .ui-state {
+  margin: var(--sp-4);
+}
 .collab-messages {
   flex: 1;
   display: grid;
