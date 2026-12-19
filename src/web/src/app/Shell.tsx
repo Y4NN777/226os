@@ -25,6 +25,7 @@ import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
+import { personName } from '../components/personName';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
   EditIcon,
@@ -172,8 +173,8 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
           <IconButton
             {...props}
             variant="ghost"
-            label={user.display_name}
-            icon={<Avatar name={user.display_name} size="sm" />}
+            label={personName(user).name}
+            icon={<Avatar name={personName(user).name} size="sm" />}
           />
         )}
       >

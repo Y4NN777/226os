@@ -5,6 +5,8 @@ import { countryName } from '../../components/CountryCode';
 import { HammerIcon, SearchIcon, UsersIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
+import { personName } from '../../components/personName';
+import { usePerson } from '../../components/usePerson';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -126,6 +128,7 @@ function Block({
 function ProjectCard({ project, index }: { project: Project; index: number }) {
   const { t, locale } = useI18n();
   const needs = project.open_needs_count;
+  const { name: owner } = usePerson(project.owner);
   return (
     <article className="lp-card lp-project" {...reveal(index % 4)}>
       <span className="lp-cover">
@@ -142,12 +145,8 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
           <TopicList ids={project.technologies.slice(0, 3)} />
         ) : null}
         <div className="lp-project-foot">
-          <Avatar name={project.owner.display_name} size="sm" />
-          <span>
-            {project.country_code
-              ? countryName(project.country_code, locale)
-              : project.owner.display_name}
-          </span>
+          <Avatar name={owner} size="sm" />
+          <span>{project.country_code ? countryName(project.country_code, locale) : owner}</span>
           {needs > 0 ? (
             <span className="lp-needs">
               <UsersIcon aria-hidden="true" />
@@ -199,15 +198,14 @@ function People() {
       <div className="lp-grid">
         {people.map((person, i) => {
           const owned = projects.filter((project) => project.owner.username === person.username);
+          const { name } = personName(person);
           return (
             <article key={person.username} className="lp-card lp-person" {...reveal(i)}>
               <div className="lp-person-head">
-                <Avatar name={person.display_name} />
+                <Avatar name={name} />
                 <div>
                   <h3>
-                    <RouterAnchor href={`/profils/${person.username}`}>
-                      {person.display_name}
-                    </RouterAnchor>
+                    <RouterAnchor href={`/profils/${person.username}`}>{name}</RouterAnchor>
                   </h3>
                   {person.country ? <p>{countryName(person.country, locale)}</p> : null}
                 </div>

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countryName } from '../../components/CountryCode';
 import { RouterAnchor } from '../../components/RouterAnchor';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { ARCS, CITIES } from './globeData';
 import { countryPoint, placeCard, VIEW, wovenBands } from './mapPlaces';
@@ -73,6 +74,11 @@ function useTilt(drawing: React.RefObject<SVGSVGElement | null>) {
       hero.removeEventListener('pointermove', onMove);
     };
   }, [drawing]);
+}
+
+/** The owner's name as text: the whole card is already a link. */
+function OwnerName({ owner }: { owner: Project['owner'] }) {
+  return usePerson(owner).name;
 }
 
 /**
@@ -210,7 +216,8 @@ export function Globe({ projects }: { projects: readonly Project[] }) {
             <span>
               <b>{current.name}</b>
               <small>
-                {countryName(current.country_code ?? '', locale)} · {current.owner.display_name}
+                {countryName(current.country_code ?? '', locale)} ·{' '}
+                <OwnerName owner={current.owner} />
               </small>
             </span>
           </span>
