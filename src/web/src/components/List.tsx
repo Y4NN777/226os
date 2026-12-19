@@ -29,7 +29,8 @@ export function List({
 
 /** Props of `ListRow`; only `title` and `href` are required. */
 export interface ListRowProps {
-  title: string;
+  /** Text, possibly with marked words: it names the row link, so nothing interactive inside. */
+  title: ReactNode;
   /** The item page. The title link covers the whole row. */
   href: string;
   /** Heading level of the title in the page outline (h3 under a section h2 by default). */

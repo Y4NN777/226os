@@ -1,101 +1,31 @@
-/* Search page, aligned with the landing foundations while keeping the existing result IA. */
-
+/* Search page: one large field, the line that asks the assistant, then the results by kind. */
 .srch-page {
-  --_button-radius: var(--radius-button);
-
-  display: grid;
-  gap: var(--sp-6);
-  width: min(100%, var(--content-max));
-  margin-inline: auto;
-  min-width: 0;
   font-family: var(--font-product);
 }
-.srch-page .ui-page-header {
-  gap: var(--sp-2);
-  margin-bottom: 0;
+.srch-form .astryx-text-input {
+  min-height: 46px;
+  font-size: 1.0625rem;
+  font-weight: 550;
 }
-.srch-page .ui-page-title {
-  font-weight: 700;
+.srch-form input {
+  font: inherit;
 }
-/* The query sits in the title with no-break spaces: let a long one wrap on a phone. */
-.srch-page .ui-page-header h1 {
-  overflow-wrap: anywhere;
+.srch-page button.ask-assistant.ask-assistant.ask-assistant {
+  border-radius: var(--radius-button);
 }
-.srch-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-2);
+.srch-page .ui-row {
+  padding: 14px 20px;
 }
-.srch-field {
-  flex: 1 1 14rem;
-  min-width: 0;
-  max-width: 40rem;
-}
-/* No query yet: left-aligned heading, one line, topic chips (prototype `recherche.html`). */
-.srch-start {
-  display: grid;
-  gap: var(--sp-2);
-  justify-items: start;
-}
-.srch-start h2 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.35;
-}
-.srch-start p {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-.srch-groups {
-  display: grid;
-  gap: var(--sp-7);
-}
-.srch-section {
-  display: grid;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-.srch-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-}
-.srch-head h2 {
-  margin: 0;
-}
-.srch-count {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+.srch-page .ui-row-title mark {
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--color-kind-project);
+  color: inherit;
 }
 .srch-more {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
-}
-.srch-page .ui-list,
-.srch-page .ui-state,
-.srch-page .ui-skeleton-list {
-  border-radius: var(--radius-card);
-}
-.srch-page .ui-state {
-  gap: var(--sp-2);
-  padding: var(--sp-8) var(--sp-4);
-}
-.srch-page .ui-skeleton-row {
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-}
-@media (forced-colors: active) {
-}
-
-/* Phone: the keyboard has its own search key, so the button does not take a row. */
-@media (max-width: 767px) {
-  .srch-form .no-shrink {
-    display: none;
-  }
 }
 
 /* ---------- Site search: the top bar button and the Ctrl K palette ---------- */

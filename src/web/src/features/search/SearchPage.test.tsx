@@ -76,17 +76,17 @@ function searchRoute(body: SearchResults) {
 }
 
 describe('SearchPage', () => {
-  it('without a query shows a helpful empty state and sends no request', async () => {
+  it('without a query shows one field and sends no request', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi();
     await renderApp('/recherche');
     expect(await screen.findByRole('heading', { level: 1, name: 'Recherche' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Que cherchez-vous/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechercher' })).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Votre recherche' })).toHaveValue('');
     expect(callsTo(fetchMock, 'GET /search')).toHaveLength(0);
   });
 
-  it('without a query suggests topics from the demo data, each a search link', async () => {
+  it('without a query suggests subjects, each a search link', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/recherche');
@@ -107,7 +107,7 @@ describe('SearchPage', () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi();
     await renderApp('/recherche?q=a');
-    expect(await screen.findByText('2 caractères minimum.')).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Sujets' })).toBeInTheDocument();
     expect(callsTo(fetchMock, 'GET /search')).toHaveLength(0);
   });
 
@@ -124,8 +124,8 @@ describe('SearchPage', () => {
     const titles = screen
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent)
-      .filter((text) => ['Catalogue', 'Questions', 'Apprendre', 'Projets'].includes(text));
-    expect(titles).toEqual(['Catalogue', 'Questions', 'Apprendre', 'Projets']);
+      .filter((text) => ['Questions', 'Apprendre', 'Catalogue', 'Projets'].includes(text));
+    expect(titles).toEqual(['Questions', 'Apprendre', 'Catalogue', 'Projets']);
 
     expect(screen.getByRole('link', { name: 'API Mobile Money' })).toHaveAttribute(
       'href',
@@ -145,19 +145,32 @@ describe('SearchPage', () => {
     expect(callsTo(fetchMock, 'GET /search')).toHaveLength(1);
   });
 
-  it('titles the page with the query and counts a group only when it is complete', async () => {
+  it('filters by kind with chips whose counts stay true, and shows what each result is', async () => {
     setLanguages(['fr-FR']);
     mockApi(searchRoute(results));
     await renderApp('/recherche?q=momo');
+    const chips = await screen.findByRole('group', { name: 'Filtrer' });
+    // Questions holds more than it sent, so its count and the total say so.
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Résultats pour « momo »' }),
-    ).toBeInTheDocument();
-    const catalogue = (await screen.findByRole('heading', { level: 2, name: 'Catalogue' }))
-      .parentElement;
-    expect(catalogue).toHaveTextContent(/^Catalogue1$/);
-    // Questions has more results than shown: a count would be false.
-    const questions = screen.getByRole('heading', { level: 2, name: 'Questions' }).parentElement;
-    expect(questions).toHaveTextContent(/^Questions$/);
+      within(chips)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
+    ).toEqual(['Tout4+', 'Questions1+', 'Apprendre1', 'Catalogue1', 'Projets1']);
+    const row = screen.getByRole('link', { name: 'API Mobile Money' }).closest('li') as HTMLElement;
+    expect(within(row).getByText('Fiche')).toBeInTheDocument();
+    await userEvent
+      .setup({ delay: null })
+      .click(within(chips).getByRole('button', { name: /^Catalogue/ }));
+    expect(screen.queryByRole('heading', { level: 2, name: 'Questions' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Catalogue' })).toBeInTheDocument();
+  });
+
+  it('marks the words of the query in the titles', async () => {
+    setLanguages(['fr-FR']);
+    mockApi(searchRoute(results));
+    await renderApp('/recherche?q=webhook');
+    const link = await screen.findByRole('link', { name: 'Webhook reçu deux fois' });
+    expect(link.querySelector('mark')).toHaveTextContent('Webhook');
   });
 
   it('renders snippets as plain text, never as HTML', async () => {
@@ -193,17 +206,17 @@ describe('SearchPage', () => {
     expect(screen.getAllByText(/Affinez la recherche/)).toHaveLength(1);
   });
 
-  it('offers to ask the question when every group is empty', async () => {
+  it('offers to describe the problem when every group is empty', async () => {
     setLanguages(['fr-FR']);
     mockApi(searchRoute(empty));
     await renderApp('/recherche?q=zzzz');
     expect((await screen.findAllByText(/Aucun résultat pour .*zzzz/)).length).toBeGreaterThan(0);
     // Astryx may also announce the message in its aria-live status region, so match the visible copy only.
     const visible = screen
-      .getAllByText(/la réponse servira aux suivants/)
+      .getAllByText(/la réponse restera trouvable/)
       .filter((el) => !el.closest('[data-astryx-live-region]'));
     expect(visible).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Poser la question' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Trouver une solution' })).toHaveAttribute(
       'href',
       '/solve?title=zzzz',
     );
@@ -252,10 +265,7 @@ describe('SearchPage', () => {
     });
     const { router } = await renderApp('/recherche');
     const box = await screen.findByRole('searchbox', { name: 'Votre recherche' });
-    await userEvent.setup({ delay: null }).type(box, '  orange money  ');
-    await userEvent
-      .setup({ delay: null })
-      .click(screen.getByRole('button', { name: 'Rechercher' }));
+    await userEvent.setup({ delay: null }).type(box, '  orange money  {Enter}');
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ q: 'orange money' });
     });
@@ -270,7 +280,7 @@ describe('SearchPage', () => {
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});
     });
-    expect(await screen.findByRole('heading', { name: /Que cherchez-vous/ })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Sujets' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Votre recherche' })).toHaveValue('');
   });
 
@@ -281,6 +291,6 @@ describe('SearchPage', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Learn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByText(/Refine your search to see more/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Ask: “/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ask Djéli: “/ })).toBeInTheDocument();
   });
 });

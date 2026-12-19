@@ -624,6 +624,7 @@ Look
 - [x] Connect as in the mockup: cards by pseudonym with initials only, filters on one line, nothing announced that does not exist. Tests: `connect/**`.
 - [x] Découvrir: one line of filters, needs as chips with payment last, one list of woven rows. Tests: `discover/DiscoverPage.test.tsx`, `discover/needs.test.ts`.
 - [x] Catalogue entry: woven tile, quiet status, « À savoir », sources, facts at the side, « À voir aussi » as pills. Tests: `discover/ResourcePage.test.tsx`.
+- [x] Search page: one field, the assistant's line, kinds as chips with true counts, the words of the query marked. Tests: `search/SearchPage.test.tsx`, `search/highlight.test.ts`.
 - [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
