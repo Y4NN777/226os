@@ -10,7 +10,6 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { forgetSession, useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
-import { supportMail } from '../../components/support';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FocusRegion } from '../identity/notices';
@@ -37,7 +36,7 @@ function hasCode(error: unknown, code: ApiError['code']) {
 
 function TeamLink() {
   const { t } = useI18n();
-  return <Link href={supportMail(t('profile.settings.data'))}>{t('data.team')}</Link>;
+  return <Link href="/aide">{t('data.team')}</Link>;
 }
 
 function Download() {

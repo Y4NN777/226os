@@ -34,6 +34,7 @@ import { SeriesPage } from '../features/learn/SeriesPage';
 import { WritePage } from '../features/learn/WritePage';
 import { CookiesPage } from '../features/legal/CookiesPage';
 import { PrivacyPage, TermsPage } from '../features/legal/LegalText';
+import { HelpPage } from '../features/help/HelpPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { NotFound } from '../features/NotFound';
 import { validateSearchSearch } from '../features/search/routeSearch';
@@ -65,6 +66,7 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/mot-de-passe-oublie') return 'identity.forgot.title';
   if (pathname === '/reinitialiser') return 'identity.reset.title';
   if (pathname === '/bienvenue') return 'identity.welcome.anonymous.title';
+  if (pathname === '/aide') return 'help.title';
   if (pathname === '/cookies') return 'legal.cookies.title';
   if (pathname === '/confidentialite') return 'legal.privacy.title';
   if (pathname === '/conditions') return 'legal.terms.title';
@@ -196,7 +198,12 @@ const profileRoute = createRoute({
   component: ProfilePage,
 });
 
-// Legal pages, linked from every footer.
+// Help and legal pages, linked from every footer.
+const helpRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/aide',
+  component: HelpPage,
+});
 const cookiesRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/cookies',
@@ -270,6 +277,7 @@ const routeTree = rootRoute.addChildren([
     buildRoute,
     projectRoute,
     profileRoute,
+    helpRoute,
     cookiesRoute,
     privacyRoute,
     termsRoute,

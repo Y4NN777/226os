@@ -5,6 +5,7 @@ import { openConsentDialog } from '../consent/useConsent';
 import './legal.css';
 
 const pages: readonly { href: string; label: MessageKey }[] = [
+  { href: '/aide', label: 'help.title' },
   { href: '/confidentialite', label: 'legal.privacy.title' },
   { href: '/conditions', label: 'legal.terms.title' },
   { href: '/cookies', label: 'legal.cookies.title' },
@@ -21,7 +22,7 @@ function CookieChoiceButton() {
 }
 
 /**
- * The legal part of every footer: the three pages, then the cookie choice. Bare links and button,
+ * The legal part of every footer: the help, the three legal pages, then the cookie choice. Bare links and button,
  * for a footer that lays out its own row (the landing's `legal` slot).
  */
 export function LegalFooterItems() {

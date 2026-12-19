@@ -59,7 +59,7 @@ export const fr = {
     'Votre profil ne part pas. Les questions ne sont pas conservées dans nos journaux.',
   'legal.privacy.github': 'GitHub',
   'legal.privacy.github.directory':
-    'Connect montre aussi des profils GitHub publics de personnes qui n’ont pas de compte ici. Chacune peut demander son retrait, sans créer de compte.',
+    'Connect montre aussi des profils GitHub publics de personnes qui n’ont pas de compte ici.',
   'legal.privacy.github.images':
     'Certaines photos et images de projets viennent de GitHub, qui reçoit alors votre adresse IP.',
   'legal.privacy.rights': 'Vos choix',
@@ -73,9 +73,9 @@ export const fr = {
     'Vos textes publiés restent, signés «\u00A0Membre supprimé\u00A0». Un projet public auquel d’autres ont participé reste aussi, avec l’adresse de son dépôt.',
   'legal.privacy.rights.backups': 'Les sauvegardes gardent une copie jusqu’à leur expiration.',
   'legal.privacy.rights.off':
-    'Si la suppression n’est pas encore ouverte, les paramètres vous le disent et rien n’est supprimé. Écrivez alors à l’équipe.',
+    'Si la suppression n’est pas encore ouverte, les paramètres vous le disent et rien n’est supprimé. La page Aide explique comment joindre l’équipe.',
   'legal.privacy.todo':
-    'Responsable du traitement, loi applicable, durées de conservation, hébergeur, adresse de contact et durée de vie des sauvegardes.',
+    'Responsable du traitement, loi applicable, durées de conservation, hébergeur, adresse de contact privée, retrait d’un profil GitHub de Connect et durée de vie des sauvegardes.',
   'legal.privacy.cookies': 'Voir les cookies',
   'legal.privacy.settings': 'Ouvrir les paramètres',
 
@@ -152,7 +152,7 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.ai.kept': 'Your profile is not sent. Questions are not kept in our logs.',
   'legal.privacy.github': 'GitHub',
   'legal.privacy.github.directory':
-    'Connect also shows public GitHub profiles of people who have no account here. Each of them can ask to be removed, without creating an account.',
+    'Connect also shows public GitHub profiles of people who have no account here.',
   'legal.privacy.github.images':
     'Some photos and project images come from GitHub, which then receives your IP address.',
   'legal.privacy.rights': 'Your choices',
@@ -166,9 +166,9 @@ export const en: Record<keyof typeof fr, string> = {
     'What you published stays, signed “Deleted member”. A public project others took part in stays too, with the address of its repository.',
   'legal.privacy.rights.backups': 'Backups keep a copy until they expire.',
   'legal.privacy.rights.off':
-    'If deletion is not open yet, the settings say so and nothing is deleted. Write to the team then.',
+    'If deletion is not open yet, the settings say so and nothing is deleted. The Help page explains how to reach the team.',
   'legal.privacy.todo':
-    'Data controller, applicable law, retention periods, hosting provider, contact address and lifetime of the backups.',
+    'Data controller, applicable law, retention periods, hosting provider, private contact address, removal of a GitHub profile from Connect and lifetime of the backups.',
   'legal.privacy.cookies': 'See the cookies',
   'legal.privacy.settings': 'Open the settings',
 

@@ -4,6 +4,7 @@ import * as collab from '../features/collab/messages';
 import * as connect from '../features/connect/messages';
 import * as consent from '../features/consent/messages';
 import * as discover from '../features/discover/messages';
+import * as help from '../features/help/messages';
 import * as home from '../features/home/messages';
 import * as identity from '../features/identity/messages';
 import * as landing from '../features/landing/messages';
@@ -353,6 +354,7 @@ const fr = {
   ...connect.fr,
   ...consent.fr,
   ...legal.fr,
+  ...help.fr,
   ...settings.fr,
 };
 
@@ -375,6 +377,7 @@ const en: Record<MessageKey, string> = {
   ...connect.en,
   ...consent.en,
   ...legal.en,
+  ...help.en,
   ...settings.en,
 };
 
@@ -398,6 +401,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   connect.fr,
   consent.fr,
   legal.fr,
+  help.fr,
   settings.fr,
 ];
 

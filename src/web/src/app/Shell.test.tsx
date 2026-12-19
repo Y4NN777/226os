@@ -272,8 +272,9 @@ describe('Shell', () => {
     ] as const) {
       expect(within(footer).getByRole('link', { name })).toHaveAttribute('href', href);
     }
-    // No code of conduct or help page exists yet: no link to them.
-    expect(within(footer).queryByRole('link', { name: /conduite|Aide/ })).toBeNull();
+    expect(within(footer).getByRole('link', { name: 'Aide' })).toHaveAttribute('href', '/aide');
+    // No code of conduct exists yet: no link to it.
+    expect(within(footer).queryByRole('link', { name: /conduite/ })).toBeNull();
   });
 
   it('names the settings page « Paramètres » in the menu and the document title', async () => {
