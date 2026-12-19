@@ -4,6 +4,7 @@
 export const fr = {
   'connect.title': 'Connect',
   'connect.lede': 'Trouvez avec qui construire.',
+  'connect.people': 'Les personnes',
   'connect.filters.label': 'Filtres',
   'connect.country.label': 'Pays',
   'connect.country.placeholder': 'Tous les pays',
@@ -35,6 +36,7 @@ export const fr = {
 export const en: Record<keyof typeof fr, string> = {
   'connect.title': 'Connect',
   'connect.lede': 'Find people to build with.',
+  'connect.people': 'The people',
   'connect.filters.label': 'Filters',
   'connect.country.label': 'Country',
   'connect.country.placeholder': 'All countries',

@@ -17,6 +17,7 @@ import { TagField, toSlug } from '../../components/TagField';
 import { languageOptions, topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FilterChips } from '../discover/FilterChips';
+import { LatestSetups } from '../setups/placements';
 import { GithubDevCard } from './GithubDevCard';
 import { PersonCard } from './PersonCard';
 import { useProfileDirectory } from './queries';
@@ -227,6 +228,7 @@ export function ConnectPage() {
   return (
     <div className="ui-page connect-page">
       <PageHeader title={t('connect.title')} lead={t('connect.lede')} />
+      <LatestSetups next={t('connect.people')} />
       <Filters search={search} seenCountries={seenCountries} />
       <div className="connect-results">
         {showMembers ? (
