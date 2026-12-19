@@ -44,6 +44,9 @@ export const tokens: Record<string, Token> = {
   '--color-icon-warning': ['#8A540D', '#F3C46F'],
   '--color-icon-error': ['#B42318', '#FFB0A8'],
   '--color-skeleton': ['#E3EADC', '#2C3926'],
+  // The two green ribbons of the mark; the first one takes the text colour.
+  '--color-brand-middle': ['#4D721D', '#86B843'],
+  '--color-brand-base': ['#A9DC55', '#A9DC55'],
   // Control heights (tokens.css: finer with a mouse, 44px and up with a finger). Astryx reads
   // these for buttons, inputs, selectors and tabs, so one change sets every page.
   '--size-element-sm': 'var(--control-sm)',

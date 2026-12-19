@@ -33,10 +33,38 @@
   min-height: var(--size-element-md);
   border-radius: var(--radius-card);
 }
-.shell-brand-logo {
-  display: block;
-  height: 32px;
-  width: auto;
+/* The logo: the ribbons and the name as text (mockup `.brand`). */
+.shell-brand {
+  gap: var(--sp-2);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.brand-mark {
+  flex: none;
+  width: 29px;
+  height: 31px;
+}
+.brand-mark-middle {
+  fill: var(--color-brand-middle);
+}
+.brand-mark-base {
+  fill: var(--color-brand-base);
+}
+.brand-name {
+  font-size: 1.1875rem;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (max-width: 389px) {
+  .brand-mark {
+    width: 24px;
+    height: 26px;
+  }
+  .brand-name {
+    font-size: 1rem;
+  }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   /* Aligned with the rail, as in the prototype. */

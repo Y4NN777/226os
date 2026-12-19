@@ -624,6 +624,9 @@ Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
 
+Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
+- [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
+
 ## S15 — The name Open Stack (owner request 2026-12-19)
 
 - Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `docs/platform/open-stack-name`

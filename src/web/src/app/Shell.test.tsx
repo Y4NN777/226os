@@ -57,7 +57,7 @@ describe('Shell', () => {
     await screen.findByRole('navigation', { name: 'Barre du site' });
     await screen.findByRole('link', { name: 'Créer un compte' });
     const header = topBar();
-    expect(within(header).getByRole('link', { name: '226os' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Open Stack, accueil' })).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: 'Rechercher sur le site' })).toHaveAttribute(
       'aria-haspopup',
       'dialog',
@@ -243,13 +243,13 @@ describe('Shell', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('ends every page with the 226os footer and links only to documents that exist', async () => {
+  it('ends every page with the Open Stack footer and links only to documents that exist', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText('226os')).toBeInTheDocument();
+    expect(within(footer).getByText('Open Stack')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: /^Licence/ })).toHaveAttribute(
       'href',
       'https://github.com/Y4NN777/226os/blob/main/LICENSE',
@@ -280,7 +280,7 @@ describe('Shell', () => {
       '/parametres',
     );
     await waitFor(() => {
-      expect(document.title).toBe('Paramètres · 226os');
+      expect(document.title).toBe('Paramètres · Open Stack');
     });
   });
 
@@ -352,14 +352,14 @@ describe('Shell', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the 226os logo as the link home', async () => {
+  it('shows the Open Stack logo as the link home', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
-    const brand = screen.getAllByRole('link', { name: '226os' })[0];
+    const brand = screen.getAllByRole('link', { name: 'Open Stack, accueil' })[0];
     expect(brand).toHaveAttribute('href', '/');
-    expect(within(brand as HTMLElement).getByRole('img', { name: '226os' })).toBeInTheDocument();
+    expect(within(brand as HTMLElement).getByText('Open Stack')).toBeInTheDocument();
   });
 
   it('switches between light and dark from the top bar', async () => {

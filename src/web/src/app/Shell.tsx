@@ -472,7 +472,7 @@ function BottomNav() {
   );
 }
 
-/** « 226os » and links to the project documents that exist (prototype `.app-footer`). */
+/** « Open Stack » and links to the project documents that exist (prototype `.app-footer`). */
 function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useI18n();
   const className = ['shell-footer', isCollapsed && 'shell-footer-collapsed']

@@ -4,7 +4,7 @@ import { Outlet } from '@tanstack/react-router';
 import { Brand } from '../components/Brand';
 
 /**
- * Standalone account pages (prototype `layout-account`): no app chrome, the 226os logo centred
+ * Standalone account pages (prototype `layout-account`): no app chrome, the Open Stack logo centred
  * above one 400px card, a way home. The prototype's links under the card (privacy, code of
  * conduct) have no document yet, so there are none.
  */

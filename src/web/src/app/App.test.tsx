@@ -22,7 +22,7 @@ describe('App routing', () => {
     setLanguages(['fr-FR']);
     renderAt('/recherche');
     await screen.findByRole('heading', { level: 1, name: 'Recherche' });
-    expect(document.title).toBe('Recherche · 226os');
+    expect(document.title).toBe('Recherche · Open Stack');
   });
 
   it('renders the landing header and the public landing page, without navigation, at /', async () => {

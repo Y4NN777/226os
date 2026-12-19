@@ -30,7 +30,8 @@ export const defaultLocale: Locale = 'fr';
 // Each feature owns its catalogue in features/<feature>/messages.ts (same rules);
 // this file only merges them.
 const core = {
-  'app.name': '226os',
+  'app.name': 'Open Stack',
+  'app.home': 'Open Stack, accueil',
   'nav.label': 'Navigation principale',
   'nav.home': 'Accueil',
   'nav.settings': 'Paramètres',
@@ -158,7 +159,8 @@ const core = {
 } as const;
 
 const coreEn: Record<keyof typeof core, string> = {
-  'app.name': '226os',
+  'app.name': 'Open Stack',
+  'app.home': 'Open Stack, home',
   'nav.label': 'Main navigation',
   'nav.home': 'Home',
   'nav.settings': 'Settings',
