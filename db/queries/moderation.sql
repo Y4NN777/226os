@@ -74,6 +74,13 @@ UPDATE shared_readings SET status = 'removed', removed_at = now() WHERE id = $1;
 -- name: RestoreModerationReading :exec
 UPDATE shared_readings SET status = 'published', removed_at = NULL WHERE id = $1;
 
+-- name: LockModerationSetup :one
+SELECT status FROM setups WHERE id = $1 FOR UPDATE;
+-- name: HideModerationSetup :exec
+UPDATE setups SET status = 'removed', removed_at = now() WHERE id = $1;
+-- name: RestoreModerationSetup :exec
+UPDATE setups SET status = 'published', removed_at = NULL WHERE id = $1;
+
 -- name: LockModerationMessage :one
 -- removed by its author or by the project owner is neither published nor hidden: a moderator cannot bring it back.
 SELECT (CASE WHEN m.removed_at IS NOT NULL THEN 'gone' WHEN m.hidden_at IS NOT NULL THEN 'removed' ELSE 'published' END)::text AS status
@@ -100,13 +107,15 @@ WITH items AS (
   FROM items i JOIN content_reports c ON c.target_type = i.target_type AND c.target_id = i.target_id AND c.status = 'open'
 )
 SELECT x.id, x.target_type, x.target_id, x.reason, COALESCE(x.comment, '')::text AS comment, x.created_at, x.total,
-       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url, '')::text AS body,
-       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' THEN 'visible'
-             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' THEN 'hidden'
+       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url,
+                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), '')::text AS body,
+       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published' THEN 'visible'
+             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed' THEN 'hidden'
              ELSE 'gone' END)::text AS state
 FROM numbered x
 LEFT JOIN channel_messages m ON x.target_type = 'message' AND m.id = x.target_id
 LEFT JOIN shared_readings s ON x.target_type = 'reading' AND s.id = x.target_id
+LEFT JOIN setups w ON x.target_type = 'setup' AND w.id = x.target_id
 WHERE x.n <= 20
 ORDER BY x.first_at, x.target_id, x.n;
 

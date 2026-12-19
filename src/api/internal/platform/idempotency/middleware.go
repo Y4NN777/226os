@@ -15,6 +15,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/bodylimit"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
 
@@ -29,8 +30,6 @@ const (
 
 	minKeyLen = 16
 	maxKeyLen = 128
-	// maxRequestBody mirrors the 1 MiB cap of the contract validator.
-	maxRequestBody = 1 << 20
 	// storeTimeout bounds every database call made by the middleware.
 	storeTimeout = 5 * time.Second
 	// logPrefixLen is how much of a key may appear in logs.
@@ -82,7 +81,7 @@ func (m *mw) serve(w http.ResponseWriter, r *http.Request) {
 		m.onError(w, r, err)
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBody))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodylimit.Of(r)))
 	if err != nil {
 		m.onError(w, r, bodyError(err))
 		return

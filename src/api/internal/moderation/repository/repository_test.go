@@ -132,13 +132,13 @@ func failDB(err error) dbStep                    { return dbStep{err: err} }
 func pgID(raw string) pgtype.UUID                { return pgtype.UUID{Bytes: uuid.MustParse(raw), Valid: true} }
 
 func TestChangeEveryTargetInBothDirections(t *testing.T) {
-	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation", "reading", "message"} {
+	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation", "reading", "setup", "message"} {
 		t.Run(kind+" hide", func(t *testing.T) {
 			steps := []dbStep{row(visibleState(kind)), execOK(), execOK()}
 			if kind == "answer" {
 				steps = append([]dbStep{row(pgID(testTarget))}, steps...)
 			}
-			if kind == "reading" || kind == "message" { // its open reports are closed too
+			if kind == "reading" || kind == "setup" || kind == "message" { // its open reports are closed too
 				steps = append(steps, execOK())
 			}
 			f := fake(t, steps...)

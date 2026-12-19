@@ -1,0 +1,79 @@
+-- How a member works (ADR-0023). A setup is part of the profile of its author: it is read under the rule of getProfile
+-- (active account; profile public, for members to a member, or one's own), so that it never reveals a hidden person.
+
+-- name: ListSetups :many
+SELECT s.id, s.title, s.summary, s.professions, s.tools, s.steps, COALESCE(s.lesson, '')::text AS lesson, s.source,
+       COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at, s.author_id, b.username, b.display_name,
+       COALESCE(CASE WHEN b.profile_visibility = 'public' AND b.country_visibility = 'public' THEN b.country_code END, '')::text AS country,
+       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands
+FROM setups s
+JOIN users u ON u.id = s.author_id AND u.status = 'active'
+JOIN bylines b ON b.user_id = s.author_id
+CROSS JOIN LATERAL (
+  SELECT (count(*) FILTER (WHERE f.kind = 'agents'))::int AS agents, (count(*) FILTER (WHERE f.kind = 'skills'))::int AS skills,
+         (count(*) FILTER (WHERE f.kind = 'rules'))::int AS rules, (count(*) FILTER (WHERE f.kind = 'hooks'))::int AS hooks,
+         (count(*) FILTER (WHERE f.kind = 'mcp'))::int AS mcp, (count(*) FILTER (WHERE f.kind = 'commands'))::int AS commands
+  FROM setup_files f WHERE f.setup_id = s.id
+) n
+WHERE s.status = 'published'
+  AND (b.profile_visibility = 'public'
+       OR (sqlc.narg('viewer_id')::uuid IS NOT NULL AND b.profile_visibility = 'members')
+       OR s.author_id = sqlc.narg('viewer_id')::uuid)
+  AND (sqlc.narg('author')::text IS NULL OR b.username = sqlc.narg('author')::text)
+  AND (sqlc.narg('repository')::text IS NULL OR s.repository = sqlc.narg('repository')::text)
+  AND (sqlc.narg('only_id')::uuid IS NULL OR s.id = sqlc.narg('only_id')::uuid)
+  AND (sqlc.narg('after_created')::timestamptz IS NULL
+       OR (s.created_at, s.id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::uuid))
+ORDER BY s.created_at DESC, s.id DESC
+LIMIT sqlc.arg('row_limit');
+
+-- name: ListSetupFiles :many
+-- Only for a setup that ListSetups has just given to the same caller.
+SELECT path, kind, content FROM setup_files WHERE setup_id = $1 ORDER BY position LIMIT 300;
+
+-- name: InsertSetup :one
+-- The setup and its files in one statement. No row when the member already has max_setups, hidden ones included.
+WITH f AS (
+  SELECT p.position, p.path, k.kind, c.content
+  FROM unnest(sqlc.arg('paths')::text[]) WITH ORDINALITY AS p(path, position)
+  JOIN unnest(sqlc.arg('kinds')::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
+  JOIN unnest(sqlc.arg('contents')::text[]) WITH ORDINALITY AS c(content, position) USING (position)
+), ins AS (
+  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes)
+  SELECT sqlc.arg('author_id')::uuid, sqlc.arg('title')::text, sqlc.arg('summary')::text, sqlc.arg('professions')::text[],
+         sqlc.arg('tools')::text[], sqlc.arg('steps')::text[], NULLIF(sqlc.arg('lesson')::text, ''), sqlc.arg('source')::text,
+         NULLIF(sqlc.arg('github_url')::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f)
+  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = sqlc.arg('author_id')::uuid) < sqlc.arg('max_setups')::int
+  RETURNING id
+), stored AS (
+  INSERT INTO setup_files (setup_id, position, path, kind, content)
+  SELECT ins.id, f.position, f.path, f.kind, f.content FROM ins CROSS JOIN f
+)
+SELECT id FROM ins;
+
+-- name: DeleteSetup :execrows
+-- A member takes back what they published: the row goes, its files with it. A hidden one stays with moderation.
+DELETE FROM setups WHERE id = sqlc.arg('id') AND author_id = sqlc.arg('author_id') AND status = 'published';
+
+-- name: ReportSetup :one
+-- Same as ReportReading, on a setup the reporter can read. The copy holds the member's words, then the files, up to the
+-- limit of content_reports.
+WITH live AS (
+  SELECT s.id, s.author_id,
+         left(concat_ws(E'\n', s.title, s.summary, NULLIF(array_to_string(s.steps, E'\n'), ''), s.lesson, s.github_url,
+              (SELECT string_agg(f.path || E'\n' || left(f.content, 4000), E'\n' ORDER BY f.position) FROM setup_files f WHERE f.setup_id = s.id)), 4000) AS quote
+  FROM setups s
+  JOIN users u ON u.id = s.author_id AND u.status = 'active'
+  JOIN bylines b ON b.user_id = s.author_id
+  WHERE s.id = sqlc.arg('setup_id')::uuid AND s.status = 'published'
+    AND (b.profile_visibility IN ('public','members') OR s.author_id = sqlc.arg('reporter_id')::uuid)
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT 'setup', l.id, l.author_id, sqlc.arg('reporter_id')::uuid, sqlc.arg('reason')::text, NULLIF(sqlc.arg('comment')::text, ''), l.quote
+  FROM live l WHERE l.author_id <> sqlc.arg('reporter_id')::uuid
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found,
+       EXISTS (SELECT 1 FROM live WHERE author_id = sqlc.arg('reporter_id')::uuid)::boolean AS own,
+       EXISTS (SELECT 1 FROM ins)::boolean AS created;

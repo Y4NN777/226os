@@ -157,6 +157,15 @@ func (q *Queries) HideModerationResource(ctx context.Context, id pgtype.UUID) er
 	return err
 }
 
+const hideModerationSetup = `-- name: HideModerationSetup :exec
+UPDATE setups SET status = 'removed', removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) HideModerationSetup(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hideModerationSetup, id)
+	return err
+}
+
 const insertModerationAudit = `-- name: InsertModerationAudit :exec
 INSERT INTO audit_log (actor_id, actor_role, action, target_type, target_id, reason, request_id)
 VALUES ($1, 'moderator', $2, $3,
@@ -198,13 +207,15 @@ WITH items AS (
   FROM items i JOIN content_reports c ON c.target_type = i.target_type AND c.target_id = i.target_id AND c.status = 'open'
 )
 SELECT x.id, x.target_type, x.target_id, x.reason, COALESCE(x.comment, '')::text AS comment, x.created_at, x.total,
-       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url, '')::text AS body,
-       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' THEN 'visible'
-             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' THEN 'hidden'
+       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url,
+                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), '')::text AS body,
+       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published' THEN 'visible'
+             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed' THEN 'hidden'
              ELSE 'gone' END)::text AS state
 FROM numbered x
 LEFT JOIN channel_messages m ON x.target_type = 'message' AND m.id = x.target_id
 LEFT JOIN shared_readings s ON x.target_type = 'reading' AND s.id = x.target_id
+LEFT JOIN setups w ON x.target_type = 'setup' AND w.id = x.target_id
 WHERE x.n <= 20
 ORDER BY x.first_at, x.target_id, x.n
 `
@@ -392,6 +403,17 @@ func (q *Queries) LockModerationResource(ctx context.Context, id pgtype.UUID) (s
 	return status, err
 }
 
+const lockModerationSetup = `-- name: LockModerationSetup :one
+SELECT status FROM setups WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockModerationSetup(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockModerationSetup, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const resolveModerationErrorReport = `-- name: ResolveModerationErrorReport :one
 UPDATE error_reports
 SET status = $1, handled_by = $2, handled_at = now()
@@ -503,5 +525,14 @@ UPDATE resources SET status = 'published', removed_at = NULL, updated_at = now()
 
 func (q *Queries) RestoreModerationResource(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, restoreModerationResource, id)
+	return err
+}
+
+const restoreModerationSetup = `-- name: RestoreModerationSetup :exec
+UPDATE setups SET status = 'published', removed_at = NULL WHERE id = $1
+`
+
+func (q *Queries) RestoreModerationSetup(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreModerationSetup, id)
 	return err
 }

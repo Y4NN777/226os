@@ -1,6 +1,6 @@
 # Open Stack Architecture Decision Registry
 
-**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0017 and ADR-0022 are accepted since; ADR-0018 to ADR-0021 are proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`.
+**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0017 and ADR-0022 are accepted since; ADR-0018 to ADR-0021 and ADR-0023 are proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`.
 
 The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit/G0_DECISIONS.md); each row points to the ADR that records it.
 
@@ -30,6 +30,7 @@ The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit
 | [0020](0020-industry-feed.md) | « À suivre »: automatic links from openly licensed feeds only (off by default), links shared by members, and a curated list of places to read | PROPOSED | 2026-12-19 |
 | [0021](0021-reporting-member-content.md) | A member reports a message or a shared reading; a moderator reads only what was reported, and the copy of the text is kept for a limited time | PROPOSED | 2026-12-19 |
 | [0022](0022-no-ai-in-repository-automations.md) | No AI in the repository's automations; a person merges into `develop` when the deterministic checks are green (supersedes ADR-0014 and ADR-0015, and part of ADR-0013) | ACCEPTED | 2026-12-19 |
+| [0023](0023-how-a-member-works.md) | A member publishes how they work (agents, skills, rules, steps); the server keeps text only, opens nothing, refuses secrets, and follows the visibility of the profile | PROPOSED | 2026-12-19 |
 
 ## Accepted baseline
 

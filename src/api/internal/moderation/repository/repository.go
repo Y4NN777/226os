@@ -90,7 +90,7 @@ func changeState(ctx context.Context, q *dbgen.Queries, kind string, target, act
 	if err := mutate(ctx); err != nil {
 		return 0, fmt.Errorf("moderation update %s: %w", kind, err)
 	}
-	if hide && (kind == "message" || kind == "reading") {
+	if hide && (kind == "message" || kind == "reading" || kind == "setup") {
 		// Nobody is left to decide on a report about something that is already hidden.
 		if closed, err = closeReports(ctx, q, kind, target, actor, "upheld"); err != nil {
 			return 0, err
@@ -205,7 +205,7 @@ func (r *Repository) DecideReport(ctx context.Context, report, actor string, hid
 		case hide:
 			closed, err := changeState(ctx, q, found.TargetType, found.TargetID, actorID, reason, requestID, true)
 			if errors.Is(err, domain.ErrNotFound) {
-				// A reading its member deleted after the report: there is nothing left to hide.
+				// A reading or a setup its member deleted after the report: there is nothing left to hide.
 				return domain.ErrStateConflict
 			}
 			if err == nil && closed == 0 { // dismissed meanwhile: the rollback undoes the hide
@@ -298,6 +298,12 @@ func targetOps(ctx context.Context, q *dbgen.Queries, kind string, id pgtype.UUI
 			return state, func(c context.Context) error { return q.HideModerationReading(c, id) }, err
 		}
 		return state, func(c context.Context) error { return q.RestoreModerationReading(c, id) }, err
+	case "setup":
+		state, err := q.LockModerationSetup(ctx, id)
+		if hide {
+			return state, func(c context.Context) error { return q.HideModerationSetup(c, id) }, err
+		}
+		return state, func(c context.Context) error { return q.RestoreModerationSetup(c, id) }, err
 	case "message":
 		state, err := q.LockModerationMessage(ctx, id)
 		if hide {

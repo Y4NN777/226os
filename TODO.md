@@ -669,6 +669,7 @@ People
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
+- [x] How a member works (agents, skills, rules, steps), server side: text files or a GitHub address that is never opened, secrets refused, read when the profile is, reported, moderated, downloaded and erased (ADR-0023, proposed). Tests: `setups/**`, `platform/bodylimit`, `pgtest/setups_integration_test.go`.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.

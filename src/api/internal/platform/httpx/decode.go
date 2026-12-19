@@ -9,16 +9,16 @@ import (
 	"strings"
 
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/bodylimit"
 )
 
 const (
-	maxBodyBytes  = 1 << 20 // 1 MiB
-	maxFieldRunes = 128     // Violation.field maxLength in the OpenAPI schema
+	maxFieldRunes = 128 // Violation.field maxLength in the OpenAPI schema
 	unknownField  = "json: unknown field "
 )
 
 // DecodeJSON strictly decodes a JSON request body into dst. It requires an
-// application/json Content-Type, caps the body at 1 MiB, rejects unknown
+// application/json Content-Type, caps the body at bodylimit.Of, rejects unknown
 // fields and trailing data, and returns only *apperr.Error. Input text is
 // never echoed except the (truncated) name of an unknown field.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
@@ -27,7 +27,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 		return apperr.New(apperr.CodeValidation, "Content-Type must be application/json.").
 			WithViolations(apperr.Violation{Field: "Content-Type", Code: "invalid_value"})
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, bodylimit.Of(r))
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {

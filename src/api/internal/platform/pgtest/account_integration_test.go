@@ -266,6 +266,9 @@ var textColumns = map[string]string{
 	"shared_readings.reason": "published, hidden ones deleted", "shared_readings.language": "fixed list",
 	"shared_readings.theme": "fixed list", "shared_readings.status": "fixed list",
 
+	"setups.title": "deleted", "setups.summary": "deleted", "setups.professions": "deleted", "setups.tools": "deleted", "setups.steps": "deleted",
+	"setups.lesson": "deleted", "setups.source": "deleted", "setups.github_url": "deleted", "setups.status": "deleted", // and their files with them
+
 	"tags.slug": "shared vocabulary", "tags.label": "shared vocabulary", "tags.status": "fixed list", "tags.provenance": "fixed list",
 	"content_relations.source_type": "fixed list", "content_relations.relation_kind": "fixed list", "content_relations.target_type": "fixed list", "content_relations.status": "fixed list",
 	"audit_log.actor_role": "fixed list", "audit_log.action": "fixed list", "audit_log.target_type": "fixed list", "audit_log.outcome": "fixed list",
@@ -370,6 +373,11 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO shared_readings (member_id, url, title, reason, language, theme, status, removed_at) VALUES
 		('` + who + `', 'https://blog.example/kept', 'Kept reading', 'Kept reason, long enough', 'fr', 'data', 'published', NULL),
 		('` + who + `', 'https://blog.example/zzmark', 'zzmark reading', 'zzmark reason, long enough', 'fr', 'data', 'removed', now())`)
+	exec(`INSERT INTO setups (id, author_id, title, summary, professions, tools, source, file_count, file_bytes, status, removed_at) VALUES
+		('00000000-0000-7000-8000-00000000d071', '` + who + `', 'zzmark published', 'zzmark published', '{web}', '{Cursor}', 'files', 1, 6, 'published', NULL),
+		('00000000-0000-7000-8000-00000000d072', '` + who + `', 'zzmark hidden setup', 'zzmark hidden setup', '{web}', '{Cursor}', 'files', 1, 6, 'removed', now())`)
+	exec(`INSERT INTO setup_files (setup_id, position, path, kind, content) VALUES
+		('00000000-0000-7000-8000-00000000d071', 1, 'AGENTS.md', 'rules', 'zzmark'), ('00000000-0000-7000-8000-00000000d072', 1, 'AGENTS.md', 'rules', 'zzmark')`)
 
 	// tablesWith names the tables where some row still holds the marker, whatever the column.
 	tablesWith := func(marker string) []string {
@@ -394,7 +402,7 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 		}
 		return out
 	}
-	if before := tablesWith("zzmark"); len(before) < 13 {
+	if before := tablesWith("zzmark"); len(before) < 15 {
 		t.Fatalf("the fixture marks only %v", before)
 	}
 

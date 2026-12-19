@@ -676,6 +676,244 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /setups:
+    get:
+      operationId: listSetups
+      tags:
+      - profiles
+      summary: How members work, newest first (ADR-0023)
+      description: A setup belongs to a person. It is shown on their profile, in the people directory and on the page of a
+        project whose repository it names.
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /setups
+        notes: Published setups whose author has an active account and a profile the caller may read (public; members for a
+          member; one's own). An unknown or hidden author gives an empty page, never a 404. One hidden by a moderator is
+          never listed. The cursor is bound to the filters.
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: author
+        in: query
+        description: Keep the setups of this username (profile visibility applies; hidden means no match).
+        schema:
+          $ref: '#/components/schemas/Username'
+      - name: repository
+        in: query
+        description: Keep the setups that name this GitHub repository, as owner/name; case is ignored.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$
+          maxLength: 140
+      responses:
+        '200':
+          description: Page of setups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createSetup
+      tags:
+      - profiles
+      summary: Publish how one works
+      description: The browser reads the folder or the archive and sends text files only. The server never receives an
+        archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation
+        only.
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: member
+        matrix: POST /setups
+        notes: Verified email. 20 tries an hour, and 10 kept per member, then 409 STATE_CONFLICT. A private file name, a path that
+          leaves the folder, a content that is not text and anything that looks like a key or a password answer 422; the
+          violation points at the field or the file, detail gives the path of the first file, never the value found.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              description: Canonical URL of the created resource.
+              schema:
+                type: string
+                format: uri-reference
+                maxLength: 512
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            Idempotency-Body-Omitted:
+              $ref: '#/components/headers/IdempotencyBodyOmitted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /setups/{setupId}:
+    get:
+      operationId: getSetup
+      tags:
+      - profiles
+      summary: One setup with its steps and files
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /setups/{id}
+        notes: Same rule as listSetups. Unknown, hidden by a moderator, or of a person the caller may not see, the same 404.
+          Files are inert text.
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The setup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteSetup
+      tags:
+      - profiles
+      summary: Take back a setup one published
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: author
+        matrix: DELETE /setups/{id}
+        notes: Its author only; anybody else, moderator included, gets the 404 of an unknown setup. Its files are deleted.
+          Moderators hide it through /moderation.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /setups/{setupId}/reports:
+    post:
+      operationId: reportSetup
+      tags:
+      - profiles
+      summary: Report a setup to the moderators
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: member
+        matrix: POST /setups/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /questions:
     get:
       operationId: listQuestions
@@ -3733,6 +3971,7 @@ components:
       - relation
       - reading
       - message
+      - setup
     ContentReportReason:
       type: string
       enum:
@@ -3783,6 +4022,7 @@ components:
           enum:
           - message
           - reading
+          - setup
         target_id:
           $ref: '#/components/schemas/Uuid'
         text:
@@ -4490,6 +4730,7 @@ components:
           - membership
           - message
           - reading
+          - setup
           - error_report
           - content_report
         id:
@@ -6612,6 +6853,315 @@ components:
           items:
             $ref: '#/components/schemas/IndustryTheme'
           maxItems: 11
+      additionalProperties: false
+    Profession:
+      type: string
+      description: A field of work, the same eight as on the home page.
+      enum:
+      - ai
+      - data
+      - blockchain
+      - web
+      - mobile
+      - embedded
+      - security
+      - infrastructure
+      x-enum-varnames:
+      - ProfessionAI
+      - ProfessionData
+      - ProfessionBlockchain
+      - ProfessionWeb
+      - ProfessionMobile
+      - ProfessionEmbedded
+      - ProfessionSecurity
+      - ProfessionInfrastructure
+    SetupSource:
+      type: string
+      enum:
+      - github
+      - files
+      - text
+    SetupFileKind:
+      type: string
+      description: What a file is for, computed by the server from its path.
+      enum:
+      - agents
+      - skills
+      - rules
+      - hooks
+      - mcp
+      - commands
+      - other
+    SetupPieces:
+      type: object
+      description: How many files of each kind; all zero for a github source, which the server does not read.
+      required:
+      - agents
+      - skills
+      - rules
+      - hooks
+      - mcp
+      - commands
+      properties:
+        agents:
+          type: integer
+          minimum: 0
+        skills:
+          type: integer
+          minimum: 0
+        rules:
+          type: integer
+          minimum: 0
+        hooks:
+          type: integer
+          minimum: 0
+        mcp:
+          type: integer
+          minimum: 0
+        commands:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    SetupSummary:
+      type: object
+      description: How a member works, as a list shows it.
+      required:
+      - id
+      - title
+      - summary
+      - author
+      - professions
+      - tools
+      - pieces
+      - source
+      - github_url
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          maxLength: 90
+        summary:
+          type: string
+          maxLength: 180
+        author:
+          $ref: '#/components/schemas/AuthorRef'
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 40
+        pieces:
+          $ref: '#/components/schemas/SetupPieces'
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: A repository of github.com, or one of its folders. Never opened by the server.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    SetupFile:
+      type: object
+      required:
+      - path
+      - kind
+      - content
+      properties:
+        path:
+          type: string
+          maxLength: 240
+        kind:
+          $ref: '#/components/schemas/SetupFileKind'
+        content:
+          type: string
+          maxLength: 200000
+          description: Untrusted text, to show as it is.
+      additionalProperties: false
+    Setup:
+      type: object
+      description: A setup with its steps and files. A text source has its text as one file named AGENTS.md.
+      required:
+      - id
+      - title
+      - summary
+      - author
+      - professions
+      - tools
+      - pieces
+      - source
+      - github_url
+      - created_at
+      - steps
+      - lesson
+      - files
+      - file_count
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          maxLength: 90
+        summary:
+          type: string
+          maxLength: 180
+        author:
+          $ref: '#/components/schemas/AuthorRef'
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 40
+        pieces:
+          $ref: '#/components/schemas/SetupPieces'
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: A repository of github.com, or one of its folders. Never opened by the server.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        steps:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 200
+        lesson:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: What broke, in the words of the member.
+        files:
+          type: array
+          maxItems: 300
+          items:
+            $ref: '#/components/schemas/SetupFile'
+        file_count:
+          type: integer
+          minimum: 0
+          maximum: 300
+      additionalProperties: false
+    SetupFileCreate:
+      type: object
+      required:
+      - path
+      - content
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 240
+          description: Relative, with "/" between its parts, without "." or ".." parts; unique in the setup.
+        content:
+          type: string
+          maxLength: 200000
+          description: UTF-8 text, 200 000 bytes at most.
+      additionalProperties: false
+    SetupCreate:
+      type: object
+      required:
+      - title
+      - summary
+      - professions
+      - tools
+      - source
+      properties:
+        title:
+          type: string
+          minLength: 12
+          maxLength: 90
+        summary:
+          type: string
+          minLength: 15
+          maxLength: 180
+          description: What it changes for the member.
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        steps:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        lesson:
+          type: string
+          maxLength: 200
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a
+            github source.
+        files:
+          type: array
+          maxItems: 300
+          description: Required for a files source, refused for another one. 2 000 000 bytes of content in all.
+          items:
+            $ref: '#/components/schemas/SetupFileCreate'
+        text:
+          type: string
+          maxLength: 6000
+          description: For a text source only. Required unless there are at least two steps.
+      additionalProperties: false
+    SetupPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetupSummary'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
     SharedReading:
       type: object
