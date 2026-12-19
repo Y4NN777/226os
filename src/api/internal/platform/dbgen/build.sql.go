@@ -157,7 +157,8 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        (SELECT count(*) FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open')::int AS open_needs,
        p.published_at, p.created_at, p.updated_at,
-       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
+       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
+       p.summary
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = $1::uuid AND p.status = 'published'
@@ -187,6 +188,7 @@ type GetProjectRow struct {
 	Stage        string
 	LicenseSpdx  string
 	CountryCode  string
+	Summary      string
 }
 
 // description falls back to the summary taken from GitHub when the owner wrote none.
@@ -211,6 +213,7 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		&i.Stage,
 		&i.LicenseSpdx,
 		&i.CountryCode,
+		&i.Summary,
 	)
 	return i, err
 }
@@ -607,7 +610,8 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        nc.open_needs,
        p.published_at, p.created_at, p.updated_at,
-       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
+       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
+       p.summary
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
@@ -683,6 +687,7 @@ type ListProjectsRow struct {
 	Stage        string
 	LicenseSpdx  string
 	CountryCode  string
+	Summary      string
 }
 
 // Keyset over (needs_key, time_key, id), all descending (listProjects sort): updated = updated_at,
@@ -731,6 +736,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.Stage,
 			&i.LicenseSpdx,
 			&i.CountryCode,
+			&i.Summary,
 		); err != nil {
 			return nil, err
 		}

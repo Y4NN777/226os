@@ -9,6 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	builddomain "github.com/Y4NN777/226os/src/api/internal/build/domain"
+	buildrepository "github.com/Y4NN777/226os/src/api/internal/build/repository"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 )
 
@@ -187,4 +191,105 @@ func TestCollabMembersChooseToBeListed(t *testing.T) {
 	if size(&alice) != 1 {
 		t.Fatal("bob is still in the team")
 	}
+}
+
+// The faces on a project card (Project.team): listed by their own choice, with a profile the caller may open, never an
+// account that is leaving. The count follows the same rule, so it never gives a hidden member away.
+func TestProjectCardTeam(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice := s.signIn(t, "card-alice", true, 121)
+	viewer := s.signIn(t, "card-viewer", true, 122)
+	p := s.createProject(t, &alice, "https://github.com/alice/card", "public")
+	path := "/api/v1/projects/" + p.Id.String()
+	people := map[string]member{}
+	for i, name := range []string{"card-one", "card-members", "card-private", "card-hidden", "card-leaving", "card-two", "card-three", "card-four"} {
+		m := s.signIn(t, name, true, 123+i)
+		people[name] = m
+		if _, err := s.conn.Exec(t.Context(), `INSERT INTO project_members (project_id, user_id, listed, joined_at) VALUES ($1, $2, $3, now() + $4 * interval '1 minute')`,
+			p.Id.String(), m.id, name != "card-hidden", i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, sql := range []string{
+		`UPDATE profiles SET profile_visibility = 'members' WHERE username = 'card-members'`,
+		`UPDATE profiles SET profile_visibility = 'private' WHERE username = 'card-private'`,
+		`UPDATE users SET status = 'closing', erase_after = now() + interval '1 day' WHERE email = 'card-leaving@example.com'`,
+	} {
+		if _, err := s.conn.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	private, hidden := people["card-private"], people["card-hidden"]
+	for name, tc := range map[string]struct {
+		who   *member
+		team  string
+		count int
+	}{
+		"anonymous":          {nil, "card-one card-two card-three", 4},
+		"member":             {&viewer, "card-one card-members card-two", 5},
+		"owner":              {&alice, "card-one card-members card-two", 5},
+		"the private member": {&private, "card-one card-members card-private", 6},
+		"the hidden member":  {&hidden, "card-one card-members card-two", 5}, // a card is what others see
+	} {
+		one := decodeAs[apigen.Project](t, s.read(t, tc.who, path))
+		page := decodeAs[apigen.ProjectPage](t, s.read(t, tc.who, "/api/v1/projects?owner=card-alice"))
+		for _, got := range []apigen.Project{one, page.Items[0]} {
+			var names []string
+			for _, r := range *got.Team {
+				names = append(names, r.Username)
+			}
+			if strings.Join(names, " ") != tc.team || *got.TeamCount != tc.count || got.Summary == nil || *got.Summary == "" {
+				t.Errorf("%s: team %v of %d, want %s of %d", name, names, *got.TeamCount, tc.team, tc.count)
+			}
+		}
+	}
+}
+
+// A page of projects costs the same number of statements whatever its length: the teams come with one query. The plan
+// of that query is logged as evidence.
+func TestProjectListReadsTheTeamsOnce(t *testing.T) {
+	ctx := t.Context()
+	s := newBuildStack(t, &fakeGitHub{})
+	alice := s.signIn(t, "plan-alice", true, 141)
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO users (email) SELECT 'plan-' || g || '@example.org' FROM generate_series(1, 300) g`, nil},
+		{`INSERT INTO profiles (user_id, username, display_name) SELECT id, split_part(email, '@', 1), 'P' FROM users WHERE email LIKE 'plan-%@example.org'`, nil},
+		{`INSERT INTO projects (owner_id, name, summary, language, github_url) SELECT $1, 'P' || g, 'S', 'fr', 'https://github.com/plan/p' || g FROM generate_series(1, 200) g`, []any{alice.id}},
+		{`INSERT INTO project_members (project_id, user_id) SELECT p.id, u.id FROM projects p CROSS JOIN (SELECT id FROM users WHERE email LIKE 'plan-%@example.org' ORDER BY id LIMIT 15) u`, nil},
+		{`ANALYZE`, nil},
+	} {
+		if _, err := s.conn.Exec(ctx, step.sql, step.args...); err != nil {
+			t.Fatalf("%v: %s", err, step.sql)
+		}
+	}
+	rec := &recordingDB{db: s.pool}
+	repo := buildrepository.New(beginRecorder{rec, s.pool})
+	counts := map[int]int{}
+	for _, limit := range []int{2, 51} {
+		rec.reset()
+		list, err := repo.ListProjects(ctx, builddomain.ProjectQuery{Sort: builddomain.SortUpdated, Limit: limit})
+		if err != nil || len(list) != limit || len(list[0].Team) != 3 || list[0].TeamCount != 15 {
+			t.Fatalf("limit %d: %d projects, %v", limit, len(list), err)
+		}
+		counts[limit] = len(rec.calls)
+	}
+	if counts[2] != counts[51] {
+		t.Fatalf("statements by page length %v", counts)
+	}
+	last := rec.calls[len(rec.calls)-1]
+	if !strings.Contains(last.sql, "ListMembers") {
+		t.Fatalf("last statement %s", last.sql)
+	}
+	rows, err := s.conn.Query(ctx, "EXPLAIN (ANALYZE, BUFFERS) "+last.sql, last.args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("teams of 51 projects, %d statements a page:\n%s", counts[51], strings.Join(plan, "\n"))
 }

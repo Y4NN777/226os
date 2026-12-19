@@ -89,7 +89,12 @@ type Project struct {
 	Owner                                              Owner
 	OpenNeeds                                          int
 	Related                                            []Related
-	PublishedAt, CreatedAt, UpdatedAt                  time.Time
+	// Summary is one sentence. Team holds at most three members, without the owner, and TeamCount all of those the viewer
+	// may see: listed by their own choice, with a profile the viewer may open.
+	Summary                           string
+	Team                              []Owner
+	TeamCount                         int
+	PublishedAt, CreatedAt, UpdatedAt time.Time
 	// Stage is always set; License and Country are empty when not declared.
 	Stage, License, Country string
 }

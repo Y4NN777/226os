@@ -1156,6 +1156,8 @@ export interface components {
         Me: {
             account: components["schemas"]["Account"];
             profile: components["schemas"]["MyProfile"];
+            /** @description Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password. */
+            account_deletion_open: boolean;
         };
         AccountDeletionRequest: {
             /** Format: password */
@@ -1195,7 +1197,7 @@ export interface components {
             portfolio_url: string | null;
             bio: string | null;
             open_to_collab: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
@@ -1221,7 +1223,7 @@ export interface components {
             portfolio_url?: string | null;
             bio?: string | null;
             open_to_collab?: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility?: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
@@ -1505,10 +1507,16 @@ export interface components {
             /** Format: uri */
             github_url: string;
             description: string;
+            /** @description What the project is for, in one sentence. */
+            summary?: string;
             lang: components["schemas"]["Lang"];
             technologies: components["schemas"]["TagSlug"][];
             visibility: components["schemas"]["ProjectVisibility"];
             owner: components["schemas"]["AuthorRef"];
+            /** @description The first members of the team, without the owner, who chose to be listed and whose profile the caller may open. */
+            team?: components["schemas"]["AuthorRef"][];
+            /** @description How many members the rule of team lets this caller see. It never hints at the others. */
+            team_count?: number;
             open_needs_count: number;
             stage: components["schemas"]["ProjectStage"];
             /** @description SPDX license identifier; null when not declared. */

@@ -18,25 +18,25 @@ async function listOf() {
 }
 
 describe('BuildPage card and list views', () => {
-  it('shows cards by default, each a link, with the preview image or the tile', async () => {
+  it('shows cards by default, each a link, with its own woven cover', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /projects': () => page([project(), second]) });
     const { container } = await renderApp('/build');
     const list = await listOf();
-    expect(list).toHaveClass('ui-card-grid');
+    expect(list).toHaveClass('build-grid');
     expect(screen.getByRole('button', { name: 'Cartes' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('link', { name: 'kora-sdk' })).toHaveAttribute(
       'href',
       '/build/e0000000-0000-4000-8000-000000000001',
     );
-    const [withPreview, withoutPreview] = Array.from(list.children);
-    expect(withPreview?.querySelector('img')?.getAttribute('src')).toBe(
-      'https://opengraph.githubassets.com/1/kora-dev/kora-sdk',
-    );
-    expect(withoutPreview?.querySelector('img')).toBeNull();
-    expect(withoutPreview?.textContent).toContain('S');
-    expect(container.querySelectorAll('.build-thumb-card')).toHaveLength(1);
+    // Each project wears its own cloth, and nothing is loaded from another site.
+    const covers = Array.from(list.querySelectorAll('.build-cover-card'));
+    expect(covers).toHaveLength(2);
+    expect(container.querySelector('main img')).toBeNull();
+    const cloth = (cover: Element | undefined) =>
+      cover?.innerHTML.replace(/weave-[\w-]+/g, '') ?? '';
+    expect(cloth(covers[0])).not.toBe(cloth(covers[1]));
   });
 
   it('switches to the list and back, keeping aria-pressed and the address in step', async () => {
@@ -48,7 +48,7 @@ describe('BuildPage card and list views', () => {
 
     await user.click(screen.getByRole('button', { name: 'Liste' }));
     await waitFor(() => {
-      expect(screen.getByRole('list', { name: 'Projets' })).not.toHaveClass('ui-card-grid');
+      expect(screen.getByRole('list', { name: 'Projets' })).not.toHaveClass('build-grid');
     });
     expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Cartes' })).toHaveAttribute('aria-pressed', 'false');
@@ -56,7 +56,7 @@ describe('BuildPage card and list views', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cartes' }));
     await waitFor(() => {
-      expect(screen.getByRole('list', { name: 'Projets' })).toHaveClass('ui-card-grid');
+      expect(screen.getByRole('list', { name: 'Projets' })).toHaveClass('build-grid');
     });
     expect(router.state.location.search).toEqual({ view: 'cards' });
   });
@@ -67,7 +67,7 @@ describe('BuildPage card and list views', () => {
     const user = userEvent.setup({ delay: null });
     const { router } = await renderApp('/build?stage=idea&sort=needs&view=list');
     const list = await listOf();
-    expect(list).not.toHaveClass('ui-card-grid');
+    expect(list).not.toHaveClass('build-grid');
     expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Cartes' }));
@@ -97,7 +97,7 @@ describe('BuildPage card and list views', () => {
     localStorage.setItem('226os.view.build', 'list');
     mockApi({ 'GET /projects': () => page([project()]) });
     await renderApp('/build');
-    expect(await listOf()).not.toHaveClass('ui-card-grid');
+    expect(await listOf()).not.toHaveClass('build-grid');
   });
 
   it('lets the address win over the remembered choice', async () => {
@@ -105,7 +105,7 @@ describe('BuildPage card and list views', () => {
     localStorage.setItem('226os.view.build', 'list');
     mockApi({ 'GET /projects': () => page([project()]) });
     await renderApp('/build?view=cards');
-    expect(await listOf()).toHaveClass('ui-card-grid');
+    expect(await listOf()).toHaveClass('build-grid');
   });
 
   it('remembers the choice made with the switch', async () => {

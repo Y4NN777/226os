@@ -619,13 +619,20 @@ Look
 
 Projects
 - [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
-- [ ] Project page: presentation, needs, channels, team, activity.
+- [x] Projects page: grid of four, woven covers, purpose, people, country, green badge, filters by name, country, skill and technology in the address.
+- [x] Project page: cover, presentation, needs, channels and team.
+- [x] Signed-in home: the problem in words, a trade that changes the order and is kept on the device, your projects, projects to join. Tests: `home/HomePage.test.tsx`.
+- [ ] Project page: activity.
+- [ ] « Vos projets » also lists the projects of a team the member joined: needs a filter on `listProjects`.
+- [ ] Import of GitHub projects from the account of their author.
+- [ ] « On cherche quelqu’un » across all projects: needs an operation that lists open needs of every project.
 - [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
-- [ ] Close and reopen a need; time and level of a need: the pages.
+- [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
+- [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
 - [x] A person without an account is shown by login only, in the API and in the import (ADR-0018, proposed).
 - [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019, proposed). Off until `ACCOUNT_DELETION=true`.
 - [ ] The screens of account deletion and of the download; the privacy page says what backups keep.

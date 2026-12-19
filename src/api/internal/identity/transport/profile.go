@@ -45,7 +45,7 @@ func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(h.logger, w, r, apperr.Wrap(apperr.CodeInternal, err))
 		return
 	}
-	writeJSON(w, http.StatusOK, apigen.Me{Account: acct, Profile: myProfileJSON(view.Profile)})
+	writeJSON(w, http.StatusOK, apigen.Me{Account: acct, Profile: myProfileJSON(view.Profile), AccountDeletionOpen: view.DeletionOpen})
 }
 
 // UpdateMyProfile serves PATCH /me/profile: member only, JSON Merge Patch.

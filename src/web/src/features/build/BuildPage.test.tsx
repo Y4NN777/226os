@@ -21,27 +21,22 @@ async function expectAlert(text: string) {
 }
 
 describe('BuildPage list', () => {
-  it('lists projects as links with technologies, open needs and owner, in French', async () => {
+  it('lists projects as links with technologies, open needs and people, in French', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /projects': () => page([project(), second]) });
     await renderApp('/build');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Construire' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projets' })).toBeInTheDocument();
     const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByText('Construire')).toHaveAttribute('aria-current', 'page');
+    expect(within(crumbs).getByText('Projets')).toHaveAttribute('aria-current', 'page');
     const link = await screen.findByRole('link', { name: 'kora-sdk' });
     expect(link).toHaveAttribute('href', `/build/${projectId}`);
     const results = screen.getByRole('region', { name: 'Projets' });
-    expect(within(results).getByText('mobile-money')).toBeInTheDocument();
-    expect(within(results).getByText('1 besoin ouvert')).toBeInTheDocument();
+    expect(within(results).getByText('Mobile money')).toBeInTheDocument();
+    expect(within(results).getByText('Cherche 1 personne')).toBeInTheDocument();
     expect(within(results).getByText('Aucun besoin ouvert')).toBeInTheDocument();
-    expect(within(results).getAllByRole('link', { name: 'Kofi Mensah' })[0]).toHaveAttribute(
-      'href',
-      '/profils/kofi',
-    );
+    expect(within(results).getAllByText(/Équipe\s: Kofi Mensah/)[0]).toBeInTheDocument();
   });
 
   it('loads the next page with the opaque cursor', async () => {
@@ -95,9 +90,9 @@ describe('BuildPage list', () => {
     mockApi({ 'GET /projects': () => page([]) });
     await renderApp('/build');
     expect(
-      await screen.findByRole('link', { name: 'Se connecter pour proposer un projet' }),
+      await screen.findByRole('link', { name: 'Se connecter pour publier un projet' }),
     ).toHaveAttribute('href', '/connexion?next=%2Fbuild');
-    expect(screen.queryByRole('button', { name: 'Proposer un projet' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publier un projet' })).not.toBeInTheDocument();
   });
 });
 
@@ -121,12 +116,12 @@ describe('BuildPage rows', () => {
           second,
         ]),
     });
-    await renderApp('/build');
+    await renderApp('/build?view=list');
     const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
     expect(row).not.toBeNull();
     const scope = within(row as HTMLElement);
     expect(scope.getByText('Privé')).toBeVisible();
-    expect(scope.getByText('1 besoin ouvert')).toBeVisible();
+    expect(scope.getByText('Cherche 1 personne')).toBeVisible();
     expect(scope.getByText('8 nov. 2026').closest('time')).toHaveAttribute(
       'datetime',
       '2026-11-08T12:00:00Z',
@@ -141,9 +136,9 @@ describe('BuildPage rows', () => {
   it('words the open-needs pill in English', async () => {
     setLanguages(['en-US']);
     mockApi({ 'GET /projects': () => page([project({ open_needs_count: 3 }), second]) });
-    await renderApp('/build');
+    await renderApp('/build?view=list');
     const results = await screen.findByRole('region', { name: 'Projects' });
-    expect(await within(results).findByText('3 open needs')).toBeVisible();
+    expect(await within(results).findByText('Looking for 3 people')).toBeVisible();
     expect(within(results).getByText('No open need')).toBeVisible();
   });
 });
@@ -191,7 +186,7 @@ const created = project({ id: 'e0000000-0000-4000-8000-0000000000bb' });
 async function openForm() {
   const user = userEvent.setup({ delay: null });
   await renderApp('/build');
-  await user.click(await screen.findByRole('button', { name: 'Proposer un projet' }));
+  await user.click(await screen.findByRole('button', { name: 'Publier un projet' }));
   return user;
 }
 
@@ -357,7 +352,7 @@ describe('BuildPage create form', () => {
       });
       const user = userEvent.setup({ delay: null });
       const { router } = await renderApp('/build');
-      await user.click(await screen.findByRole('button', { name: 'Proposer un projet' }));
+      await user.click(await screen.findByRole('button', { name: 'Publier un projet' }));
       await user.type(
         screen.getByRole('textbox', { name: /Dépôt GitHub/ }),
         'https://github.com/kora-dev/kora-sdk',

@@ -229,7 +229,7 @@ Feature: Visibilité du profil
     Then il voit le nom d'utilisateur et le nom affiché d'Alice comme autrice
 ```
 
-**Extension : lien du portfolio (demande du propriétaire, 2026-12-19).** Le profil reçoit `portfolio_url`, avec son audience dans `field_visibility.portfolio` (public par défaut, comme `github`). Le serveur n'ouvre jamais ce lien.
+**Extension : lien du portfolio (demande du propriétaire, 2026-12-19).** Le profil reçoit `portfolio_url`, avec son audience dans `field_visibility.portfolio` (privé par défaut, comme les autres champs du profil). Le serveur n'ouvre jamais ce lien.
 
 ```gherkin
 Feature: Portfolio d'un membre
@@ -243,6 +243,22 @@ Feature: Portfolio d'un membre
     Given Alice est authentifiée
     When elle enregistre une adresse http, javascript, data, une adresse IP, localhost ou une adresse avec un mot de passe
     Then la réponse est 422 sur le champ portfolio_url et rien n'est enregistré
+```
+
+**Extension : rien de public sans un choix (règle du propriétaire, 2026-12-19).** Le pseudo et le nom affiché restent visibles, une signature en a besoin.
+
+```gherkin
+Feature: Vie privée par défaut
+  Scenario: Un compte neuf ne montre que son pseudo
+    Given Alice vient de créer son compte et remplit son pays, ses langues, ses compétences, sa présentation, GitHub et son portfolio
+    When un visiteur ou un membre ouvre son profil
+    Then il ne reçoit aucun de ces champs
+    And Alice les voit
+    And Alice n'est pas dans l'annuaire tant qu'elle ne le demande pas
+
+  Scenario: Les comptes existants gardent leurs choix
+    Given Bob avait un compte avant cette règle
+    Then l'audience de chacun de ses champs n'a pas changé
 ```
 
 **Extension : supprimer son compte et télécharger ses données (ADR-0019, PROPOSÉ, 2026-12-19).** Fermé partout tant que `ACCOUNT_DELETION` ne vaut pas `true`.

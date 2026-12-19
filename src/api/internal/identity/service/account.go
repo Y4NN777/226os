@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -42,10 +44,26 @@ func WithAccounts(store Accounts, deletion bool) Option {
 	return func(s *Service) { s.accounts, s.deletion = store, deletion }
 }
 
+// UsernameHasher returns the keyed hash under which the username of an erased account stays reserved for a year. Sign-up
+// and the erasure job must use the same secret. The username is hashed as it is stored: the contract and
+// profiles_username_ck only allow one spelling, in lower case.
+func UsernameHasher(secret []byte) func(username string) [32]byte {
+	key := subkey(secret, "username-reservation")
+	return func(username string) (out [32]byte) {
+		m := hmac.New(sha256.New, key)
+		m.Write([]byte(username))
+		copy(out[:], m.Sum(nil))
+		return out
+	}
+}
+
+// deletionOpen reports whether new deletion requests are taken (ACCOUNT_DELETION).
+func (s *Service) deletionOpen() bool { return s.accounts != nil && s.deletion }
+
 // RequestDeletion closes the caller's account after checking their password again, and returns the date of the
 // erasure. Every session has ended when it returns.
 func (s *Service) RequestDeletion(ctx context.Context, acct domain.Account, plain string) (time.Time, error) {
-	if s.accounts == nil || !s.deletion {
+	if !s.deletionOpen() {
 		return time.Time{}, apperr.New(apperr.CodeServiceUnavailable, "Account deletion is not available yet.")
 	}
 	// A bucket of its own: wrong passwords here never use up the tries of a sign-in.

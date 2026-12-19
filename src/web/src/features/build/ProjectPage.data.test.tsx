@@ -39,7 +39,7 @@ describe('ProjectPage stage, country and licence', () => {
     await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
     const scope = within(screen.getByRole('main'));
     expect(scope.getByText('Prototype')).toBeVisible();
-    expect(scope.getByText('SN')).toBeInTheDocument();
+    expect(scope.getByText('Sénégal')).toBeInTheDocument();
     expect(scope.getByText('Sénégal')).toBeInTheDocument();
   });
 

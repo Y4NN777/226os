@@ -108,9 +108,10 @@ type Store interface {
 	ListProfiles(ctx context.Context, q domain.DirectoryQuery) ([]domain.DirectoryEntry, error)
 }
 
-// NewAccount is the sign-up write model. Password is the PHC hash.
+// NewAccount is the sign-up write model. Password is the PHC hash. UsernameHash finds a reservation of the name.
 type NewAccount struct {
 	Email, Username, DisplayName, PasswordHash, UIlang string
+	UsernameHash                                       [32]byte
 }
 
 // SignUpInput is the validated sign-up request.
@@ -132,8 +133,9 @@ type Service struct {
 	mail  mailer.Mailer
 	// Purpose keys derived from the shared secret (the same secret signs
 	// pagination cursors), so no purpose ever uses the secret itself.
-	bucketKeyKey []byte // HMAC key for rate-limit bucket keys
-	csrfKey      []byte // HMAC key for CSRF tokens
+	bucketKeyKey []byte                         // HMAC key for rate-limit bucket keys
+	csrfKey      []byte                         // HMAC key for CSRF tokens
+	usernameHash func(username string) [32]byte // reservation of an erased username
 	now          func() time.Time
 	cursors      Cursors          // signs the people-directory cursors (WithCursors)
 	baseURL      string           // public origin for mail links; empty means bare codes only
@@ -154,6 +156,7 @@ func New(store Store, mail mailer.Mailer, hmacKey []byte, opts ...Option) *Servi
 		store: store, mail: mail, now: time.Now, spawn: func(f func()) { go f() },
 		bucketKeyKey: subkey(hmacKey, "rate-limit-bucket"),
 		csrfKey:      subkey(hmacKey, "csrf"),
+		usernameHash: UsernameHasher(hmacKey),
 	}
 	for _, o := range opts {
 		o(svc)
@@ -374,7 +377,7 @@ func (s *Service) SignUp(ctx context.Context, in SignUpInput) error {
 	}
 	acct, err := s.store.CreateAccount(ctx, NewAccount{
 		Email: email, Username: in.Username, DisplayName: display,
-		PasswordHash: phc, UIlang: in.UIlang,
+		PasswordHash: phc, UIlang: in.UIlang, UsernameHash: s.usernameHash(in.Username),
 	})
 	if err != nil {
 		if errors.Is(err, domain.ErrEmailTaken) || errors.Is(err, domain.ErrUsernameTaken) {

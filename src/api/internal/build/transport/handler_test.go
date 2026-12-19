@@ -238,6 +238,21 @@ func TestAuthzCreateProjectAnonymous(t *testing.T) {
 	}
 }
 
+func TestProjectCardFacts(t *testing.T) {
+	p := project()
+	p.Summary, p.Team, p.TeamCount = "Un outil libre", []domain.Owner{{ID: bobID, Username: "bob", DisplayName: "Bob"}}, 4
+	rec := httptest.NewRecorder()
+	handler(t, &fakeStore{projects: []domain.Project{p}}).GetProject(rec, req(t, subject.Subject{}, http.MethodGet, ""), uuid.MustParse(projID))
+	got := decode[apigen.Project](t, rec)
+	if got.Summary == nil || *got.Summary != "Un outil libre" || got.Team == nil || len(*got.Team) != 1 || (*got.Team)[0].Username != "bob" ||
+		got.TeamCount == nil || *got.TeamCount != 4 {
+		t.Fatalf("%s", rec.Body.String())
+	}
+	if rec.Header().Get("Vary") != "Cookie" || rec.Header().Get("Cache-Control") != "private, no-cache" {
+		t.Fatalf("the team depends on the caller: %v", rec.Header())
+	}
+}
+
 func TestGetProject(t *testing.T) {
 	rec := httptest.NewRecorder()
 	handler(t, &fakeStore{projects: []domain.Project{project()}}).GetProject(rec, req(t, subject.Subject{}, http.MethodGet, ""), uuid.MustParse(projID))

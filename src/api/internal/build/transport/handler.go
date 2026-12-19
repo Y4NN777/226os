@@ -48,6 +48,7 @@ func (h *Handler) ListProjects(w http.ResponseWriter, r *http.Request, params ap
 	for i, p := range page.Items {
 		items[i] = projectJSON(p)
 	}
+	httpx.ViewerScoped(w) // private projects and the team depend on who asks
 	writeJSON(w, http.StatusOK, apigen.ProjectPage{Items: items, NextCursor: next(page.NextCursor), Total: page.Total})
 }
 
@@ -79,6 +80,7 @@ func (h *Handler) GetProject(w http.ResponseWriter, r *http.Request, projectID a
 		h.fail(w, r, err)
 		return
 	}
+	httpx.ViewerScoped(w)
 	writeJSON(w, http.StatusOK, projectJSON(p))
 }
 
@@ -190,7 +192,12 @@ func projectJSON(p domain.Project) apigen.Project {
 		lang := apigen.Lang(l.Lang)
 		related[i] = apigen.RelatedLink{Id: mustID(l.ID), Type: apigen.RelatedLinkType(l.Type), Title: l.Title, Lang: &lang}
 	}
+	team := make([]apigen.AuthorRef, len(p.Team))
+	for i, m := range p.Team {
+		team[i] = byline.Ref(mustID(m.ID), m.Username, m.DisplayName, "")
+	}
 	return apigen.Project{
+		Summary: orNull(p.Summary), Team: &team, TeamCount: &p.TeamCount,
 		Id: mustID(p.ID), Name: p.Name, GithubUrl: p.GitHubURL, Description: p.Description, Lang: apigen.Lang(p.Lang),
 		Technologies: p.Technologies, Visibility: apigen.ProjectVisibility(p.Visibility),
 		Owner:          byline.Ref(mustID(p.Owner.ID), p.Owner.Username, p.Owner.DisplayName, ""),

@@ -1048,8 +1048,11 @@ type Markdown = string
 
 // Me defines model for Me.
 type Me struct {
-	Account Account   `json:"account"`
-	Profile MyProfile `json:"profile"`
+	Account Account `json:"account"`
+
+	// AccountDeletionOpen Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
+	AccountDeletionOpen bool      `json:"account_deletion_open"`
+	Profile             MyProfile `json:"profile"`
 }
 
 // MembershipUpdate The choice of a member.
@@ -1074,7 +1077,7 @@ type MyProfile struct {
 	Country          *CountryCode    `json:"country"`
 	DisplayName      string          `json:"display_name"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
@@ -1213,7 +1216,7 @@ type ProfileUpdate struct {
 	Country     *CountryCode `json:"country,omitempty"`
 	DisplayName *string      `json:"display_name,omitempty"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility *struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
@@ -1268,8 +1271,17 @@ type Project struct {
 	// Stage Maturity of a project (projects_stage_ck). A project with a GitHub repository may take any stage.
 	//
 	// Examples: prototype
-	Stage        ProjectStage `json:"stage"`
-	Technologies []TagSlug    `json:"technologies"`
+	Stage ProjectStage `json:"stage"`
+
+	// Summary What the project is for, in one sentence.
+	Summary *string `json:"summary,omitempty"`
+
+	// Team The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+	Team *[]AuthorRef `json:"team,omitempty"`
+
+	// TeamCount How many members the rule of team lets this caller see. It never hints at the others.
+	TeamCount    *int      `json:"team_count,omitempty"`
+	Technologies []TagSlug `json:"technologies"`
 
 	// UpdatedAt RFC 3339, UTC (suffix Z).
 	//

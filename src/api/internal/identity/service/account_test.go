@@ -255,3 +255,29 @@ func TestExportMyData(t *testing.T) {
 		t.Fatalf("no store: %v", err)
 	}
 }
+
+// Sign-up and the erasure job must agree on the hash of a username, and the hash must depend on the secret.
+func TestUsernameHasher(t *testing.T) {
+	secret := []byte("0123456789abcdef0123456789abcdef")
+	svc, _, _, _ := accountSvc(t, true)
+	hash := UsernameHasher(secret)
+	if hash("ann") != svc.usernameHash("ann") || hash("ann") == hash("bob") || hash("ann") == UsernameHasher([]byte("another secret of thirty-two byte"))("ann") {
+		t.Fatal("unexpected username hash")
+	}
+}
+
+// The page learns that deletion is closed before it asks for a password: the answer is the one RequestDeletion gives.
+func TestGetMeSaysWhetherDeletionIsOpen(t *testing.T) {
+	for _, open := range []bool{true, false} {
+		svc, st, _, _ := accountSvc(t, open)
+		seedProfile(st, "ann", "u1", domain.VisibilityPublic)
+		view, err := svc.GetMe(t.Context(), st.accounts["u1"])
+		if err != nil || view.DeletionOpen != open {
+			t.Fatalf("switch %t: view says %t, %v", open, view.DeletionOpen, err)
+		}
+		_, err = svc.RequestDeletion(t.Context(), st.accounts["u1"], testPassword)
+		if (err == nil) != open {
+			t.Fatalf("switch %t: request answers %v", open, err)
+		}
+	}
+}

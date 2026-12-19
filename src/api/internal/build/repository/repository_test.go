@@ -179,7 +179,12 @@ var (
 )
 
 func projectRow(techs []string) []any {
-	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF"}
+	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence"}
+}
+
+// teamRow is one ListMembers row of the project.
+func teamRow(user, name, role string) []any {
+	return []any{uid(projID), uid(user), name, name, role, true, ts(), "", int32(5)}
 }
 
 func TestProjectFactsConstraints(t *testing.T) {
@@ -330,18 +335,19 @@ func TestUpdateProject(t *testing.T) {
 
 func TestGetProject(t *testing.T) {
 	related := rows([]any{uid(projID), "question", uid(qID), "Q", "fr"})
-	p, err := New(db(t, rows(projectRow(nil)), related)).GetProject(t.Context(), projID, userID)
+	p, err := New(db(t, rows(projectRow(nil)), related, rows(teamRow(userID, "alice", "owner"), teamRow(needID, "bob", "member")))).GetProject(t.Context(), projID, userID)
 	want := domain.Project{
 		ID: projID, Name: "Repo", GitHubURL: "https://github.com/o/r", Description: "D", Lang: "fr", Visibility: "public",
 		Technologies: []string{}, Owner: domain.Owner{ID: userID, Username: "alice", DisplayName: "Alice"}, OpenNeeds: 1,
 		Related:     []domain.Related{{Type: "question", ID: qID, Title: "Q", Lang: "fr"}},
 		PublishedAt: ts().Time, CreatedAt: ts().Time, UpdatedAt: ts().Time,
-		Stage: "prototype", License: "MIT", Country: "BF",
+		Stage: "prototype", License: "MIT", Country: "BF", Summary: "One sentence",
+		Team: []domain.Owner{{ID: needID, Username: "bob", DisplayName: "bob"}}, TeamCount: 5,
 	}
 	if err != nil || !reflect.DeepEqual(p, want) {
 		t.Fatalf("got %+v %v", p, err)
 	}
-	p, err = New(db(t, rows(projectRow([]string{"go"})), none)).GetProject(t.Context(), projID, "")
+	p, err = New(db(t, rows(projectRow([]string{"go"})), none, none)).GetProject(t.Context(), projID, "")
 	if err != nil || p.Related == nil || len(p.Related) != 0 || p.Technologies[0] != "go" {
 		t.Fatalf("anonymous %+v %v", p, err)
 	}
@@ -356,6 +362,7 @@ func TestGetProject(t *testing.T) {
 		{name: "missing", f: db(t, none), id: projID, want: domain.ErrNotFound},
 		{name: "query", f: db(t, fail(errDB)), id: projID, want: errDB},
 		{name: "related", f: db(t, rows(projectRow(nil)), fail(errDB)), id: projID, want: errDB},
+		{name: "team", f: db(t, rows(projectRow(nil)), none, fail(errDB)), id: projID, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -370,7 +377,7 @@ func TestGetProject(t *testing.T) {
 
 func TestListProjects(t *testing.T) {
 	at := ts().Time
-	list, err := New(db(t, rows(projectRow(nil)), none)).ListProjects(t.Context(), domain.ProjectQuery{
+	list, err := New(db(t, rows(projectRow(nil)), none, none)).ListProjects(t.Context(), domain.ProjectQuery{
 		ViewerID: userID, Q: "pay", Technology: "go", Skill: "go", OpenNeeds: true, Sort: domain.SortNeeds, AfterNeeds: 2, AfterAt: &at, AfterID: projID, Limit: 21,
 		Stage: "active", Country: "BF", License: "MIT",
 	})
@@ -390,6 +397,7 @@ func TestListProjects(t *testing.T) {
 		{name: "bad cursor id", f: db(t), q: domain.ProjectQuery{AfterID: "x"}},
 		{name: "query", f: db(t, fail(errDB)), want: errDB},
 		{name: "related", f: db(t, rows(projectRow(nil)), fail(errDB)), want: errDB},
+		{name: "team", f: db(t, rows(projectRow(nil)), none, fail(errDB)), want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

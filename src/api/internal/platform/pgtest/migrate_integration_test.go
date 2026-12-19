@@ -25,6 +25,7 @@ var p0Tables = []string{
 	"user_skills", "users", "votes",
 	"github_developers", "github_developer_optouts", // 00014, ADR-0016
 	"project_members", "project_channels", "channel_messages", // 00015, ADR-0017
+	"username_reservations", // 00018, ADR-0019
 }
 
 func TestFreshMigrationToHead(t *testing.T) {
@@ -39,15 +40,15 @@ func TestFreshMigrationToHead(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	p, err := newProvider(db, migrationsFS(t))
 	if err != nil {
-		t.Fatalf("goose provider (expected migrations 00001..00017 in db/migrations): %v", err)
+		t.Fatalf("goose provider (expected migrations 00001..00019 in db/migrations): %v", err)
 	}
 
 	results, err := p.Up(ctx)
 	if err != nil {
 		t.Fatalf("goose up on an empty database: %v", err)
 	}
-	if len(results) != 17 {
-		t.Fatalf("applied %d migrations, want 17", len(results))
+	if len(results) != 19 {
+		t.Fatalf("applied %d migrations, want 19", len(results))
 	}
 	for i, r := range results {
 		if r.Source.Version != int64(i+1) {
@@ -57,8 +58,8 @@ func TestFreshMigrationToHead(t *testing.T) {
 			t.Errorf("migration %d: %v", r.Source.Version, r.Error)
 		}
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 17 {
-		t.Fatalf("GetDBVersion = %d, %v; want 17", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 19 {
+		t.Fatalf("GetDBVersion = %d, %v; want 19", v, err)
 	}
 
 	// Second run is a no-op.
@@ -84,7 +85,7 @@ func TestFreshMigrationToHead(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}; !slices.Equal(got, want) {
+	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19}; !slices.Equal(got, want) {
 		t.Fatalf("goose_db_version applied = %v, want %v", got, want)
 	}
 }
@@ -111,8 +112,8 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 43 {
-		t.Fatalf("test inventory has %d tables, want 43", len(p0Tables))
+	if len(p0Tables) != 44 {
+		t.Fatalf("test inventory has %d tables, want 44", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
@@ -181,7 +182,7 @@ func TestResourceCategoriesAreTheOwnerApprovedList(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(codes) != 18 {
-		t.Errorf("resource_categories has %d rows, want 18", len(codes))
+		t.Errorf("resource_categories has %d rows, want 19", len(codes))
 	}
 	if !slices.Equal(codes, resourceCategoryCodes) {
 		t.Errorf("resource_categories codes in sort order = %v\nwant %v", codes, resourceCategoryCodes)
@@ -287,8 +288,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 17 {
-		t.Fatalf("head version = %d, %v; want 17", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 19 {
+		t.Fatalf("head version = %d, %v; want 19", v, err)
 	}
 
 	var visibility string
@@ -297,6 +298,17 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	}
 	if visibility != "public" {
 		t.Fatalf("existing profile visibility = %q, want public", visibility)
+	}
+	// The private defaults of 00019 are for new profiles: the member who was there keeps every audience.
+	const audiences = `concat_ws(' ', country_visibility, languages_visibility, skills_visibility, github_visibility, bio_visibility)`
+	var kept, fresh string
+	if err := db.QueryRowContext(ctx, `SELECT `+audiences+` FROM profiles WHERE user_id = $1`, userID).Scan(&kept); err != nil || kept != "public public public public public" {
+		t.Fatalf("existing audiences = %q, %v; want them unchanged", kept, err)
+	}
+	if err := db.QueryRowContext(ctx, `WITH u AS (INSERT INTO users (email) VALUES ('new@example.org') RETURNING id)
+		INSERT INTO profiles (user_id, username, display_name) SELECT id, 'new', 'New' FROM u
+		RETURNING `+audiences+` || ' ' || portfolio_visibility`).Scan(&fresh); err != nil || fresh != "private private private private private private" {
+		t.Fatalf("audiences of a new profile = %q, %v; want all private", fresh, err)
 	}
 	var topics, categories int
 	if err := db.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM learn_topics), (SELECT count(*) FROM resource_categories)`).Scan(&topics, &categories); err != nil {

@@ -5,7 +5,7 @@
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** the API, the database and the erasure job. The screens are a later unit. Nothing is erased in any environment until `ACCOUNT_DELETION=true` is set there.
 - **Amends:** [ADR-0003](0003-authentication-sessions-csrf-rate-limits.md) (sign-in of an account that waits for its erasure). [ADR-0005](0005-data-model-migrations-search.md) point 15 and [DATABASE_DESIGN](../spec-kit/DATABASE_DESIGN.md) 1.1 already say how a deleted account looks: they are applied, not changed.
-- **Related:** migration `00017_account_closing.sql`; `db/queries/account.sql`; `src/api/internal/identity`; [`AUTHORIZATION_MATRIX.md`](../spec-kit/AUTHORIZATION_MATRIX.md).
+- **Related:** migrations `00017_account_closing.sql` and `00018_username_reservations.sql`; `db/queries/account.sql`; `src/api/internal/identity`; [`AUTHORIZATION_MATRIX.md`](../spec-kit/AUTHORIZATION_MATRIX.md).
 
 ## Context
 
@@ -38,21 +38,27 @@ ADR-0005 promises that personal data goes within 30 days of the request and that
 
 9. **Chosen: D.** A public project stays if somebody else joined it, applied to it or wrote in it. Its open needs close, because nobody can accept an answer any more. Every other project, and every private one (nobody but its owner could see it, ADR-0017), is removed and its texts are emptied. Messages written there by other people are not touched.
 
+10. **The repository address stays** on a kept project (owner `Y4NN777`, 2026-12-19): without it the team loses the project. It often contains the owner's login, so the screen says it before the person leaves, and suggests making the project private first.
+
+### The freed username
+
+11. **Reserved for one year** from the erasure (owner `Y4NN777`, 2026-12-19), so that nobody takes the place of somebody who left; free again after that. Signing up with it gets the answer of a taken username, so it tells nobody that a person left.
+12. The erasure statement itself writes the reservation. `username_reservations` holds only a hash of the name and an end date: no name, no account, no reason. The hash is keyed with the existing `CURSOR_KEY` under a label of its own, like the other identity keys. Changing that key forgets the reservations, which is accepted.
+13. An expired reservation never blocks, even when the job is off. The job removes it.
+
 ### Downloading
 
-10. `GET /me/export` gives the member a JSON file of their account, their profile and what they wrote. Only for themselves, 3 times per hour, `Cache-Control: no-store`. It names nobody else, and holds no hash, token, address or device. The list is bounded at 10 000 entries and `complete` says whether everything is in it.
+14. `GET /me/export` gives the member a JSON file of their account, their profile and what they wrote. Only for themselves, 3 times per hour, `Cache-Control: no-store`. It names nobody else, and holds no hash, token, address or device. The list is bounded at 10 000 entries and `complete` says whether everything is in it.
 
 ### Switch
 
-11. `ACCOUNT_DELETION` is `false` unless set to `true`, in every environment. While it is off the job does not start and `POST /me/deletion` answers 503, so that nobody is promised an erasure that would not happen. Cancelling and downloading always work.
+15. `ACCOUNT_DELETION` is `false` unless set to `true`, in every environment. While it is off the job does not start and `POST /me/deletion` answers 503, so that nobody is promised an erasure that would not happen. `GET /me` says it in `account_deletion_open`, so the page never asks for a password in vain. Cancelling and downloading always work.
 
 ## Consequences
 
 - The previous image treats `closing` as not active: after a rollback the person stays hidden and cannot sign in, and nothing is erased.
 - Backups keep the data until they expire. The privacy page must say so.
 
-## Questions for the owner
+## Question for the owner
 
-- **Repository address.** A kept project keeps its GitHub address, which often contains the owner's login. Without it the team loses the project. The screen can advise making the project private first. Should the erasure remove it instead?
-- **Usernames.** An erased username is free again. Should it stay reserved for a while, so that nobody takes the place of somebody who left?
 - **Texts.** A name written by the person inside their own published text stays. Only they know it is there, and the download helps them find it.

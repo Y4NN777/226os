@@ -128,7 +128,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	defer stopPurge()
 	stopImport := startGitHubImport(ctx, cfg.GitHubImport, identRepo, logger)
 	defer stopImport()
-	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, logger)
+	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, service.UsernameHasher(cfg.CursorKey), logger)
 	defer stopErasure()
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Addr)
 	if err != nil {
@@ -166,11 +166,11 @@ func startGitHubImport(ctx context.Context, enabled bool, store committers.Store
 
 // startErasure runs the account erasure job (ADR-0019) when account deletion is switched on, until the returned function
 // is called, which waits for it. Disabled, it starts nothing and no account is ever erased.
-func startErasure(ctx context.Context, enabled bool, store erasure.Store, logger *slog.Logger) (stop func()) {
+func startErasure(ctx context.Context, enabled bool, store erasure.Store, hash erasure.Hasher, logger *slog.Logger) (stop func()) {
 	if !enabled {
 		return func() {}
 	}
-	return erasure.Start(ctx, store, erasure.Every, time.Now, logger)
+	return erasure.Start(ctx, store, hash, erasure.Every, time.Now, logger)
 }
 
 // Main runs the API and calls exit only on failure (exit(0) would be a no-op).

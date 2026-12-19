@@ -66,7 +66,13 @@ export function DisplayNameForm({
       api.call(() => api.client.PATCH('/me/profile', { body: { display_name: displayName } })),
     onSuccess: (profile) => {
       queryClient.setQueryData<Me>(meQueryKey, (old) =>
-        old ? { account: { ...old.account, display_name: profile.display_name }, profile } : old,
+        old
+          ? {
+              ...old,
+              account: { ...old.account, display_name: profile.display_name },
+              profile,
+            }
+          : old,
       );
       queryClient.setQueryData<SessionState>(sessionQueryKey, (old) =>
         old?.user ? { ...old, user: { ...old.user, display_name: profile.display_name } } : old,

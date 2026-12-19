@@ -35,4 +35,9 @@ export const storedItems: readonly StoredItem[] = [
     purpose: 'legal.cookies.welcome',
     type: 'legal.cookies.device',
   },
+  {
+    names: ['226os.trade'],
+    purpose: 'legal.cookies.trade',
+    type: 'legal.cookies.device',
+  },
 ];

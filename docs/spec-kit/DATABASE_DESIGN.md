@@ -179,7 +179,7 @@ DDL: see `db/migrations/00003_identity.sql`.
 
 DDL: see `db/migrations/00003_identity.sql`.
 
-**`profiles`** - one public profile per user with per-field visibility. **Defaults: display name, username, skills, country, bio, GitHub username, `open_to_collab` and languages are public**; the owner can narrow each optional field to `members` or `private`. **Email is never public** and is not a profile field. Enforces: profile belongs to user; unique username; validated country/languages; explicit visibility.
+**`profiles`** - one public profile per user with per-field visibility. **Defaults since `00019` (owner rule, 2026-12-19): the username and the display name are public, every field the member fills in (country, languages, skills, bio, GitHub, portfolio) starts as `private`**; the member opens each one to `members` or `public`. Profiles created before keep the audiences they had, public by default then. **Email is never public** and is not a profile field. Enforces: profile belongs to user; unique username; validated country/languages; explicit visibility.
 
 DDL: see `db/migrations/00003_identity.sql`.
 
@@ -191,7 +191,7 @@ DDL: see `db/migrations/00003_identity.sql`.
 Semantics (`ROADMAP.md` section 10, C14):
 
 - `GET /profiles/{username}`: `public` is visible to everyone, `members` to authenticated members only, `private` to the owner only. Everyone else gets a 404 whose body is identical to an unknown or deleted username. Moderators get no special profile access.
-- `portfolio_url text NULL` and `portfolio_visibility text NOT NULL DEFAULT 'public'` (`db/migrations/00016_profile_portfolio.sql`, owner request of 2026-12-19): the link of the member's portfolio and its audience, with the rule and the default of `github_username`. `profiles_portfolio_url_ck` refuses anything but an `https://` address of at most 300 characters without a space; the API also requires a domain name and refuses an IP address, `localhost` and a user name. The server never opens the link, and neither search nor the directory reads it.
+- `portfolio_url text NULL` and `portfolio_visibility` (`db/migrations/00016_profile_portfolio.sql`, owner request of 2026-12-19; private by default since `00019`): the link of the member's portfolio and its audience, with the rule and the default of `github_username`. `profiles_portfolio_url_ck` refuses anything but an `https://` address of at most 300 characters without a space; the API also requires a domain name and refuses an IP address, `localhost` and a user name. The server never opens the link, and neither search nor the directory reads it.
 - Author bylines on published content keep showing the username and display name whatever `profile_visibility` says; deleted accounts still show "membre supprimé" (1.1).
 - People directory (E5): a profile is listed for a caller only if the user is `active`, `profile_visibility` allows that caller, `open_to_collab = true` and `open_to_collab_visibility` allows that caller. Demo seed accounts (`provenance = 'demo'`) are listed only in `local-dev` (`include_demo`, set from `APP_ENV`). Listed fields and filters use only fields visible to the caller. Email is never selected.
 - Not decided: how suspended users are treated by `GET /profiles/{username}`.
@@ -496,6 +496,8 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00013_error_report_source` | `error_reports.source_id` with a composite FK to `resource_sources (id, resource_id)` (S2 error reports, PR #96) | Lock notes in the migration header. Correction (issue #117 note, 2026-11-14): adding the foreign key takes the SHARE ROW EXCLUSIVE lock on **both** tables, `error_reports` and the referenced `resource_sources`, not only on `error_reports` as the header says; both locks are short (the new column is NULL everywhere, so validation is trivial). The merged migration stays unchanged (immutable). |
 | `00016_profile_portfolio` | `profiles.portfolio_url`, `profiles.portfolio_visibility` with their named CHECKs (3.2) | Nullable column and constant default (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECKs scan `profiles`, small at P0. |
 | `00017_account_closing` | `users.erase_after`, the `closing` status, `users_closing_ck`, `users_erase_after_idx`, view `bylines` (ADR-0019) | `ACCESS EXCLUSIVE` on `users` for two checks that scan it, small at P0. No row is written. |
+| `00018_username_reservations` | `username_reservations` (ADR-0019): keyed hash of the username of an erased account and its end date, one year | New table, no foreign key. |
+| `00019_profile_private_defaults` | Defaults of the six field audiences of `profiles`: `private` | Catalogue change only. No row is written: existing profiles keep their choices. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
@@ -565,7 +567,7 @@ Dynamic `ORDER BY` is never built from user input; sort options map to a fixed a
 | 6 | `session_events` | Dropped: `sessions.revoked_reason` plus `audit_log` |
 | 7 | Tags | Free-form, lowercase slug of at most 32 characters, max 5 per item, moderators merge/rename (P1 operation) |
 | 8 | Visibility columns | Only `projects` (public/private) and profile fields carry visibility; every other entity is public iff `status = 'published'` |
-| 9 | Profile defaults | Public for name, username, skills, country, bio, GitHub, `open_to_collab` and languages; email never public |
+| 9 | Profile defaults | Public for name and username; private for skills, country, bio, GitHub, portfolio and languages since `00019` (2026-12-19, public before); email never public |
 | 10 | Projects without GitHub URL and private URL uniqueness | Only `stage = 'idea'` may omit the URL; the URL uniqueness is across non-removed projects (the existence oracle for private projects is accepted at P0 and revisited in the post-P0 review) |
 | 11 | Votes | Up and down; self-vote forbidden (403 `SELF_VOTE_FORBIDDEN`) |
 | 12 | Counters | `answer_count` and `vote_score` are denormalized, updated in the same transaction, with a reconcile test |

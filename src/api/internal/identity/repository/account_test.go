@@ -15,7 +15,7 @@ func TestAccountStateChanges(t *testing.T) {
 	for name, call := range map[string]func(*Repository, string) (bool, error){
 		"close":  func(r *Repository, id string) (bool, error) { return r.CloseAccount(t.Context(), id, now, now) },
 		"reopen": func(r *Repository, id string) (bool, error) { return r.ReopenAccount(t.Context(), id, now) },
-		"erase":  func(r *Repository, id string) (bool, error) { return r.EraseAccount(t.Context(), id, now) },
+		"erase":  func(r *Repository, id string) (bool, error) { return r.EraseAccount(t.Context(), id, [32]byte{1}, now) },
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := call(New(&fakeDB{steps: []dbStep{{}}}), testUUID.String()); err != nil {
@@ -33,12 +33,22 @@ func TestAccountStateChanges(t *testing.T) {
 }
 
 func TestDueErasures(t *testing.T) {
-	ids, err := New(&fakeDB{queryRows: [][]any{{pguuid()}}}).DueErasures(t.Context(), time.Now(), 50)
-	if err != nil || len(ids) != 1 || ids[0] != testUUID.String() {
+	ids, err := New(&fakeDB{queryRows: [][]any{{pguuid(), "ann"}}}).DueErasures(t.Context(), time.Now(), 50)
+	if err != nil || len(ids) != 1 || ids[0] != (domain.DueErasure{UserID: testUUID.String(), Username: "ann"}) {
 		t.Fatalf("%v %v", ids, err)
 	}
 	boom := errors.New("down")
 	if _, err := New(&fakeDB{queryErr: boom}).DueErasures(t.Context(), time.Now(), 50); !errors.Is(err, boom) {
+		t.Fatal(err)
+	}
+}
+
+func TestPurgeUsernameReservations(t *testing.T) {
+	if err := New(&fakeDB{steps: []dbStep{{}}}).PurgeUsernameReservations(t.Context(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	boom := errors.New("down")
+	if err := New(&fakeDB{steps: []dbStep{{err: boom}}}).PurgeUsernameReservations(t.Context(), time.Now()); !errors.Is(err, boom) {
 		t.Fatal(err)
 	}
 }

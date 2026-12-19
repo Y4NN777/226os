@@ -534,9 +534,9 @@ func TestDirectoryListPlanIsBounded(t *testing.T) {
 	for _, stmt := range []string{
 		`INSERT INTO users (id, email)
 		 SELECT ('00000000-0000-7000-8001-' || lpad(g::text, 12, '0'))::uuid, 'bulk-' || g || '@example.com' FROM generate_series(1, 3000) g`,
-		`INSERT INTO profiles (user_id, username, display_name, country_code, languages, open_to_collab)
+		`INSERT INTO profiles (user_id, username, display_name, country_code, languages, open_to_collab, country_visibility, languages_visibility, skills_visibility)
 		 SELECT ('00000000-0000-7000-8001-' || lpad(g::text, 12, '0'))::uuid, 'bulk-' || lpad(g::text, 5, '0'), 'Bulk',
-		        (ARRAY['BF','SN','CI','ML'])[1 + g % 4], ARRAY['fr'], true FROM generate_series(1, 3000) g`,
+		        (ARRAY['BF','SN','CI','ML'])[1 + g % 4], ARRAY['fr'], true, 'public', 'public', 'public' FROM generate_series(1, 3000) g`,
 	} {
 		if _, err := s.conn.Exec(ctx, stmt); err != nil {
 			t.Fatal(err)

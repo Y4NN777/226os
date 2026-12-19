@@ -1,6 +1,13 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { collabKeys } from '../collab/queries';
 import { useIdempotencyKey } from '../solve/idempotency';
 import type { BuildSearch } from './routeSearch';
 
@@ -47,6 +54,8 @@ export function useProjectList(filters: ProjectFilters = {}) {
         ...(filters.open ? { open_needs: true } : {}),
         ...(filters.stage ? { stage: filters.stage } : {}),
         ...(filters.country ? { country: filters.country } : {}),
+        ...(filters.skill ? { skill: filters.skill } : {}),
+        ...(filters.technology ? { technology: filters.technology } : {}),
         ...(filters.sort ? { sort: filters.sort } : {}),
         ...(pageParam === null ? {} : { cursor: pageParam }),
       };
@@ -196,13 +205,13 @@ export function useUpdateProject(projectId: string) {
 
 /**
  * Adds a contribution need, with one Idempotency-Key per submission kept across retries. The key is released only
- * on success. On success, refetches the needs and the project (its open-needs count changes).
+ * on success. On success, refetches what shows or counts the needs of the project.
  */
-export function useCreateNeed(projectId: string) {
+export function useCreateNeed() {
   const queryClient = useQueryClient();
   const { keyFor, settle } = useIdempotencyKey();
   return useMutation({
-    mutationFn: (body: NeedCreate) => {
+    mutationFn: ({ projectId, body }: { projectId: string; body: NeedCreate }) => {
       const key = keyFor(body);
       return api.call(() =>
         api.client.POST('/projects/{projectId}/contribution-needs', {
@@ -211,13 +220,37 @@ export function useCreateNeed(projectId: string) {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (_need, { projectId }) => {
       settle();
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: buildKeys.needs(projectId) }),
-        queryClient.invalidateQueries({ queryKey: buildKeys.detail(projectId) }),
-      ]);
+      return refreshNeeds(queryClient, projectId);
     },
+  });
+}
+
+/** What shows a need or counts it: the needs, the project, every list, and the channel of the need. */
+function refreshNeeds(queryClient: QueryClient, projectId: string) {
+  return Promise.all(
+    [
+      buildKeys.needs(projectId),
+      buildKeys.detail(projectId),
+      buildKeys.list,
+      collabKeys.channels(projectId),
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
+}
+
+/** Closes a need (`filled`) or opens it again. Owner only; setting the same state twice is harmless. */
+export function useSetNeedStatus(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ needId, status }: { needId: string; status: 'open' | 'filled' }) =>
+      api.call(() =>
+        api.client.PATCH('/contribution-needs/{needId}', {
+          params: { path: { needId } },
+          body: { status },
+        }),
+      ),
+    onSuccess: () => refreshNeeds(queryClient, projectId),
   });
 }
 

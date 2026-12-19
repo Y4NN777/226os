@@ -182,7 +182,7 @@ func TestReads(t *testing.T) {
 	if m, err := New(f).ListMessages(ctx, domain.MessageQuery{ChannelID: chanID, AfterCreated: &when, AfterID: msgID, Limit: 31}); err != nil || !reflect.DeepEqual(m, []domain.Message{want}) {
 		t.Fatalf("messages %+v %v", m, err)
 	}
-	f = db(t, row(uid(bobID), "bob", "Bob", "member", false, ts(), "Docs"))
+	f = db(t, row(uid(projID), uid(bobID), "bob", "Bob", "member", false, ts(), "Docs", int32(1)))
 	if m, err := New(f).ListMembers(ctx, projID, true); err != nil || !reflect.DeepEqual(m, []domain.Member{{Person: want.Author, Role: "member", NeedTitle: "Docs", JoinedAt: when}}) {
 		t.Fatalf("members %+v %v", m, err)
 	}

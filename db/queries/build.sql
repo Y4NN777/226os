@@ -61,7 +61,8 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        (SELECT count(*) FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open')::int AS open_needs,
        p.published_at, p.created_at, p.updated_at,
-       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
+       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
+       p.summary
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = sqlc.arg('id')::uuid AND p.status = 'published'
@@ -79,7 +80,8 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        nc.open_needs,
        p.published_at, p.created_at, p.updated_at,
-       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
+       p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code,
+       p.summary
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
