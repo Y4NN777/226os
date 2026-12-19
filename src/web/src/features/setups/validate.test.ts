@@ -13,6 +13,7 @@ const draft = (over: Partial<SetupDraft> = {}): SetupDraft => ({
   professions: ['data'],
   steps: '',
   lesson: '',
+  cover: null,
   ...over,
 });
 const key = `ghp_${'a1B2'.repeat(6)}`;

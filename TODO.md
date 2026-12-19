@@ -688,6 +688,7 @@ Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] `CoverField`: one button opens six cloths, twelve colours, « D’autres tissus » and « Par défaut », with the preview; keyboard, names and 44 px targets on a phone. Tests: `components/CoverField.test.tsx`.
 - [x] The cover in the forms of a project, new and edited: the preview is the cloth its page shows. Tests: `build/ProjectForm.data.test.tsx`, `build/ProjectPage.data.test.tsx`.
 - [x] The cover in the form of an article. Tests: `learn/WritePage.test.tsx`.
+- [x] « Modifier » on the page of one's own setup: the same form filled in, the published files kept until others are chosen, and the cover in both forms. Tests: `setups/SetupPage.test.tsx`, `setups/WriteSetupPage.test.tsx`.
 - [ ] Search results carry no cover in the contract: they keep the cloth of their title. Needs `cover` on `SearchHit`.
 - [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 

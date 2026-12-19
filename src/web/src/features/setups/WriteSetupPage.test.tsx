@@ -211,6 +211,23 @@ describe('writing a setup', () => {
     });
   });
 
+  it('sends the cover chosen for it', async () => {
+    const fetchMock = member({ 'POST /setups': () => jsonResponse(setup(), { status: 201 }) });
+    await renderApp(PAGE);
+    await fill(await screen.findByLabelText(/Lien du dépôt/), 'https://github.com/nom/depot');
+    await fillRest();
+    await user.click(screen.getByText('Changer'));
+    await user.click(screen.getByLabelText('Tissu 3'));
+    await user.click(screen.getByLabelText('Sécurité'));
+    await publish();
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'POST /setups')).toHaveLength(1);
+    });
+    expect(await callsTo(fetchMock, 'POST /setups')[0]?.json()).toMatchObject({
+      cover: { variant: 2, family: 'security' },
+    });
+  });
+
   it('says why when the member already has ten', async () => {
     member({ 'POST /setups': () => problemResponse(409, 'STATE_CONFLICT') });
     await renderApp(PAGE);

@@ -193,6 +193,11 @@
   font-family: var(--font-family-code);
   font-size: 0.875rem;
 }
+.setups-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 .setups-two {
   display: grid;
   gap: var(--sp-4);

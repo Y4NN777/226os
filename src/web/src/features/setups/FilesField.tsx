@@ -5,6 +5,7 @@ import type { MessageKey } from '../../i18n/messages';
 import { countPieces } from './classify';
 import { PieceCounts } from './PieceCounts';
 import { readImport, type ImportResult } from './readImport';
+import type { SetupFile } from './types';
 import { ImportError } from './zip';
 
 const FEW_KEPT = 8;
@@ -34,6 +35,19 @@ function Paths({ lines, few }: { lines: readonly string[]; few: number }) {
           />
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** The files already on the site, which stay as long as no others are chosen. */
+function Published({ files }: { files: readonly SetupFile[] }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <p className="setups-note">
+        {t(`setups.import.published.${files.length > 1 ? 'many' : 'one'}`, { n: files.length })}
+      </p>
+      <Paths lines={files.map(({ path }) => path)} few={FEW_KEPT} />
     </>
   );
 }
@@ -78,12 +92,18 @@ function Summary({ result }: { result: ImportResult }) {
  */
 export function FilesField({
   result,
+  isEdit,
+  published,
   error,
   refusedPaths,
   zoneRef,
   onChange,
 }: {
   result: ImportResult | null;
+  /** The setup is on the site already: the button of the form saves, it does not publish. */
+  isEdit: boolean;
+  /** The files of the setup being edited, while they stay. */
+  published: readonly SetupFile[];
   error?: MessageKey | undefined;
   refusedPaths: readonly string[];
   /** Takes the focus when this field is the one to correct. */
@@ -170,7 +190,9 @@ export function FilesField({
           data-testid="setups-zip"
           onChange={(event) => void read(event.currentTarget)}
         />
-        <p className="setups-note">{t('setups.import.hint')}</p>
+        <p className="setups-note">
+          {t(isEdit ? 'setups.import.hint.edit' : 'setups.import.hint')}
+        </p>
       </div>
       <p className="setups-error" id={errorId} role="alert" hidden={message === ''}>
         {message}
@@ -195,6 +217,7 @@ export function FilesField({
       <div className="setups-import" role="status">
         {isReading ? <p className="setups-note">{t('setups.import.reading')}</p> : null}
         {result ? <Summary result={result} /> : null}
+        {published.length > 0 && !isReading ? <Published files={published} /> : null}
       </div>
     </div>
   );
