@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
 import { callsTo, memberSession, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { fillTags } from '../../test/tags';
 import { selectSegment } from '../../test/segmented';
 import { findVisibleAlert, findVisibleText } from '../../test/visibleText';
 
@@ -53,7 +54,7 @@ async function fillRequired(title = 'Vérifier un webhook signé') {
     screen.getByRole('textbox', { name: /^Contenu/ }),
     'Calculez le HMAC puis comparez.',
   );
-  await fillIn(screen.getByRole('textbox', { name: /^Étiquettes/ }), 'go, webhook');
+  await fillTags(screen.getByRole('combobox', { name: /^Étiquettes/ }), 'go, webhook');
 }
 
 async function publish() {
@@ -286,7 +287,7 @@ describe('ecrire page', () => {
     ).toBeVisible();
     await fillIn(screen.getByRole('textbox', { name: /^Title/ }), 'Verify a signed webhook');
     await fillIn(screen.getByRole('textbox', { name: /^Content/ }), 'Compute the HMAC.');
-    await fillIn(screen.getByRole('textbox', { name: /^Tags/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /^Tags/ }), 'go');
     await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Publish' }));
     await screen.findByRole('heading', { name: 'Article published' });
 

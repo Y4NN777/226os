@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { fillTags } from '../../test/tags';
 import { member, page, question, questionId } from './testFixtures';
 import { findVisibleText } from '../../test/visibleText';
 import { selectSegment } from '../../test/segmented';
@@ -232,7 +233,7 @@ describe('SolvePage pre-filled link', () => {
     // The form opens by itself: the visitor came from a lesson to ask about it.
     await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question de cours');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     expect(screen.getByText('Article')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Identifiant/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
@@ -257,7 +258,7 @@ describe('SolvePage pre-filled link', () => {
     await renderApp(`/solve?link=resource:${linkedId}`);
     await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question de fiche');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     await user.click(screen.getByRole('button', { name: 'Retirer le lien Fiche' }));
     expect(screen.queryByText('Fiche')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
@@ -310,7 +311,7 @@ describe('SolvePage ask flow', () => {
     await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Voici le contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'Go, webhook');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'Go, webhook');
   }
 
   it('publishes with an Idempotency-Key and a JSON body, then opens the question', async () => {
@@ -414,11 +415,34 @@ describe('SolvePage ask flow', () => {
 
     expect(await screen.findByText('Le titre doit faire entre 5 et 200 caractères.')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Titre' })).toBeInvalid();
-    expect(screen.getByRole('textbox', { name: /Étiquettes/ })).toBeInvalid();
+    expect(screen.getByRole('combobox', { name: /Étiquettes/ })).toBeInvalid();
     expect(screen.getByRole('textbox', { name: 'Votre question' })).toBeValid();
   });
 
-  it('refuses more than five tags before calling the server', async () => {
+  it('keeps the first five tags of a longer list', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = member({
+      'GET /questions': () => page([]),
+      'POST /questions': () => jsonResponse(question(), { status: 201 }),
+    });
+    const user = userEvent.setup({ delay: null });
+    await renderApp('/solve');
+    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
+    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'a, b, c, d, e, f');
+    await user.click(screen.getByRole('button', { name: 'Publier la question' }));
+
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'POST /questions')).toHaveLength(1);
+    });
+    const body = (await callsTo(fetchMock, 'POST /questions')[0]?.clone().json()) as {
+      tags: string[];
+    };
+    expect(body.tags).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('asks for at least one tag before calling the server', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
@@ -426,7 +450,6 @@ describe('SolvePage ask flow', () => {
     await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'a, b, c, d, e, f');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 
     expect(await screen.findByText(/De 1 à 5 étiquettes/)).toBeVisible();
@@ -573,7 +596,7 @@ describe('SolvePage assistant panel', () => {
     await open(user);
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     const inPanel = await panel();
     await user.click(inPanel.getByRole('button', { name: 'Demander à l’assistant' }));
     expect(await inPanel.findByText(/Assistant indisponible/)).toBeInTheDocument();
@@ -598,7 +621,7 @@ describe('SolvePage assistant panel', () => {
     await open(user);
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-    await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/questions/${questionId}`);

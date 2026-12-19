@@ -15,6 +15,8 @@ import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
+import { TagField, toSlug } from '../../components/TagField';
+import { tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FailureNotice, FocusRegion } from '../identity/notices';
@@ -417,18 +419,17 @@ function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => vo
             {(field) => {
               const key = field.state.meta.errors[0] ?? serverErrors.skills;
               return (
-                <TextInput
+                <TagField
                   label={t('project.need.skills')}
                   description={t('project.need.skills.hint')}
-                  value={field.state.value}
-                  htmlName={field.name}
-                  autoCapitalize="none"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
+                  options={tagOptions}
+                  normalize={toSlug}
+                  max={10}
+                  value={parseTags(field.state.value)}
                   onBlur={field.handleBlur}
-                  onChange={(value) => {
+                  onChange={(next) => {
                     forget('skills');
-                    field.handleChange(value);
+                    field.handleChange(next.join(', '));
                   }}
                   {...errorStatus(key ? t(key) : undefined)}
                 />

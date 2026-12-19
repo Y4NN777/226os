@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { anonymousSession, callsTo, memberSession, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { fillTags } from '../../test/tags';
 import { answer, member, memberId, page, question, questionId, withEtag } from './testFixtures';
 import { findVisibleText, queryVisibleAlerts } from '../../test/visibleText';
 
@@ -451,14 +452,14 @@ describe('QuestionPage editing', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp(base);
     await user.click(await screen.findByRole('button', { name: 'Modifier la question' }));
-    const tags = screen.getByRole('textbox', { name: /Étiquettes/ });
-    await user.type(tags, ', ancienne');
+    const tags = screen.getByRole('combobox', { name: /Étiquettes/ });
+    await fillTags(tags, 'ancienne');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(
       await screen.findByText('Une étiquette n’est plus disponible. Retirez-la.'),
     ).toBeVisible();
-    expect(screen.getByRole('textbox', { name: /Étiquettes/ })).toBeInvalid();
+    expect(screen.getByRole('combobox', { name: /Étiquettes/ })).toBeInvalid();
   });
 
   it('offers a reload on 412 and resends the edit with the fresh ETag', async () => {

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { fillTags } from '../../test/tags';
 import { selectSegment } from '../../test/segmented';
 import {
   application,
@@ -610,7 +611,7 @@ describe('ProjectPage owner writes', () => {
     await user.click(await screen.findByRole('button', { name: 'Ajouter un besoin' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Traduction');
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'Traduire la doc.');
-    await user.type(screen.getByRole('textbox', { name: /Compétences/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /Compétences/ }), 'go');
     await user.click(screen.getByRole('button', { name: 'Publier le besoin' }));
     expect(await screen.findByText(/De 1 à 10 compétences/)).toBeVisible();
     refuse = false;

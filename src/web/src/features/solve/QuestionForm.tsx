@@ -12,6 +12,8 @@ import { useForm } from '@tanstack/react-form';
 import { useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { TagField, toSlug } from '../../components/TagField';
+import { tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FailureNotice } from '../identity/notices';
@@ -25,6 +27,7 @@ import {
   checkSnippetLanguage,
   checkTags,
   checkTitle,
+  MAX_TAGS,
   parseTags,
   snippetsOf,
   type LinkType,
@@ -249,18 +252,17 @@ export function QuestionForm({
             {(field) => {
               const key = field.state.meta.errors[0] ?? serverErrors.tags;
               return (
-                <TextInput
+                <TagField
                   label={t('solve.form.tags')}
                   description={t('solve.form.tags.hint')}
-                  value={field.state.value}
-                  htmlName={field.name}
-                  autoCapitalize="none"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
+                  options={tagOptions}
+                  normalize={toSlug}
+                  max={MAX_TAGS}
+                  value={parseTags(field.state.value)}
                   onBlur={field.handleBlur}
-                  onChange={(value) => {
+                  onChange={(next) => {
                     forget('tags');
-                    field.handleChange(value);
+                    field.handleChange(next.join(', '));
                   }}
                   {...errorStatus(key ? t(key) : undefined)}
                 />
