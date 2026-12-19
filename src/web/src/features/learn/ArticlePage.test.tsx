@@ -49,6 +49,10 @@ describe('ArticlePage', () => {
     const content = heading.closest('[lang]');
     expect(content).toHaveAttribute('lang', 'fr');
     expect(within(content as HTMLElement).getByText('HMAC')).toBeInTheDocument();
+    // The woven banner comes first, before the title.
+    const banner = heading.previousElementSibling;
+    expect(banner).toHaveClass('thumb-large', 'is-banner');
+    expect(banner).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('link', { name: 'Fatou Diallo' })).toHaveAttribute(
       'href',
       '/profils/fatou',

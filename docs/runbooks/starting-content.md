@@ -34,6 +34,8 @@ It writes everything or nothing, and prints how many entries, articles and quest
 
 A second run is safe. Every row has a fixed identifier: what is already there is left as it is, even if it was edited, hidden or removed since. A question that is already published under the same title, as in the demo data, is skipped.
 
+Four of the articles are also in the demo data of `local-dev` and `staging-test`. If the demo was loaded first, run `make seed` again after this script: the demo copies go away.
+
 To change a text that is already loaded, edit it in the site with the team account. Changing the script only changes the next empty environment.
 
 ## Before a run on a shared environment

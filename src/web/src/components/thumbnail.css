@@ -1,0 +1,95 @@
+/* The woven picture of a content: small in a list, large on a card or as a banner. */
+.thumb,
+.thumb-large {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+.thumb {
+  width: 84px;
+  height: 63px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.thumb-large {
+  min-height: 190px;
+  border-radius: 16px;
+}
+.thumb-large.is-banner {
+  height: 130px;
+  min-height: 0;
+  border-radius: 20px;
+}
+.thumb-cloth {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The grain of the thread, over the cloth and under the medallion. */
+.thumb::after,
+.thumb-large::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.17) 40%, transparent 0) 0 0 / 100% 2.5px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.09) 40%, transparent 0) 0 0 / 2.5px 100%;
+}
+/* White in both themes: the official logos are drawn for a light ground. */
+.thumb-mark {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #1c231d;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.thumb-mark > svg {
+  width: 18px;
+  height: 18px;
+}
+.thumb-large > .thumb-mark {
+  width: 72px;
+  height: 72px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+}
+.thumb-large > .thumb-mark > svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* The row of a picture has the same air on every page. */
+.ui-row:has(> .ui-row-lead > .thumb) {
+  gap: var(--sp-4);
+  padding: 14px 20px;
+}
+.ui-row-lead:has(> .thumb) {
+  padding-top: 0;
+}
+@media (max-width: 767px) {
+  .thumb {
+    width: 60px;
+    height: 60px;
+  }
+  .thumb-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .thumb-mark > svg {
+    width: 15px;
+    height: 15px;
+  }
+  .ui-row:has(> .ui-row-lead > .thumb) {
+    gap: var(--sp-3);
+    padding-inline: var(--sp-4);
+  }
+}

@@ -78,6 +78,9 @@ describe('SolvePage list', () => {
     expect(within(row).getByText('Kofi Mensah')).toBeVisible();
     // The excerpt is plain text: no Markdown marks, no link target.
     expect(within(row).getByText('Contexte Mon webhook ne répond pas depuis hier.')).toBeVisible();
+    // The woven picture of the question, not the initials of the person, whose name is written.
+    expect(row.querySelector('.thumb')).not.toBeNull();
+    expect(within(row).queryByText('KM')).toBeNull();
     // No vote column, no raw code, no date.
     expect(row).not.toHaveTextContent(/Score|14|BF|FR|2026/);
     expect(link.closest('[lang]')).toHaveAttribute('lang', 'fr');

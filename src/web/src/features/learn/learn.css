@@ -66,7 +66,8 @@
     padding: 22px;
   }
 }
-.learn-card > h2 {
+.learn-card > h2,
+.learn-featured h2 {
   margin: 0 0 var(--sp-3);
   font-size: 1.1875rem;
   font-weight: 680;
@@ -85,10 +86,23 @@
 }
 
 /* ---------- The article that opens the page ---------- */
+/* The text and the picture share the line while the card is wide enough for both. */
 .learn-featured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-5);
   margin-bottom: var(--sp-6);
 }
-.learn-featured > h2 {
+.learn-featured > div {
+  flex: 1 1 370px;
+  min-width: 0;
+}
+.learn-featured > a {
+  flex: 1.15 1 420px;
+  min-width: 0;
+}
+.learn-featured h2 {
   max-width: 24ch;
   margin: 10px 0;
   font-size: 1.5625rem;
@@ -135,7 +149,12 @@
 
 /* ---------- A series: its steps, in order ---------- */
 .learn-series-row {
-  padding: var(--sp-3) var(--sp-4);
+  padding: 14px 20px;
+}
+@media (max-width: 767px) {
+  .learn-series-row {
+    padding-inline: var(--sp-4);
+  }
 }
 .ui-row + .learn-series-row,
 .learn-series-row + .learn-series-row {
@@ -218,6 +237,9 @@
 }
 
 /* ---------- One article ---------- */
+.learn-page header > .thumb-large {
+  margin-bottom: var(--sp-5);
+}
 .learn-lede {
   max-width: 62ch;
   margin: 10px 0 0;

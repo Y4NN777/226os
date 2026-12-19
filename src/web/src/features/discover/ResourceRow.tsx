@@ -1,17 +1,18 @@
 import { MapPinIcon } from '../../components/icons';
 import { ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
+import { Thumbnail } from '../../components/Thumbnail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { categoryLabel } from './categories';
+import { familiesOf } from './needs';
 import { countryName, formatDate, statusKey } from './present';
 import type { Resource } from './region';
-import { ResourceTile } from './ResourceTile';
 
 /** How many countries a row names before it counts the others. */
 const ROW_COUNTRIES = 3;
 
 /**
- * One catalogue entry as a row: woven tile, name, summary, then one quiet line with the category, the
+ * One catalogue entry as a row: woven picture with the logo of its first SDK language, name, summary, then one quiet line with the category, the
  * countries by name, the verification status and the last update.
  */
 export function ResourceRow({ resource }: { resource: Resource }) {
@@ -23,7 +24,14 @@ export function ResourceRow({ resource }: { resource: Resource }) {
     <ListRow
       title={resource.name}
       href={`/discover/${resource.id}`}
-      lead={<ResourceTile name={resource.name} category={resource.category} />}
+      lead={
+        <Thumbnail
+          name={resource.name}
+          tags={resource.sdk_languages.map((sdk) => sdk.language)}
+          subjects={familiesOf(resource.category)}
+          kind="resource"
+        />
+      }
       excerpt={resource.summary}
       meta={
         <Meta>

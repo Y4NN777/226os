@@ -89,8 +89,8 @@ describe('DiscoverPage', () => {
     expect(within(row).queryByText('SN')).not.toBeInTheDocument();
     expect(within(row).getByText('Vérifié')).toBeInTheDocument();
     expect(within(row).getByText('Mis à jour le 10 nov. 2026')).toBeInTheDocument();
-    // A woven tile, not the initials of the name, and nothing loaded from elsewhere.
-    expect(row.querySelector('.discover-tile svg')).not.toBeNull();
+    // A woven picture in the colour of what it serves, not the initials of the name, and nothing loaded from elsewhere.
+    expect(row.querySelector('.thumb [fill="#1a7a70"]')).not.toBeNull();
     expect(row.querySelector('img')).toBeNull();
     expect(within(row).queryByText('WP')).not.toBeInTheDocument();
   });

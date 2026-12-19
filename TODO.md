@@ -652,6 +652,7 @@ Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Starting content signed by « Équipe Open Stack »: 12 real catalogue entries with source, licence and date, 6 articles, 11 questions with an answer; loaded by a person (`docs/runbooks/starting-content.md`). Tests: `pgtest/learn_integration_test.go`, `scripts/tests/free-series_test.sh`.
 - [x] A third kind of article, `experiment`, in the contract and the database (migration 00024); the six articles of the starting content carry the kind of the mockup. Tests: `pgtest/learn_integration_test.go`. The pages show it in their own change.
 - [x] The texts the repository loads (demo series, free series, starting content) no longer say « leçon », « formation » or « tutoriel ». Tests: `TestSeedWording`, `TestFreeSeriesContentScript`, `TestStartingContentScript`.
+- [x] The demo data no longer has the webhook series: four articles on development with agents instead, a database already seeded loses the old ones on the next `make seed`, and a demo copy steps aside where the team has published the real article. Tests: `TestSeedCounts`, `TestSeedWithdrawsTheOldSeries`, `TestSeedLeavesPublishedStartingContentAlone`.
 - [ ] Load the starting content on staging, then in production: needs the team account and the approval of the owner.
 - [ ] « Projet référencé »: show a public project of somebody who is not a member. Needs, before any is added:
   - a status of its own, said on the card and on the page (« Référencé par l'équipe, pas par ses auteurs »), never « publié par »; only public facts of the repository, with their source and date, and no name, photo or list of contributors;
@@ -673,6 +674,8 @@ People
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
+- [x] A woven thumbnail on every row of articles, questions, catalogue entries and search results, with the logo of the first technology or the sign of the kind; the large version on the article that opens Apprendre and at the top of an article. Fifty rows: 522 nodes. Tests: `components/Thumbnail.test.tsx`, `learn/LearnPage.test.tsx`, `learn/ArticlePage.test.tsx`.
+- [ ] Search results carry no tags in the contract: their thumbnail has the colours of the brand, not those of the subject. Needs `tags` on `SearchHit`.
 - [x] One article and one series: contents as a card, steps, what to read next. Tests: `learn/ArticlePage.test.tsx`, `learn/SeriesPage.test.tsx`.
 - [x] Writing an article: one column, the angle and the theme. Tests: `learn/WritePage.test.tsx`.
 - [x] Résoudre: describe a problem, subjects, one list, the rest behind « Filtrer ». Tests: `solve/SolvePage*.test.tsx`.
