@@ -647,6 +647,16 @@ People
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 
+Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
+- [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
+- [x] One article and one series: contents as a card, steps, what to read next. Tests: `learn/ArticlePage.test.tsx`, `learn/SeriesPage.test.tsx`.
+- [x] Writing an article: one column, the angle and the theme. Tests: `learn/WritePage.test.tsx`.
+- [x] Résoudre: describe a problem, subjects, one list, the rest behind « Filtrer ». Tests: `solve/SolvePage*.test.tsx`.
+- [x] « Trouver une solution »: what already exists and Djéli beside the form. Tests: `solve/SolvePage.test.tsx`.
+- [x] One question: small vote, « À voir aussi », « Adapter à mon cas », the next question. Tests: `solve/QuestionPage.test.tsx`.
+- [x] No banned word in any message catalogue. Tests: `i18n/vocabulary.test.ts`.
+- [ ] `experiment` as an article type in the contract: then send it in `articleFilters` and offer it in `ArticleForm`.
+
 Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
