@@ -35,7 +35,12 @@
   --page-gutter: var(--sp-5);
   --section-y: var(--sp-8);
 
+  --control-sm: 34px;
+  --control-md: 40px;
+  --control-lg: 46px;
+
   --radius-card: 12px;
+  --radius-field: 10px;
   --radius-media: 28px;
   --radius-button: 9999px;
 
@@ -63,6 +68,15 @@
   --color-night-focus: #9cc4ff;
   --color-night-line: rgb(244 247 239 / 0.4);
   --color-night-hairline: rgb(244 247 239 / 0.12);
+}
+
+/* A finger keeps the 44px target; only the mouse gets the finer controls. */
+@media (max-width: 1023px), (pointer: coarse) {
+  :root {
+    --control-sm: 36px;
+    --control-md: 44px;
+    --control-lg: 52px;
+  }
 }
 
 @media (min-width: 768px) {

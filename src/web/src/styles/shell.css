@@ -83,7 +83,7 @@
 }
 .shell-sidenav .astryx-side-nav-item,
 .shell .astryx-side-nav-item {
-  min-height: 44px;
+  min-height: var(--control-md);
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--radius-button);
@@ -185,8 +185,8 @@
 /* Below 1024px only the plus icon shows; the label stays the accessible name. */
 @media (max-width: 1023px) {
   .shell-ask {
-    width: 44px;
-    min-width: 44px;
+    width: var(--control-md);
+    min-width: var(--control-md);
     padding-inline: 0;
   }
   .shell-ask-label {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core/theme';
@@ -45,6 +46,8 @@ describe('Graphite & Lime theme tokens', () => {
     ['--color-text-primary', '--color-background-surface', 4.5],
     ['--color-text-secondary', '--color-background-surface', 4.5],
     ['--color-text-accent', '--color-background-surface', 4.5],
+    ['--color-text-primary', '--color-neutral', 4.5],
+    ['--color-text-secondary', '--color-neutral', 4.5],
     ['--color-text-error', '--color-background-surface', 4.5],
     ['--color-text-success', '--color-background-surface', 4.5],
     ['--color-text-warning', '--color-background-surface', 4.5],
@@ -62,11 +65,25 @@ describe('Graphite & Lime theme tokens', () => {
     expect(css).toMatch(/--_scaled-font-size-base:\s*min\(calc\(1rem /);
   });
 
-  it('sizes controls like the prototype: 44px by default, 36px small, 52px large', () => {
-    expect(tokens['--size-element-md']).toBe('44px');
-    expect(tokens['--size-element-sm']).toBe('36px');
-    expect(tokens['--size-element-lg']).toBe('52px');
+  it('takes control heights from the product tokens, finer with a mouse than with a finger', () => {
+    expect(tokens['--size-element-sm']).toBe('var(--control-sm)');
+    expect(tokens['--size-element-md']).toBe('var(--control-md)');
+    expect(tokens['--size-element-lg']).toBe('var(--control-lg)');
+    const css = readFileSync('src/styles/tokens.css', 'utf8');
+    const [root = '', touch = ''] = css.split('@media (max-width: 1023px), (pointer: coarse)');
+    expect(root).toMatch(/--control-sm: 34px;\s*--control-md: 40px;\s*--control-lg: 46px;/);
+    expect(touch).toMatch(/--control-sm: 36px;\s*--control-md: 44px;\s*--control-lg: 52px;/);
   });
+
+  it.each(['--color-background-body', '--color-background-surface'])(
+    'keeps input outlines at 3:1 or more on %s',
+    (surface) => {
+      const [light, dark] = pair('--color-border-emphasized');
+      const [surfaceLight, surfaceDark] = pair(surface);
+      expect(contrast(light, surfaceLight)).toBeGreaterThanOrEqual(3);
+      expect(contrast(dark, surfaceDark)).toBeGreaterThanOrEqual(3);
+    },
+  );
 
   it('uses the self-hosted product font for body and headings', () => {
     expect(tokens['--font-family-body']).toBe('var(--font-product)');

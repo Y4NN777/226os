@@ -17,22 +17,62 @@
 }
 
 /* ---------- Form controls ---------- */
-/* One 44px family: the Astryx medium token is the product control height on every page. */
+/* One family: the Astryx medium token is the product control height on every page. */
 .astryx-text-input,
 .astryx-selector {
   box-sizing: border-box;
   height: var(--size-element-md);
   min-height: var(--size-element-md);
-  border-radius: var(--radius-card);
 }
 
-/* Segmented controls keep the same overall height, with fully rounded tracks and items. */
+/*
+ * Field states. Astryx draws a 2px green halo on hover and on focus; the product only darkens the
+ * outline, without a ring or a layout change. Error, warning and success keep their own colours.
+ */
+.astryx-text-input,
+.astryx-text-area,
+.astryx-selector,
+.astryx-tokenizer {
+  --field-hover: color-mix(in srgb, var(--color-text-primary) 35%, var(--color-border-emphasized));
+  --field-active: color-mix(in srgb, var(--color-text-primary) 75%, var(--color-border-emphasized));
+}
+.astryx-text-input,
+.astryx-text-area,
+.astryx-selector,
+.astryx-tokenizer {
+  border-radius: var(--radius-field);
+}
+.astryx-text-input:not([data-status]):hover,
+.astryx-text-area:not([data-status]):hover,
+.astryx-selector:not([data-status]):hover,
+.astryx-tokenizer:not([data-status]):hover {
+  border-color: var(--field-hover);
+  box-shadow: none;
+}
+.astryx-text-input:not([data-status]):focus-within,
+.astryx-text-area:not([data-status]):focus-within,
+.astryx-selector:not([data-status]):is(:focus-within, [aria-expanded='true']),
+.astryx-tokenizer:not([data-status]):focus-within {
+  border-color: var(--field-active);
+  box-shadow: none;
+}
+@media (prefers-contrast: more) {
+  .astryx-text-input,
+  .astryx-text-area,
+  .astryx-selector,
+  .astryx-tokenizer {
+    --field-active: var(--focus-outline-color);
+  }
+}
+
+/* Segmented controls: fully rounded tracks and items, the text one step under the page text. */
 .astryx-segmented-control {
   box-sizing: border-box;
   min-height: var(--size-element-md);
   border-radius: var(--radius-button);
 }
 .astryx-segmented-control-item {
+  font-size: 0.875rem;
   border-radius: var(--radius-button);
 }
 /* The cards/list toggle is the same control family, not two unrelated bare buttons. */
@@ -48,6 +88,7 @@
 }
 .ui-view-toggle .astryx-toggle-button[aria-pressed='true'] {
   background: var(--color-background-surface);
+  color: var(--color-text-primary);
   box-shadow: var(--shadow-low);
 }
 

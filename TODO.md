@@ -558,6 +558,14 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 
 ---
 
+## S11 — Interface foundations (owner request 2026-12-18)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `feature/platform/ui-foundations` · Contract: none (no API change)
+- Goal: one shared set of controls for every page, before the pages themselves are reworked.
+
+- [x] Control heights, field states and neutral surfaces (DESIGN.md section 4).
+  - 2026-12-19 (`Y4NN777`): heights from tokens (40px with a mouse, 44px with a finger), the green halo removed from fields, secondary surfaces back in the palette.
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).
