@@ -339,6 +339,15 @@ func (s *Server) ListContributionNeeds(w http.ResponseWriter, r *http.Request, p
 	s.build.ListContributionNeeds(w, r, projectID, params)
 }
 
+// UpdateContributionNeed closes or reopens the owner's need. A server built without WithBuild stays unimplemented.
+func (s *Server) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needID apigen.NeedId) {
+	if s.build == nil {
+		s.Unimplemented.UpdateContributionNeed(w, r, needID)
+		return
+	}
+	s.build.UpdateContributionNeed(w, r, needID)
+}
+
 // CreateContributionNeed publishes the owner's need. A server built without WithBuild stays unimplemented.
 func (s *Server) CreateContributionNeed(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId, params apigen.CreateContributionNeedParams) {
 	if s.build == nil {

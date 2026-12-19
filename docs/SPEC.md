@@ -57,6 +57,18 @@ Feature: Collaboration
     Given Charlie n'est pas responsable du projet
     When Charlie demande la liste privée des candidatures
     Then le serveur refuse l'accès (403 si le projet est visible pour lui, 404 s'il est privé)
+
+  Scenario: Dire le niveau et le temps d'un besoin
+    When Alice publie un besoin avec un niveau et un temps par semaine
+    Then le besoin les montre à tous
+    And un besoin publié avant cette question ne montre ni l'un ni l'autre
+
+  Scenario: Fermer un besoin puis le rouvrir
+    Given Alice a trouvé quelqu'un pour un besoin
+    When elle le marque comme pourvu
+    Then il ne compte plus dans les besoins ouverts et ne reçoit plus de candidature
+    And elle peut le rouvrir
+    And toute autre personne est refusée (403 si le projet est visible, 404 s'il est privé)
 ```
 
 ### US-COLLAB-001 — Travailler à plusieurs dans les canaux d'un projet (ADR-0017)

@@ -194,9 +194,9 @@ const (
 
 // Defines values for Level.
 const (
-	Advanced     Level = "advanced"
-	Beginner     Level = "beginner"
-	Intermediate Level = "intermediate"
+	LevelAdvanced     Level = "advanced"
+	LevelBeginner     Level = "beginner"
+	LevelIntermediate Level = "intermediate"
 )
 
 // Defines values for LinkRefType.
@@ -217,11 +217,24 @@ const (
 	ModerationTargetTypeResource ModerationTargetType = "resource"
 )
 
+// Defines values for NeedLevel.
+const (
+	NeedLevelAdvanced     NeedLevel = "advanced"
+	NeedLevelBeginner     NeedLevel = "beginner"
+	NeedLevelIntermediate NeedLevel = "intermediate"
+)
+
 // Defines values for NeedStatus.
 const (
 	NeedStatusClosed NeedStatus = "closed"
 	NeedStatusFilled NeedStatus = "filled"
 	NeedStatusOpen   NeedStatus = "open"
+)
+
+// Defines values for NeedTime.
+const (
+	Lt2   NeedTime = "lt2"
+	N2to5 NeedTime = "2to5"
 )
 
 // Defines values for ProfileField.
@@ -781,11 +794,17 @@ type ContributionNeed struct {
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang Lang `json:"lang"`
 
+	// Level Null for a need published before the level was asked.
+	Level *NeedLevel `json:"level"`
+
 	// ProjectId Opaque identifier; never an authorization control.
 	ProjectId Uuid       `json:"project_id"`
 	Skills    []TagSlug  `json:"skills"`
 	Status    NeedStatus `json:"status"`
-	Title     string     `json:"title"`
+
+	// TimeCommitment Null for a need published before the time was asked.
+	TimeCommitment *NeedTime `json:"time_commitment"`
+	Title          string    `json:"title"`
 
 	// ViewerApplication The authenticated caller's own application to this need, or null (no application, or anonymous). Other applicants are never exposed here.
 	ViewerApplication *ViewerApplication `json:"viewer_application"`
@@ -1009,15 +1028,24 @@ type MyProfile struct {
 	Username  Username   `json:"username"`
 }
 
-// NeedCreate defines model for NeedCreate.
+// NeedCreate level and time_commitment go together; one without the other is a 422.
 type NeedCreate struct {
 	Description string `json:"description"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
-	Lang   Lang      `json:"lang"`
-	Skills []TagSlug `json:"skills"`
-	Title  string    `json:"title"`
+	Lang Lang `json:"lang"`
+
+	// Level What the contributor should already know.
+	Level  *NeedLevel `json:"level,omitempty"`
+	Skills []TagSlug  `json:"skills"`
+
+	// TimeCommitment Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+	TimeCommitment *NeedTime `json:"time_commitment,omitempty"`
+	Title          string    `json:"title"`
 }
+
+// NeedLevel What the contributor should already know.
+type NeedLevel string
 
 // NeedPage defines model for NeedPage.
 type NeedPage struct {
@@ -1029,6 +1057,14 @@ type NeedPage struct {
 
 // NeedStatus defines model for NeedStatus.
 type NeedStatus string
+
+// NeedTime Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+type NeedTime string
+
+// NeedUpdate defines model for NeedUpdate.
+type NeedUpdate struct {
+	Status NeedStatus `json:"status"`
+}
 
 // PasswordResetConfirm defines model for PasswordResetConfirm.
 type PasswordResetConfirm struct {
@@ -2089,6 +2125,9 @@ type UpdateChannelJSONRequestBody = ChannelUpdate
 // CreateChannelMessageJSONRequestBody defines body for CreateChannelMessage for application/json ContentType.
 type CreateChannelMessageJSONRequestBody = ChannelMessageCreate
 
+// UpdateContributionNeedJSONRequestBody defines body for UpdateContributionNeed for application/json ContentType.
+type UpdateContributionNeedJSONRequestBody = NeedUpdate
+
 // CreateApplicationJSONRequestBody defines body for CreateApplication for application/json ContentType.
 type CreateApplicationJSONRequestBody = ApplicationCreate
 
@@ -2356,6 +2395,9 @@ type ServerInterface interface {
 	// CreateChannelMessage Write in a channel
 	// (POST /channels/{channelId}/messages)
 	CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams)
+	// UpdateContributionNeed Close or reopen a contribution need
+	// (PATCH /contribution-needs/{needId})
+	UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId)
 	// CreateApplication Apply to a contribution need
 	// (POST /contribution-needs/{needId}/applications)
 	CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams)
@@ -2581,6 +2623,12 @@ func (_ Unimplemented) ListChannelMessages(w http.ResponseWriter, r *http.Reques
 // CreateChannelMessage Write in a channel
 // (POST /channels/{channelId}/messages)
 func (_ Unimplemented) CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateContributionNeed Close or reopen a contribution need
+// (PATCH /contribution-needs/{needId})
+func (_ Unimplemented) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3171,6 +3219,32 @@ func (siw *ServerInterfaceWrapper) CreateChannelMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateChannelMessage(w, r, channelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateContributionNeed operation middleware
+func (siw *ServerInterfaceWrapper) UpdateContributionNeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "needId" -------------
+	var needId NeedId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "needId", chi.URLParam(r, "needId"), &needId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "needId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateContributionNeed(w, r, needId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5504,6 +5578,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/projects/{projectId}/contribution-needs", wrapper.CreateContributionNeed)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/contribution-needs/{needId}", wrapper.UpdateContributionNeed)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/contribution-needs/{needId}/applications", wrapper.CreateApplication)

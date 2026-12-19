@@ -42,7 +42,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `PATCH /projects/{projectId}` | D | O (owner only, C1) | O | D | non-owner cannot mutate (403 public, 404 private); a `project_maintainers` row grants nothing |
 | `DELETE /projects/{id}` | not in P0 | not in P0 | not in P0 | hide only (below) | no delete endpoint at P0 |
 | `POST /projects/{projectId}/contribution-needs` | D | O (owner only, C1) | O | D | only the owner publishes a need (403 public, 404 private) |
-| `PATCH /contribution-needs/{id}` | not in P0 | not in P0 | not in P0 | not in P0 | need status changes are out of P0 |
+| `PATCH /contribution-needs/{needId}` (updateContributionNeed) | D | O (owner only, C1) | O | D | only the project owner closes or reopens a need (403 public, 404 private or unknown); a refusal changes nothing; a need that is not open takes no application |
 | `POST /contribution-needs/{needId}/applications` | D | C (verified, not the project owner) | C | C | duplicate application, closed need, re-apply only after own withdrawal |
 | `GET /projects/{projectId}/applications` | D | O (owner only, C1) | O | D | third party denied; no count or data leak |
 | `PATCH /applications/{applicationId}` | D | applicant (withdraw) or project owner (accept, decline; C1) | O | D | cross-project IDOR, invalid state transition, no re-apply after decline |

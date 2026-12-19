@@ -320,7 +320,7 @@ DDL: see `db/migrations/00007_build.sql`.
 
 DDL: see `db/migrations/00007_build.sql`.
 
-**`contribution_needs`** - a concrete contribution need (the SPEC/OpenAPI name; "project_needs" in the brief). Enforces: existing project (FK), bounded state, skills linked (`SPEC section 5`).
+**`contribution_needs`** - a concrete contribution need (the SPEC/OpenAPI name; "project_needs" in the brief). Enforces: existing project (FK), bounded state, skills linked (`SPEC section 5`). Level and time (2026-12-19, no migration: `level` and `time_commitment` exist since `00007`): the API writes both or none, and a read gives a level only next to a time, because needs published before hold the column default `beginner` that nobody chose. The API offers `lt2` and `2to5`. The owner moves a need between `open`, `filled` and `closed`; `closed_at` follows.
 
 DDL: see `db/migrations/00007_build.sql`.
 

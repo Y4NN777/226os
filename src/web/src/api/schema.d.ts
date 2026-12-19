@@ -477,6 +477,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contribution-needs/{needId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Close or reopen a contribution need */
+        patch: operations["updateContributionNeed"];
+        trace?: never;
+    };
     "/contribution-needs/{needId}/applications": {
         parameters: {
             query?: never;
@@ -957,6 +974,16 @@ export interface components {
         ApplicationStatus: "pending" | "accepted" | "declined" | "withdrawn";
         /** @enum {string} */
         NeedStatus: "open" | "filled" | "closed";
+        /**
+         * @description What the contributor should already know.
+         * @enum {string}
+         */
+        NeedLevel: "beginner" | "intermediate" | "advanced";
+        /**
+         * @description Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+         * @enum {string}
+         */
+        NeedTime: "lt2" | "2to5";
         /** @enum {string} */
         ProjectVisibility: "public" | "private";
         /** @enum {string} */
@@ -1450,6 +1477,10 @@ export interface components {
             lang: components["schemas"]["Lang"];
             skills: components["schemas"]["TagSlug"][];
             status: components["schemas"]["NeedStatus"];
+            /** @description Null for a need published before the level was asked. */
+            level: components["schemas"]["NeedLevel"] | null;
+            /** @description Null for a need published before the time was asked. */
+            time_commitment: components["schemas"]["NeedTime"] | null;
             /** @description The authenticated caller's own application to this need, or null (no application, or anonymous). Other applicants are never exposed here. */
             viewer_application: components["schemas"]["ViewerApplication"] | null;
             created_at: components["schemas"]["Timestamp"];
@@ -1459,11 +1490,17 @@ export interface components {
             id: components["schemas"]["Uuid"];
             status: components["schemas"]["ApplicationStatus"];
         };
+        /** @description level and time_commitment go together; one without the other is a 422. */
         NeedCreate: {
             title: string;
             description: string;
             lang: components["schemas"]["Lang"];
             skills: components["schemas"]["TagSlug"][];
+            level?: components["schemas"]["NeedLevel"];
+            time_commitment?: components["schemas"]["NeedTime"];
+        };
+        NeedUpdate: {
+            status: components["schemas"]["NeedStatus"];
         };
         NeedPage: {
             items: components["schemas"]["ContributionNeed"][];
@@ -3140,6 +3177,42 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateContributionNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description needId (UUID). */
+                needId: components["parameters"]["NeedId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated need */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionNeed"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];

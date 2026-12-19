@@ -1656,6 +1656,57 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /contribution-needs/{needId}:
+    patch:
+      operationId: updateContributionNeed
+      tags:
+      - projects
+      summary: Close or reopen a contribution need
+      x-priority: P0
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: owner
+        matrix: PATCH /contribution-needs/{id}
+        non_owner: 403 if public, 404 if private
+        notes: 'Sets the state of a need: filled (somebody was found), closed (no longer needed) or open again. Setting
+          the current state answers 200 and changes nothing. A need that is not open takes no application; the ones already
+          received stay as they are.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/NeedId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NeedUpdate'
+      responses:
+        '200':
+          description: Updated need
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionNeed'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /contribution-needs/{needId}/applications:
     post:
       operationId: createApplication
@@ -3392,6 +3443,19 @@ components:
       - open
       - filled
       - closed
+    NeedLevel:
+      type: string
+      description: What the contributor should already know.
+      enum:
+      - beginner
+      - intermediate
+      - advanced
+    NeedTime:
+      type: string
+      description: 'Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.'
+      enum:
+      - lt2
+      - 2to5
     ProjectVisibility:
       type: string
       enum:
@@ -5036,6 +5100,8 @@ components:
       - lang
       - skills
       - status
+      - level
+      - time_commitment
       - viewer_application
       - created_at
       properties:
@@ -5061,6 +5127,16 @@ components:
           uniqueItems: true
         status:
           $ref: '#/components/schemas/NeedStatus'
+        level:
+          description: Null for a need published before the level was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedLevel'
+          - type: 'null'
+        time_commitment:
+          description: Null for a need published before the time was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedTime'
+          - type: 'null'
         viewer_application:
           description: The authenticated caller's own application to this need, or null (no application, or
             anonymous). Other applicants are never exposed here.
@@ -5084,6 +5160,7 @@ components:
       additionalProperties: false
     NeedCreate:
       type: object
+      description: level and time_commitment go together; one without the other is a 422.
       required:
       - title
       - description
@@ -5107,6 +5184,18 @@ components:
           maxItems: 10
           uniqueItems: true
           minItems: 1
+        level:
+          $ref: '#/components/schemas/NeedLevel'
+        time_commitment:
+          $ref: '#/components/schemas/NeedTime'
+      additionalProperties: false
+    NeedUpdate:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/NeedStatus'
       additionalProperties: false
     NeedPage:
       type: object

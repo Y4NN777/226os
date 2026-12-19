@@ -243,18 +243,22 @@ func (q *Queries) InsertApplication(ctx context.Context, arg InsertApplicationPa
 }
 
 const insertNeed = `-- name: InsertNeed :one
-INSERT INTO contribution_needs (project_id, title, description_md, language, created_by)
+
+INSERT INTO contribution_needs (project_id, title, description_md, language, created_by, level, time_commitment)
 VALUES ($1::uuid, $2::text, $3::text,
-        $4::text, $5::uuid)
+        $4::text, $5::uuid,
+        COALESCE($6::text, 'beginner'), $7::text)
 RETURNING id, status, created_at
 `
 
 type InsertNeedParams struct {
-	ProjectID     pgtype.UUID
-	Title         string
-	DescriptionMd string
-	Language      string
-	CreatedBy     pgtype.UUID
+	ProjectID      pgtype.UUID
+	Title          string
+	DescriptionMd  string
+	Language       string
+	CreatedBy      pgtype.UUID
+	Level          pgtype.Text
+	TimeCommitment pgtype.Text
 }
 
 type InsertNeedRow struct {
@@ -263,6 +267,8 @@ type InsertNeedRow struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+// A level is only known when a time is: every need written before both were asked holds the column default
+// 'beginner' and no time, so a read gives neither rather than a level nobody chose. The service writes both or none.
 func (q *Queries) InsertNeed(ctx context.Context, arg InsertNeedParams) (InsertNeedRow, error) {
 	row := q.db.QueryRow(ctx, insertNeed,
 		arg.ProjectID,
@@ -270,6 +276,8 @@ func (q *Queries) InsertNeed(ctx context.Context, arg InsertNeedParams) (InsertN
 		arg.DescriptionMd,
 		arg.Language,
 		arg.CreatedBy,
+		arg.Level,
+		arg.TimeCommitment,
 	)
 	var i InsertNeedRow
 	err := row.Scan(&i.ID, &i.Status, &i.CreatedAt)
@@ -435,6 +443,8 @@ func (q *Queries) LinkResourceToProject(ctx context.Context, arg LinkResourceToP
 
 const listNeeds = `-- name: ListNeeds :many
 SELECT n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
        ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
              WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills,
        va.id AS viewer_application_id, va.status AS viewer_application_status
@@ -463,6 +473,8 @@ type ListNeedsRow struct {
 	Language                string
 	Status                  string
 	CreatedAt               pgtype.Timestamptz
+	Level                   string
+	TimeCommitment          string
 	Skills                  []string
 	ViewerApplicationID     pgtype.UUID
 	ViewerApplicationStatus pgtype.Text
@@ -495,6 +507,8 @@ func (q *Queries) ListNeeds(ctx context.Context, arg ListNeedsParams) ([]ListNee
 			&i.Language,
 			&i.Status,
 			&i.CreatedAt,
+			&i.Level,
+			&i.TimeCommitment,
 			&i.Skills,
 			&i.ViewerApplicationID,
 			&i.ViewerApplicationStatus,
@@ -751,6 +765,28 @@ func (q *Queries) LockApplicationForDecision(ctx context.Context, id pgtype.UUID
 	return i, err
 }
 
+const lockNeedAccess = `-- name: LockNeedAccess :one
+SELECT p.owner_id, p.visibility
+FROM contribution_needs n
+JOIN projects p ON p.id = n.project_id AND p.status = 'published'
+WHERE n.id = $1::uuid
+FOR UPDATE OF n
+`
+
+type LockNeedAccessRow struct {
+	OwnerID    pgtype.UUID
+	Visibility string
+}
+
+// The need, locked for the writing transaction, with its project's owner and visibility. A removed project or a
+// missing need is no row.
+func (q *Queries) LockNeedAccess(ctx context.Context, needID pgtype.UUID) (LockNeedAccessRow, error) {
+	row := q.db.QueryRow(ctx, lockNeedAccess, needID)
+	var i LockNeedAccessRow
+	err := row.Scan(&i.OwnerID, &i.Visibility)
+	return i, err
+}
+
 const lockNeedForApply = `-- name: LockNeedForApply :one
 
 SELECT n.status, n.language, p.owner_id, p.visibility
@@ -947,6 +983,56 @@ func (q *Queries) ReopenApplication(ctx context.Context, arg ReopenApplicationPa
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setNeedStatus = `-- name: SetNeedStatus :one
+UPDATE contribution_needs n SET
+  status = $1::text,
+  closed_at = CASE WHEN $1::text = 'open' THEN NULL ELSE COALESCE(n.closed_at, now()) END,
+  updated_at = CASE WHEN n.status = $1::text THEN n.updated_at ELSE now() END
+WHERE n.id = $2::uuid
+RETURNING n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
+       ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+             WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills
+`
+
+type SetNeedStatusParams struct {
+	Status string
+	NeedID pgtype.UUID
+}
+
+type SetNeedStatusRow struct {
+	ID             pgtype.UUID
+	ProjectID      pgtype.UUID
+	Title          string
+	DescriptionMd  string
+	Language       string
+	Status         string
+	CreatedAt      pgtype.Timestamptz
+	Level          string
+	TimeCommitment string
+	Skills         []string
+}
+
+// closed_at follows the status (contribution_needs_closed_ck) and keeps the first closing date.
+func (q *Queries) SetNeedStatus(ctx context.Context, arg SetNeedStatusParams) (SetNeedStatusRow, error) {
+	row := q.db.QueryRow(ctx, setNeedStatus, arg.Status, arg.NeedID)
+	var i SetNeedStatusRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Title,
+		&i.DescriptionMd,
+		&i.Language,
+		&i.Status,
+		&i.CreatedAt,
+		&i.Level,
+		&i.TimeCommitment,
+		&i.Skills,
+	)
+	return i, err
 }
 
 const updateProject = `-- name: UpdateProject :exec
