@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { reportSetup } from '../setups/api';
 
 /** An item with open reports, as a moderator receives it: no author, no reporter, no channel (ADR-0021). */
 export type ReportedItem = components['schemas']['ReportedItem'];
@@ -10,18 +11,19 @@ export type ReportReason = components['schemas']['ContentReportReason'];
 export type Decision = components['schemas']['ContentReportDecision'];
 /** What a member can report. */
 export interface ReportTarget {
-  type: ReportedItem['target_type'];
+  type: ReportedItem['target_type'] | 'setup';
   id: string;
 }
 
 const queueKey = ['moderation', 'reports'] as const;
 
-/** Reports a message or a reading. Never retried: the second try would answer « déjà signalé ». */
+/** Reports something a member published. Never retried: the second try would answer « déjà signalé ». */
 export function useReport({ type, id }: ReportTarget) {
   return useMutation({
     retry: false,
-    mutationFn: (body: components['schemas']['ContentReportCreate']) =>
-      api.call(() =>
+    mutationFn: (body: components['schemas']['ContentReportCreate']) => {
+      if (type === 'setup') return reportSetup(id, body);
+      return api.call(() =>
         type === 'message'
           ? api.client.POST('/channel-messages/{messageId}/reports', {
               params: { path: { messageId: id } },
@@ -31,7 +33,8 @@ export function useReport({ type, id }: ReportTarget) {
               params: { path: { readingId: id } },
               body,
             }),
-      ),
+      );
+    },
   });
 }
 

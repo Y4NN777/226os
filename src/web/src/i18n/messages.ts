@@ -16,6 +16,7 @@ import * as profile from '../features/profile/messages';
 import * as readings from '../features/readings/messages';
 import * as search from '../features/search/messages';
 import * as settings from '../features/settings/messages';
+import * as setups from '../features/setups/messages';
 import * as solve from '../features/solve/messages';
 import * as sources from '../features/sources/messages';
 
@@ -358,6 +359,7 @@ const fr = {
   ...collab.fr,
   ...profile.fr,
   ...connect.fr,
+  ...setups.fr,
   ...consent.fr,
   ...legal.fr,
   ...help.fr,
@@ -385,6 +387,7 @@ const en: Record<MessageKey, string> = {
   ...collab.en,
   ...profile.en,
   ...connect.en,
+  ...setups.en,
   ...consent.en,
   ...legal.en,
   ...help.en,
@@ -413,6 +416,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   collab.fr,
   profile.fr,
   connect.fr,
+  setups.fr,
   consent.fr,
   legal.fr,
   help.fr,

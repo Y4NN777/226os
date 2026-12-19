@@ -5,14 +5,29 @@ import { SparklesIcon } from '../../components/icons';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from './AssistantProvider';
 
-/** Published code: shown as text, never executed, with copy and « Expliquer ce code ». */
-export function CodeSample({ code, language }: { code: string; language?: string }) {
+/**
+ * Published code: shown as text, never executed, with copy and « Expliquer ce code ». `title` names a file; a taller one
+ * than `maxHeight` scrolls inside its block.
+ */
+export function CodeSample({
+  code,
+  language,
+  title,
+  maxHeight,
+}: {
+  code: string;
+  language?: string;
+  title?: string;
+  maxHeight?: number;
+}) {
   const { t } = useI18n();
   const { open } = useAssistant();
   return (
     <CodeBlock
       code={code}
       {...(language ? { language } : {})}
+      {...(title ? { title, hasLanguageLabel: false } : {})}
+      {...(maxHeight ? { maxHeight } : {})}
       hasCopyButton
       isWrapped={false}
       width="100%"

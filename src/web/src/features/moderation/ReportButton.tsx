@@ -122,14 +122,20 @@ export function ReportButton({
   target,
   label,
   className,
+  isTextShown = false,
 }: {
   target: ReportTarget;
   label: string;
   className?: string;
+  /** Writes the label beside the flag, where there is room for it. */
+  isTextShown?: boolean;
 }) {
   const { t } = useI18n();
   const [isOpen, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const open = () => {
+    setOpen(true);
+  };
   const close = () => {
     setOpen(false);
   };
@@ -142,16 +148,25 @@ export function ReportButton({
   }
   return (
     <>
-      <IconButton
-        {...(className ? { className } : {})}
-        variant="ghost"
-        size="sm"
-        label={label}
-        icon={<Icon icon={FlagIcon} size="sm" />}
-        onClick={() => {
-          setOpen(true);
-        }}
-      />
+      {isTextShown ? (
+        <div>
+          <Button
+            variant="ghost"
+            label={label}
+            icon={<Icon icon={FlagIcon} size="sm" />}
+            onClick={open}
+          />
+        </div>
+      ) : (
+        <IconButton
+          {...(className ? { className } : {})}
+          variant="ghost"
+          size="sm"
+          label={label}
+          icon={<Icon icon={FlagIcon} size="sm" />}
+          onClick={open}
+        />
+      )}
       <Dialog
         isOpen={isOpen}
         onOpenChange={close}
