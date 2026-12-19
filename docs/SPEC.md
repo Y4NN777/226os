@@ -59,6 +59,45 @@ Feature: Collaboration
     Then le serveur refuse l'accès (403 si le projet est visible pour lui, 404 s'il est privé)
 ```
 
+### US-COLLAB-001 — Travailler à plusieurs dans les canaux d'un projet (ADR-0017)
+
+```gherkin
+Feature: Équipe et canaux d'un projet
+  Scenario: Une demande acceptée ouvre l'équipe
+    Given Bob a proposé son aide sur un besoin du projet d'Alice
+    When Alice accepte
+    Then Bob fait partie de l'équipe
+    And il lit et écrit dans les canaux réservés à l'équipe
+
+  Scenario Outline: Lire un canal selon son audience
+    Given un canal du projet public d'Alice a l'audience <audience>
+    When <appelant> demande ses messages
+    Then la réponse est <statut>
+    Examples:
+      | audience | appelant              | statut |
+      | public   | un visiteur           | 200    |
+      | members  | un visiteur           | 404    |
+      | members  | un membre             | 200    |
+      | team     | un membre hors équipe | 404    |
+      | team     | un membre de l'équipe | 200    |
+
+  Scenario: Un projet devenu privé se ferme à tous sauf à sa responsable
+    When Alice rend son projet privé
+    Then ses canaux et son équipe répondent 404 à tout autre appelant
+
+  Scenario: Reprendre un message
+    Given Bob a écrit un message
+    When il le supprime
+    Then personne ne le lit plus
+    And son texte est effacé de la base
+
+  Scenario: Ne pas apparaître dans l'équipe
+    Given Bob fait partie de l'équipe
+    When il choisit de ne pas être affiché
+    Then les personnes hors équipe ne le voient plus dans l'équipe ni son rôle sur ses messages
+    And l'équipe le voit toujours
+```
+
 ### US-LEARN-001 — Apprendre et publier un article (VALIDÉ par le propriétaire le 2026-11-11, PRD amendement 3.1 ; 401 sans session confirmé)
 ```gherkin
 Feature: Apprendre
@@ -456,6 +495,7 @@ Ce tableau est la seule carte de traçabilité au niveau des user stories ; [TRA
 | US-SOLVE-001 | questions/answers/votes | publication, acceptation, contrôle d'accès | test/quality/security |
 | US-DISCOVER-001 | resources/search | filtres pays, sources, recherche | test/quality |
 | US-BUILD-001 | projects/applications | candidature unique, lecture privée interdite | test/security |
+| US-COLLAB-001 (validé, ADR-0017) | équipe, canaux, messages | audience par appelant, 404 pour ce qui est caché, texte effacé à la suppression, appartenance choisie | test/security |
 | US-LEARN-001 | learn/articles, learn/series | lecture publique, publication authentifiée, 401 sans session, langue d'origine préservée | test/security |
 | US-LEARN-002 (validé, PRD 3.2) | questions (`links[]` vers l'article), learn/articles par code de thème, questions par tag | question liée à l'article, redirection vers la connexion sans session, fil par thème sans brouillon ni contenu retiré | test/e2e |
 | US-IDENTITY-001 | sessions/profiles/relations | connexion, langue, liens ; visibilité du profil par appelant, 404 identique à un profil inconnu, signature visible, jamais d'e-mail (extension PRD 3.2) | test/security |

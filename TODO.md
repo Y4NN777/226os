@@ -583,6 +583,47 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] Question page: a way on (« À lire aussi ») and a link to copy.
 - [x] « Trouver une solution » replaces « Poser une question » as the main action (owner, 2026-12-19): the published answers and the assistant come right after the title, publishing comes last.
 
+## S13 — Project teams and channels (owner request 2026-12-19, ADR-0017)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `feature/build/project-channels` (on top of S12) · Contract: 9 operations (US-COLLAB-001)
+
+Server (this branch)
+- [x] Migration 00015: `project_members`, `project_channels`, `channel_messages`, with the backfill. Tests: constraints, fixture graph, upgrade.
+- [x] Contract and authorization matrix: channels, messages, members.
+- [x] The access rule in one place (`collab/domain`), tested as a matrix.
+- [x] Channels and messages: list, open, change audience, archive, write, take back.
+- [x] Team: joined by an accepted application, chosen visibility, leave, remove.
+- [ ] Reporting a message, with a moderator reading only what was reported.
+
+Web (next branch)
+- [ ] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before a channel becomes public.
+- [ ] « Équipe » tab: people, « Apparaître dans l'équipe », leave, remove.
+- [ ] Requests received: accept opens the channel of the need; the need can be closed at the same time.
+
+## S14 — The validated mockup in the site (owner request 2026-12-19)
+
+- Owner: `Y4NN777` · Status: PLANNED · Reference: the mockup frozen on 2026-12-19
+
+Look
+- [ ] Round shapes and tokens, weave by subject, official technology logos, content-type pills.
+- [ ] The assistant named 226, with the ribbons of the logo.
+- [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
+
+Projects
+- [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
+- [ ] Project page: presentation, needs, channels, team, activity.
+- [ ] Close and reopen a need; time and level of a need in the contract.
+- [ ] Follow a project or a person: private to the follower.
+
+People
+- [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
+- [ ] README and activity on the profile: off until the member turns them on, with an audience each.
+- [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
+
+Around
+- [ ] Notifications in the site, with a setting per kind.
+- [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
+
 ## S16 — One standard for the comments (owner request 2026-12-19)
 
 - Owner: `Y4NN777` · Status: REVIEW · Branch: `docs/platform/code-comments`

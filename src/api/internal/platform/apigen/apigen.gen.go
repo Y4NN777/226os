@@ -22,8 +22,8 @@ const (
 
 // Defines values for AccountRoles.
 const (
-	Member    AccountRoles = "member"
-	Moderator AccountRoles = "moderator"
+	AccountRolesMember    AccountRoles = "member"
+	AccountRolesModerator AccountRoles = "moderator"
 )
 
 // Defines values for ApplicationDecisionStatus.
@@ -79,6 +79,21 @@ const (
 	AssistantSourceTypeQuestion AssistantSourceType = "question"
 	AssistantSourceTypeResource AssistantSourceType = "resource"
 	AssistantSourceTypeSeries   AssistantSourceType = "series"
+)
+
+// Defines values for ChannelAudience.
+const (
+	ChannelAudienceMembers ChannelAudience = "members"
+	ChannelAudiencePublic  ChannelAudience = "public"
+	ChannelAudienceTeam    ChannelAudience = "team"
+)
+
+// Defines values for ChannelKind.
+const (
+	Announcements ChannelKind = "announcements"
+	Custom        ChannelKind = "custom"
+	Discussion    ChannelKind = "discussion"
+	Need          ChannelKind = "need"
 )
 
 // Defines values for ErrorCode.
@@ -313,6 +328,12 @@ const (
 	SearchGroupProjects  SearchGroup = "projects"
 	SearchGroupQuestions SearchGroup = "questions"
 	SearchGroupResources SearchGroup = "resources"
+)
+
+// Defines values for TeamRole.
+const (
+	TeamRoleMember TeamRole = "member"
+	TeamRoleOwner  TeamRole = "owner"
 )
 
 // Defines values for VerificationStatus.
@@ -655,6 +676,97 @@ type AuthorRef struct {
 	Username Username `json:"username"`
 }
 
+// Channel One channel the caller may read.
+type Channel struct {
+	ArchivedAt *Timestamp `json:"archived_at"`
+
+	// Audience Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+	Audience ChannelAudience `json:"audience"`
+
+	// CanWrite Whether the caller may write here now.
+	CanWrite bool `json:"can_write"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Kind announcements and discussion exist once per project; need once per contribution need; custom is opened by the owner.
+	Kind          ChannelKind `json:"kind"`
+	LastMessageAt *Timestamp  `json:"last_message_at"`
+
+	// Name Name of a custom channel or title of the need; empty for announcements and discussion.
+	Name       string      `json:"name"`
+	NeedId     *Uuid       `json:"need_id"`
+	NeedStatus *NeedStatus `json:"need_status"`
+
+	// ProjectId Opaque identifier; never an authorization control.
+	ProjectId Uuid `json:"project_id"`
+}
+
+// ChannelAudience Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+type ChannelAudience string
+
+// ChannelCreate A channel of the owner.
+type ChannelCreate struct {
+	// Audience Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+	Audience ChannelAudience `json:"audience"`
+	Name     string          `json:"name"`
+}
+
+// ChannelKind announcements and discussion exist once per project; need once per contribution need; custom is opened by the owner.
+type ChannelKind string
+
+// ChannelList The channels of a project, bounded.
+type ChannelList struct {
+	Items []Channel `json:"items"`
+}
+
+// ChannelMessage One message.
+type ChannelMessage struct {
+	Author     AuthorRef `json:"author"`
+	AuthorRole *TeamRole `json:"author_role"`
+
+	// Body Markdown.
+	Body string `json:"body"`
+
+	// ChannelId Opaque identifier; never an authorization control.
+	ChannelId Uuid `json:"channel_id"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+}
+
+// ChannelMessageCreate A message.
+type ChannelMessageCreate struct {
+	Body string `json:"body"`
+}
+
+// ChannelMessagePage Page of messages, newest first.
+type ChannelMessagePage struct {
+	Items []ChannelMessage `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// ChannelUpdate Omitted fields are unchanged.
+type ChannelUpdate struct {
+	Archived *bool `json:"archived,omitempty"`
+
+	// Audience Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+	Audience *ChannelAudience `json:"audience,omitempty"`
+	Name     *string          `json:"name,omitempty"`
+}
+
 // ContributionNeed defines model for ContributionNeed.
 type ContributionNeed struct {
 	// CreatedAt RFC 3339, UTC (suffix Z).
@@ -845,6 +957,11 @@ type Markdown = string
 type Me struct {
 	Account Account   `json:"account"`
 	Profile MyProfile `json:"profile"`
+}
+
+// MembershipUpdate The choice of a member.
+type MembershipUpdate struct {
+	Listed bool `json:"listed"`
 }
 
 // ModerationReason defines model for ModerationReason.
@@ -1065,6 +1182,29 @@ type ProjectCreate struct {
 	Stage        *ProjectStage      `json:"stage,omitempty"`
 	Technologies *[]TagSlug         `json:"technologies,omitempty"`
 	Visibility   *ProjectVisibility `json:"visibility,omitempty"`
+}
+
+// ProjectMember One person of the team.
+type ProjectMember struct {
+	// JoinedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	JoinedAt Timestamp `json:"joined_at"`
+
+	// Listed Whether the person appears outside the team.
+	Listed bool      `json:"listed"`
+	Member AuthorRef `json:"member"`
+
+	// NeedTitle Need the person joined for; empty for the owner.
+	NeedTitle string `json:"need_title"`
+
+	// Role Place of a person in the team.
+	Role TeamRole `json:"role"`
+}
+
+// ProjectMemberList The team, bounded.
+type ProjectMemberList struct {
+	Items []ProjectMember `json:"items"`
 }
 
 // ProjectPage defines model for ProjectPage.
@@ -1460,6 +1600,9 @@ type Snippet struct {
 // TagSlug defines model for TagSlug.
 type TagSlug = string
 
+// TeamRole Place of a person in the team.
+type TeamRole string
+
 // Timestamp RFC 3339, UTC (suffix Z).
 //
 // Examples: 2026-11-11T09:30:00Z
@@ -1567,6 +1710,9 @@ type ApplicationId = Uuid
 // ArticleId Opaque identifier; never an authorization control.
 type ArticleId = Uuid
 
+// ChannelId Opaque identifier; never an authorization control.
+type ChannelId = Uuid
+
 // Country ISO 3166-1 alpha-2.
 //
 // Examples: BF
@@ -1589,6 +1735,9 @@ type LessonId = Uuid
 
 // Limit defines model for Limit.
 type Limit = int
+
+// MessageId Opaque identifier; never an authorization control.
+type MessageId = Uuid
 
 // NeedId Opaque identifier; never an authorization control.
 type NeedId = Uuid
@@ -1640,6 +1789,21 @@ type Unauthorized = Problem
 
 // Unprocessable RFC 9457 problem details (application/problem+json) plus extension members code, request_id, violations. Clients ignore unknown extension members.
 type Unprocessable = Problem
+
+// ListChannelMessagesParams defines parameters for ListChannelMessages.
+type ListChannelMessagesParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateChannelMessageParams defines parameters for CreateChannelMessage.
+type CreateChannelMessageParams struct {
+	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
 
 // CreateApplicationParams defines parameters for CreateApplication.
 type CreateApplicationParams struct {
@@ -1908,6 +2072,12 @@ type VerifyEmailJSONRequestBody = TokenRequest
 // ResendEmailVerificationJSONRequestBody defines body for ResendEmailVerification for application/json ContentType.
 type ResendEmailVerificationJSONRequestBody = VerificationResendRequest
 
+// UpdateChannelJSONRequestBody defines body for UpdateChannel for application/json ContentType.
+type UpdateChannelJSONRequestBody = ChannelUpdate
+
+// CreateChannelMessageJSONRequestBody defines body for CreateChannelMessage for application/json ContentType.
+type CreateChannelMessageJSONRequestBody = ChannelMessageCreate
+
 // CreateApplicationJSONRequestBody defines body for CreateApplication for application/json ContentType.
 type CreateApplicationJSONRequestBody = ApplicationCreate
 
@@ -1935,8 +2105,14 @@ type CreateProjectJSONRequestBody = ProjectCreate
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ProjectUpdate
 
+// CreateProjectChannelJSONRequestBody defines body for CreateProjectChannel for application/json ContentType.
+type CreateProjectChannelJSONRequestBody = ChannelCreate
+
 // CreateContributionNeedJSONRequestBody defines body for CreateContributionNeed for application/json ContentType.
 type CreateContributionNeedJSONRequestBody = NeedCreate
+
+// UpdateMyMembershipJSONRequestBody defines body for UpdateMyMembership for application/json ContentType.
+type UpdateMyMembershipJSONRequestBody = MembershipUpdate
 
 // CreateQuestionJSONRequestBody defines body for CreateQuestion for application/json ContentType.
 type CreateQuestionJSONRequestBody = QuestionCreate
@@ -2157,6 +2333,18 @@ type ServerInterface interface {
 	// ResendEmailVerification Send a new email verification code
 	// (POST /auth/verify-email/resend)
 	ResendEmailVerification(w http.ResponseWriter, r *http.Request)
+	// RemoveChannelMessage Remove a message
+	// (DELETE /channel-messages/{messageId})
+	RemoveChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId)
+	// UpdateChannel Change the audience, the name or the archive of a channel
+	// (PATCH /channels/{channelId})
+	UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
+	// ListChannelMessages Messages of a channel, newest first
+	// (GET /channels/{channelId}/messages)
+	ListChannelMessages(w http.ResponseWriter, r *http.Request, channelId ChannelId, params ListChannelMessagesParams)
+	// CreateChannelMessage Write in a channel
+	// (POST /channels/{channelId}/messages)
+	CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams)
 	// CreateApplication Apply to a contribution need
 	// (POST /contribution-needs/{needId}/applications)
 	CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams)
@@ -2217,12 +2405,27 @@ type ServerInterface interface {
 	// ListProjectApplications List applications received by a project
 	// (GET /projects/{projectId}/applications)
 	ListProjectApplications(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectApplicationsParams)
+	// ListProjectChannels Channels of a project the caller may read
+	// (GET /projects/{projectId}/channels)
+	ListProjectChannels(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// CreateProjectChannel Open a channel
+	// (POST /projects/{projectId}/channels)
+	CreateProjectChannel(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListContributionNeeds List contribution needs of a project
 	// (GET /projects/{projectId}/contribution-needs)
 	ListContributionNeeds(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListContributionNeedsParams)
 	// CreateContributionNeed Publish a contribution need
 	// (POST /projects/{projectId}/contribution-needs)
 	CreateContributionNeed(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateContributionNeedParams)
+	// ListProjectMembers Team of a project
+	// (GET /projects/{projectId}/members)
+	ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// UpdateMyMembership Choose to appear in the team outside it
+	// (PATCH /projects/{projectId}/members/me)
+	UpdateMyMembership(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// RemoveProjectMember Leave a team, or remove someone from it
+	// (DELETE /projects/{projectId}/members/{username})
+	RemoveProjectMember(w http.ResponseWriter, r *http.Request, projectId ProjectId, username Username)
 	// ListQuestions List/search questions
 	// (GET /questions)
 	ListQuestions(w http.ResponseWriter, r *http.Request, params ListQuestionsParams)
@@ -2346,6 +2549,30 @@ func (_ Unimplemented) ResendEmailVerification(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RemoveChannelMessage Remove a message
+// (DELETE /channel-messages/{messageId})
+func (_ Unimplemented) RemoveChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateChannel Change the audience, the name or the archive of a channel
+// (PATCH /channels/{channelId})
+func (_ Unimplemented) UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListChannelMessages Messages of a channel, newest first
+// (GET /channels/{channelId}/messages)
+func (_ Unimplemented) ListChannelMessages(w http.ResponseWriter, r *http.Request, channelId ChannelId, params ListChannelMessagesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateChannelMessage Write in a channel
+// (POST /channels/{channelId}/messages)
+func (_ Unimplemented) CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CreateApplication Apply to a contribution need
 // (POST /contribution-needs/{needId}/applications)
 func (_ Unimplemented) CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams) {
@@ -2466,6 +2693,18 @@ func (_ Unimplemented) ListProjectApplications(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListProjectChannels Channels of a project the caller may read
+// (GET /projects/{projectId}/channels)
+func (_ Unimplemented) ListProjectChannels(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProjectChannel Open a channel
+// (POST /projects/{projectId}/channels)
+func (_ Unimplemented) CreateProjectChannel(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListContributionNeeds List contribution needs of a project
 // (GET /projects/{projectId}/contribution-needs)
 func (_ Unimplemented) ListContributionNeeds(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListContributionNeedsParams) {
@@ -2475,6 +2714,24 @@ func (_ Unimplemented) ListContributionNeeds(w http.ResponseWriter, r *http.Requ
 // CreateContributionNeed Publish a contribution need
 // (POST /projects/{projectId}/contribution-needs)
 func (_ Unimplemented) CreateContributionNeed(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateContributionNeedParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProjectMembers Team of a project
+// (GET /projects/{projectId}/members)
+func (_ Unimplemented) ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMyMembership Choose to appear in the team outside it
+// (PATCH /projects/{projectId}/members/me)
+func (_ Unimplemented) UpdateMyMembership(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveProjectMember Leave a team, or remove someone from it
+// (DELETE /projects/{projectId}/members/{username})
+func (_ Unimplemented) RemoveProjectMember(w http.ResponseWriter, r *http.Request, projectId ProjectId, username Username) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2746,6 +3003,163 @@ func (siw *ServerInterfaceWrapper) ResendEmailVerification(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ResendEmailVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveChannelMessage operation middleware
+func (siw *ServerInterfaceWrapper) RemoveChannelMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "messageId" -------------
+	var messageId MessageId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "messageId", chi.URLParam(r, "messageId"), &messageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "messageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveChannelMessage(w, r, messageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateChannel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateChannel(w, r, channelId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListChannelMessages operation middleware
+func (siw *ServerInterfaceWrapper) ListChannelMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListChannelMessagesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListChannelMessages(w, r, channelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateChannelMessage operation middleware
+func (siw *ServerInterfaceWrapper) CreateChannelMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "channelId" -------------
+	var channelId ChannelId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "channelId", chi.URLParam(r, "channelId"), &channelId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "channelId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateChannelMessageParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateChannelMessage(w, r, channelId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3736,6 +4150,58 @@ func (siw *ServerInterfaceWrapper) ListProjectApplications(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectChannels operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectChannels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectChannels(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProjectChannel operation middleware
+func (siw *ServerInterfaceWrapper) CreateProjectChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProjectChannel(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListContributionNeeds operation middleware
 func (siw *ServerInterfaceWrapper) ListContributionNeeds(w http.ResponseWriter, r *http.Request) {
 
@@ -3832,6 +4298,93 @@ func (siw *ServerInterfaceWrapper) CreateContributionNeed(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateContributionNeed(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectMembers(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMyMembership operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMyMembership(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMyMembership(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveProjectMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveProjectMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username Username
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveProjectMember(w, r, projectId, username)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4949,6 +5502,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/applications/{applicationId}", wrapper.DecideApplication)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/channels", wrapper.ListProjectChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/channels", wrapper.CreateProjectChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channels/{channelId}", wrapper.UpdateChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{channelId}/messages", wrapper.ListChannelMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channels/{channelId}/messages", wrapper.CreateChannelMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channel-messages/{messageId}", wrapper.RemoveChannelMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/projects/{projectId}/members/me", wrapper.UpdateMyMembership)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/projects/{projectId}/members/{username}", wrapper.RemoveProjectMember)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/articles", wrapper.ListLearnArticles)

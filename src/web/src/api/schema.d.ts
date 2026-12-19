@@ -528,6 +528,127 @@ export interface paths {
         patch: operations["decideApplication"];
         trace?: never;
     };
+    "/projects/{projectId}/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channels of a project the caller may read */
+        get: operations["listProjectChannels"];
+        put?: never;
+        /** Open a channel */
+        post: operations["createProjectChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channels/{channelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the audience, the name or the archive of a channel */
+        patch: operations["updateChannel"];
+        trace?: never;
+    };
+    "/channels/{channelId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages of a channel, newest first */
+        get: operations["listChannelMessages"];
+        put?: never;
+        /** Write in a channel */
+        post: operations["createChannelMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a message */
+        delete: operations["removeChannelMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team of a project */
+        get: operations["listProjectMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/members/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose to appear in the team outside it */
+        patch: operations["updateMyMembership"];
+        trace?: never;
+    };
+    "/projects/{projectId}/members/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leave a team, or remove someone from it */
+        delete: operations["removeProjectMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learn/articles": {
         parameters: {
             query?: never;
@@ -1365,6 +1486,90 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /**
+         * @description announcements and discussion exist once per project; need once per contribution need; custom is opened by the owner.
+         * @enum {string}
+         */
+        ChannelKind: "announcements" | "discussion" | "need" | "custom";
+        /**
+         * @description Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+         * @enum {string}
+         */
+        ChannelAudience: "public" | "members" | "team";
+        /**
+         * @description Place of a person in the team.
+         * @enum {string}
+         */
+        TeamRole: "owner" | "member";
+        /** @description One channel the caller may read. */
+        Channel: {
+            id: components["schemas"]["Uuid"];
+            project_id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ChannelKind"];
+            /** @description Name of a custom channel or title of the need; empty for announcements and discussion. */
+            name: string;
+            need_id: components["schemas"]["Uuid"] | null;
+            need_status: components["schemas"]["NeedStatus"] | null;
+            audience: components["schemas"]["ChannelAudience"];
+            /** @description Whether the caller may write here now. */
+            can_write: boolean;
+            created_at: components["schemas"]["Timestamp"];
+            archived_at: components["schemas"]["Timestamp"] | null;
+            last_message_at: components["schemas"]["Timestamp"] | null;
+        };
+        /** @description The channels of a project, bounded. */
+        ChannelList: {
+            items: components["schemas"]["Channel"][];
+        };
+        /** @description A channel of the owner. */
+        ChannelCreate: {
+            name: string;
+            audience: components["schemas"]["ChannelAudience"];
+        };
+        /** @description Omitted fields are unchanged. */
+        ChannelUpdate: {
+            name?: string;
+            audience?: components["schemas"]["ChannelAudience"];
+            archived?: boolean;
+        };
+        /** @description One message. */
+        ChannelMessage: {
+            id: components["schemas"]["Uuid"];
+            channel_id: components["schemas"]["Uuid"];
+            author: components["schemas"]["AuthorRef"];
+            author_role: components["schemas"]["TeamRole"] | null;
+            /** @description Markdown. */
+            body: string;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        /** @description A message. */
+        ChannelMessageCreate: {
+            body: string;
+        };
+        /** @description Page of messages, newest first. */
+        ChannelMessagePage: {
+            items: components["schemas"]["ChannelMessage"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
+        /** @description One person of the team. */
+        ProjectMember: {
+            member: components["schemas"]["AuthorRef"];
+            role: components["schemas"]["TeamRole"];
+            /** @description Need the person joined for; empty for the owner. */
+            need_title: string;
+            /** @description Whether the person appears outside the team. */
+            listed: boolean;
+            joined_at: components["schemas"]["Timestamp"];
+        };
+        /** @description The team, bounded. */
+        ProjectMemberList: {
+            items: components["schemas"]["ProjectMember"][];
+        };
+        /** @description The choice of a member. */
+        MembershipUpdate: {
+            listed: boolean;
+        };
         ArticleSummary: {
             id: components["schemas"]["Uuid"];
             type: components["schemas"]["ArticleType"];
@@ -1740,6 +1945,10 @@ export interface components {
         NeedId: components["schemas"]["Uuid"];
         /** @description applicationId (UUID). */
         ApplicationId: components["schemas"]["Uuid"];
+        /** @description channelId (UUID). */
+        ChannelId: components["schemas"]["Uuid"];
+        /** @description messageId (UUID). */
+        MessageId: components["schemas"]["Uuid"];
         /** @description articleId (UUID). */
         ArticleId: components["schemas"]["Uuid"];
         /** @description seriesId (UUID). */
@@ -3040,6 +3249,299 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listProjectChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readable channels */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createProjectChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description channelId (UUID). */
+                channelId: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated channel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listChannelMessages: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description channelId (UUID). */
+                channelId: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMessagePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createChannelMessage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description channelId (UUID). */
+                channelId: components["parameters"]["ChannelId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    "Idempotency-Body-Omitted": components["headers"]["IdempotencyBodyOmitted"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    removeChannelMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description messageId (UUID). */
+                messageId: components["parameters"]["MessageId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listProjectMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMemberList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateMyMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipUpdate"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    removeProjectMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+                /** @description Public username. */
+                username: components["parameters"]["Username"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
