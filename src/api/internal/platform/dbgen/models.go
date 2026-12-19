@@ -451,6 +451,19 @@ type Session struct {
 	UserAgentSummary  pgtype.Text
 }
 
+type SharedReading struct {
+	ID        pgtype.UUID
+	MemberID  pgtype.UUID
+	Url       string
+	Title     string
+	Reason    string
+	Language  string
+	Theme     string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+	RemovedAt pgtype.Timestamptz
+}
+
 type Tag struct {
 	ID         pgtype.UUID
 	Slug       string

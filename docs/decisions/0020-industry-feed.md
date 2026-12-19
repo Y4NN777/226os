@@ -111,6 +111,33 @@ Nobody has been contacted. The owner decides whether to write, through each site
 | We overload a source | Conditional requests, hours between two tries, remembered in the database |
 | Profiling of readers | No click is recorded. The optional personal order is computed in the browser, only with consent, and is a separate unit |
 
+## Decision B: readings shared by members (« Lectures partagées »)
+
+The sites people like best (ByteByteGo, LeadDev, InfoQ, Medium, Stack Overflow...) do not clearly allow an automatic list. Anybody may still recommend a page in their own words, as on any forum.
+
+1. **What a member gives:** an https address, a title they type, one sentence of their own saying why it is worth reading (20 to 280 characters), a theme and the language. Nothing is copied from the page.
+2. **The server never opens the address.** It applies the rule of the portfolio link (`platform/weburl`, one function for both): a domain name, no IP address, no password, no invisible character. Tracking parameters and the fragment are removed.
+3. **Who:** a member with a verified e-mail, five a day.
+4. **One page, one reading.** An address that is already there is refused and the first one stays. The answer says so, whoever shared it.
+5. **Shown apart from part A,** as a recommendation of that person, with the domain name of the address in sight. Links carry `rel="noopener noreferrer nofollow ugc"`. The byline is that of an article: « Membre supprimé » once the person has left.
+6. **Taking back.** A member removes their own: the row and its texts are deleted. Nobody else can; a moderator hides and restores one with a reason, in the audit log, like other content.
+7. **Erasure and export (ADR-0019).** Readings are in the export. When an account is erased its published readings stay without a name and its hidden ones are deleted.
+8. **No switch:** this is ordinary member content. It lives in its own package, table and operations, and works whether or not part A is on.
+
+| Threat | Answer |
+|---|---|
+| Phishing or malware behind a friendly title | The domain name is always shown; a look-alike name in accented letters is refused unless written in its `xn--` form; moderators can hide |
+| Advertising | One address once, five a day, `nofollow`, verified e-mail, moderation |
+| The server used as a proxy | It never opens an address |
+| Hidden or reordered text | Control and direction characters are removed, texts are kept on one line and shown as text |
+| Sharing and taking back in a loop | Ten attempts an hour, whatever was removed |
+
+**Not there yet:** a reader cannot report a reading. The only report the product has is on a catalogue entry (`error_reports`); messages of a channel wait for the same thing (ADR-0017). One report for all member content is the better next step than a third special case.
+
+## Decision C: where to read (« Où s'informer »)
+
+A list of good places to read, by profession, kept in the web code: the name of the site, its home page and one sentence of ours. Nothing is imported and no headline is shown, so it needs no feed, no licence and no server. It holds the sites that parts A and B cannot quote automatically.
+
 ## Consequences
 
 - When the switch is on, the API process makes up to 19 more outgoing requests every six hours.

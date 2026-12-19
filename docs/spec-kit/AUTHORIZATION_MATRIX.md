@@ -22,6 +22,9 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `GET /resources/{resourceId}/reviews` (listResourceReviews) | P1 | P1 | P1 | P1 | P1 read, minimal |
 | `GET /projects/{projectId}/contribution-needs` (listContributionNeeds) | V | V | V | V | follows project visibility; private project 404 |
 | `GET /learn/industry-links` (listIndustryLinks, ADR-0020) | V | V | V | V | public; titles and addresses of posts published elsewhere, from a fixed list of sources; no text, image, author or reader data; unknown `theme` and `limit` above 50 are 422, a tampered cursor or one of another theme 400; empty while `INDUSTRY_FEED` is off |
+| `GET /learn/readings` (listSharedReadings, ADR-0020) | V | V | V | V | published only; signed like an article (`deleted` shows no name); one hidden by a moderator is never listed |
+| `POST /learn/readings` (shareReading, ADR-0020) | D | C (verified) | C | C | anonymous 401, unverified 403; http, IP address, password or localhost in the address 422; title or reason too short once trimmed 422; an address already there 409 and the first one stays; 5 a day per member then 429; the server never opens the address |
+| `DELETE /learn/readings/{id}` (removeSharedReading, ADR-0020) | D | C (own) | C (own) | C (own) | somebody else's 403, moderator included (they hide through `/moderation`); unknown or hidden 404 |
 | `GET /learn/series`, `/learn/series/{seriesId}` | V | V | V | V | public; `my_progress` only with a session |
 | `GET /auth/csrf`, `POST /auth/sign-up`, `/auth/sign-in`, `/auth/password-reset/*`, `/auth/verify-email` | A | A | A | A | rate limit, generic errors, no enumeration, CSRF |
 | `POST /auth/sign-out`, `GET /auth/session` | D / A (session state) | A | A | A | cannot revoke another user's session |

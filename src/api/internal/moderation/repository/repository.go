@@ -178,6 +178,12 @@ func targetOps(ctx context.Context, q *dbgen.Queries, kind string, id pgtype.UUI
 			return state, func(c context.Context) error { return q.HideModerationRelation(c, id) }, err
 		}
 		return state, func(c context.Context) error { return q.RestoreModerationRelation(c, id) }, err
+	case "reading":
+		state, err := q.LockModerationReading(ctx, id)
+		if hide {
+			return state, func(c context.Context) error { return q.HideModerationReading(c, id) }, err
+		}
+		return state, func(c context.Context) error { return q.RestoreModerationReading(c, id) }, err
 	default:
 		return "", nil, domain.ErrNotFound
 	}

@@ -2527,6 +2527,133 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '500':
           $ref: '#/components/responses/InternalError'
+  /learn/readings:
+    get:
+      operationId: listSharedReadings
+      tags:
+      - learn
+      summary: List the pages members recommend (ADR-0020)
+      description: Each one is a page published elsewhere, with the member's own title and reason, newest first. The
+        server never opens the address.
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: anonymous|member
+        notes: Public. The byline follows the rule of an article; one hidden by a moderator is never listed.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: theme
+        in: query
+        schema:
+          $ref: '#/components/schemas/IndustryTheme'
+      responses:
+        '200':
+          description: Page of recommended pages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedReadingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: shareReading
+      tags:
+      - learn
+      summary: Recommend a page published elsewhere
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: member
+        matrix: POST /learn/readings
+        notes: Verified email. 5 a day per member. An address that is already there answers 409 STATE_CONFLICT on /url,
+          whoever shared it; the first one stays.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedReadingCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            Idempotency-Body-Omitted:
+              $ref: '#/components/headers/IdempotencyBodyOmitted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedReading'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/readings/{readingId}:
+    delete:
+      operationId: removeSharedReading
+      tags:
+      - learn
+      summary: Take back a page one recommended
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: author
+        matrix: DELETE /learn/readings/{id}
+        notes: The member who shared it only; somebody else's is 403, an unknown or hidden one 404. Its texts are
+          deleted. Moderators hide it through /moderation.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: readingId
+        in: path
+        required: true
+        description: readingId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /learn/series:
     get:
       operationId: listTrainingSeries
@@ -3420,6 +3547,7 @@ components:
       - project
       - article
       - relation
+      - reading
     ModerationReason:
       type: object
       required:
@@ -4067,6 +4195,7 @@ components:
           - application
           - membership
           - message
+          - reading
           - error_report
         id:
           $ref: '#/components/schemas/Uuid'
@@ -6170,6 +6299,91 @@ components:
           items:
             $ref: '#/components/schemas/IndustryTheme'
           maxItems: 11
+      additionalProperties: false
+    SharedReading:
+      type: object
+      description: A page published elsewhere that a member recommends. Title and reason are the member's words.
+      required:
+      - id
+      - url
+      - host
+      - title
+      - reason
+      - lang
+      - theme
+      - shared_by
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+        host:
+          type: string
+          description: Domain name of the address, to show before anybody follows it.
+        title:
+          type: string
+          maxLength: 150
+        reason:
+          type: string
+          maxLength: 280
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+        shared_by:
+          $ref: '#/components/schemas/AuthorRef'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    SharedReadingCreate:
+      type: object
+      required:
+      - url
+      - title
+      - reason
+      - lang
+      - theme
+      properties:
+        url:
+          type: string
+          minLength: 12
+          maxLength: 500
+          description: https address on a domain name. Tracking parameters are removed; the server never opens it.
+        title:
+          type: string
+          minLength: 3
+          maxLength: 150
+        reason:
+          type: string
+          minLength: 20
+          maxLength: 280
+          description: Why it is worth reading, in the member's own words.
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+      additionalProperties: false
+    SharedReadingPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedReading'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
     SeriesPage:
       type: object

@@ -31,6 +31,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
 	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/226os/src/api/internal/readings"
 	"github.com/Y4NN777/226os/src/api/internal/search"
 	"github.com/Y4NN777/226os/src/api/internal/solve"
 )
@@ -121,6 +122,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithCollab(collab.NewHandler(pool, codec, limiter, logger)),
 		WithAssistant(newAssistantHandler(cfg.AI, pool, limiter, logger)),
 		WithIndustry(industry.NewHandler(pool, codec, cfg.IndustryFeed, logger)),
+		WithReadings(readings.NewHandler(pool, codec, limiter, logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)
 	deps.Subjects = identitytransport.NewResolver(identSvc, secureCookies)

@@ -114,7 +114,7 @@ func failDB(err error) dbStep                    { return dbStep{err: err} }
 func pgID(raw string) pgtype.UUID                { return pgtype.UUID{Bytes: uuid.MustParse(raw), Valid: true} }
 
 func TestChangeEveryTargetInBothDirections(t *testing.T) {
-	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation"} {
+	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation", "reading"} {
 		t.Run(kind+" hide", func(t *testing.T) {
 			steps := []dbStep{row(visibleState(kind)), execOK(), execOK()}
 			if kind == "answer" {

@@ -170,6 +170,7 @@ const (
 	ExportEntryKindMessage          ExportEntryKind = "message"
 	ExportEntryKindProject          ExportEntryKind = "project"
 	ExportEntryKindQuestion         ExportEntryKind = "question"
+	ExportEntryKindReading          ExportEntryKind = "reading"
 	ExportEntryKindSeries           ExportEntryKind = "series"
 	ExportEntryKindVote             ExportEntryKind = "vote"
 )
@@ -244,6 +245,7 @@ const (
 	ModerationTargetTypeArticle  ModerationTargetType = "article"
 	ModerationTargetTypeProject  ModerationTargetType = "project"
 	ModerationTargetTypeQuestion ModerationTargetType = "question"
+	ModerationTargetTypeReading  ModerationTargetType = "reading"
 	ModerationTargetTypeRelation ModerationTargetType = "relation"
 	ModerationTargetTypeResource ModerationTargetType = "resource"
 )
@@ -1761,6 +1763,56 @@ type SessionState struct {
 	User          *Account   `json:"user"`
 }
 
+// SharedReading A page published elsewhere that a member recommends. Title and reason are the member's words.
+type SharedReading struct {
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Host Domain name of the address, to show before anybody follows it.
+	Host string `json:"host"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Lang Language of user content (original language preserved, never auto-translated).
+	Lang   Lang   `json:"lang"`
+	Reason string `json:"reason"`
+
+	// SharedBy Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	SharedBy AuthorRef `json:"shared_by"`
+
+	// Theme The field a link belongs to.
+	Theme IndustryTheme `json:"theme"`
+	Title string        `json:"title"`
+	Url   string        `json:"url"`
+}
+
+// SharedReadingCreate defines model for SharedReadingCreate.
+type SharedReadingCreate struct {
+	// Lang Language of user content (original language preserved, never auto-translated).
+	Lang Lang `json:"lang"`
+
+	// Reason Why it is worth reading, in the member's own words.
+	Reason string `json:"reason"`
+
+	// Theme The field a link belongs to.
+	Theme IndustryTheme `json:"theme"`
+	Title string        `json:"title"`
+
+	// Url https address on a domain name. Tracking parameters are removed; the server never opens it.
+	Url string `json:"url"`
+}
+
+// SharedReadingPage defines model for SharedReadingPage.
+type SharedReadingPage struct {
+	Items []SharedReading `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
 // SignInRequest defines model for SignInRequest.
 type SignInRequest struct {
 	Email    openapi_types.Email `json:"email"`
@@ -2036,6 +2088,22 @@ type ListIndustryLinksParams struct {
 	Theme *IndustryTheme `form:"theme,omitempty" json:"theme,omitempty"`
 }
 
+// ListSharedReadingsParams defines parameters for ListSharedReadings.
+type ListSharedReadingsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	Theme *IndustryTheme `form:"theme,omitempty" json:"theme,omitempty"`
+}
+
+// ShareReadingParams defines parameters for ShareReading.
+type ShareReadingParams struct {
+	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // ListTrainingSeriesParams defines parameters for ListTrainingSeries.
 type ListTrainingSeriesParams struct {
 	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
@@ -2290,6 +2358,9 @@ type CreateApplicationJSONRequestBody = ApplicationCreate
 
 // CreateLearnArticleJSONRequestBody defines body for CreateLearnArticle for application/json ContentType.
 type CreateLearnArticleJSONRequestBody = ArticleCreate
+
+// ShareReadingJSONRequestBody defines body for ShareReading for application/json ContentType.
+type ShareReadingJSONRequestBody = SharedReadingCreate
 
 // PutLessonProgressJSONRequestBody defines body for PutLessonProgress for application/json ContentType.
 type PutLessonProgressJSONRequestBody = LessonProgressUpdate
@@ -2576,6 +2647,15 @@ type ServerInterface interface {
 	// ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
 	// (GET /learn/industry-links)
 	ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams)
+	// ListSharedReadings List the pages members recommend (ADR-0020)
+	// (GET /learn/readings)
+	ListSharedReadings(w http.ResponseWriter, r *http.Request, params ListSharedReadingsParams)
+	// ShareReading Recommend a page published elsewhere
+	// (POST /learn/readings)
+	ShareReading(w http.ResponseWriter, r *http.Request, params ShareReadingParams)
+	// RemoveSharedReading Take back a page one recommended
+	// (DELETE /learn/readings/{readingId})
+	RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid)
 	// ListTrainingSeries List training series (free formations)
 	// (GET /learn/series)
 	ListTrainingSeries(w http.ResponseWriter, r *http.Request, params ListTrainingSeriesParams)
@@ -2837,6 +2917,24 @@ func (_ Unimplemented) GetLearnArticle(w http.ResponseWriter, r *http.Request, a
 // ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
 // (GET /learn/industry-links)
 func (_ Unimplemented) ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSharedReadings List the pages members recommend (ADR-0020)
+// (GET /learn/readings)
+func (_ Unimplemented) ListSharedReadings(w http.ResponseWriter, r *http.Request, params ListSharedReadingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ShareReading Recommend a page published elsewhere
+// (POST /learn/readings)
+func (_ Unimplemented) ShareReading(w http.ResponseWriter, r *http.Request, params ShareReadingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSharedReading Take back a page one recommended
+// (DELETE /learn/readings/{readingId})
+func (_ Unimplemented) RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3742,6 +3840,132 @@ func (siw *ServerInterfaceWrapper) ListIndustryLinks(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListIndustryLinks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSharedReadings operation middleware
+func (siw *ServerInterfaceWrapper) ListSharedReadings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSharedReadingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "theme" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "theme", r.URL.Query(), &params.Theme, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "theme"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "theme", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSharedReadings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShareReading operation middleware
+func (siw *ServerInterfaceWrapper) ShareReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ShareReadingParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShareReading(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSharedReading operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSharedReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "readingId" -------------
+	var readingId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "readingId", chi.URLParam(r, "readingId"), &readingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSharedReading(w, r, readingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5935,6 +6159,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/industry-links", wrapper.ListIndustryLinks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/learn/readings", wrapper.ListSharedReadings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/learn/readings", wrapper.ShareReading)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/learn/readings/{readingId}", wrapper.RemoveSharedReading)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/series", wrapper.ListTrainingSeries)

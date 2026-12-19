@@ -26,6 +26,7 @@ GET /api/v1/profiles/{username}   # getProfile: anonymous|member, visibility-fil
 GET /api/v1/learn/articles   # listLearnArticles: published articles and tutorials only, anonymous (US-LEARN-001); drafts, archived and removed never listed
 GET /api/v1/learn/articles/{articleId}   # getLearnArticle: published article or 404; a draft or archived article only to its author (session subject), removed never
 GET /api/v1/learn/industry-links   # listIndustryLinks (ADR-0020): anonymous|member; titles and addresses from a fixed list of open feeds, nothing about a person, nothing recorded about the reader; an empty list without a database read while INDUSTRY_FEED is off
+GET /api/v1/learn/readings   # listSharedReadings (ADR-0020): anonymous|member; pages members recommend, signed like an article; one hidden by a moderator is never listed
 GET /api/v1/learn/series   # listTrainingSeries: published series only, anonymous (US-LEARN-001)
 GET /api/v1/learn/series/{seriesId}   # getTrainingSeries: published series and its published lessons or 404; no my_progress (C3, P1)
 GET /api/v1/projects   # listProjects: published public projects, plus the caller's own private ones (US-BUILD-001)
