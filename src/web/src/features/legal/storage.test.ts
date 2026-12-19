@@ -23,7 +23,7 @@ function isListed(key: string) {
 }
 
 /** Deleted on sight, never written: an earlier version kept the display name in the browser. */
-const onlyDeleted = ['226os.displayName'];
+const onlyDeleted = ['226os.displayName', '226os.sideNavCollapsed'];
 
 // The cookies page must tell the truth: a new cookie or key fails here until it is listed.
 describe('the list of the cookies page', () => {

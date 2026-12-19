@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SideNav } from '@astryxdesign/core/SideNav';
 import { HammerIcon, HelpIcon } from '../components/icons';
 import { callsTo, memberAccount, memberSession, mockApi, problemResponse } from '../test/api';
@@ -76,7 +76,7 @@ describe('Shell', () => {
     mockApi();
     stubPhone();
     await renderApp('/parametres');
-    // The prototype's phone shell has no top-bar hamburger: « Plus » in the bottom bar opens it.
+    // No top-bar hamburger on a phone: « Plus » in the bottom bar opens it.
     await screen.findByRole('navigation', { name: 'Navigation rapide' });
     expect(screen.queryByRole('button', { name: 'Ouvrir la navigation' })).not.toBeInTheDocument();
     const toggle = within(bottomBar()).getByRole('button', { name: 'Plus' });
@@ -88,7 +88,7 @@ describe('Shell', () => {
     const drawer = screen.getByRole('dialog', { name: 'Navigation', hidden: true });
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(toggle).toHaveAttribute('aria-controls', drawer.id);
-    // As in the prototype, the drawer slides in from the left, whatever side the toggle is on.
+    // The drawer comes from the left, whatever side the toggle is on.
     expect(drawer).toHaveAttribute('data-side', 'start');
     for (const name of ['Résoudre', 'Connect', 'Projets']) {
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument();
@@ -321,6 +321,7 @@ describe('Shell', () => {
       ['Découvrir', '/discover'],
       ['Apprendre', '/apprendre'],
       ['Connect', '/connect'],
+      ['Paramètres', '/parametres'],
     ]);
   });
 
@@ -372,18 +373,19 @@ describe('Shell', () => {
     expect(within(brand as HTMLElement).getByText('Open Stack')).toBeInTheDocument();
   });
 
-  it('switches between light and dark from the top bar', async () => {
+  it('keeps the top bar to the search, the action and the account, in this order', async () => {
     setLanguages(['fr-FR']);
-    mockApi();
-    await renderApp('/parametres');
-    const toggle = await screen.findByRole('button', { name: 'Thème sombre' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.setup({ delay: null }).click(toggle);
-    expect(screen.getByRole('button', { name: 'Thème sombre' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(localStorage.getItem('226os.theme')).toBe('dark');
+    mockApi({ 'GET /auth/session': () => jsonResponse(memberSession) });
+    await renderApp('/conditions');
+    const account = await screen.findByRole('button', { name: 'Awa Traoré' });
+    expect(topBar()).toContainElement(account);
+    const ask = within(topBar()).getByRole('link', { name: 'Trouver une solution' });
+    const search = within(topBar()).getByRole('button', { name: 'Rechercher sur le site' });
+    expect(search).toHaveTextContent('Rechercher ou demander');
+    expect(search.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ask.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The theme lives in the settings and in the menu of the account.
+    expect(within(topBar()).queryByRole('button', { name: /[Tt]hème/ })).toBeNull();
   });
 
   it('draws an icon before each navigation item, hidden from assistive technology', async () => {
@@ -399,6 +401,7 @@ describe('Shell', () => {
       'Découvrir',
       'Apprendre',
       'Connect',
+      'Paramètres',
     ]);
     for (const link of links) {
       const icon = link.querySelector('svg');
@@ -558,7 +561,7 @@ describe('NavEntries', () => {
   });
 });
 
-/** Between 768 and 1023px only: the prototype's icon rail. Every other query stays unmatched. */
+/** Between 768 and 1023px only: the icon rail. Every other query stays unmatched. */
 function stubTablet() {
   vi.stubGlobal(
     'matchMedia',
@@ -590,6 +593,7 @@ describe('Tablet rail', () => {
       ['Découvrir', '/discover'],
       ['Apprendre', '/apprendre'],
       ['Connect', '/connect'],
+      ['Paramètres', '/parametres'],
     ]);
     for (const link of links) {
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -703,51 +707,16 @@ describe('on the public landing page', () => {
   });
 });
 
-describe('collapsible sidebar', () => {
-  afterEach(() => {
-    localStorage.clear();
-  });
-
-  it('collapses to the area icons, still named, and expands again', async () => {
+describe('the bottom of the menu', () => {
+  it('is « Paramètres », and the menu no longer folds', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    const user = userEvent.setup({ delay: null });
-    await user.click(within(nav).getByRole('button', { name: 'Réduire le menu' }));
-    expect(within(nav).getByRole('button', { name: 'Ouvrir le menu' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    for (const name of ['Accueil', 'Résoudre', 'Découvrir']) {
-      expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
-    }
-    await user.click(within(nav).getByRole('button', { name: 'Ouvrir le menu' }));
-    expect(within(nav).getByRole('button', { name: 'Réduire le menu' })).toBeInTheDocument();
-  });
-
-  it('remembers the collapsed state on the next visit', async () => {
-    setLanguages(['fr-FR']);
-    mockApi();
-    const first = await renderApp('/parametres');
-    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    await userEvent
-      .setup({ delay: null })
-      .click(within(nav).getByRole('button', { name: 'Réduire le menu' }));
-    first.unmount();
-    await renderApp('/parametres');
-    const again = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    expect(within(again).getByRole('button', { name: 'Ouvrir le menu' })).toBeInTheDocument();
-  });
-
-  it('labels the button in English', async () => {
-    setLanguages(['en-US']);
-    mockApi();
-    await renderApp('/parametres');
-    const nav = await screen.findByRole('navigation', { name: 'Main navigation' });
-    await userEvent
-      .setup({ delay: null })
-      .click(within(nav).getByRole('button', { name: 'Collapse menu' }));
-    expect(within(nav).getByRole('button', { name: 'Expand menu' })).toBeInTheDocument();
+    const last = within(nav).getAllByRole('link').at(-1);
+    expect(last).toHaveTextContent('Paramètres');
+    expect(last).toHaveAttribute('href', '/parametres');
+    expect(last).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).queryByRole('button')).toBeNull();
   });
 });

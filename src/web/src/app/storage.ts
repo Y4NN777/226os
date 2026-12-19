@@ -19,15 +19,16 @@ export function writeStorage(key: string, value: string): void {
   }
 }
 
-const LEGACY_DISPLAY_NAME_KEY = '226os.displayName';
-
 /**
- * Earlier versions kept the display name in this browser. The name now lives on the account
- * only, so the old copy is deleted: it must not outlive a sign-out on a shared device.
+ * Keys an earlier version wrote: the display name, which now lives on the account only and must not
+ * outlive a sign-out on a shared device, and the folded state of a menu that no longer folds.
  */
-export function removeLegacyDisplayName(): void {
+const LEGACY_KEYS = ['226os.displayName', '226os.sideNavCollapsed'];
+
+/** Deletes what earlier versions left in this browser. */
+export function removeLegacyKeys(): void {
   try {
-    localStorage.removeItem(LEGACY_DISPLAY_NAME_KEY);
+    for (const key of LEGACY_KEYS) localStorage.removeItem(key);
   } catch {
     // Nothing to clean when storage is unavailable.
   }

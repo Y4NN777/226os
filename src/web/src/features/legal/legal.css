@@ -6,7 +6,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--color-text-accent);
   font: inherit;
   cursor: pointer;
 }

@@ -1,7 +1,7 @@
 // search catalogue, merged by src/i18n/messages.ts. Keys start with 'search.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
 export const fr = {
-  'quick.trigger': 'Rechercher',
+  'quick.trigger': 'Rechercher ou demander',
   'quick.placeholder': 'Question, API, article, page',
   'quick.all': 'Rechercher «\u00A0{q}\u00A0»',
   'quick.group.search': 'Recherche',
@@ -30,7 +30,7 @@ export const fr = {
 
 /** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
-  'quick.trigger': 'Search',
+  'quick.trigger': 'Search or ask',
   'quick.placeholder': 'Question, API, article, page',
   'quick.all': 'Search “{q}”',
   'quick.group.search': 'Search',

@@ -3,8 +3,8 @@ import type { ReactNode, SVGProps } from 'react';
 /**
  * Glyphs the Astryx registry does not name (home, book, compass, sun, moon, globe...), as SVG
  * components for the `icon` prop of Astryx Icon, IconButton and SideNavItem ("custom icons" in
- * `astryx docs icons`). Paths come from the HTML prototype icon set
- * (prototypes/html/assets/css/icons.css): 24px, 2px stroke, round caps, colour = currentColor.
+ * `astryx docs icons`). One drawing style: 24px, 2px stroke,
+ * round caps, colour = currentColor.
  */
 export type SvgIcon = (props: SVGProps<SVGSVGElement>) => ReactNode;
 
@@ -172,7 +172,7 @@ export const InboxIcon = stroke(
     <path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />
   </>,
 );
-/* Page glyphs, gathered from the solve and people pages' local sets (same prototype paths). */
+/* Glyphs of the solve and people pages. */
 export const LinkIcon = stroke(
   <>
     <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
@@ -204,14 +204,6 @@ export const GitBranchIcon = stroke(
 );
 export const SlidersIcon = stroke(
   <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />,
-);
-
-/** Lucide `panel-left`: the sidebar collapse toggle. */
-export const PanelLeftIcon = stroke(
-  <>
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-  </>,
 );
 
 /* Editor marks (MarkdownField). */
