@@ -41,15 +41,15 @@ func TestFreshMigrationToHead(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	p, err := newProvider(db, migrationsFS(t))
 	if err != nil {
-		t.Fatalf("goose provider (expected migrations 00001..00021 in db/migrations): %v", err)
+		t.Fatalf("goose provider (expected migrations 00001..00024 in db/migrations): %v", err)
 	}
 
 	results, err := p.Up(ctx)
 	if err != nil {
 		t.Fatalf("goose up on an empty database: %v", err)
 	}
-	if len(results) != 21 {
-		t.Fatalf("applied %d migrations, want 21", len(results))
+	if len(results) != 24 {
+		t.Fatalf("applied %d migrations, want 24", len(results))
 	}
 	for i, r := range results {
 		if r.Source.Version != int64(i+1) {
@@ -59,8 +59,8 @@ func TestFreshMigrationToHead(t *testing.T) {
 			t.Errorf("migration %d: %v", r.Source.Version, r.Error)
 		}
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 21 {
-		t.Fatalf("GetDBVersion = %d, %v; want 21", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 24 {
+		t.Fatalf("GetDBVersion = %d, %v; want 24", v, err)
 	}
 
 	// Second run is a no-op.
@@ -86,7 +86,7 @@ func TestFreshMigrationToHead(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}; !slices.Equal(got, want) {
+	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24}; !slices.Equal(got, want) {
 		t.Fatalf("goose_db_version applied = %v, want %v", got, want)
 	}
 }
@@ -113,8 +113,8 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 44 {
-		t.Fatalf("test inventory has %d tables, want 44", len(p0Tables))
+	if len(p0Tables) != 47 {
+		t.Fatalf("test inventory has %d tables, want 47", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
@@ -289,8 +289,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 21 {
-		t.Fatalf("head version = %d, %v; want 21", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 24 {
+		t.Fatalf("head version = %d, %v; want 24", v, err)
 	}
 
 	var visibility string
@@ -371,8 +371,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 23 {
-		t.Errorf("found %d uuid id columns, want 23", n)
+	if n != 25 {
+		t.Errorf("found %d uuid id columns, want 25", n)
 	}
 
 	var version int
@@ -488,5 +488,50 @@ func TestCountriesAreTheFiftyFourAfricanStates(t *testing.T) {
 		if err := conn.QueryRow(ctx, `SELECT count(*) FROM countries WHERE code = $1`, notAfrican).Scan(&n); err != nil || n != 0 {
 			t.Errorf("%s must not be in the African country list: %d, %v", notAfrican, n, err)
 		}
+	}
+}
+
+// 00022 gives every database the subjects of the interface and leaves the tags that members, moderators or the demo
+// seed already made exactly as they are.
+func TestSubjectVocabularyKeepsExistingTags(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+
+	db, err := openSQL(pg.dsn(createDB(ctx, t, "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	p, err := newProvider(db, migrationsFS(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 21); err != nil {
+		t.Fatalf("upgrade baseline: %v", err)
+	}
+	const read = `SELECT string_agg(t::text, E'\n' ORDER BY slug) FROM tags t WHERE slug IN ('go', 'ia')`
+	if _, err := db.ExecContext(ctx, `INSERT INTO tags (slug, label, status, provenance) VALUES ('go', 'Golang', 'hidden', 'demo'), ('ia', 'ia', 'active', 'live')`); err != nil {
+		t.Fatal(err)
+	}
+	var before, after string
+	if err := db.QueryRowContext(ctx, read).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("upgrade to head: %v", err)
+	}
+	if err := db.QueryRowContext(ctx, read).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatalf("existing tags changed:\n%s\nwant\n%s", after, before)
+	}
+	var known int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM tags WHERE status = 'active' AND provenance = 'live' AND created_by IS NULL
+		AND slug IN ('data', 'blockchain', 'web', 'mobile', 'embarque', 'securite', 'infra')`).Scan(&known); err != nil {
+		t.Fatal(err)
+	}
+	if known != 7 {
+		t.Fatalf("%d of the 7 other fields of work have their subject", known)
 	}
 }

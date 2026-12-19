@@ -117,7 +117,6 @@ func TestExternalDevelopersDedupAndOptOut(t *testing.T) {
 	ctx := t.Context()
 	conn := migratedDB(ctx, t)
 	repo := repository.New(conn)
-	seedTags(ctx, t, conn)
 	// Members whose github_username matches a ranked login, case differing on purpose.
 	listed := newPerson(1, "listed")
 	listed.github = "Listed-GH"

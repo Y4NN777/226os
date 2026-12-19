@@ -42,7 +42,7 @@ BEGIN
 
   INSERT INTO training_series (author_id, origin, title, summary, language, level, topic_code, provenance)
   VALUES (v_owner, 'platform', 'Des LLM aux agents : l''ingénierie de l''IA aujourd''hui',
-          'Quatre leçons gratuites pour les ingénieurs : ce qu''un modèle sait faire aujourd''hui (outils, image, voix, pilotage d''interface), ce qu''est un harnais, comment faire tourner des agents en arrière-plan sans perdre le contrôle, et comment spécifier, vérifier et évaluer leur travail.',
+          'Quatre articles gratuits pour les ingénieurs : ce qu''un modèle sait faire aujourd''hui (outils, image, voix, pilotage d''interface), ce qu''est un harnais, comment faire tourner des agents en arrière-plan sans perdre le contrôle, et comment spécifier, vérifier et évaluer leur travail.',
           'fr', 'intermediate', 'ai', 'live')
   RETURNING id INTO v_series;
 
@@ -64,9 +64,9 @@ Trois conséquences pour un ingénieur :
 
 ## L'appel d'outils
 
-Un modèle n'exécute rien. Quand on lui déclare des outils (un nom, une description, un schéma JSON pour les arguments), il peut répondre non pas par du texte, mais par une demande structurée : « appelle `lire_fichier` avec `{"chemin": "main.go"}` ». C'est **votre programme** qui exécute l'appel et renvoie le résultat dans le contexte. Le modèle lit ce résultat et décide de la suite.
+Un modèle n'exécute rien. Quand on lui déclare des outils (un nom, une description, un schéma JSON pour les arguments), il peut répondre non pas par du texte, mais par une demande structurée : « appelle `lire_fichier` avec `{"chemin": "main.go"}` ». C'est **votre code** qui exécute l'appel et renvoie le résultat dans le contexte. Le modèle lit ce résultat et décide de la suite.
 
-Ce va-et-vient est le fondement de tout ce que l'on appelle « agent ». La leçon 2 décrit le programme qui l'orchestre.
+Ce va-et-vient est le fondement de tout ce que l'on appelle « agent ». Le deuxième article décrit le logiciel qui l'orchestre.
 
 Dans le même esprit, les **sorties structurées** contraignent la réponse à un schéma : on obtient un objet JSON valide que le code peut consommer, au lieu d'un texte qu'il faudrait analyser à la main.
 
@@ -83,7 +83,7 @@ Les modèles actuels sont **multimodaux**. Selon le modèle :
 - **Génération d'images et de vidéo**, par des modèles dédiés ou intégrés.
 - **Pilotage d'interface** (*computer use*) : le modèle reçoit une capture d'écran et émet des clics et des frappes au clavier. Il peut alors utiliser une application qui n'a pas d'API, ou tester une interface web comme le ferait un utilisateur.
 
-Pour nos contextes, cela ouvre des pistes concrètes : saisie à partir de documents papier photographiés, interfaces vocales pour des utilisateurs qui ne lisent pas le français. Une réserve s'impose : la qualité en mooré, en dioula, en fulfuldé ou en wolof est très inégale d'un modèle à l'autre. Ne la supposez pas, mesurez-la sur vos propres exemples (leçon 4).
+Pour nos contextes, cela ouvre des pistes concrètes : saisie à partir de documents papier photographiés, interfaces vocales pour des utilisateurs qui ne lisent pas le français. Une réserve s'impose : la qualité en mooré, en dioula, en fulfuldé ou en wolof est très inégale d'un modèle à l'autre. Ne la supposez pas, mesurez-la sur vos propres exemples (quatrième article).
 
 ## Ce qui ne change pas
 
@@ -94,7 +94,7 @@ La réponse d'ingénieur à ces deux limites n'est pas la méfiance générale, 
 $l1$),
       (2, 'Le harnais : ce qui transforme un modèle en agent',
        'La boucle agentique, les outils, MCP, l''ingénierie du contexte, les permissions et les hooks : pourquoi, à modèle égal, le harnais fait la différence.',
-       $l2$Un modèle seul répond à une question. Un **agent** poursuit un objectif : il lit des fichiers, lance des commandes, observe le résultat, corrige, recommence. La différence ne vient pas du modèle. Elle vient du programme qui l'entoure, que l'on appelle le **harnais** (*harness*). Les assistants de code en terminal ou dans l'éditeur sont des harnais ; vous pouvez aussi écrire le vôtre avec un SDK d'agents.
+       $l2$Un modèle seul répond à une question. Un **agent** poursuit un objectif : il lit des fichiers, lance des commandes, observe le résultat, corrige, recommence. La différence ne vient pas du modèle. Elle vient du logiciel qui l'entoure, que l'on appelle le **harnais** (*harness*). Les assistants de code en terminal ou dans l'éditeur sont des harnais ; vous pouvez aussi écrire le vôtre avec un SDK d'agents.
 
 ## La boucle
 

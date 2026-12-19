@@ -120,7 +120,7 @@ erDiagram
     resources { uuid id PK "verified_source_id composite FK" }
     projects { uuid id PK "github_url unique partial" }
     applications { uuid id PK "unique user+need" }
-    learn_articles { uuid id PK "kind article or tutorial" }
+    learn_articles { uuid id PK "kind article, tutorial or experiment" }
     content_relations { uuid id PK "typed src/tgt FKs" }
 ```
 
@@ -159,7 +159,7 @@ DDL: see `db/migrations/00001_extensions.sql`.
 
 DDL: see `db/migrations/00002_reference_taxonomy.sql`.
 
-**`tags`** - one free-form slug namespace shared by questions, resources, projects, articles and user skills/technologies. Any member may create a tag when publishing; the slug is normalized to lowercase and at most 32 characters (the `TagSlug` pattern of the OpenAPI), **at most 5 tags per item** (service rule), and moderators can merge or rename (P1 operation; `status = 'hidden'` is the P0 moderator tool). Enforces: unique normalized identifiers.
+**`tags`** - one free-form slug namespace shared by questions, resources, projects, articles and user skills/technologies. Any member may create a tag when publishing; the slug is normalized to lowercase and at most 32 characters (the `TagSlug` pattern of the OpenAPI), **at most 5 tags per item** (service rule), and moderators can merge or rename (P1 operation; `status = 'hidden'` is the P0 moderator tool). Enforces: unique normalized identifiers. Migration `00022` gives every environment the known subjects and technologies (`created_by` null): the same list as `src/web/src/components/tagOptions.ts`, compared by `vocabulary.test.ts`. A new known subject needs both, the second in a new migration.
 
 DDL: see `db/migrations/00002_reference_taxonomy.sql`.
 
@@ -334,7 +334,7 @@ Transitions are guarded in the service with `UPDATE applications SET status = $n
 
 Table names follow ADR-0005 point 7 (`learn_articles`, `training_series`, `training_lessons`, `learn_progress`). Enforces: public read and authenticated publish; publishing needs a verified email (`SPEC US-LEARN-001`), mandatory original language (`SPEC US-LEARN-001`), validated level/language (`SPEC US-LEARN-001`), searchable articles (`SPEC US-LEARN-001`).
 
-**`learn_articles`** - article or tutorial.
+**`learn_articles`** - article (to understand), tutorial (to build) or experiment (to try and measure, migration `00024`).
 
 DDL: see `db/migrations/00008_learn.sql`.
 
@@ -500,6 +500,8 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00019_profile_private_defaults` | Defaults of the six field audiences of `profiles`: `private` | Catalogue change only. No row is written: existing profiles keep their choices. |
 | `00020_industry_links` | `industry_links` (title, address, source key, date) and `industry_sources` (last try and validators), ADR-0020 | Two new tables, no lock on an existing one. A cache of public data: rows are deleted 90 days after publication. |
 | `00021_shared_readings` | `shared_readings` (ADR-0020 part B), and `audit_log_target_type_ck` accepts `reading` | New table; `ACCESS EXCLUSIVE` on `audit_log` while its check reads the rows, small at P0. |
+| `00022_subject_vocabulary` | 94 rows of `tags`: the subjects of the eight fields of work of the home (3.1) | `INSERT ... ON CONFLICT DO NOTHING`, no table lock that blocks reads or writes. An existing tag keeps its label, status and author. |
+| `00024_learn_experiment` | `learn_articles_kind_ck` accepts `experiment` (3.6) | `ACCESS EXCLUSIVE` on `learn_articles` while the check reads the rows, small at P0. No row is written. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 

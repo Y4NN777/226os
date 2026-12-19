@@ -22,6 +22,7 @@ export type LearnKind = components['schemas']['ArticleType'] | 'series';
 const kindIcon: Record<LearnKind, SvgIcon> = {
   article: FileTextIcon,
   tutorial: CodeIcon,
+  experiment: FileTextIcon,
   series: BookIcon,
 };
 

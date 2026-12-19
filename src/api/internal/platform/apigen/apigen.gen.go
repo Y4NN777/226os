@@ -57,8 +57,9 @@ const (
 
 // Defines values for ArticleType.
 const (
-	ArticleTypeArticle  ArticleType = "article"
-	ArticleTypeTutorial ArticleType = "tutorial"
+	ArticleTypeArticle    ArticleType = "article"
+	ArticleTypeExperiment ArticleType = "experiment"
+	ArticleTypeTutorial   ArticleType = "tutorial"
 )
 
 // Defines values for AssistantAnswerGeneratedBy.
@@ -622,7 +623,9 @@ type Article struct {
 	Summary string        `json:"summary"`
 	Tags    []TagSlug     `json:"tags"`
 	Title   string        `json:"title"`
-	Type    ArticleType   `json:"type"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 
 	// UpdatedAt RFC 3339, UTC (suffix Z).
 	//
@@ -648,8 +651,10 @@ type ArticleCreate struct {
 	// Topic Optional learn_topics.code. Omit it when the article has no topic.
 	//
 	// Examples: payments
-	Topic *TopicCode  `json:"topic,omitempty"`
-	Type  ArticleType `json:"type"`
+	Topic *TopicCode `json:"topic,omitempty"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 }
 
 // ArticleCreateStatus Creating as draft needs no verified email; publishing does (403 EMAIL_NOT_VERIFIED).
@@ -686,14 +691,16 @@ type ArticleSummary struct {
 	// PublishedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
-	PublishedAt Timestamp   `json:"published_at"`
-	Summary     string      `json:"summary"`
-	Tags        []TagSlug   `json:"tags"`
-	Title       string      `json:"title"`
-	Type        ArticleType `json:"type"`
+	PublishedAt Timestamp `json:"published_at"`
+	Summary     string    `json:"summary"`
+	Tags        []TagSlug `json:"tags"`
+	Title       string    `json:"title"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 }
 
-// ArticleType defines model for ArticleType.
+// ArticleType What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
 type ArticleType string
 
 // AssistantAnswer The assistant reply. Always labelled AI; it is never stored as an answer and cannot be voted or accepted.

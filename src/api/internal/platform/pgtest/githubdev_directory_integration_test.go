@@ -75,7 +75,6 @@ func seedRanked(t *testing.T, s *s2Stack, country string, logins ...string) {
 func TestDirectoryListsMembersThenExternalAcrossPages(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	newPerson(1, "anna").insert(ctx, t, s.conn)
 	newPerson(2, "binta").insert(ctx, t, s.conn)
 	seedRanked(t, s, "BF", "g1", "g2", "g3")
@@ -143,7 +142,6 @@ func TestDirectoryMembersOutputIsUnchanged(t *testing.T) {
 func TestDirectoryDedupFollowsTheCallersView(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	pub := newPerson(1, "pubgh")
 	pub.github = "PubGH" // case differs from the ranked login
 	mem := newPerson(2, "memgh")
@@ -171,7 +169,6 @@ func TestDirectoryDedupFollowsTheCallersView(t *testing.T) {
 func TestProfileRankingIsShownOnlyWithAVisibleGitHub(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	p := newPerson(1, "ranked")
 	p.github = "Ranked-GH"
 	p.githubVis = "members"

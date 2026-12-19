@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# RED/GREEN evidence for scripts/content/run-free-series.sh (S4 content script): the gate refuses without
+# RED/GREEN evidence for scripts/content/run-content.sh, through run-free-series.sh and for starting-content: the gate refuses without
 # a valid owner username, an explicit confirmation and backup evidence outside local-dev, and never reaches docker
 # when it refuses. A fake `docker` records argv and stdin, so no database is needed. The SQL itself is proven on
-# real PostgreSQL by TestFreeSeriesContentScript (pgtest).
+# real PostgreSQL by TestFreeSeriesContentScript and TestStartingContentScript (pgtest).
 # Usage: scripts/tests/free-series_test.sh
 set -euo pipefail
 
@@ -80,5 +80,16 @@ if [ "$rc" -eq 0 ] && grep -q "backup evidence=$tmp/evidence.txt" <<<"$out" && [
 else
   ko "staging-test run (rc=$rc out=$out)"
 fi
+
+# The other script goes through the same gate, and only the two reviewed names are accepted.
+script="$root/scripts/content/run-content.sh"
+for name in "" seed ../../db/seeds/00001_identity; do
+  run "$local_env" OWNER_USERNAME=owner -- "$name" local-dev
+  refused "the unknown content script '$name' is refused"
+done
+run "$staging_env" OWNER_USERNAME=equipe -- starting-content staging-test
+refused "starting-content on staging-test without CONTENT_CONFIRM is refused"
+run "$local_env" OWNER_USERNAME=equipe -- starting-content local-dev
+[ "$rc" -eq 0 ] && cmp -s "$tmp/stdin.log" "$root/scripts/content/starting-content.sql" && ok "starting-content reads its own reviewed SQL file" || ko "starting-content run (rc=$rc out=$out)"
 
 finish
