@@ -121,8 +121,7 @@ describe('the files of a setup', () => {
     const body = await reader('.claude/agents/qa.md');
     expect(within(body).getByRole('heading', { name: 'qa' })).toBeVisible();
     expect(body).toHaveTextContent('Relit le travail');
-    expect(body).toHaveTextContent('Modèle : opus');
-    expect(body).toHaveTextContent('Outils : Read');
+    expect(body).toHaveTextContent('Modèle : opus · Outils : Read');
     expect(body).toHaveTextContent('À voir dans « Texte » : hooks');
     expect(body.querySelector('strong')).toHaveTextContent('QA');
     expect(body).toHaveTextContent('<img src=x onerror=alert(1)>');
@@ -140,7 +139,7 @@ describe('the files of a setup', () => {
     const write = vi.spyOn(navigator.clipboard, 'writeText');
     await press('Copier ce fichier');
     expect(write).toHaveBeenCalledWith(files[0]?.content);
-    expect(await screen.findByText('Copié')).toBeVisible();
+    expect(await screen.findByText('Fichier copié')).toBeVisible();
     write.mockRejectedValueOnce(new Error('denied'));
     await press('Copier ce fichier');
     expect(await screen.findByText('Copie refusée par le navigateur')).toBeVisible();

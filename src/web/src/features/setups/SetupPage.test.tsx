@@ -67,7 +67,7 @@ describe('the page of a setup', () => {
     expect(within(dialog).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
   });
 
-  it('offers the files in one zip, and only the steps when there is no file', async () => {
+  it('offers the files in one zip, and one text to copy when there is a single file or none', async () => {
     const saved = catchDownloads();
     mockApi({ [GET]: () => jsonResponse(setup()) });
     const view = await renderApp(PAGE);
@@ -83,6 +83,17 @@ describe('the page of a setup', () => {
     expect(saved.map(({ name }) => name)).toEqual(['un-agent-relit-une-personne-decide.zip']);
     expect(await within(dialog).findByText('Zip prêt')).toBeVisible();
     view.unmount();
+
+    const only = [{ path: 'AGENTS.md', kind: 'rules' as const, content: 'Un test d’abord.' }];
+    mockApi({
+      [GET]: () => jsonResponse(setup({ source: 'text', files: only, file_count: 1 })),
+    });
+    const single = await renderApp(PAGE);
+    const text = await take();
+    expect(text).toHaveTextContent('Copiez le texte et adaptez-le.');
+    expect(text).toHaveTextContent('Un test d’abord.');
+    expect(within(text).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
+    single.unmount();
 
     mockApi({ [GET]: () => jsonResponse(setup({ source: 'text', files: [], file_count: 0 })) });
     await renderApp(PAGE);

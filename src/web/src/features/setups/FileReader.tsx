@@ -33,9 +33,12 @@ function Page({ content }: { content: string }) {
     () => readFrontMatter(content),
     [content],
   );
-  const facts = [
+  const used = [
     model && t('setups.file.model', { value: model }),
     tools && t('setups.file.tools', { value: tools }),
+  ].filter(Boolean);
+  const facts = [
+    used.join(' · '),
     others.length > 0 && t('setups.file.others', { value: others.join(', ') }),
   ].filter(Boolean);
   return (

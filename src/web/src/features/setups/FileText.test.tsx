@@ -87,9 +87,9 @@ describe('the Markdown of a file', () => {
   });
 });
 
-it('gives no button to the blocks of code when there are hundreds', () => {
+it('gives no button to the blocks of code when there are more than a hundred', () => {
   expect(draw('```js\na\n```').querySelector('button')).not.toBeNull();
-  const view = draw('```js\nb\n```\n\n'.repeat(301));
+  const view = draw('```js\nb\n```\n\n'.repeat(101));
   expect(view.querySelector('pre')).toHaveTextContent('b');
   expect(view.querySelector('button')).toBeNull();
 });

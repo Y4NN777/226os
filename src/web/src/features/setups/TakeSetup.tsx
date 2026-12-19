@@ -9,15 +9,15 @@ import { ZipButton } from './ZipButton';
 import { repositoryOf } from './github';
 import type { Setup } from './types';
 
-/** What can be taken from a setup: a command to get the repository, its files, or the steps to copy. */
+/** What can be taken from a setup: a command to get the repository, its files, or one text to copy. */
 function takeOf(setup: Setup) {
   const repository = setup.github_url ? repositoryOf(setup.github_url) : null;
   if (repository) {
     return { key: 'setups.take.repository', code: `git clone ${repository.cloneUrl}` } as const;
   }
-  if (setup.files.length > 0) return { key: 'setups.take.files' } as const;
+  if (setup.files.length > 1) return { key: 'setups.take.files' } as const;
   const steps = setup.steps.map((step, index) => `${String(index + 1)}. ${step}`).join('\n');
-  return { key: 'setups.take.text', code: steps } as const;
+  return { key: 'setups.take.text', code: setup.files[0]?.content ?? steps } as const;
 }
 
 /** « Reprendre »: a warning first, then what to copy or download. Nothing is run or installed from here. */

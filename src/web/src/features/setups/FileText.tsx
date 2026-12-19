@@ -63,8 +63,8 @@ const parts: Partial<MarkdownComponents> = {
   hr: () => null,
 };
 
-/** With more blocks of code than this, they lose their colours and buttons: together they would freeze the page. */
-const CODE_BLOCKS = 300;
+/** With more blocks of code than this, they lose their colours and buttons: together they freeze the page when the file is left. */
+const CODE_BLOCKS = 100;
 const plainParts = {
   ...parts,
   code: ({ code }: { code: string }) => <PlainText text={code} />,
