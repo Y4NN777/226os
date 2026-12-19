@@ -981,18 +981,22 @@ type MyProfile struct {
 	Country          *CountryCode    `json:"country"`
 	DisplayName      string          `json:"display_name"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
 	FieldVisibility struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility"`
 	Github       *string  `json:"github"`
 	Intent       *Intent  `json:"intent"`
 	Languages    []string `json:"languages"`
 	OpenToCollab bool     `json:"open_to_collab"`
+
+	// PortfolioUrl Link of the member's portfolio; null when not given.
+	PortfolioUrl *string `json:"portfolio_url"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`
@@ -1099,18 +1103,22 @@ type ProfileUpdate struct {
 	Country     *CountryCode `json:"country,omitempty"`
 	DisplayName *string      `json:"display_name,omitempty"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
 	FieldVisibility *struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility,omitempty"`
 	Github       *string   `json:"github,omitempty"`
 	Intent       *Intent   `json:"intent,omitempty"`
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
+
+	// PortfolioUrl An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility *ProfileVisibility `json:"profile_visibility,omitempty"`
@@ -1260,6 +1268,9 @@ type PublicProfile struct {
 	JoinedAt     Timestamp `json:"joined_at"`
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
+
+	// PortfolioUrl Link of the member's portfolio, omitted when hidden from this caller or not given.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`

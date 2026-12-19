@@ -3789,6 +3789,7 @@ components:
       - country
       - languages
       - github
+      - portfolio_url
       - bio
       - open_to_collab
       - field_visibility
@@ -3833,6 +3834,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio; null when not given."
         bio:
           type:
           - string
@@ -3842,8 +3849,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
+            and open_to_collab are public. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3854,6 +3861,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3908,6 +3917,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it."
         bio:
           type:
           - string
@@ -3917,8 +3932,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
+            and open_to_collab are public. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3929,6 +3944,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3982,6 +3999,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio, omitted when hidden from this caller or not given."
         open_to_collab:
           type: boolean
         profile_visibility:
