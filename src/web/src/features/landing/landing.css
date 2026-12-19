@@ -146,17 +146,48 @@
 .lh-nav a:hover {
   color: var(--color-night-text);
 }
+.lh-menu {
+  margin-inline-start: auto;
+}
+.lh-panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: var(--page-gutter);
+  box-sizing: border-box;
+  padding: var(--sp-2);
+  border-radius: 20px;
+  background: #151c16;
+  box-shadow:
+    0 0 0 1px var(--color-night-hairline),
+    0 22px 44px -20px #000;
+}
+.lh-panel[hidden] {
+  display: none;
+}
+.lh-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: 13px;
+  color: var(--color-night-text);
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.lh-panel a:hover {
+  background: var(--color-night-hairline);
+}
 .lh-actions {
   display: flex;
   gap: var(--sp-1);
-  margin-inline-start: auto;
 }
 @media (min-width: 900px) {
   .lh-nav {
     display: block;
   }
-  .lh-actions {
-    margin-inline-start: 0;
+  .lh-menu {
+    display: none;
   }
 }
 @media (max-width: 767px) {
@@ -166,9 +197,21 @@
   .lh .lp-btn {
     padding: 0 var(--sp-3);
   }
+  .lh-actions {
+    gap: 0;
+  }
+}
+@media (max-width: 559px) {
+  .lh {
+    gap: 0;
+  }
+  .lh .lp-btn {
+    padding: 0 9px;
+    font-size: 0.84375rem;
+  }
 }
 /* No room for the name beside both account entries: the ribbons stay, the link keeps its label. */
-@media (max-width: 430px) {
+@media (max-width: 559px) {
   .lh-logo b {
     display: none;
   }

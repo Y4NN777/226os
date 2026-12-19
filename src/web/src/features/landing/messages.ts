@@ -41,6 +41,7 @@ export const fr = {
   'landing.end.title': 'Montrez ce que vous construisez.',
 
   'landing.nav.label': 'Rubriques',
+  'landing.nav.menu': 'Menu',
   'landing.nav.home': 'Open Stack, accueil',
   'landing.nav.projects': 'Projets',
   'landing.nav.solve': 'Résoudre',
@@ -117,6 +118,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.end.title': 'Show what you are building.',
 
   'landing.nav.label': 'Areas',
+  'landing.nav.menu': 'Menu',
   'landing.nav.home': 'Open Stack, home',
   'landing.nav.projects': 'Projects',
   'landing.nav.solve': 'Solve',
