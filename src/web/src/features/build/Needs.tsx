@@ -15,8 +15,11 @@ import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
+import { ClockIcon } from '../../components/icons';
+import { Meta, MetaItem } from '../../components/Meta';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FailureNotice, FocusRegion } from '../identity/notices';
@@ -27,14 +30,16 @@ import { violationName } from '../identity/violations';
 import { signInHref } from '../solve/signIn';
 import { Section } from '../../components/Section';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
-import { TagList } from '../../components/Tag';
 import {
   useCreateApplication,
   useCreateNeed,
   useDecideApplication,
   useNeeds,
+  useSetNeedStatus,
   type Need,
 } from './queries';
+import { levelKey, timeKey } from './present';
+import { NeedTerms, type NeedLevel, type NeedTime } from './ProjectFields';
 import {
   checkApplicationMessage,
   checkNeedDescription,
@@ -238,6 +243,36 @@ function ApplyForm({ need, projectId }: { need: Need; projectId: string }) {
   );
 }
 
+/** The owner's one action on a need: somebody was found, or the need opens again. */
+function NeedState({ need, projectId }: { need: Need; projectId: string }) {
+  const { t } = useI18n();
+  const change = useSetNeedStatus(projectId);
+  const open = need.status === 'open';
+  return (
+    <>
+      <Button
+        variant="secondary"
+        label={t(open ? 'project.need.found' : 'project.need.reopen')}
+        isLoading={change.isPending}
+        onClick={() => {
+          change.mutate({ needId: need.id, status: open ? 'filled' : 'open' });
+        }}
+      />
+      {/* Always there, so the change is announced; the text follows the state the server confirmed. */}
+      <span role="status" className="build-need-done">
+        {change.isSuccess
+          ? t(
+              change.data.status === 'open'
+                ? 'project.need.reopened.done'
+                : 'project.need.filled.done',
+            )
+          : null}
+      </span>
+      {change.isError ? <ErrorState error={change.error} /> : null}
+    </>
+  );
+}
+
 function NeedItem({
   need,
   projectId,
@@ -251,33 +286,46 @@ function NeedItem({
   const [applying, setApplying] = useState(false);
   const [sent] = useSent(need);
   const open = need.status === 'open';
-  const classes = ['build-need'];
-  if (!open) classes.push('is-settled');
-  if (open && applying && !sent) classes.push('is-open-form');
+  const answering = open && viewer === 'member' && (applying || sent !== null);
   return (
-    <li className={classes.join(' ')}>
-      <div className="build-need-head">
+    <li className={open ? 'build-need' : 'build-need is-settled'}>
+      <div className="build-need-main">
         <h3 lang={need.lang}>{need.title}</h3>
-        <StatusBadge kind={statusKind[need.status]} label={t(statusKey[need.status])} />
+        {need.description !== need.title ? (
+          <p className="build-need-body" lang={need.lang}>
+            {need.description}
+          </p>
+        ) : null}
+        <Meta>
+          {open ? null : (
+            <StatusBadge kind={statusKind[need.status]} label={t(statusKey[need.status])} />
+          )}
+          {need.time_commitment ? (
+            <MetaItem icon={ClockIcon}>{t(timeKey(need.time_commitment))}</MetaItem>
+          ) : null}
+          {need.level ? <MetaItem>{t(levelKey(need.level))}</MetaItem> : null}
+          {need.skills.length > 0 ? <TopicList ids={need.skills} /> : null}
+        </Meta>
       </div>
-      <p className="build-need-body" lang={need.lang}>
-        {need.description}
-      </p>
-      {need.skills.length > 0 ? <TagList tags={need.skills} /> : null}
-      {open && viewer === 'member' ? (
-        applying || sent ? (
+      {viewer === 'owner' ? (
+        <div className="build-need-act">
+          <NeedState need={need} projectId={projectId} />
+        </div>
+      ) : open && viewer === 'member' && !answering ? (
+        <div className="build-need-act">
+          <Button
+            variant="secondary"
+            label={t('project.apply')}
+            onClick={() => {
+              setApplying(true);
+            }}
+          />
+        </div>
+      ) : null}
+      {answering ? (
+        <div className="build-need-form">
           <ApplyForm need={need} projectId={projectId} />
-        ) : (
-          <HStack>
-            <Button
-              variant="primary"
-              label={t('project.apply')}
-              onClick={() => {
-                setApplying(true);
-              }}
-            />
-          </HStack>
-        )
+        </div>
       ) : null}
     </li>
   );
@@ -304,23 +352,43 @@ const needKeys: Record<NeedField, MessageKey> = {
 
 function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => void }) {
   const { t, locale } = useI18n();
-  const create = useCreateNeed(projectId);
+  const create = useCreateNeed();
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const [serverErrors, setServerErrors] = useState<Partial<Record<NeedField, MessageKey>>>({});
 
+  const defaults: {
+    title: string;
+    description: string;
+    skills: string;
+    lang: Lang;
+    time: NeedTime;
+    level: NeedLevel;
+  } = {
+    title: '',
+    description: '',
+    skills: '',
+    lang: locale,
+    time: 'lt2',
+    level: 'intermediate',
+  };
   const form = useForm({
-    defaultValues: { title: '', description: '', skills: '', lang: locale },
+    defaultValues: defaults,
     onSubmitInvalid: focusFirstInvalid,
     onSubmit: async ({ value }) => {
       clear();
       setServerErrors({});
       try {
         await create.mutateAsync({
-          title: value.title.trim(),
-          description: value.description.trim(),
-          lang: value.lang,
-          skills: parseTags(value.skills),
+          projectId,
+          body: {
+            title: value.title.trim(),
+            description: value.description.trim(),
+            lang: value.lang,
+            skills: parseTags(value.skills),
+            time_commitment: value.time,
+            level: value.level,
+          },
         });
         onClose();
       } catch (error) {
@@ -422,7 +490,7 @@ function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => vo
                 <TagField
                   label={t('project.need.skills')}
                   description={t('project.need.skills.hint')}
-                  options={tagOptions}
+                  options={topicOptions(locale)}
                   normalize={toSlug}
                   max={10}
                   value={parseTags(field.state.value)}
@@ -436,6 +504,20 @@ function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => vo
               );
             }}
           </form.Field>
+          <form.Subscribe selector={(state) => [state.values.time, state.values.level] as const}>
+            {([time, level]) => (
+              <NeedTerms
+                time={time}
+                level={level}
+                onTime={(next) => {
+                  form.setFieldValue('time', next);
+                }}
+                onLevel={(next) => {
+                  form.setFieldValue('level', next);
+                }}
+              />
+            )}
+          </form.Subscribe>
           <form.Field name="lang">
             {(field) => (
               <SegmentedControl
@@ -484,8 +566,11 @@ export function Needs({
   const { t } = useI18n();
   const needs = useNeeds(projectId);
   const [adding, setAdding] = useState(false);
-  const items = needs.data?.pages.flatMap((page) => page.items) ?? [];
-  const anyOpen = items.some((need) => need.status === 'open');
+  const loaded = needs.data?.pages.flatMap((page) => page.items) ?? [];
+  const isOpen = (need: Need) => need.status === 'open';
+  // Open needs first, then the settled ones, each in the order of the server.
+  const items = [...loaded.filter(isOpen), ...loaded.filter((need) => !isOpen(need))];
+  const anyOpen = loaded.some(isOpen);
   return (
     <Section
       id="besoins"

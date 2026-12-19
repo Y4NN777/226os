@@ -4,8 +4,8 @@ import { countryOptions } from '../../components/countries';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { errorStatus } from '../identity/validation';
-import { stageKey } from './present';
-import type { Project } from './queries';
+import { levelKey, stageKey, timeKey } from './present';
+import type { NeedCreate, Project } from './queries';
 import { projectStages } from './routeSearch';
 
 type FieldProps<T> = {
@@ -65,5 +65,47 @@ export function CountryField({ value, onChange, error }: FieldProps<string | nul
       onChange={onChange}
       {...errorStatus(error ? t(error) : undefined)}
     />
+  );
+}
+
+export type NeedLevel = NonNullable<NeedCreate['level']>;
+export type NeedTime = NonNullable<NeedCreate['time_commitment']>;
+const needTimes = ['lt2', '2to5'] as const satisfies readonly NeedTime[];
+const needLevels = ['beginner', 'intermediate', 'advanced'] as const satisfies readonly NeedLevel[];
+
+/** The time and the level a need asks for, side by side: both are always sent together. */
+export function NeedTerms({
+  time,
+  level,
+  onTime,
+  onLevel,
+}: {
+  time: NeedTime;
+  level: NeedLevel;
+  onTime: (time: NeedTime) => void;
+  onLevel: (level: NeedLevel) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="build-need-terms">
+      <Selector
+        label={t('project.need.time')}
+        options={needTimes.map((value) => ({ value, label: t(timeKey(value)) }))}
+        value={time}
+        onChange={(picked) => {
+          const next = needTimes.find((candidate) => candidate === picked);
+          if (next) onTime(next);
+        }}
+      />
+      <Selector
+        label={t('project.need.level')}
+        options={needLevels.map((value) => ({ value, label: t(levelKey(value)) }))}
+        value={level}
+        onChange={(picked) => {
+          const next = needLevels.find((candidate) => candidate === picked);
+          if (next) onLevel(next);
+        }}
+      />
+    </div>
   );
 }

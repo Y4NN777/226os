@@ -1,3 +1,4 @@
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -34,7 +35,13 @@ import './build.css';
 import { DateText, needsKind, needsLabelKey, stageKey } from './present';
 import { ProjectForm } from './ProjectForm';
 import { ProjectThumb } from './ProjectThumb';
-import { useCreateProject, useProjectList, type Project, type ProjectFilters } from './queries';
+import {
+  useCreateNeed,
+  useCreateProject,
+  useProjectList,
+  type Project,
+  type ProjectFilters,
+} from './queries';
 import { projectSorts, projectStages, validateBuildSearch, type BuildSearch } from './routeSearch';
 
 /** How many technology tags a row shows before it says "+n". */
@@ -121,17 +128,42 @@ export function ProjectRow({
   );
 }
 
+/**
+ * Publishes the project, then its first need when there is one. If only the need fails, the project is already public:
+ * the form stays with what was typed, says so, and a new try adds the need alone.
+ */
 function ProposeForm({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const create = useCreateProject();
+  const addNeed = useCreateNeed();
+  const [published, setPublished] = useState<string | null>(null);
   return (
-    <ProjectForm
-      onCancel={onClose}
-      onSubmit={async (body) => {
-        const created = await create.mutateAsync(body);
-        await navigate({ to: '/build/$projectId', params: { projectId: created.id } });
-      }}
-    />
+    <>
+      {published ? (
+        <Banner
+          status="info"
+          title={t('build.seek.failed.title')}
+          description={<Link href={`/build/${published}`}>{t('build.seek.failed.open')}</Link>}
+          collapsible={false}
+        />
+      ) : null}
+      <ProjectForm
+        onCancel={onClose}
+        onSubmit={async (body, need) => {
+          const projectId = published ?? (await create.mutateAsync(body)).id;
+          if (need) {
+            try {
+              await addNeed.mutateAsync({ projectId, body: need });
+            } catch (error) {
+              setPublished(projectId);
+              throw error;
+            }
+          }
+          await navigate({ to: '/build/$projectId', params: { projectId } });
+        }}
+      />
+    </>
   );
 }
 

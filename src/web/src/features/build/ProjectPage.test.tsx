@@ -80,7 +80,8 @@ describe('ProjectPage read view', () => {
     );
     const needs = await screen.findByRole('region', { name: 'Besoins' });
     expect(within(needs).getByText('Tests d’intégration')).toBeVisible();
-    expect(within(needs).getByText('Ouvert')).toBeVisible();
+    // An open need shows what it asks for; only a settled one carries a state.
+    expect(within(needs).getAllByText('Intermédiaire')).toHaveLength(2);
     expect(within(needs).getByText('Fermé')).toBeVisible();
   });
 
@@ -217,9 +218,9 @@ describe('ProjectPage layout', () => {
     await renderApp(`/build/${projectId}`);
     const needs = await screen.findByRole('region', { name: 'Besoins' });
     expect(await within(needs).findByText('Lecture libre.')).toBeVisible();
-    expect(within(needs).getAllByRole('link', { name: 'Se connecter pour postuler' })).toHaveLength(
-      1,
-    );
+    expect(
+      within(needs).getAllByRole('link', { name: 'Se connecter pour proposer son aide' }),
+    ).toHaveLength(1);
   });
 });
 
@@ -249,7 +250,7 @@ describe('ProjectPage visibility of controls', () => {
     await screen.findByText('Tests d’intégration');
     expect(screen.queryByRole('button', { name: 'Modifier le projet' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajouter un besoin' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Candidatures' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Demandes reçues' })).not.toBeInTheDocument();
     expect(callsTo(fetchMock, `GET ${base}/applications`)).toHaveLength(0);
   });
 
@@ -259,17 +260,16 @@ describe('ProjectPage visibility of controls', () => {
     await renderApp(`/build/${projectId}`);
     expect(await screen.findByRole('button', { name: 'Modifier le projet' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ajouter un besoin' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Postuler' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
   });
 
   it('invites an anonymous visitor to sign in to apply, with a safe next', async () => {
     setLanguages(['fr-FR']);
     mockApi(routes);
     await renderApp(`/build/${projectId}`);
-    expect(await screen.findByRole('link', { name: 'Se connecter pour postuler' })).toHaveAttribute(
-      'href',
-      `/connexion?next=${encodeURIComponent(`/build/${projectId}`)}`,
-    );
+    expect(
+      await screen.findByRole('link', { name: 'Se connecter pour proposer son aide' }),
+    ).toHaveAttribute('href', `/connexion?next=${encodeURIComponent(`/build/${projectId}`)}`);
   });
 
   it('does not offer to apply to a closed need', async () => {
@@ -280,7 +280,7 @@ describe('ProjectPage visibility of controls', () => {
     });
     await renderApp(`/build/${projectId}`);
     await screen.findByText('Fermé');
-    expect(screen.queryByRole('button', { name: 'Postuler' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
   });
 });
 
@@ -292,7 +292,7 @@ describe('ProjectPage apply', () => {
   const apply = async () => {
     const user = userEvent.setup({ delay: null });
     await renderApp(`/build/${projectId}`);
-    await user.click(await screen.findByRole('button', { name: 'Postuler' }));
+    await user.click(await screen.findByRole('button', { name: 'Proposer mon aide' }));
     return user;
   };
 
@@ -300,7 +300,7 @@ describe('ProjectPage apply', () => {
     setLanguages(['fr-FR']);
     const fetchMock = member(routes);
     const user = await apply();
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
     expect(await screen.findByText(/Écrivez un message de 1 à 2/)).toBeVisible();
     expect(callsTo(fetchMock, `POST /contribution-needs/${needId}/applications`)).toHaveLength(0);
   });
@@ -316,23 +316,23 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Je connais ce domaine.');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-    expect(await screen.findByText(/Candidature envoyée/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+    expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
     const [request] = callsTo(fetchMock, `POST /contribution-needs/${needId}/applications`);
     expect(request?.headers.get('X-CSRF-Token')).toBeTruthy();
     expect(request?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await request?.clone().json()).toEqual({ message: 'Je connais ce domaine.' });
 
-    await user.click(screen.getByRole('button', { name: 'Retirer ma candidature' }));
-    expect(await screen.findByText('Candidature retirée.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Retirer ma demande' }));
+    expect(await screen.findByText('Demande retirée.')).toBeVisible();
     const [patch] = callsTo(fetchMock, `PATCH /applications/${applicationId}`);
     expect(patch?.headers.get('X-CSRF-Token')).toBeTruthy();
     expect(await patch?.clone().json()).toEqual({ status: 'withdrawn' });
   });
 
   it.each([
-    ['DUPLICATE_APPLICATION', 'Vous avez déjà postulé à ce besoin.'],
-    ['STATE_CONFLICT', 'Ce besoin n’accepte plus de candidatures'],
+    ['DUPLICATE_APPLICATION', 'Vous avez déjà proposé votre aide pour ce besoin.'],
+    ['STATE_CONFLICT', 'Ce besoin n’accepte plus de demandes'],
     ['EMAIL_NOT_VERIFIED', 'Confirmez d’abord votre adresse e-mail.'],
   ] as const)('explains a refused application (%s)', async (code, text) => {
     setLanguages(['fr-FR']);
@@ -343,7 +343,7 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
     await expectAlert(text);
   });
 
@@ -359,10 +359,10 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
     await expectAlert('Service indisponible');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-    expect(await screen.findByText(/Candidature envoyée/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+    expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
     const [first, again] = callsTo(fetchMock, `POST /contribution-needs/${needId}/applications`);
     expect(first?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(again?.headers.get('Idempotency-Key')).toBe(first?.headers.get('Idempotency-Key'));
@@ -385,9 +385,9 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-    await user.click(await screen.findByRole('button', { name: 'Retirer ma candidature' }));
-    expect(await screen.findByText('Candidature retirée.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+    await user.click(await screen.findByRole('button', { name: 'Retirer ma demande' }));
+    expect(await screen.findByText('Demande retirée.')).toBeVisible();
     expect(callsTo(fetchMock, `PATCH /applications/${applicationId}`)).toHaveLength(1);
   });
 
@@ -401,9 +401,9 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-    await user.click(await screen.findByRole('button', { name: 'Retirer ma candidature' }));
-    await expectAlert('Cette candidature a déjà été traitée.');
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+    await user.click(await screen.findByRole('button', { name: 'Retirer ma demande' }));
+    await expectAlert('Cette demande a déjà été traitée.');
   });
 
   it('keeps the sent state when the project page is left and opened again', async () => {
@@ -415,15 +415,15 @@ describe('ProjectPage apply', () => {
     });
     const user = userEvent.setup({ delay: null });
     const { router } = await renderApp(`/build/${projectId}`);
-    await user.click(await screen.findByRole('button', { name: 'Postuler' }));
+    await user.click(await screen.findByRole('button', { name: 'Proposer mon aide' }));
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-    await screen.findByText(/Candidature envoyée/);
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+    await screen.findByText(/Demande envoyée/);
 
     await router.navigate({ to: '/' });
     await router.navigate({ to: '/build/$projectId', params: { projectId } });
-    expect(await screen.findByText(/Candidature envoyée/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Postuler' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
     expect(callsTo(fetchMock, `POST /contribution-needs/${needId}/applications`)).toHaveLength(1);
   });
 
@@ -438,19 +438,19 @@ describe('ProjectPage apply', () => {
     });
     const user = userEvent.setup({ delay: null });
     await renderApp(`/build/${projectId}`);
-    expect(await screen.findByText(/Candidature envoyée/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Postuler' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Retirer ma candidature' }));
-    expect(await screen.findByText('Candidature retirée.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Retirer ma demande' }));
+    expect(await screen.findByText('Demande retirée.')).toBeVisible();
     expect(callsTo(fetchMock, `PATCH /applications/${applicationId}`)).toHaveLength(1);
     expect(callsTo(fetchMock, `POST /contribution-needs/${needId}/applications`)).toHaveLength(0);
   });
 
   it.each([
-    ['accepted', 'Candidature acceptée.'],
-    ['declined', 'Candidature non retenue.'],
-    ['withdrawn', 'Candidature retirée.'],
+    ['accepted', 'Demande acceptée.'],
+    ['declined', 'Demande déclinée.'],
+    ['withdrawn', 'Demande retirée.'],
   ] as const)(
     'shows a %s application after a reload, without apply or withdraw',
     async (status, text) => {
@@ -462,10 +462,8 @@ describe('ProjectPage apply', () => {
       });
       await renderApp(`/build/${projectId}`);
       expect(await screen.findByText(text)).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Postuler' })).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: 'Retirer ma candidature' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Retirer ma demande' })).not.toBeInTheDocument();
     },
   );
 
@@ -491,11 +489,9 @@ describe('ProjectPage apply', () => {
       });
       const user = await apply();
       await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-      await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
-      expect(await screen.findByText(/Candidature envoyée/)).toBeVisible();
-      expect(
-        screen.queryByRole('button', { name: 'Retirer ma candidature' }),
-      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+      expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Retirer ma demande' })).not.toBeInTheDocument();
       expect(
         fetchMock.mock.calls.some(([input]) =>
           String(input instanceof Request ? input.url : input).includes('/applications/undefined'),
@@ -515,7 +511,7 @@ describe('ProjectPage apply', () => {
     });
     const user = await apply();
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
-    await user.click(screen.getByRole('button', { name: 'Envoyer ma candidature' }));
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
     expect(await screen.findByText(/Écrivez un message de 1 à 2/)).toBeVisible();
   });
 });
@@ -636,13 +632,13 @@ describe('ProjectPage owner writes', () => {
     });
     const user = userEvent.setup({ delay: null });
     await renderApp(`/build/${projectId}`);
-    const section = await screen.findByRole('region', { name: 'Candidatures' });
+    const section = await screen.findByRole('region', { name: 'Demandes reçues' });
     expect(await within(section).findByText('Je connais bien ce domaine.')).toBeVisible();
     expect(
-      within(section).getByRole('button', { name: 'Refuser la candidature de Awa Traoré' }),
+      within(section).getByRole('button', { name: 'Décliner la demande de Awa Traoré' }),
     ).toBeVisible();
     await user.click(
-      within(section).getByRole('button', { name: 'Accepter la candidature de Awa Traoré' }),
+      within(section).getByRole('button', { name: 'Accepter la demande de Awa Traoré' }),
     );
     await waitFor(() => {
       expect(callsTo(fetchMock, `PATCH /applications/${applicationId}`)).toHaveLength(1);
@@ -661,9 +657,9 @@ describe('ProjectPage owner writes', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp(`/build/${projectId}`);
     await user.click(
-      await screen.findByRole('button', { name: 'Refuser la candidature de Awa Traoré' }),
+      await screen.findByRole('button', { name: 'Décliner la demande de Awa Traoré' }),
     );
-    await expectAlert('Cette candidature a déjà été traitée.');
+    await expectAlert('Cette demande a déjà été traitée.');
   });
 
   it('shows no decision buttons on a decided application', async () => {
@@ -673,8 +669,8 @@ describe('ProjectPage owner writes', () => {
       [`GET ${base}/applications`]: () => page([application({ status: 'declined' })]),
     });
     await renderApp(`/build/${projectId}`);
-    const section = await screen.findByRole('region', { name: 'Candidatures' });
-    expect(await within(section).findByText('Refusée')).toBeVisible();
+    const section = await screen.findByRole('region', { name: 'Demandes reçues' });
+    expect(await within(section).findByText('Déclinée')).toBeVisible();
     expect(within(section).queryByRole('button')).not.toBeInTheDocument();
   });
 });
