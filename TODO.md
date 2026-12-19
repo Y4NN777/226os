@@ -677,6 +677,9 @@ People
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 - [x] How a member works (agents, skills, rules, steps), server side: text files or a GitHub address that is never opened, secrets refused, read when the profile is, reported, moderated, downloaded and erased (ADR-0023, proposed). Tests: `setups/**`, `platform/bodylimit`, `pgtest/setups_integration_test.go`.
 
+Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
+- [x] The database keeps the cover an author chose for a project, an article or a setup: a cloth from 0 to 999 and one of twelve families (migration 00026). Tests: `pgtest/covers_integration_test.go`.
+
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
 - [x] A woven thumbnail on every row of articles, questions, catalogue entries and search results, with the logo of the first technology or the sign of the kind; the large version on the article that opens Apprendre and at the top of an article. Fifty rows: 522 nodes. Tests: `components/Thumbnail.test.tsx`, `learn/LearnPage.test.tsx`, `learn/ArticlePage.test.tsx`.
