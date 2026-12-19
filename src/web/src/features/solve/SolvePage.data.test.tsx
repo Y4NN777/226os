@@ -50,6 +50,7 @@ describe('SolvePage count and sort', () => {
     await renderApp('/solve');
     await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' });
     const user = userEvent.setup({ delay: null });
+    await user.click(screen.getByRole('button', { name: 'Filtrer' }));
     const trigger = screen.getByRole('combobox', { name: /^Trier/ });
     expect(trigger).toHaveTextContent('Récentes');
     await user.click(trigger);
@@ -88,6 +89,7 @@ describe('SolvePage count and sort', () => {
       .setup({ delay: null })
       .click(screen.getByRole('button', { name: 'Afficher plus' }));
     await screen.findByRole('link', { name: 'Erreur CORS' });
+    await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Filtrer' }));
     await sortBy('Sans réponse');
     await waitFor(() => {
       expect(lastParams(fetchMock).get('sort')).toBe('unanswered');

@@ -69,7 +69,7 @@ export function useVote({ target, id, score, viewerVote, questionId }: VoteSubje
 export type Vote = ReturnType<typeof useVote>;
 
 /**
- * The prototype's vote column: up, score, down (buttons only when votes are live and the visitor
+ * The vote column: up, score, down (buttons only when votes are live and the visitor
  * is a member). The score is shown as a number and read out as "Score : n".
  */
 export function VoteColumn({ vote, interactive }: { vote: Vote; interactive: boolean }) {

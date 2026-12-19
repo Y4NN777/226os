@@ -1,19 +1,15 @@
-import { Breadcrumbs, BreadcrumbItem } from '@astryxdesign/core/Breadcrumbs';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { VStack } from '@astryxdesign/core/VStack';
 import { useLocation, useSearch } from '@tanstack/react-router';
-import { useId, useState } from 'react';
-import type { MessageKey } from '../../i18n/messages';
-import { CheckCircleIcon, EditIcon, EyeIcon } from './icons';
+import { useState } from 'react';
 import './learn.css';
 import type { components } from '../../api/schema';
 import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import { isSafeInternalPath } from '../../components/safePath';
 import { LoadingState } from '../../components/LoadingState';
+import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FocusRegion } from '../identity/notices';
 import { ArticleForm } from './ArticleForm';
@@ -31,10 +27,7 @@ function Published({ id, title, onAnother }: { id: string; title: string; onAnot
   const { t } = useI18n();
   return (
     <FocusRegion role="status">
-      <div className="learn-done-card">
-        <span className="learn-icon-badge" aria-hidden="true">
-          <Icon icon={CheckCircleIcon} size="lg" />
-        </span>
+      <div className="learn-card learn-done">
         <Heading level={1}>{t('learn.done.title')}</Heading>
         <p>{t('learn.done.body', { title })}</p>
         <div className="learn-actions">
@@ -42,16 +35,10 @@ function Published({ id, title, onAnother }: { id: string; title: string; onAnot
             variant="primary"
             label={t('learn.done.view')}
             href={`/apprendre/articles/${id}`}
-            icon={<Icon icon={EyeIcon} />}
           />
-          <Button
-            variant="secondary"
-            label={t('learn.done.another')}
-            onClick={onAnother}
-            icon={<Icon icon={EditIcon} />}
-          />
+          <Button variant="secondary" label={t('learn.done.another')} onClick={onAnother} />
           <Link href="/apprendre" isStandalone>
-            {t('learn.series.back')}
+            {t('learn.article.back')}
           </Link>
         </div>
       </div>
@@ -79,20 +66,20 @@ export function WritePage() {
 
   if (!session.data.authenticated) {
     return (
-      <VStack className="learn-page learn-narrow-page" gap={3} hAlign="start" maxWidth={560}>
+      <div className="learn-page learn-write">
         <Heading level={1}>{t('learn.signIn.title')}</Heading>
         <Button
           variant="primary"
           label={t('account.signIn')}
           href={signInHref(`${location.pathname}${location.searchStr}`)}
         />
-      </VStack>
+      </div>
     );
   }
 
   if (published !== null) {
     return (
-      <VStack className="learn-page learn-narrow-page" gap={3} hAlign="start" maxWidth={560}>
+      <div className="learn-page learn-write">
         <Published
           id={published.id}
           title={published.title}
@@ -101,7 +88,7 @@ export function WritePage() {
             setRound((n) => n + 1);
           }}
         />
-      </VStack>
+      </div>
     );
   }
 
@@ -111,53 +98,10 @@ export function WritePage() {
   };
 
   return (
-    <VStack className="learn-page" gap={6}>
-      <Crumbs />
-      <header className="learn-head-text">
-        <Heading level={1}>{t('learn.write.title')}</Heading>
-      </header>
-      <div className="learn-write">
-        <div className="learn-form">
-          <ArticleForm key={round} initialLink={parseLink(search.link)} onSubmit={submit} />
-        </div>
-        <Tips />
-      </div>
-    </VStack>
-  );
-}
-
-function Crumbs() {
-  const { t } = useI18n();
-  return (
-    <Breadcrumbs label={t('learn.title')} variant="supporting">
-      <BreadcrumbItem href="/apprendre">{t('learn.title')}</BreadcrumbItem>
-      <BreadcrumbItem isCurrent>{t('learn.write.title')}</BreadcrumbItem>
-    </Breadcrumbs>
-  );
-}
-
-const tipKeys = [
-  'learn.write.tip.1',
-  'learn.write.tip.2',
-  'learn.write.tip.3',
-  'learn.write.tip.4',
-] as const satisfies readonly MessageKey[];
-
-/** The prototype's writing advice, beside the form on a wide screen. */
-function Tips() {
-  const { t } = useI18n();
-  const titleId = useId();
-  return (
-    <aside className="learn-write-aside learn-aside-card" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t('learn.write.tips.title')}</h2>
-      <ul className="learn-checks">
-        {tipKeys.map((key) => (
-          <li key={key}>
-            <Icon icon="check" size="sm" />
-            <span>{t(key)}</span>
-          </li>
-        ))}
-      </ul>
-    </aside>
+    <div className="learn-page learn-write">
+      <Trail steps={[{ label: t('learn.title'), href: '/apprendre' }]} />
+      <Heading level={1}>{t('learn.write.title')}</Heading>
+      <ArticleForm key={round} initialLink={parseLink(search.link)} onSubmit={submit} />
+    </div>
   );
 }

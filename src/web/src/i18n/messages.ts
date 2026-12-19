@@ -262,7 +262,7 @@ const coreEn: Record<keyof typeof core, string> = {
   'kind.resource': 'Resource',
   'kind.project': 'Project',
   'kind.understand': 'Understand',
-  'kind.apply': 'Put to work',
+  'kind.apply': 'Put into practice',
   'kind.experiment': 'Experiment',
   'lang.hint': 'Language: {lang}',
   'health.title': 'API status',

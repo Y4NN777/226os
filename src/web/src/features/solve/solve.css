@@ -1,266 +1,279 @@
-/* Résoudre keeps the shared app structure while using the landing's product foundations. */
+/*
+ * Résoudre: the list, one question, the form, one family of cards and lists. Astryx variables only. Cards have a
+ * quiet outline on four sides; a state is a word with its icon, never a bar or a coloured edge.
+ */
 
+/* ---------- Page and title ---------- */
 .solve-page {
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
-  gap: var(--sp-6);
   font-family: var(--font-product);
 }
-.solve-page .ui-page-header {
-  gap: var(--sp-3);
-}
-.solve-page .ui-page-title {
-  font-size: clamp(2rem, 1.7rem + 1.3vw, 2.5rem);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+.solve-page h1 {
+  margin: 0;
+  font-size: 1.5625rem;
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.solve-page .ui-page-header-row,
-.solve-page .ui-page-header-actions {
-  gap: var(--sp-3);
+.solve-page h1:focus {
+  outline: 0;
 }
-.solve-page button:not(.astryx-segmented-control-item),
-.solve-page a[role='button'] {
-  min-width: calc(var(--sp-7) - var(--sp-1));
-  min-height: calc(var(--sp-7) - var(--sp-1));
-  border-radius: var(--radius-button);
+@media (min-width: 768px) {
+  .solve-page h1 {
+    font-size: 1.875rem;
+  }
 }
-.solve-page .ui-panel {
-  min-width: 0;
-  padding: var(--sp-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-background-surface);
-  box-shadow: none;
-}
-.solve-page .ui-section {
-  gap: var(--sp-4);
-}
-.solve-page .ui-section-title {
-  font-weight: var(--font-weight-semibold);
-}
-.solve-page .ui-list,
-.solve-page .ui-skeleton-list {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-background-surface);
-  box-shadow: none;
-}
-.solve-page .ui-row {
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-}
-.solve-page .ui-row-main {
-  gap: var(--sp-2);
-}
-.solve-page .ui-row-title {
-  font-size: 1.125rem;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-}
-.solve-page .ui-row-excerpt {
-  line-height: 1.55;
-}
-.solve-page .ui-state {
-  gap: var(--sp-2);
-  width: 100%;
-  padding: var(--sp-8) var(--sp-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-background-muted);
-}
-.solve-page .ui-state-actions {
-  gap: var(--sp-2);
-  margin-block-start: var(--sp-2);
-}
-.solve-page .ui-skeleton-row {
-  gap: var(--sp-2);
-  padding: var(--sp-4);
-}
-.solve-page .state-loading {
-  display: grid;
-  min-height: calc(var(--sp-9) + var(--sp-8));
-  place-items: center;
+.solve-page h2:not(.ui-row-title) {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 .solve-page-state {
   display: grid;
-  min-height: calc(var(--sp-10) * 2);
+  min-height: 256px;
   place-items: center;
 }
-
-/* ---- search and toolbar ---- */
-.solve-search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
-}
-.solve-searchbar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.solve-searchbar > .solve-grow {
-  flex: 1 1 auto;
+.solve-card {
+  box-sizing: border-box;
   min-width: 0;
-}
-.solve-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2) var(--sp-3);
-}
-/* Four French labels do not fit at 360px: the control scrolls inside its own strip, the page never does. */
-.solve-seg {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.solve-seg > * {
-  min-width: max-content;
-}
-/* On a phone the four states fit the strip (14px labels, tight padding); the scroll stays as the
-   fallback for larger text sizes. */
-@media (max-width: 479px) {
-  .solve-seg button,
-  .solve-seg button * {
-    font-size: 0.875rem;
-  }
-  .solve-seg button {
-    padding-inline: var(--sp-2);
-  }
-}
-.solve-toolbar-end {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  margin-inline-start: auto;
-}
-.solve-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--sp-3);
   padding: var(--sp-4);
   border-radius: var(--radius-card);
-  background: var(--color-background-muted);
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
 }
-.solve-filters[hidden] {
-  display: none;
+@media (min-width: 768px) {
+  .solve-card {
+    padding: 22px;
+  }
 }
-.solve-filters > .solve-grow {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
-/* ---- row lead: score and answer count ---- */
-.solve-stats {
-  display: grid;
-  align-content: start;
-  gap: var(--sp-2);
-  min-width: 2.75rem;
-}
-.solve-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
+.solve-note {
+  margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
-  line-height: 1;
 }
-.solve-stat strong {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
+.solve-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-4);
 }
-.solve-stat-accepted,
-.solve-stat-accepted strong {
+
+/* ---------- A state, a person ---------- */
+.solve-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.solve-state.is-solved {
   color: var(--color-text-success);
 }
-.solve-stat-none svg {
-  opacity: 0.55;
-}
-.solve-pill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
+.solve-state svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 .solve-person {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  color: var(--color-text-primary);
+  gap: 6px;
+}
+.solve-person a,
+.solve-person a * {
+  color: inherit;
+  font-size: inherit;
 }
 
-/* ---- the ask view's way back (local state on /solve, so a button) ---- */
-.solve-back {
-  display: inline-flex;
+/* ---------- The list ---------- */
+.solve-list-page > h1 {
+  margin-bottom: var(--sp-5);
+}
+.solve-bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-1);
-  min-height: calc(var(--sp-7) - var(--sp-1));
-  padding: 0 var(--sp-4) 0 var(--sp-2);
-  border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  cursor: pointer;
+  gap: var(--sp-2);
+  margin-block: var(--sp-5) 14px;
 }
-.solve-back:hover {
-  background: var(--color-background-muted);
-  color: var(--color-text-primary);
+.solve-bar > .read-chips {
+  flex: 1;
 }
-.solve-back:focus-visible {
-  outline: calc(var(--sp-1) / 2) solid var(--focus-outline-color);
-  outline-offset: calc(var(--sp-1) / 2);
-}
-
-/* ---- ask view: form and assistant side by side ---- */
-/* ---- question page: posts with their vote column ---- */
-.solve-post {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-3);
-  align-items: start;
-}
-@media (min-width: 640px) {
-  .solve-post {
-    gap: var(--sp-5);
+@media (max-width: 767px) {
+  .solve-bar > .read-chips {
+    flex: 1 0 100%;
   }
 }
-.solve-post-main {
+.solve-filters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
+  margin-bottom: 14px;
+}
+.solve-filters[hidden] {
+  display: none;
+}
+@media (min-width: 640px) {
+  .solve-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.solve-filters-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ---------- Two columns: the page, then what helps ---------- */
+.solve-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+}
+.solve-aside {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.solve-aside:empty {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .solve-cols:has(> .solve-aside:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .solve-cols.is-wide:has(> .solve-aside) {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .solve-aside {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+  }
+}
+
+/* ---------- One question ---------- */
+.solve-question-head {
+  margin-bottom: var(--sp-5);
+}
+.solve-question-head h1 {
+  max-width: 24ch;
+  margin-bottom: var(--sp-3);
+}
+.solve-main {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+.solve-answers {
+  display: grid;
+  gap: var(--sp-3);
   min-width: 0;
 }
 .solve-answer-list {
   display: grid;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.solve-answer-head {
-  margin-block-end: var(--sp-3);
+.solve-waiting {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
 }
-.solve-answer-foot {
+.solve-post {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+.solve-post-main {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+}
+.solve-prose :is(p, li) {
+  line-height: inherit;
+}
+.solve-prose {
+  max-width: 68ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.solve-by {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--sp-2) var(--sp-3);
 }
+.solve-by-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* The vote: small, at the left of what it judges. */
+.solve-vote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--sp-1) / 2);
+}
+.solve-vote .solve-vote-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-secondary);
+}
+.solve-vote button.solve-vote-btn:hover:not(:disabled) {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+}
+.solve-vote button.solve-vote-btn[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.solve-vote-score {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+/* On a phone the vote goes under the text, on one line. */
+@media (max-width: 639px) {
+  .solve-post {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .solve-vote {
+    flex-direction: row;
+    order: 2;
+  }
+  .solve-vote .solve-vote-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
 .solve-sources {
   display: grid;
   gap: var(--sp-2);
   padding: var(--sp-4);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-field);
   background: var(--color-background-muted);
 }
 .solve-sources-h {
@@ -280,103 +293,58 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
-
-/* vote column: up, score, down */
-.solve-vote {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-1);
-  min-width: 2.5rem;
-}
-.solve-vote-btn {
-  display: inline-grid;
-  place-items: center;
-  width: calc(var(--sp-7) - var(--sp-1));
-  height: calc(var(--sp-7) - var(--sp-1));
-  border-radius: var(--radius-button);
-  background: var(--color-background-muted);
-  color: var(--color-text-secondary);
-}
-.solve-vote-btn:hover:not(:disabled) {
-  background: var(--color-neutral);
-  color: var(--color-text-primary);
-}
-.solve-vote-score {
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-.solve-vote [aria-pressed='true'] {
-  background: var(--color-background-green);
-  color: var(--color-text-accent);
-}
-
-/* signed-out answer invitation */
-.solve-compose-cta {
+.solve-send {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--sp-3);
-  padding: var(--sp-5);
-  border-radius: var(--radius-card);
-  background: var(--color-background-muted);
-}
-.solve-compose-cta > svg {
-  flex: none;
-  color: var(--color-text-accent);
-}
-.solve-compose-cta p {
-  flex: 1 1 18ch;
-  margin: 0;
-  color: var(--color-text-secondary);
 }
 
-.solve-question-page .ui-columns,
-.solve-question-page .ui-columns-main {
-  gap: var(--sp-7);
-}
-.solve-question-page .ui-columns-aside {
-  gap: var(--sp-4);
-}
-.solve-question-page .ui-columns-aside .ui-panel {
-  padding: var(--sp-4);
-}
-.solve-question-card .solve-post-main > [lang],
-.solve-answer-card .solve-post-main > [lang] {
-  max-width: 80ch;
-}
-.solve-ask-page .solve-card {
-  max-width: 54rem;
-}
-.solve-ask-page .ui-linked {
-  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-}
-.solve-stuck {
-  display: grid;
-  gap: var(--sp-1);
+/* ---------- « À voir aussi », « Déjà sur Open Stack » ---------- */
+.solve-card > h2 + * {
   margin-top: var(--sp-3);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--color-border);
 }
-.solve-stuck h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-/* Under the title the close content is part of the form, not another card. */
-.solve-ask-page .solve-card .ui-panel {
+.solve-entries {
+  display: grid;
+  gap: calc(var(--sp-1) / 2);
+  margin-bottom: 0;
+  margin-inline: calc(var(--sp-3) * -1);
   padding: 0;
-  border: 0;
-  background: none;
+  list-style: none;
 }
-.solve-ask-page .solve-card .ui-section-title {
-  font-size: 0.875rem;
+.solve-entries > li {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  padding: var(--sp-3);
+  border-radius: var(--radius-field);
 }
-.solve-question-page .ui-columns-aside .ui-linked {
-  grid-template-columns: minmax(0, 1fr);
+.solve-entries > li:hover {
+  background: var(--color-background-muted);
+}
+.solve-entry-title {
+  font-size: 0.9375rem;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* The title link covers the entry, so the entry is one target named by its title. */
+.solve-entry-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* ---------- The form ---------- */
+.solve-page h1.solve-form-title {
+  margin-bottom: var(--sp-5);
 }
 .solve-suggested {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
   margin: calc(var(--sp-2) * -1) 0 0;
   padding: 0;
   list-style: none;
@@ -395,7 +363,7 @@
   font-size: 0.875rem;
   cursor: pointer;
 }
-.solve-suggested button:hover {
+.solve-page .solve-suggested button:hover {
   background: var(--color-neutral);
 }
 .solve-suggested button:focus-visible {
@@ -406,33 +374,21 @@
   width: 14px;
   height: 14px;
 }
-.solve-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  color: var(--color-text-secondary);
+
+/* Secondary actions stay quieter than the text they serve. */
+.solve-bar > button,
+.solve-bar > button *,
+.solve-by-actions button,
+.solve-by-actions button * {
   font-size: 0.875rem;
 }
-
-@media (min-width: 768px) {
-  .solve-page .ui-row,
-  .solve-page .ui-skeleton-row {
-    padding: var(--sp-5);
-  }
+.solve-bar > button,
+.solve-by-actions button {
+  color: var(--color-text-secondary);
 }
 
-@media (max-width: 479px) {
-  .solve-page {
-    gap: var(--sp-5);
-  }
-  .solve-page .ui-panel {
-    padding: var(--sp-4);
-  }
-  .solve-page .ui-state {
-    padding: var(--sp-7) var(--sp-4);
-  }
-  .solve-question-page .ui-columns,
-  .solve-question-page .ui-columns-main {
-    gap: var(--sp-6);
+@media (forced-colors: active) {
+  .solve-card {
+    border: 1px solid CanvasText;
   }
 }

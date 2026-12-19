@@ -19,11 +19,10 @@ test.describe('Signed-in member', () => {
 
     await signIn(page, account.email, account.password);
 
-    await page.goto('/solve');
-    await page.getByRole('button', { name: 'Trouver une solution' }).click();
+    await page.goto('/solve#ask');
     await page.getByRole('textbox', { name: 'Titre', exact: true }).fill(title);
     await page
-      .getByRole('textbox', { name: 'Votre question', exact: true })
+      .getByRole('textbox', { name: 'Détail' })
       .fill(`Question créée par le test de bout en bout ${stamp}. Elle peut être ignorée.`);
     await page.getByRole('textbox', { name: 'Étiquettes', exact: true }).fill('api');
     await page.getByRole('button', { name: 'Publier la question' }).click();
@@ -32,7 +31,7 @@ test.describe('Signed-in member', () => {
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page).toHaveURL(/\/questions\/[0-9a-f-]+$/);
 
-    await page.getByRole('textbox', { name: 'Rédigez votre réponse', exact: true }).fill(answer);
+    await page.getByRole('textbox', { name: 'Votre réponse' }).fill(answer);
     await page.getByRole('button', { name: 'Publier la réponse' }).click();
     await expect(page.getByText(answer)).toBeVisible();
 

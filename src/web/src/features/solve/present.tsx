@@ -1,34 +1,48 @@
 import { Avatar } from '../../components/Avatar';
-import { CountryCode } from '../../components/CountryCode';
-import { StatusBadge } from '../../components/StatusBadge';
+import { CheckCircleIcon, MessageIcon } from '../../components/icons';
+import { PersonLabel } from '../../components/PersonLabel';
 import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Question } from './queries';
 
 type Author = Question['author'];
 
-/**
- * The state pill (shared StatusBadge). Only the two states the prototype labels get one:
- * "answered" is already told by the answer count next to it.
- */
-export function QuestionState({ state }: { state: Question['state'] }) {
+/** "1 réponse", "2 réponses", "Sans réponse" (French counts 0 and 1 as singular; Intl knows the rule). */
+export function useAnswerCount() {
+  const { t, locale } = useI18n();
+  const rules = new Intl.PluralRules(locale);
+  return (n: number) => {
+    if (n === 0) return t('solve.pill.open');
+    return rules.select(n) === 'one'
+      ? t('solve.answers.one', { n })
+      : t('solve.answers.many', { n });
+  };
+}
+
+/** Where a question stands, as a word with its icon: solved, or how many answers it has. */
+export function QuestionState({ question }: { question: Question }) {
   const { t } = useI18n();
-  if (state === 'answered') return null;
-  return state === 'resolved' ? (
-    <StatusBadge kind="accepted" label={t('solve.pill.resolved')} />
+  const answerCount = useAnswerCount();
+  return question.state === 'resolved' ? (
+    <span className="solve-state is-solved">
+      <CheckCircleIcon />
+      {t('solve.pill.resolved')}
+    </span>
   ) : (
-    <StatusBadge kind="open" label={t('solve.pill.open')} />
+    <span className="solve-state">
+      <MessageIcon />
+      {answerCount(question.answer_count)}
+    </span>
   );
 }
 
-/** Initials avatar (no remote image), display name and country code. */
+/** Initials (no remote image), then the name that leads to the profile. */
 export function Person({ author }: { author: Author }) {
   const { name } = usePerson(author);
   return (
     <span className="solve-person">
       <Avatar name={name} size="xs" />
-      <span>{name}</span>
-      {author.country ? <CountryCode code={author.country} /> : null}
+      <PersonLabel person={author} />
     </span>
   );
 }

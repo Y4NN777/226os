@@ -61,9 +61,12 @@ test.describe('Anonymous visitor', () => {
 
   test('Résoudre lists questions and a question opens', async ({ page }) => {
     await openFirstItem(page, '/solve', 'Questions');
-    // The answers heading counts them (« 1 réponse », « 2 réponses ») or reads « Réponses ».
+    // The answers heading counts them (« 1 réponse », « 2 réponses ») or says the question waits for one.
     await expect(
-      page.getByRole('heading', { level: 2, name: /^(Réponses|\d+ réponses?)$/ }),
+      page.getByRole('heading', {
+        level: 2,
+        name: /^(Réponses|\d+ réponses?|En attente d’une réponse)$/,
+      }),
     ).toBeVisible();
   });
 
@@ -74,10 +77,10 @@ test.describe('Anonymous visitor', () => {
   test('Apprendre lists articles and an article opens', async ({ page }) => {
     await page.goto('/apprendre');
     await expect(page.getByRole('heading', { level: 1, name: 'Apprendre' })).toBeVisible();
-    // One list for every type since the filters pass (learn.browse.label).
-    const all = page.getByRole('region', { name: 'Tous les contenus', exact: true });
+    // Articles, then the series: one list (learn.browse.label).
+    const all = page.getByRole('region', { name: 'Articles', exact: true });
     await expect(all.getByRole('listitem').first()).toBeVisible();
-    await openFirstItem(page, '/apprendre', 'Tous les contenus');
+    await openFirstItem(page, '/apprendre', 'Articles');
   });
 
   test('the site search returns results', async ({ page }) => {

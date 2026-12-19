@@ -283,7 +283,7 @@ flowchart LR
 | Chemin | Page | Opérations principales |
 |---|---|---|
 | `/` | accueil public pour un visiteur, accueil personnel pour un membre | `listResources`, `listQuestions`, `listProjects`, `listLearnArticles` |
-| `/apprendre`, `/apprendre/articles/$articleId`, `/apprendre/formations/$seriesId` | Learn | `listLearnArticles`, `getLearnArticle`, `listTrainingSeries`, `getTrainingSeries` |
+| `/apprendre`, `/apprendre/articles/$articleId`, `/apprendre/suites/$seriesId` | Learn | `listLearnArticles`, `getLearnArticle`, `listTrainingSeries`, `getTrainingSeries` |
 | `/ecrire` | rédaction d'article | `createLearnArticle` |
 | `/connect` | annuaire des membres | `listProfiles` |
 | `/solve`, `/questions/$questionId` | Solve | `listQuestions`, `createQuestion`, `getQuestion`, `createAnswer`, `castVote`, `acceptAnswer`… |

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { queryOptions, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components, operations } from '../../api/schema';
 import type { LearnSearch } from './routeSearch';
@@ -12,7 +12,7 @@ export type TrainingSeries = components['schemas']['TrainingSeries'];
 type ArticleQuery = NonNullable<operations['listLearnArticles']['parameters']['query']>;
 type SeriesQuery = NonNullable<operations['listTrainingSeries']['parameters']['query']>;
 
-/** The URL filters listLearnArticles serves; the series chip has no article counterpart. */
+/** The URL filters listLearnArticles serves. */
 export type ArticleFilters = Omit<ArticleQuery, 'cursor' | 'limit'>;
 /** The URL filters listTrainingSeries serves: no text search, no type. */
 export type SeriesFilters = Omit<SeriesQuery, 'cursor' | 'limit'>;
@@ -26,11 +26,19 @@ export function seriesFilters(search: LearnSearch): SeriesFilters {
   };
 }
 
-/** Article filters of a search: like `seriesFilters`, plus `q` and `type`; the `series` chip sends no type. */
+/** The article types listLearnArticles filters on. Any other angle is picked among the articles received. */
+const contractTypes = [
+  'article',
+  'tutorial',
+  'experiment',
+] as const satisfies readonly components['schemas']['ArticleType'][];
+
+/** Article filters of a search: like `seriesFilters`, plus `q` and a `type` the contract has. */
 export function articleFilters(search: LearnSearch): ArticleFilters {
+  const type = contractTypes.find((known) => known === search.type);
   return {
     ...(search.q ? { q: search.q } : {}),
-    ...(search.type && search.type !== 'series' ? { type: search.type } : {}),
+    ...(type ? { type } : {}),
     ...seriesFilters(search),
   };
 }
@@ -92,9 +100,8 @@ export function useArticle(id: string) {
   });
 }
 
-/** Loads one training series with its lessons. Public. */
-export function useSeries(id: string) {
-  return useQuery({
+const seriesQuery = (id: string) =>
+  queryOptions({
     queryKey: learnKeys.series(id),
     retry: retryOnce,
     queryFn: () =>
@@ -102,14 +109,23 @@ export function useSeries(id: string) {
         api.client.GET('/learn/series/{seriesId}', { params: { path: { seriesId: id } } }),
       ),
   });
+
+/** Loads one series with its steps. Public. */
+export function useSeries(id: string) {
+  return useQuery(seriesQuery(id));
 }
 
-/** Read-only: the questions tagged with a topic code (E4, no new table). */
-export function useTopicQuestions(topic: string) {
-  return useQuery({
-    queryKey: ['questions', 'list', 'topic', topic] as const,
-    retry: retryOnce,
-    queryFn: () =>
-      api.call(() => api.client.GET('/questions', { params: { query: { tag: topic, limit: 5 } } })),
+/**
+ * The steps of several series at once: a series summary does not carry them. A series that fails to load is
+ * simply missing, the page shows it without its steps.
+ */
+export function useSeriesDetails(ids: readonly string[]) {
+  const unique = [...new Set(ids)];
+  return useQueries({
+    queries: unique.map(seriesQuery),
+    combine: (results) => ({
+      pending: new Set(unique.filter((_, index) => results[index]?.isPending)),
+      byId: new Map(results.flatMap(({ data }) => (data ? [[data.id, data] as const] : []))),
+    }),
   });
 }

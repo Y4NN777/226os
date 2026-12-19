@@ -19,7 +19,7 @@ import { checkAnswer } from './validate';
 type Lang = components['schemas']['Lang'];
 
 /**
- * The answer box: a Markdown body and a language. It sends no snippets (S3 decision), although the contract
+ * The answer box: a Markdown body and a language. It sends no snippets, although the contract
  * allows them.
  */
 export function AnswerForm({ questionId }: { questionId: string }) {
@@ -78,6 +78,7 @@ export function AnswerForm({ questionId }: { questionId: string }) {
               return (
                 <MarkdownField
                   label={t('solve.answer.field')}
+                  description={t('solve.answer.field.hint')}
                   rows={6}
                   value={field.state.value}
                   htmlName={field.name}
@@ -91,32 +92,32 @@ export function AnswerForm({ questionId }: { questionId: string }) {
               );
             }}
           </form.Field>
-          <form.Field name="lang">
-            {(field) => (
-              <SegmentedControl
-                label={t('solve.form.lang')}
-                value={field.state.value}
-                onChange={(value) => {
-                  field.handleChange(value as Lang);
-                }}
-              >
-                <SegmentedControlItem value="fr" label={t('solve.lang.fr')} />
-                <SegmentedControlItem value="en" label={t('solve.lang.en')} />
-              </SegmentedControl>
-            )}
-          </form.Field>
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <div>
+          <div className="solve-send">
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
                 <Button
                   type="submit"
                   variant="primary"
                   label={t('solve.answer.submit')}
                   isLoading={isSubmitting}
                 />
-              </div>
-            )}
-          </form.Subscribe>
+              )}
+            </form.Subscribe>
+            <form.Field name="lang">
+              {(field) => (
+                <SegmentedControl
+                  label={t('solve.form.lang')}
+                  value={field.state.value}
+                  onChange={(value) => {
+                    field.handleChange(value as Lang);
+                  }}
+                >
+                  <SegmentedControlItem value="fr" label={t('solve.lang.fr')} />
+                  <SegmentedControlItem value="en" label={t('solve.lang.en')} />
+                </SegmentedControl>
+              )}
+            </form.Field>
+          </div>
         </VStack>
       </form>
     </VStack>

@@ -53,7 +53,7 @@ describe('ProjectPage read view', () => {
     );
     expect(screen.getByRole('link', { name: 'Paiements' })).toHaveAttribute(
       'href',
-      '/apprendre/formations/a1000000-0000-4000-8000-000000000002',
+      '/apprendre/suites/a1000000-0000-4000-8000-000000000002',
     );
   });
   it('shows the project, its repository link, owner and open needs, to anyone', async () => {

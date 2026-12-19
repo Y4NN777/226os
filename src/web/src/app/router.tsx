@@ -175,8 +175,17 @@ const articleRoute = createRoute({
 });
 const seriesRoute = createRoute({
   getParentRoute: () => appLayout,
-  path: '/apprendre/formations/$seriesId',
+  path: '/apprendre/suites/$seriesId',
   component: SeriesPage,
+});
+// Old address kept working (bookmarks, earlier links).
+const legacySeriesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/apprendre/formations/$seriesId',
+  beforeLoad: ({ params }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirect API
+    throw redirect({ to: '/apprendre/suites/$seriesId', params });
+  },
 });
 const connectRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -298,6 +307,7 @@ const routeTree = rootRoute.addChildren([
     moderationRoute,
     articleRoute,
     seriesRoute,
+    legacySeriesRoute,
     connectRoute,
     searchRoute,
     solveRoute,
