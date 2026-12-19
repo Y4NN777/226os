@@ -1087,15 +1087,18 @@ export interface components {
             country: components["schemas"]["CountryCode"] | null;
             languages: string[];
             github: string | null;
+            /** @description Link of the member's portfolio; null when not given. */
+            portfolio_url: string | null;
             bio: string | null;
             open_to_collab: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
             field_visibility: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
                 languages?: components["schemas"]["FieldVisibility"];
                 skills?: components["schemas"]["FieldVisibility"];
                 github?: components["schemas"]["FieldVisibility"];
+                portfolio?: components["schemas"]["FieldVisibility"];
             };
             profile_visibility: components["schemas"]["ProfileVisibility"];
             /** @description Checklist fields still unset (derived, read-only). */
@@ -1110,15 +1113,18 @@ export interface components {
             country?: components["schemas"]["CountryCode"] | null;
             languages?: string[];
             github?: string | null;
+            /** @description An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it. */
+            portfolio_url?: string | null;
             bio?: string | null;
             open_to_collab?: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
             field_visibility?: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
                 languages?: components["schemas"]["FieldVisibility"];
                 skills?: components["schemas"]["FieldVisibility"];
                 github?: components["schemas"]["FieldVisibility"];
+                portfolio?: components["schemas"]["FieldVisibility"];
             };
             profile_visibility?: components["schemas"]["ProfileVisibility"];
         };
@@ -1131,6 +1137,8 @@ export interface components {
             languages?: string[];
             skills?: components["schemas"]["TagSlug"][];
             github?: string | null;
+            /** @description Link of the member's portfolio, omitted when hidden from this caller or not given. */
+            portfolio_url?: string | null;
             open_to_collab?: boolean;
             profile_visibility: components["schemas"]["ProfileVisibility"];
             joined_at: components["schemas"]["Timestamp"];

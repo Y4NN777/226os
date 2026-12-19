@@ -587,12 +587,12 @@ func TestIdentityQueries(t *testing.T) {
 
 	// ---------- profiles ----------
 
-	// Shared profile projection: 20 columns ending with the skills array.
+	// Shared profile projection: 22 columns ending with the skills array.
 	profCols := func() []any {
 		return []any{
 			uid, "ann", "Ann", text, text, []string{"fr"}, text, text, text,
 			true, "public", "members", "private", "public", "members", "public", "public",
-			ts, ts, []string{"go"},
+			text, "public", ts, ts, []string{"go"},
 		}
 	}
 
@@ -603,7 +603,7 @@ func TestIdentityQueries(t *testing.T) {
 	}
 	assertCall(t, db, "FROM profiles p", []any{uid})
 
-	// GetProfileByUsername :one — 23 columns: account_status, joined_at and
+	// GetProfileByUsername :one — 25 columns: account_status, joined_at and
 	// provenance sit between updated_at and skills.
 	cols := profCols()
 	skills := cols[len(cols)-1]
@@ -636,7 +636,7 @@ func TestIdentityQueries(t *testing.T) {
 		t.Fatal("rows error not propagated")
 	}
 
-	// UpdateProfile :one — the guarded merge patch statement (31 bind args;
+	// UpdateProfile :one — the guarded merge patch statement (33 bind args;
 	// assert the statement shape and the user id rather than every flag).
 	db = &fakeDB{rowVals: []any{uid}}
 	if _, err := dbgen.New(db).UpdateProfile(ctx, dbgen.UpdateProfileParams{UserID: uid}); err != nil {

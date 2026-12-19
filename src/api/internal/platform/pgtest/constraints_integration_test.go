@@ -53,6 +53,10 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "bio without language", stmt: `INSERT INTO profiles (user_id, username, display_name, bio) VALUES ('` + uMod + `', 'mod', 'Mod', 'hi')`, code: checkViol, constraint: "profiles_bio_language_ck"},
 		{name: "bad profile visibility", stmt: `INSERT INTO profiles (user_id, username, display_name, bio_visibility) VALUES ('` + uMod + `', 'mod', 'Mod', 'friends')`, code: checkViol, constraint: "profiles_visibility_ck"},
 		{name: "unknown profile visibility", stmt: `INSERT INTO profiles (user_id, username, display_name, profile_visibility) VALUES ('` + uMod + `', 'mod', 'Mod', 'friends')`, code: checkViol, constraint: "profiles_profile_visibility_ck"},
+		{name: "unknown portfolio visibility", stmt: `UPDATE profiles SET portfolio_visibility = 'friends' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_visibility_ck"},
+		{name: "portfolio over http", stmt: `UPDATE profiles SET portfolio_url = 'http://alice.example.org' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
+		{name: "portfolio with a space", stmt: `UPDATE profiles SET portfolio_url = 'https://alice.example.org/a b' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
+		{name: "portfolio too long", stmt: `UPDATE profiles SET portfolio_url = 'https://alice.example.org/' || repeat('a', 300) WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
 		{name: "duplicate session token hash", stmt: `INSERT INTO sessions (user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at)
 			VALUES ('` + uBob + `', decode(repeat('ab', 32), 'hex'), decode(repeat('ee', 32), 'hex'), now() + interval '1 hour', now() + interval '1 day')`, code: uniqueViol, constraint: "sessions_token_hash_uq"},
 		{name: "session hash of wrong length", stmt: `INSERT INTO sessions (user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at)

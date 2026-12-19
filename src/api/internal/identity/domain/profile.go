@@ -40,12 +40,14 @@ type Profile struct {
 	CountryCode   *string
 	Languages     []string
 	GitHub        *string
+	Portfolio     *string // portfolio_url, stored as given and never fetched
 	Bio           *string
 	OpenToCollab  bool
 	VisCountry    Visibility
 	VisLanguages  Visibility
 	VisSkills     Visibility
 	VisGitHub     Visibility
+	VisPortfolio  Visibility
 	VisBio        Visibility
 	VisOpenCollab Visibility
 	Visibility    Visibility // profile_visibility: who may open the page
@@ -75,6 +77,7 @@ type PublicProfile struct {
 	Languages    []string // nil means hidden
 	Skills       []string // nil means hidden
 	GitHub       *string
+	Portfolio    *string
 	OpenToCollab *bool
 	Visibility   Visibility
 	JoinedAt     time.Time
@@ -89,6 +92,7 @@ type ProfileWrite struct {
 	CountryCode PatchField[string]
 	Languages   PatchField[[]string]
 	GitHub      PatchField[string]
+	Portfolio   PatchField[string]
 	Bio         PatchField[string]
 	// BioLanguage is derived by the service, never taken from the contract:
 	// 'en' when Bio is set, cleared together with Bio, untouched otherwise
@@ -99,6 +103,7 @@ type ProfileWrite struct {
 	VisLanguages PatchField[Visibility]
 	VisSkills    PatchField[Visibility]
 	VisGitHub    PatchField[Visibility]
+	VisPortfolio PatchField[Visibility]
 	VisBio       PatchField[Visibility]
 	Visibility   PatchField[Visibility]
 	// SkillSlugs is the client's input: it replaces the whole skill set when

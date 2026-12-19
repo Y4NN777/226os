@@ -266,6 +266,7 @@ func (f *fakeStore) UpdateProfile(_ context.Context, userID string, w domain.Pro
 		setStr(&p.Intent, w.Intent)
 		setStr(&p.CountryCode, w.CountryCode)
 		setStr(&p.GitHub, w.GitHub)
+		setStr(&p.Portfolio, w.Portfolio)
 		setStr(&p.Bio, w.Bio)
 		if w.Languages.Present {
 			if w.Languages.Value == nil {
@@ -286,6 +287,7 @@ func (f *fakeStore) UpdateProfile(_ context.Context, userID string, w domain.Pro
 		setVis(&p.VisLanguages, w.VisLanguages)
 		setVis(&p.VisSkills, w.VisSkills)
 		setVis(&p.VisGitHub, w.VisGitHub)
+		setVis(&p.VisPortfolio, w.VisPortfolio)
 		setVis(&p.VisBio, w.VisBio)
 		setVis(&p.Visibility, w.Visibility)
 		if w.SkillTagIDs.Present {

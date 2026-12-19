@@ -36,6 +36,7 @@ function myProfile(missing: ProfileField[]): MyProfile {
     country: missing.includes('country') ? null : 'BF',
     languages: missing.includes('languages') ? [] : ['fr'],
     github: missing.includes('github') ? null : 'awa-dev',
+    portfolio_url: null,
     bio: missing.includes('bio') ? null : 'Bonjour',
     open_to_collab: false,
     field_visibility: {},

@@ -619,6 +619,7 @@ People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
+- [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 
 Around
 - [ ] Notifications in the site, with a setting per kind.

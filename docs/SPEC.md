@@ -217,6 +217,22 @@ Feature: Visibilité du profil
     Then il voit le nom d'utilisateur et le nom affiché d'Alice comme autrice
 ```
 
+**Extension : lien du portfolio (demande du propriétaire, 2026-12-19).** Le profil reçoit `portfolio_url`, avec son audience dans `field_visibility.portfolio` (public par défaut, comme `github`). Le serveur n'ouvre jamais ce lien.
+
+```gherkin
+Feature: Portfolio d'un membre
+  Scenario: Mettre le lien de son portfolio
+    Given Alice est authentifiée
+    When elle enregistre une adresse https avec un nom de domaine
+    Then son profil montre ce lien, tel qu'elle l'a écrit, à l'audience qu'elle a choisie
+    And un appelant hors de cette audience ne reçoit pas le champ
+
+  Scenario: Refuser une adresse dangereuse
+    Given Alice est authentifiée
+    When elle enregistre une adresse http, javascript, data, une adresse IP, localhost ou une adresse avec un mot de passe
+    Then la réponse est 422 sur le champ portfolio_url et rien n'est enregistré
+```
+
 ### US-CONNECT-001 — Annuaire des membres (VALIDÉ le 2026-11-12, PRD amendement 3.2)
 
 Opération en lecture seule `listProfiles` (`GET /profiles`), présente dans `api/openapi.yaml` et livrée (backend PR #193, page `connect` PR #213). Un profil est listé pour un appelant seulement si le compte est actif, si `profile_visibility` l'autorise pour cet appelant (`private` jamais, `members` pour les membres seulement), si `open_to_collab` vaut vrai et si `open_to_collab_visibility` l'autorise pour cet appelant. Les comptes de démonstration (`provenance = 'demo'`) ne sont listés qu'en `local-dev`. Un champ masqué compte comme absent, y compris pour les filtres.

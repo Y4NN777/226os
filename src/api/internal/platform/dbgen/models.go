@@ -230,6 +230,8 @@ type Profile struct {
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	ProfileVisibility      string
+	PortfolioUrl           pgtype.Text
+	PortfolioVisibility    string
 }
 
 type Project struct {
