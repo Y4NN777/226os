@@ -17,7 +17,7 @@ Build Open Stack in accordance with `docs/PRD.md`, the constraints of `docs/SPEC
 
 - Start work from `develop`, unless the task is an approved hotfix from `main`.
 - Branch naming and domains: `docs/GIT_WORKFLOW.md` (owner of the convention).
-- Open a pull request from the work branch to `develop`; never push directly to `develop` or `main` once branch protection is active. A PR into `develop` is merged by the AI review pipeline when CI is green and no finding is open (ADR-0014, amending the review rule of ADR-0008); the owner steps in on a CRITICAL, an open HIGH, a sensitive or pipeline path, and the promotion to `main`. An agent never merges a PR itself.
+- Open a pull request from the work branch to `develop`; never push directly to `develop` or `main` once branch protection is active. A person merges a PR into `develop` when the required checks are green; no review is awaited (ADR-0022, amending the review rule of ADR-0008). The promotion to `main` stays the owner's. An agent never merges a PR itself.
 - Treat `develop` as staging/Preview, then promote `develop` to `main` through a production pull request with G7 evidence and human approval.
 - Keep the tested commit SHA unchanged during promotion. Back-merge production fixes into `develop` through a pull request.
 - Read `docs/GIT_WORKFLOW.md` before creating, renaming, rebasing or promoting a branch. Do not force-push shared branches.

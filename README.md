@@ -114,7 +114,7 @@ Les tests de bout en bout dans le navigateur et les tests de performance ne sont
 
 ## Contribuer
 
-Lisez [CONTRIBUTING.md](CONTRIBUTING.md) et le [workflow Git](docs/GIT_WORKFLOW.md) avant votre première branche ; la page d'accueil de l'équipe est [KICKOFF.md](docs/team/KICKOFF.md). La revue est automatisée : une revue IA à chaque push, une correction automatique des findings et une fusion automatique des PR propres ; le propriétaire intervient sur un CRITICAL, un chemin sensible ou la chaîne de revue ([ADR-0014](docs/decisions/0014-ai-review-merges-develop.md)).
+Lisez [CONTRIBUTING.md](CONTRIBUTING.md) et le [workflow Git](docs/GIT_WORKFLOW.md) avant votre première branche ; la page d'accueil de l'équipe est [KICKOFF.md](docs/team/KICKOFF.md). Une PR vers `develop` est fusionnée par une personne quand les contrôles automatiques sont verts ; aucune revue IA n'est attendue ([ADR-0022](docs/decisions/0022-no-ai-in-repository-automations.md)).
 
 ## Licence et originalité
 

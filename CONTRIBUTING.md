@@ -1,6 +1,6 @@
 # Contributing to Open Stack
 
-**Status:** policy in force (ADR-0001 to ADR-0014). Application work happens inside an open slice of [`TODO.md`](TODO.md); human approval is required for the checkpoints listed in [`AGENTS.md`](AGENTS.md).
+**Status:** policy in force ([decision registry](docs/decisions/README.md)). Application work happens inside an open slice of [`TODO.md`](TODO.md); human approval is required for the checkpoints listed in [`AGENTS.md`](AGENTS.md).
 
 Language convention: product docs (README, PRD, SPEC, DEV, RULES, TEST, SHIP, ARCHITECTURE, KICKOFF) are in French; engineering and harness docs (this file, AGENTS, CLAUDE, GIT_WORKFLOW, ADRs, secrets) are in English.
 
@@ -38,7 +38,7 @@ Language convention: product docs (README, PRD, SPEC, DEV, RULES, TEST, SHIP, AR
 
 ## Reviews
 
-Reviewer pairs and areas are in [ADR-0008](docs/decisions/0008-team-work-areas-and-ownership.md) and [`docs/team/CONTRIBUTORS.md`](docs/team/CONTRIBUTORS.md). Nobody reviews a PR they authored or co-worked on. Human review is mandatory for security, license, accessibility, performance, migration, dependency, release, and production changes.
+Reviewer pairs and areas are in [ADR-0008](docs/decisions/0008-team-work-areas-and-ownership.md) and [`docs/team/CONTRIBUTORS.md`](docs/team/CONTRIBUTORS.md). Nobody reviews a PR they authored or co-worked on. A person merges a PR into `develop` when the required checks are green, and no automated review is awaited ([ADR-0022](docs/decisions/0022-no-ai-in-repository-automations.md)). Human review is mandatory for security, license, accessibility, performance, migration, dependency, release, and production changes.
 
 ## Approval boundaries
 

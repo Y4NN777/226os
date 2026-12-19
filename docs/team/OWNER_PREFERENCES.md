@@ -1,10 +1,10 @@
 # Owner preferences (binding for every human and AI contributor)
 
-**Owner:** `Y4NN777`. These are standing decisions of the owner, gathered from the working sessions of 11 to 14 Nov 2026. They apply to every session, local or in CI (the review, the deep review and the automatic fixer read this file). `AGENTS.md`, `CLAUDE.md` and the ADRs still rule; this file only adds the owner's working preferences.
+**Owner:** `Y4NN777`. These are standing decisions of the owner, gathered from the working sessions of 11 to 14 Nov 2026. They apply to every session, for people and for the assistants they use. `AGENTS.md`, `CLAUDE.md` and the ADRs still rule; this file only adds the owner's working preferences.
 
 ## Work and process
 
-- **Automate the review and merge flow.** A pull request into `develop` merges when CI is green and the AI review has no open finding. Notes never block a merge: they are filed on merge as a "PR<N> notes" issue and ranked by the review batch (`scripts/findings.py batch`), fixed by one pull request per batch. Do not ask the owner to triage notes or approve merges that meet the rule.
+- **No AI in the repository's automations** (2026-12-19, ADR-0022). Only deterministic ones stay. A person merges a pull request into `develop` when the required checks are green; nobody waits for an AI review.
 - **Ask the owner only for real decisions:** scope, contract changes (R7), migrations (R6), ADRs, security exceptions, secrets and settings. Everything else is decided from the docs and done.
 - **Work to the end.** Stop only for a real blocker; never re-ask something already decided.
 - **Fewer pull requests and issues.** Bundle related changes in one pull request (each costs a CI wait); a small edit never gets its own pull request. Follow-ups of one piece of work go in one issue with a checklist.
