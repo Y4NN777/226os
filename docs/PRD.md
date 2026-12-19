@@ -1,13 +1,13 @@
 # Tiseo — Product Requirements Document
 
 **Version :** 3.4 (amendement 3.4 du 2026-12-19 ; amendement 3.3 approuvé le 2026-11-15 ; amendement 3.2 approuvé le 2026-11-12 ; version 3.1 approuvée le 2026-11-11). **Statut :** périmètre produit approuvé, plan de réalisation adaptable. **Date :** 2026-12-19.  
-**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Tiseo. **Domaine :** 226os.tech (nom technique conservé ; le produit n'est pas encore ouvert au public, voir [TODO.md](../TODO.md), section S18).
+**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Tiseo. **Domaine :** tiseo.tech (DNS à créer ; 226os.tech reste et redirigera ; le produit n'est pas encore ouvert au public, voir [TODO.md](../TODO.md), section S18).
 
 ## Amendement 3.4 — Tiseo, les projets d'abord, la façon de travailler d'une personne
 
 **Date :** 2026-12-19. **Version :** 3.3 → 3.4. **Statut :** ACCEPTÉ par le propriétaire du dépôt (`Y4NN777`) le 2026-12-19, sauf la règle de visibilité de [ADR-0023](decisions/0023-how-a-member-works.md), encore proposée. Les neuf domaines restent ; l'ordre de présentation et les ajouts ci-dessous changent.
 
-- **Nom.** Le produit s'appelle **Tiseo**. Le nom précédent était trop proche d'une marque existante, et celui d'un pays pouvait laisser croire que les autres n'étaient pas concernés. Les noms techniques (`226os`) ne changent pas pour l'instant ([DEV](DEV.md), section 8). La recherche d'antériorité sur « Tiseo » et le choix de son domaine restent à faire avant toute annonce.
+- **Nom.** Le produit s'appelle **Tiseo**. Le nom précédent était trop proche d'une marque existante, et celui d'un pays pouvait laisser croire que les autres n'étaient pas concernés. Le dépôt, le module Go, les images, les cookies et le domaine (`tiseo.tech`) suivent ; deux noms de serveur restent ([DEV](DEV.md), section 8). La recherche d'antériorité sur « Tiseo » reste à faire avant toute annonce.
 - **Les projets d'abord.** « Projets » (domaine Build) passe en tête du menu, de l'accueil et de la page publique, devant Résoudre, Découvrir, Apprendre et Connect. Cet ordre remplace la mise en avant d'Apprendre et de Connect de l'amendement 3.2. Raison : un projet montre ce qui se construit et donne une action immédiate, proposer son aide.
 - **Tous les métiers du développement.** IA, données, blockchain, web, mobile, embarqué, sécurité et infrastructure ont les mêmes sujets connus et les mêmes exemples. Aucun métier ne sert d'exemple unique.
 - **La façon de travailler fait partie d'une personne** (Connect, P1). Un membre publie ses agents, skills, règles et étapes : une adresse GitHub, un dossier, un zip ou un texte. Elle est sur son profil et dans Connect, pas dans une rubrique à part. Le serveur garde du texte, n'ouvre et n'exécute rien, et refuse un fichier qui semble contenir un secret. L'auteur la modifie et la retire ; un lecteur parcourt ses fichiers et les télécharge.

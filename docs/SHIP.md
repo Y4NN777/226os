@@ -3,10 +3,10 @@
 **Cible :** Datacloud/Systalink, démonstration accessible avant 2026-11-15 17:00 GMT.
 
 ## 1. Stratégie
-- Le workflow `.github/workflows/deploy.yml` existe (décrit dans [RELEASE_DRAFT](RELEASE_DRAFT.md), mise en place par le propriétaire dans [`runbooks/deploy-setup.md`](runbooks/deploy-setup.md)) : deux serveurs distincts, staging (`develop`) et production (`main`). Il n'a pas encore été exécuté : G7 reste NOT RUN et rien n'est déployé tant que l'environnement n'est pas configuré.
+- Le workflow `.github/workflows/deploy.yml` existe (décrit dans [RELEASE_DRAFT](RELEASE_DRAFT.md), mise en place par le propriétaire dans [`runbooks/deploy-setup.md`](runbooks/deploy-setup.md)) : deux serveurs distincts, staging (`develop`) et production (`main`). L'état de chaque environnement est suivi dans [TODO](../TODO.md), section S18 ; G7 se prouve pour un SHA donné et reste NOT RUN sans cette preuve.
 - Un seul arbre Compose à profils `local-dev` (machine locale), `staging-test` (branche `develop`) et `production-live` (branche `main`), avec fichiers d'environnement et secrets distincts par profil : cela satisfait l'intention « Compose local et prod séparés » (ADR-0006) ; Datacloud héberge `staging-test` et `production-live` ; `migrate-gated` est un quatrième profil technique de Compose (profil de job pour les migrations, pas un environnement) ; un seul hôte pour MVP : Traefik en edge, conteneur web, conteneur API, PostgreSQL avec volume persistant.
 - Traefik gère TLS Let's Encrypt (challenge selon DNS et firewall vérifiés) et routes ; DB jamais exposée publiquement.
-- Domaines proposés : `226os.tech` pour web, `/api/v1` routé vers API ; possibilité `api.226os.tech` après confirmation DNS et CORS. Ne pas supposer DNS opérationnel.
+- Domaines : `tiseo.tech` (production) et `staging.tiseo.tech` (staging), enregistrements DNS **à créer** ; `/api/v1` est routé vers l'API sur le même hôte. `226os.tech` reste et redirigera. Ne pas supposer le DNS opérationnel.
 - Images Docker non-root si possible, multi-stage, versions et digests épinglés, healthchecks, limites ressources, logs structurés, secrets fournis via configuration sécurisée.
 
 ## 2. Pipeline livraison

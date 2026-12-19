@@ -9,7 +9,7 @@ Node : le plancher `engines.node` (`>=24`, vérifié par `make doctor`) et la ve
 
 ## 2. Topologie du dépôt
 ```text
-226os/
+Tiseo/
 ├── src/api/{cmd,internal}/        # API Go : cmd/{api,aicheck,mailcheck,healthcheck}, internal/{app,platform} et un dossier par module :
 │                                  #   assistant, build, collab, discover, identity, industry, learn, moderation, readings, search, setups, solve
 ├── src/web/src/{app,api,components,features,i18n,styles,test,theme}/
@@ -109,20 +109,15 @@ Tout ticket a un `owner`, un reviewer distinct si possible, un domaine, un ID de
 Étudier le comportement, pas copier le code ; documenter URL, licence, commit et observations dans [REFERENCES](research/REFERENCES.md). Les dépendances et leurs licences sont dans [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md), l'aide d'une IA dans [AI_USAGE](../AI_USAGE.md).
 
 ## 8. Noms internes
-Au 2026-12-19, le produit s'appelle Tiseo partout où une personne le lit. Ces noms techniques gardent l'ancien nom, `226os` :
+Le nom Tiseo vaut aussi dans la technique : dépôt et module Go `github.com/Y4NN777/Tiseo`, images `tiseo-api`, `tiseo-web` et `tiseo-migrate`, cookies `__Host-tiseo_session` et `__Host-tiseo_csrf` (sans préfixe `__Host-` en `local-dev`), clés du navigateur `tiseo.*`, types d'erreur `urn:tiseo:problem:<code>`, domaine `tiseo.tech`.
 
-| Nom | Où |
-| --- | --- |
-| Module Go `github.com/Y4NN777/226os` et dépôt GitHub `226os` | `go.mod`, imports, liens |
-| Images `226os-api`, `226os-web`, `226os-migrate` (registre : `ghcr.io/y4nn777/226os-*`) | `compose.yaml`, `scripts/build-images.sh`, `scripts/deploy-images.sh` |
-| Dossier `/opt/226os` des serveurs | `scripts/server-bootstrap.sh`, `scripts/deploy-remote.sh` |
-| Cookies `__Host-226os_session` et `__Host-226os_csrf` (`226os_session` et `226os_csrf` en `local-dev`) | `src/api/internal/identity/transport` |
-| Clés de stockage du navigateur `226os.*` | `src/web/src/features/legal/storage.ts` en donne la liste |
-| Types d'erreur `urn:226os:problem:<code>` | `api/openapi.yaml`, `platform/httpx` |
-| Base et rôle PostgreSQL `app226` | `.env.example` |
-| Projet Compose `os226`, préfixe des conteneurs, des réseaux et des volumes | `compose.yaml` |
-| Domaine `226os.tech` | `deploy/*.conf` |
+Deux noms anciens restent, exprès :
 
-Pourquoi ils restent : renommer les cookies déconnecte tout le monde ; renommer les clés du navigateur fait perdre les préférences et redemande le choix des cookies ; les types d'erreur font partie du contrat publié ; un autre projet Compose créerait des volumes vides à côté de la base ; les images et le dossier sont liés aux serveurs déjà préparés.
+| Nom | Où | Pourquoi |
+| --- | --- | --- |
+| Projet Compose `os226` | `compose.yaml` (`name:`) | il nomme le volume qui contient la base : avec un autre nom, Compose démarre sur un volume neuf, donc une base vide |
+| Dossier `/opt/226os` des serveurs | `scripts/server-bootstrap.sh`, `scripts/deploy-remote.sh`, workflows de déploiement | il contient les fichiers d'environnement, les sauvegardes et l'état du serveur |
 
-Ils changent ensemble, avec le domaine et le dépôt, dans une migration planifiée : sauvegarde, reprise des volumes, redirections, nouvelle version du contrat. D'ici là, aucun n'est renommé seul, et aucun n'apparaît dans un texte de l'interface (`src/web/src/i18n/productName.test.ts`).
+Les changer n'est jamais une simple modification de fichier. C'est une opération planifiée sur le serveur : sauvegarde d'abord, restauration vérifiée, reprise du volume et du dossier, puis démarrage et fumée ([SHIP](SHIP.md), sections 3 à 5). La base et son rôle PostgreSQL, `app226`, vivent dans ce volume et suivent la même règle.
+
+L'ancien nom n'apparaît dans aucun texte de l'interface (`src/web/src/i18n/productName.test.ts`).

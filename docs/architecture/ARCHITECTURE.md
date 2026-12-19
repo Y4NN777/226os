@@ -182,7 +182,7 @@ flowchart LR
 | Convention | Règle ([ADR-0004](../decisions/0004-api-contract-conventions.md)) |
 |---|---|
 | Base | `/api/v1` en même origine, JSON UTF-8, UUID opaques (`uuidv7()`), RFC 3339 UTC ; rupture seulement en v2, avec ADR |
-| Erreurs | RFC 9457 : `type` = `urn:226os:problem:<code>`, `title`, `status`, `code` stable, `instance`, `request_id`, `violations` ; ni trace, ni SQL, ni hôte interne |
+| Erreurs | RFC 9457 : `type` = `urn:tiseo:problem:<code>`, `title`, `status`, `code` stable, `instance`, `request_id`, `violations` ; ni trace, ni SQL, ni hôte interne |
 | Statuts | 401 sans session ; 403 si l'objet est visible ; 404 si son existence ne doit pas fuiter ; 409, 412, 428, 413, 422 ; 429 et 503 avec `Retry-After` |
 | Pagination | curseur base64url signé HMAC ; `limit` 20 par défaut, 50 au plus, 422 au-delà ; `{items, next_cursor}` ; `/search` groupé par `per_group` |
 | Idempotence | `Idempotency-Key` sur neuf créations (question, réponse, projet, besoin, candidature, article, message de canal, lecture partagée, façon de travailler) ; sujet, route et hachage ; 24 h ; autre corps : 422, requête concurrente : 409. Votes protégés par l'unicité en base |
@@ -325,7 +325,7 @@ flowchart LR
 |---|---|---|
 | React, TypeScript, Vite | 19.3, 5.9 strict, 8 | rendu, typage, build statique |
 | TanStack Router, Query, Form | 1.170, 5, 1 | routes typées sans générateur, cache serveur, formulaires |
-| Astryx | 0.7.14 ([ADR-0007](../decisions/0007-astryx-version-pinning-and-verification.md)) | composants et thème ; Graphite & Lime de [DESIGN.md](../../DESIGN.md) posé sur ses jetons (`theme/theme226os.ts`, clair et sombre) |
+| Astryx | 0.7.14 ([ADR-0007](../decisions/0007-astryx-version-pinning-and-verification.md)) | composants et thème ; Graphite & Lime de [DESIGN.md](../../DESIGN.md) posé sur ses jetons (`theme/tiseoTheme.ts`, clair et sombre) |
 
 ### 6.1 Coquille et routes
 
@@ -367,7 +367,7 @@ flowchart LR
 - Typographie française vérifiée par `i18n/translate.test.ts`.
 - Markdown des membres rendu par le composant `Markdown` d'Astryx : aucun HTML brut, liens dangereux réduits à du texte. Extraits dans `CodeBlock`, jamais exécutés. Aucun `dangerouslySetInnerHTML`.
 - Contenu de démo signalé par `DemoBadge`.
-- Cible WCAG 2.2 AA ([DESIGN.md](../../DESIGN.md)). Vérifié : contrastes des jetons (4,5:1 pour le texte) dans `theme226os.test.tsx`, tests de composants par rôle et par libellé. Audit axe et parcours clavier de bout en bout : planifiés.
+- Cible WCAG 2.2 AA ([DESIGN.md](../../DESIGN.md)). Vérifié : contrastes des jetons (4,5:1 pour le texte) dans `tiseoTheme.test.tsx`, tests de composants par rôle et par libellé. Audit axe et parcours clavier de bout en bout : planifiés.
 
 ### 6.4 Présentation des contenus
 
@@ -387,12 +387,12 @@ sequenceDiagram
   participant API as API identity
   participant DB as PostgreSQL
   N->>API: GET /auth/csrf
-  API-->>N: jeton de pré-session et cookie __Host-226os_csrf
+  API-->>N: jeton de pré-session et cookie __Host-tiseo_csrf
   N->>API: POST /auth/sign-in avec X-CSRF-Token
   API->>API: contrôle Origin et Sec-Fetch-Site, limite de débit
   API->>DB: identifiants, Argon2id
   API->>DB: INSERT sessions (SHA-256 du jeton)
-  API-->>N: cookie __Host-226os_session et csrf_token
+  API-->>N: cookie __Host-tiseo_session et csrf_token
   N->>API: POST /questions, cookie et X-CSRF-Token
   API->>DB: session par empreinte, expiration
   API->>API: jeton CSRF comparé en temps constant
@@ -499,7 +499,7 @@ flowchart LR
 |---|---|---|---|
 | Branche | toutes | `develop` | `main` |
 | Entrée | `traefik-local`, HTTP sur loopback | `traefik`, 80 et 443, TLS ACME | comme `staging-test` |
-| Cookies | `226os_session`, `226os_csrf`, sans `Secure` | `__Host-`, `Secure` | `__Host-`, `Secure` |
+| Cookies | `tiseo_session`, `tiseo_csrf`, sans `Secure` | `__Host-`, `Secure` | `__Host-`, `Secure` |
 | Courrier | Mailpit (ports loopback 1025 et 8025) | SMTP depuis les secrets | SMTP depuis les secrets |
 | Migrations | job `migrate` au démarrage | `migrate-gated` : `MIGRATE_CONFIRM` et preuve de sauvegarde `BACKUP_EVIDENCE` | comme `staging-test` |
 | Données de démo ([`db/seeds/`](../../db/seeds/README.md)) | autorisées | autorisées | refusées |

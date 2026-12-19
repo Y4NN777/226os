@@ -774,6 +774,8 @@ Owner
 - [ ] Decide ADR-0023: a way of working follows the visibility of its author's profile.
 - [ ] Say when account deletion and « À suivre » are switched on, staging first.
 
+- [x] The documents describe the product as it is: modules, 77 operations, 26 migrations, jobs, switches, the mark, the names that stay on the servers (`docs/DEV.md`, section 8), and PRD amendment 3.4 (2026-12-19, `docs/platform/follow-the-product`). Check: `make docs-check`.
+
 Checks
 - [ ] The journeys on a real phone with a slow connection, and with a screen reader.
 - [ ] The starting content on staging, then in production (`docs/runbooks/starting-content.md`).
