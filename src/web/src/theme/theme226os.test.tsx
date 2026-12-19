@@ -84,6 +84,12 @@ describe('Graphite & Lime theme tokens', () => {
     expect(css).toMatch(/--radius-button: 9999px;/);
   });
 
+  it('marks the current tab with a filled pill, never with an underline', () => {
+    const css = readFileSync('src/styles/ui.css', 'utf8');
+    expect(css).toMatch(/\.astryx-tab-indicator\s*\{\s*display: none;/);
+    expect(css).toMatch(/\.astryx-tab\[aria-selected='true'\][^{]*\{\s*background:/);
+  });
+
   it('sets the Astryx body size to 16px (core default is 14px)', () => {
     render(<Theme theme={theme226os}>content</Theme>);
     const css = [...document.querySelectorAll('style')].map((el) => el.textContent).join('\n');

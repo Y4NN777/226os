@@ -80,6 +80,16 @@
   }
 }
 @media (min-width: 1024px) {
+  /* One row: the search gives way before the account actions wrap under it. */
+  .shell-topnav {
+    flex-wrap: nowrap;
+  }
+  .shell-topnav > * {
+    min-width: 0;
+  }
+  .shell-topnav > :last-child {
+    flex: none;
+  }
   /* The search starts where the content column starts, as in the prototype. */
   .shell-topnav .shell-brand {
     min-width: calc(var(--shell-sidebar-width) - var(--shell-gutter) - 4px);

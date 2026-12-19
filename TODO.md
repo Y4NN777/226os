@@ -647,6 +647,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Settings, « Vos données »: the download as a JSON file, then the deletion of the account with the password, its date, the 14 days and what stays. Where the server has it switched off, the page says so and nothing is promised. Tests: `YourData.test.tsx`.
 - [x] Sign-in of an account that is closing: explained, and kept only on request. Tests: `ClosingAccount.test.tsx`.
 - [x] Privacy page: the download and the deletion as they behave, where the deletion is open and where it is not. Tests: `LegalPages.test.tsx`.
+- [x] The current tab is a soft pill, without an underline; the top bar stays on one row from 1024 px. Tests: `theme/theme226os.test.tsx`.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 
