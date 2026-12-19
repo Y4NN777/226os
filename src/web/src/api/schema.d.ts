@@ -2105,6 +2105,7 @@ export interface components {
             /** @description A repository of github.com, or one of its folders. Never opened by the server. */
             github_url: string | null;
             created_at: components["schemas"]["Timestamp"];
+            cover?: components["schemas"]["Cover"];
         };
         SetupFile: {
             path: string;
@@ -2130,6 +2131,7 @@ export interface components {
             lesson: string | null;
             files: components["schemas"]["SetupFile"][];
             file_count: number;
+            cover?: components["schemas"]["Cover"];
         };
         SetupFileCreate: {
             /** @description Relative, with "/" between its parts, without "." or ".." parts; unique in the setup. */
@@ -2152,6 +2154,7 @@ export interface components {
             files?: components["schemas"]["SetupFileCreate"][];
             /** @description For a text source only. Required unless there are at least two steps. */
             text?: string;
+            cover?: components["schemas"]["Cover"];
         };
         SetupPage: {
             items: components["schemas"]["SetupSummary"][];

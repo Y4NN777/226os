@@ -12,6 +12,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
@@ -68,6 +69,7 @@ func (h *Handler) CreateSetup(w http.ResponseWriter, r *http.Request, _ apigen.C
 	draft := domain.Draft{
 		Title: body.Title, Summary: body.Summary, Lesson: value(body.Lesson), GitHubURL: value(body.GithubUrl), Text: value(body.Text),
 		Tools: body.Tools, Steps: value(body.Steps), Source: domain.Source(body.Source),
+		Cover: cover.FromJSON(body.Cover),
 	}
 	for _, p := range body.Professions {
 		draft.Professions = append(draft.Professions, string(p))
@@ -119,7 +121,7 @@ func summaryJSON(s domain.Setup) apigen.SetupSummary {
 			Agents: s.Pieces.Agents, Skills: s.Pieces.Skills, Rules: s.Pieces.Rules,
 			Hooks: s.Pieces.Hooks, Mcp: s.Pieces.MCP, Commands: s.Pieces.Commands,
 		},
-		Source: apigen.SetupSource(s.Source), GithubUrl: optional(s.GitHubURL), CreatedAt: s.CreatedAt.UTC(),
+		Source: apigen.SetupSource(s.Source), GithubUrl: optional(s.GitHubURL), CreatedAt: s.CreatedAt.UTC(), Cover: s.Cover.JSON(),
 	}
 }
 
@@ -131,7 +133,7 @@ func setupJSON(s domain.Setup) apigen.Setup {
 	}
 	return apigen.Setup{
 		Id: base.Id, Title: base.Title, Summary: base.Summary, Author: base.Author, Professions: base.Professions, Tools: base.Tools,
-		Pieces: base.Pieces, Source: base.Source, GithubUrl: base.GithubUrl, CreatedAt: base.CreatedAt,
+		Pieces: base.Pieces, Source: base.Source, GithubUrl: base.GithubUrl, CreatedAt: base.CreatedAt, Cover: base.Cover,
 		Steps: append([]string{}, s.Steps...), Lesson: optional(s.Lesson), Files: files, FileCount: s.FileCount,
 	}
 }

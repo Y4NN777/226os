@@ -80,6 +80,7 @@ func check(d domain.Draft) (domain.NewSetup, error) {
 		Professions: d.Professions,
 		Source:      d.Source,
 		GitHubURL:   f.address(d),
+		Cover:       d.Cover,
 	}
 	seen := map[string]bool{}
 	for i, raw := range d.Tools {

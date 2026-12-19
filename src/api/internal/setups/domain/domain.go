@@ -4,6 +4,8 @@ package domain
 import (
 	"errors"
 	"time"
+
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 var (
@@ -53,6 +55,7 @@ type Setup struct {
 	FileCount          int
 	Files              []File
 	CreatedAt          time.Time
+	Cover              *cover.Cover // nil when the member chose none
 }
 
 // Draft is what a member asks to publish, before any check. Kind is never read from it.
@@ -61,6 +64,7 @@ type Draft struct {
 	Professions, Tools, Steps               []string
 	Source                                  Source
 	Files                                   []File
+	Cover                                   *cover.Cover
 }
 
 // NewSetup is a checked setup to store, with the kind of each file.
@@ -69,6 +73,7 @@ type NewSetup struct {
 	Professions, Tools, Steps                   []string
 	Source                                      Source
 	Files                                       []File
+	Cover                                       *cover.Cover
 }
 
 // Query is one page request. An empty Viewer is a visitor; an empty Author or Repository means all of them; a zero

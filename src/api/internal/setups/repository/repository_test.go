@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
 )
 
@@ -97,12 +98,14 @@ func TestListAndGet(t *testing.T) {
 	row := []any{
 		id(setupID), "Titre", "Résumé", []string{"data"}, []string{"Cursor"}, []string{"Un", "Deux"}, "Leçon", "files", "https://github.com/org/repo",
 		int32(7), stamp(at), id(memberID), "alice", "Alice", "BF", int32(1), int32(2), int32(3), int32(4), int32(5), int32(6),
+		pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true},
 	}
 	want := domain.Setup{
 		ID: setupID, Title: "Titre", Summary: "Résumé", Professions: []string{"data"}, Tools: []string{"Cursor"}, Steps: []string{"Un", "Deux"},
 		Lesson: "Leçon", Source: domain.SourceFiles, GitHubURL: "https://github.com/org/repo", FileCount: 7, CreatedAt: at,
 		Author: domain.Person{ID: memberID, Username: "alice", DisplayName: "Alice", Country: "BF"},
 		Pieces: domain.Pieces{Agents: 1, Skills: 2, Rules: 3, Hooks: 4, MCP: 5, Commands: 6},
+		Cover:  &cover.Cover{Variant: 14, Family: "data"},
 	}
 	db := &fakeDB{rows: [][]any{row}, files: [][]any{{"AGENTS.md", "rules", "Un test d’abord."}}}
 	got, err := New(db).List(t.Context(), domain.Query{Viewer: memberID, Author: "alice", Repository: "org/repo", AfterCreated: at, AfterID: setupID, Limit: 21})
@@ -129,6 +132,7 @@ func TestListAndGet(t *testing.T) {
 func TestCreate(t *testing.T) {
 	in := domain.NewSetup{
 		AuthorID: memberID, Title: "t", Summary: "s", Lesson: "l", GitHubURL: "u", Professions: []string{"web"}, Tools: []string{"Codex CLI"},
+		Cover:  &cover.Cover{Variant: 3},
 		Source: domain.SourceFiles, Files: []domain.File{{Path: "a.md", Kind: domain.KindOther, Content: "1"}, {Path: "AGENTS.md", Kind: domain.KindRules, Content: "2"}},
 	}
 	db := &fakeDB{rows: [][]any{{id(setupID)}}}
@@ -137,7 +141,7 @@ func TestCreate(t *testing.T) {
 	}
 	if want := []any{
 		[]string{"a.md", "AGENTS.md"}, []string{"other", "rules"}, []string{"1", "2"}, id(memberID), "t", "s", []string{"web"}, []string{"Codex CLI"},
-		[]string{}, "l", "files", "u", int32(10),
+		[]string{}, "l", "files", "u", pgtype.Int2{Int16: 3, Valid: true}, pgtype.Text{}, int32(10),
 	}; !reflect.DeepEqual(db.args, want) {
 		t.Fatalf("args %#v", db.args)
 	}

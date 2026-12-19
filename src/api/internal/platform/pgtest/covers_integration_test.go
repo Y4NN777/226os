@@ -3,6 +3,7 @@
 package pgtest
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -25,6 +26,29 @@ func coverText(c *apigen.Cover) string {
 var badCovers = []string{
 	`{"variant":-1}`, `{"variant":1000}`, `{"variant":1.5}`, `{"family":"data"}`, `{}`, `[]`, `"data"`,
 	`{"variant":1,"family":"salmon"}`, `{"variant":1,"url":"https://evil.example/a.png"}`,
+}
+
+func TestSetupCover(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice := s.signIn(t, "cov-set", true, 185)
+	for title, tc := range map[string]struct {
+		cover any
+		want  string
+	}{"Une façon sans couverture": {nil, "none"}, "Une façon avec couverture": {map[string]any{"variant": 7, "family": "security"}, "7 security"}} {
+		made := s.publishSetup(t, &alice, map[string]any{"title": title, "cover": tc.cover})
+		if got := coverText(decodeAs[apigen.Setup](t, s.read(t, nil, setupsPath+"/"+made.Id.String())).Cover); got != tc.want {
+			t.Errorf("%s: %s", title, got)
+		}
+		for _, item := range decodeAs[apigen.SetupPage](t, s.read(t, nil, setupsPath)).Items {
+			if got := coverText(item.Cover); item.Id == made.Id && got != tc.want {
+				t.Errorf("%s in the list: %s", title, got)
+			}
+		}
+	}
+	for _, bad := range badCovers {
+		assertProblem(t, s.write(t, &alice, http.MethodPost, setupsPath, setupBody(t, map[string]any{"cover": json.RawMessage(bad)}), nil),
+			http.StatusUnprocessableEntity, "VALIDATION_ERROR")
+	}
 }
 
 func TestArticleCover(t *testing.T) {

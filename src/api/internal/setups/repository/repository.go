@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
 )
@@ -98,7 +99,7 @@ func (r *Repository) list(ctx context.Context, params dbgen.ListSetupsParams) ([
 				Agents: int(row.Agents), Skills: int(row.Skills), Rules: int(row.Rules),
 				Hooks: int(row.Hooks), MCP: int(row.Mcp), Commands: int(row.Commands),
 			},
-			FileCount: int(row.FileCount), CreatedAt: row.CreatedAt.Time,
+			FileCount: int(row.FileCount), CreatedAt: row.CreatedAt.Time, Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
 		}
 	}
 	return out, nil
@@ -112,10 +113,12 @@ func (r *Repository) Create(ctx context.Context, in domain.NewSetup, most int) (
 	if err != nil {
 		return "", err
 	}
+	variant, family := in.Cover.Columns()
 	params := dbgen.InsertSetupParams{
 		AuthorID: author, Title: in.Title, Summary: in.Summary, Professions: in.Professions, Tools: in.Tools,
 		Steps:  append([]string{}, in.Steps...), // nil would be stored as NULL
 		Lesson: in.Lesson, Source: string(in.Source), GithubUrl: in.GitHubURL,
+		CoverVariant: variant, CoverFamily: family,
 		MaxSetups: int32(most), //nolint:gosec // the service passes a constant
 	}
 	for _, f := range in.Files {

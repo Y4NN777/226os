@@ -1964,6 +1964,9 @@ type Setup struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
@@ -1992,6 +1995,9 @@ type Setup struct {
 
 // SetupCreate defines model for SetupCreate.
 type SetupCreate struct {
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// Files Required for a files source, refused for another one. 2 000 000 bytes of content in all.
 	Files *[]SetupFileCreate `json:"files,omitempty"`
 
@@ -2058,6 +2064,9 @@ type SetupSource string
 type SetupSummary struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
 
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//

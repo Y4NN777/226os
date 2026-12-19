@@ -681,6 +681,7 @@ Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] The database keeps the cover an author chose for a project, an article or a setup: a cloth from 0 to 999 and one of twelve families (migration 00026). Tests: `pgtest/covers_integration_test.go`.
 - [x] A project carries its cover: written when it is created, replaced or cleared by its owner, in the page and in the list. Tests: `platform/cover`, `build/transport`, `TestProjectCover`.
 - [x] An article carries the cover chosen when it was written, in the page and in the lists. Tests: `learn/transport`, `TestArticleCover`.
+- [x] A setup carries the cover chosen when it was published, in the page and in the lists. Tests: `setups/**`, `TestSetupCover`.
 - [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)

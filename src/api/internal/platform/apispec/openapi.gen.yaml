@@ -7031,6 +7031,8 @@ components:
           description: A repository of github.com, or one of its folders. Never opened by the server.
         created_at:
           $ref: '#/components/schemas/Timestamp'
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SetupFile:
       type: object
@@ -7124,6 +7126,8 @@ components:
           type: integer
           minimum: 0
           maximum: 300
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SetupFileCreate:
       type: object
@@ -7203,6 +7207,8 @@ components:
           type: string
           maxLength: 6000
           description: For a text source only. Required unless there are at least two steps.
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SetupPage:
       type: object

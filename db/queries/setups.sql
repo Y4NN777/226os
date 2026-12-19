@@ -5,7 +5,7 @@
 SELECT s.id, s.title, s.summary, s.professions, s.tools, s.steps, COALESCE(s.lesson, '')::text AS lesson, s.source,
        COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at, s.author_id, b.username, b.display_name,
        COALESCE(CASE WHEN b.profile_visibility = 'public' AND b.country_visibility = 'public' THEN b.country_code END, '')::text AS country,
-       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands
+       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands, s.cover_variant, s.cover_family
 FROM setups s
 JOIN users u ON u.id = s.author_id AND u.status = 'active'
 JOIN bylines b ON b.user_id = s.author_id
@@ -39,10 +39,12 @@ WITH f AS (
   JOIN unnest(sqlc.arg('kinds')::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
   JOIN unnest(sqlc.arg('contents')::text[]) WITH ORDINALITY AS c(content, position) USING (position)
 ), ins AS (
-  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes)
+  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes,
+                      cover_variant, cover_family)
   SELECT sqlc.arg('author_id')::uuid, sqlc.arg('title')::text, sqlc.arg('summary')::text, sqlc.arg('professions')::text[],
          sqlc.arg('tools')::text[], sqlc.arg('steps')::text[], NULLIF(sqlc.arg('lesson')::text, ''), sqlc.arg('source')::text,
-         NULLIF(sqlc.arg('github_url')::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f)
+         NULLIF(sqlc.arg('github_url')::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f),
+         sqlc.narg('cover_variant')::smallint, sqlc.narg('cover_family')::text
   WHERE (SELECT count(*) FROM setups m WHERE m.author_id = sqlc.arg('author_id')::uuid) < sqlc.arg('max_setups')::int
   RETURNING id
 ), stored AS (

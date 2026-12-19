@@ -36,11 +36,13 @@ WITH f AS (
   JOIN unnest($2::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
   JOIN unnest($3::text[]) WITH ORDINALITY AS c(content, position) USING (position)
 ), ins AS (
-  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes)
+  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes,
+                      cover_variant, cover_family)
   SELECT $4::uuid, $5::text, $6::text, $7::text[],
          $8::text[], $9::text[], NULLIF($10::text, ''), $11::text,
-         NULLIF($12::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f)
-  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $13::int
+         NULLIF($12::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f),
+         $13::smallint, $14::text
+  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $15::int
   RETURNING id
 ), stored AS (
   INSERT INTO setup_files (setup_id, position, path, kind, content)
@@ -50,19 +52,21 @@ SELECT id FROM ins
 `
 
 type InsertSetupParams struct {
-	Paths       []string
-	Kinds       []string
-	Contents    []string
-	AuthorID    pgtype.UUID
-	Title       string
-	Summary     string
-	Professions []string
-	Tools       []string
-	Steps       []string
-	Lesson      string
-	Source      string
-	GithubUrl   string
-	MaxSetups   int32
+	Paths        []string
+	Kinds        []string
+	Contents     []string
+	AuthorID     pgtype.UUID
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+	MaxSetups    int32
 }
 
 // The setup and its files in one statement. No row when the member already has max_setups, hidden ones included.
@@ -80,6 +84,8 @@ func (q *Queries) InsertSetup(ctx context.Context, arg InsertSetupParams) (pgtyp
 		arg.Lesson,
 		arg.Source,
 		arg.GithubUrl,
+		arg.CoverVariant,
+		arg.CoverFamily,
 		arg.MaxSetups,
 	)
 	var id pgtype.UUID
@@ -123,7 +129,7 @@ const listSetups = `-- name: ListSetups :many
 SELECT s.id, s.title, s.summary, s.professions, s.tools, s.steps, COALESCE(s.lesson, '')::text AS lesson, s.source,
        COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at, s.author_id, b.username, b.display_name,
        COALESCE(CASE WHEN b.profile_visibility = 'public' AND b.country_visibility = 'public' THEN b.country_code END, '')::text AS country,
-       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands
+       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands, s.cover_variant, s.cover_family
 FROM setups s
 JOIN users u ON u.id = s.author_id AND u.status = 'active'
 JOIN bylines b ON b.user_id = s.author_id
@@ -157,27 +163,29 @@ type ListSetupsParams struct {
 }
 
 type ListSetupsRow struct {
-	ID          pgtype.UUID
-	Title       string
-	Summary     string
-	Professions []string
-	Tools       []string
-	Steps       []string
-	Lesson      string
-	Source      string
-	GithubUrl   string
-	FileCount   int32
-	CreatedAt   pgtype.Timestamptz
-	AuthorID    pgtype.UUID
-	Username    string
-	DisplayName string
-	Country     string
-	Agents      int32
-	Skills      int32
-	Rules       int32
-	Hooks       int32
-	Mcp         int32
-	Commands    int32
+	ID           pgtype.UUID
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	FileCount    int32
+	CreatedAt    pgtype.Timestamptz
+	AuthorID     pgtype.UUID
+	Username     string
+	DisplayName  string
+	Country      string
+	Agents       int32
+	Skills       int32
+	Rules        int32
+	Hooks        int32
+	Mcp          int32
+	Commands     int32
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 // How a member works (ADR-0023). A setup is part of the profile of its author: it is read under the rule of getProfile
@@ -221,6 +229,8 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 			&i.Hooks,
 			&i.Mcp,
 			&i.Commands,
+			&i.CoverVariant,
+			&i.CoverFamily,
 		); err != nil {
 			return nil, err
 		}

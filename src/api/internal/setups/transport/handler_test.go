@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
@@ -24,7 +25,7 @@ const (
 	aliceID = "00000000-0000-7000-8000-0000000000b1"
 	bobID   = "00000000-0000-7000-8000-0000000000b2"
 	newBody = `{"title":"Mes notebooks relus par un agent","summary":"Moins d’erreurs avant chaque envoi.","professions":["data"],"tools":["Cursor"],` +
-		`"steps":["Je décris","Je relis"],"lesson":"Trop long.","source":"files","files":[{"path":"AGENTS.md","content":"Un test d’abord."}]}`
+		`"steps":["Je décris","Je relis"],"cover":{"variant":3},"lesson":"Trop long.","source":"files","files":[{"path":"AGENTS.md","content":"Un test d’abord."}]}`
 )
 
 var (
@@ -53,6 +54,7 @@ func (s *store) setup() domain.Setup {
 	if !s.bare {
 		out.Steps, out.Lesson, out.GitHubURL, out.FileCount = []string{"Je relis"}, "Trop long.", "https://github.com/org/repo", 1
 		out.Pieces = domain.Pieces{Agents: 1, Skills: 2, Rules: 3, Hooks: 4, MCP: 5, Commands: 6}
+		out.Cover = &cover.Cover{Variant: 14, Family: "data"}
 		out.Files = []domain.File{{Path: "AGENTS.md", Kind: domain.KindRules, Content: "<script>alert(1)</script>"}}
 	}
 	return out
@@ -142,7 +144,8 @@ func TestListOnTheWire(t *testing.T) {
 	}
 	got := page.Items[0]
 	if got.Author.Username != "alice" || *got.Author.Country != "BF" || got.Professions[0] != apigen.ProfessionData || *got.GithubUrl != "https://github.com/org/repo" ||
-		got.Pieces != (apigen.SetupPieces{Agents: 1, Skills: 2, Rules: 3, Hooks: 4, Mcp: 5, Commands: 6}) || !got.CreatedAt.Equal(at) {
+		got.Pieces != (apigen.SetupPieces{Agents: 1, Skills: 2, Rules: 3, Hooks: 4, Mcp: 5, Commands: 6}) || !got.CreatedAt.Equal(at) ||
+		got.Cover == nil || got.Cover.Variant != 14 || *got.Cover.Family != apigen.CoverFamilyData {
 		t.Fatalf("%+v", got)
 	}
 	// The answer depends on who asks, and a list does not carry the files.
@@ -158,7 +161,7 @@ func TestListOnTheWire(t *testing.T) {
 func TestGetOnTheWire(t *testing.T) {
 	rec := send(t, &store{}, anon, get, "")
 	var got apigen.Setup
-	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK || got.FileCount != 1 || *got.Lesson != "Trop long." ||
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK || got.FileCount != 1 || *got.Lesson != "Trop long." || got.Cover == nil || got.Cover.Variant != 14 ||
 		len(got.Files) != 1 || got.Files[0].Kind != apigen.SetupFileKindRules || strings.Contains(rec.Body.String(), "<script>") {
 		t.Fatalf("%d %s %v", rec.Code, rec.Body, err)
 	}
@@ -168,6 +171,9 @@ func TestGetOnTheWire(t *testing.T) {
 		if !strings.Contains(bare, want) {
 			t.Errorf("no %s in %s", want, bare)
 		}
+	}
+	if strings.Contains(bare, "cover") {
+		t.Errorf("a cover nobody chose: %s", bare)
 	}
 	if rec := send(t, &store{hidden: true}, anon, get, ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("hidden: %d", rec.Code)
@@ -184,7 +190,7 @@ func TestCreateAndDelete(t *testing.T) {
 	st := &store{}
 	rec := send(t, st, alice, create, newBody)
 	if rec.Code != http.StatusCreated || rec.Header().Get("Location") != "/api/v1/setups/"+setupID || st.created.AuthorID != aliceID ||
-		st.created.Professions[0] != "data" || st.created.Files[0] != (domain.File{Path: "AGENTS.md", Kind: domain.KindRules, Content: "Un test d’abord."}) {
+		st.created.Professions[0] != "data" || *st.created.Cover != (cover.Cover{Variant: 3}) || st.created.Files[0] != (domain.File{Path: "AGENTS.md", Kind: domain.KindRules, Content: "Un test d’abord."}) {
 		t.Fatalf("create: %d %s %+v", rec.Code, rec.Body, st.created)
 	}
 	if rec := send(t, st, alice, remove, ""); rec.Code != http.StatusNoContent || st.writes != 2 {
