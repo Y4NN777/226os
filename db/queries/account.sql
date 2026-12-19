@@ -27,8 +27,9 @@ LIMIT sqlc.arg('row_limit');
 -- name: EraseAccount :execrows
 -- The whole erasure in one statement: it happens completely or not at all. It only acts on an account that is closing
 -- and due, so a second run, or a cancellation that came first, erases nothing. Published texts stay (the bylines view
--- shows no name); what nobody else could read is emptied. A project stays when it is public and somebody else joined
--- it, applied to it or wrote in it; otherwise it is removed with its texts.
+-- shows no name); what nobody else could read is emptied. A setup is part of the profile: it goes with it, whatever its
+-- state. A project stays when it is public and somebody else joined it, applied to it or wrote in it; otherwise it is
+-- removed with its texts.
 WITH target AS (
   SELECT u.id, p.github_username, p.github_visibility FROM users u JOIN profiles p ON p.user_id = u.id
   WHERE u.id = sqlc.arg('id')::uuid AND u.status = 'closing' AND u.erase_after <= sqlc.arg('now')::timestamptz
@@ -62,6 +63,8 @@ WITH target AS (
   FROM target t WHERE x.reporter_id = t.id OR x.author_id = t.id
 ), hidden_readings AS (
   DELETE FROM shared_readings x USING target t WHERE x.member_id = t.id AND x.status = 'removed'
+), ways_of_working AS (
+  DELETE FROM setups x USING target t WHERE x.author_id = t.id
 ), unpublished AS (
   UPDATE learn_articles x SET title = '-', summary = NULL, body_md = '-', status = 'removed',
     removed_at = sqlc.arg('now')::timestamptz, updated_at = sqlc.arg('now')::timestamptz
@@ -172,6 +175,11 @@ FROM (
   SELECT 'reading', s.id, s.created_at, jsonb_build_object('url', s.url, 'title', s.title, 'reason', s.reason, 'lang', s.language,
          'theme', s.theme, 'status', s.status)
   FROM shared_readings s WHERE s.member_id = sqlc.arg('id')::uuid
+  UNION ALL
+  SELECT 'setup', s.id, s.created_at, jsonb_build_object('title', s.title, 'summary', s.summary, 'professions', s.professions, 'tools', s.tools,
+         'steps', s.steps, 'lesson', s.lesson, 'source', s.source, 'github_url', s.github_url, 'status', s.status,
+         'files', ARRAY(SELECT jsonb_build_object('path', f.path, 'content', f.content) FROM setup_files f WHERE f.setup_id = s.id ORDER BY f.position))
+  FROM setups s WHERE s.author_id = sqlc.arg('id')::uuid
   UNION ALL
   SELECT 'error_report', r.id, r.created_at, jsonb_build_object('resource_id', r.resource_id, 'reason', r.kind, 'message', r.message, 'status', r.status)
   FROM error_reports r WHERE r.reporter_id = sqlc.arg('id')::uuid

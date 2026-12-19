@@ -372,7 +372,7 @@ DDL: see `db/migrations/00009_content_relations.sql`.
 
 Canonical orientation means a question's relations to a resource are stored once as `question -> resource` and read from either side with the `src_*`/`tgt_*` indexes. Typical read for a question: `WHERE src_question_id = $1 AND status = 'active'` joined to published, public targets. (The `content_relations_target_idx` and the eight per-FK indexes overlap; review after EXPLAIN evidence and drop the redundant ones.)
 
-**`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message or a shared reading. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
+**`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message, a shared reading or, since `00025`, a setup. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
 
 ```sql
 CREATE TABLE content_reports with one row per reporter and item (content_reports_once_uq); content_reports_open_idx for the queue, content_reports_target_idx to close the reports of an item, content_reports_author_idx, content_reports_handled_by_idx and content_reports_texts_idx for the erasure and the removal of old texts. channel_messages.hidden_at: hidden by a moderator. audit_log_target_type_ck also accepts message.
@@ -499,6 +499,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00022_subject_vocabulary` | 94 rows of `tags`: the subjects of the eight fields of work of the home (3.1) | `INSERT ... ON CONFLICT DO NOTHING`, no table lock that blocks reads or writes. An existing tag keeps its label, status and author. |
 | `00023_content_reports` | `content_reports`, `channel_messages.hidden_at`, and `audit_log_target_type_ck` accepts `message` (ADR-0021) | New table; a nullable column without default on `channel_messages` (no rewrite); `ACCESS EXCLUSIVE` on `audit_log` while its check reads the rows, small at P0. |
 | `00024_learn_experiment` | `learn_articles_kind_ck` accepts `experiment` (3.6) | `ACCESS EXCLUSIVE` on `learn_articles` while the check reads the rows, small at P0. No row is written. |
+| `00025_setups` | `setups` and `setup_files` (ADR-0023), and `content_reports_target_type_ck` and `audit_log_target_type_ck` accept `setup` | Two new tables; `ACCESS EXCLUSIVE` on `content_reports` and `audit_log` while their checks read the rows, small at P0. The erasure deletes the rows. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
@@ -536,7 +537,8 @@ General: no `OFFSET` on public lists; `limit` bounded (default 20, max 50, ADR-0
 | Explore / home feed by skills | question tags intersect the user's `user_skills` (capped at 20 skills); also open needs and Learn articles matching those tags | `(published_at DESC, id DESC)` | `user_skills` PK, `question_tags_tag_idx`, `learn_article_tags_tag_idx`; if the join is slow on measured data, denormalize `published_at` into the tag join tables or maintain a per-user feed table (not used at P0) |
 | Content relations on a detail page | source or target = this entity, `status = 'active'` | `(created_at, id)` | per-FK partial indexes in 3.7, then join to published/public targets |
 | Moderation queue (P0: error reports) | `error_reports.status IN ('received','triaged')` | `(created_at, id)` | `error_reports_status_idx` |
-| Reported messages and readings (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
+| How members work (ADR-0023) | author, repository; the profile rule of the caller | `(created_at DESC, id DESC)` | `setups_page_idx`, `setups_author_idx`, `setups_repository_idx` |
+| Reported messages, readings and setups (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
 
 Dynamic `ORDER BY` is never built from user input; sort options map to a fixed allowlist of sqlc queries. Optional filters use sqlc `sqlc.narg` with explicit `IS NULL OR` clauses; if the planner handles them poorly (generic plans), split into specialized queries.
 

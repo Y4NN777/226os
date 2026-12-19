@@ -467,6 +467,33 @@ type Session struct {
 	UserAgentSummary  pgtype.Text
 }
 
+type Setup struct {
+	ID          pgtype.UUID
+	AuthorID    pgtype.UUID
+	Title       string
+	Summary     string
+	Professions []string
+	Tools       []string
+	Steps       []string
+	Lesson      pgtype.Text
+	Source      string
+	GithubUrl   pgtype.Text
+	Repository  pgtype.Text
+	FileCount   int32
+	FileBytes   int32
+	Status      string
+	CreatedAt   pgtype.Timestamptz
+	RemovedAt   pgtype.Timestamptz
+}
+
+type SetupFile struct {
+	SetupID  pgtype.UUID
+	Position int32
+	Path     string
+	Kind     string
+	Content  string
+}
+
 type SharedReading struct {
 	ID        pgtype.UUID
 	MemberID  pgtype.UUID
