@@ -611,6 +611,7 @@ Look
 - [x] Djéli's panel: round button, one question and three examples, « Je cherche », no visible scrollbar, focus back to the button. Tests: `assistant/Assistant.test.tsx`.
 - [x] Weave drawn from a name and its subjects. Tests: `landing/weave.test.tsx`.
 - [x] The map of the landing: country points and the place of the travelling card, pure and tested. Tests: `landing/mapPlaces.test.ts`.
+- [x] Visitor page: projects, people of the directory, articles, answers, catalogue, closing band; the woven map and its card. Tests: `landing/LandingPage.test.tsx`, `landing/Globe.test.tsx`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects

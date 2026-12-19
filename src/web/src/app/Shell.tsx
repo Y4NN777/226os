@@ -506,7 +506,6 @@ function ShellFrame() {
   const onSignOut = () => {
     signOut.mutate();
   };
-  const session = useSession();
   const isLanding = useIsLanding();
   const assistant = useAssistant();
   const [isCollapsed, setCollapsed] = useSideNavCollapsed();
@@ -522,7 +521,7 @@ function ShellFrame() {
   // The public landing has its own header and footer, not the app's.
   if (isLanding) {
     return (
-      <LandingLayout ready={!session.isPending}>
+      <LandingLayout>
         <Outlet />
       </LandingLayout>
     );

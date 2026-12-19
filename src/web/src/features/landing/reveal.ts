@@ -1,15 +1,12 @@
 import { useCallback, type CSSProperties } from 'react';
 
-/** Where an item comes from when it enters, and goes to when it leaves. */
-export type RevealKind = 'up' | 'down' | 'left' | 'right' | 'zoom-in' | 'zoom-out';
-
 /**
- * Attributes for an element that animates with the scroll: `reveal('left', 2)` is the third item
- * of a staggered group. The look is in landing.css (`[data-reveal]`), transform and opacity only.
+ * Attributes for an element that rises into place when it enters the screen: `reveal(2)` is the
+ * third item of a staggered group. The look is in landing.css (`[data-reveal]`).
  */
-export function reveal(kind: RevealKind, index = 0) {
+export function reveal(index = 0) {
   return {
-    'data-reveal': kind,
+    'data-reveal': '',
     style: { ['--rd' as string]: index } as CSSProperties,
   };
 }
@@ -19,11 +16,10 @@ function prefersReducedMotion() {
 }
 
 /**
- * Callback ref for the page root: every `[data-reveal]` below it gets `data-reveal-state`:
- * `before` (still below the viewport), `in` (on screen), `after` (scrolled past). It is a
- * progressive enhancement: without IntersectionObserver, or under reduced motion, no state is ever
- * set and the stylesheet leaves everything visible. Items added later (data arriving) are picked
- * up by a MutationObserver.
+ * Callback ref for the page root: each `[data-reveal]` below it goes from `before` (not reached
+ * yet) to `in`, once. It is a progressive enhancement: without IntersectionObserver, or under
+ * reduced motion, nothing is ever hidden. Items added later (data arriving) are picked up by a
+ * MutationObserver.
  */
 export function useReveal() {
   return useCallback((root: HTMLElement | null) => {
@@ -32,21 +28,17 @@ export function useReveal() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const above = entry.boundingClientRect.top < 0;
-          entry.target.setAttribute(
-            'data-reveal-state',
-            entry.isIntersecting ? 'in' : above ? 'after' : 'before',
-          );
+          // Above the screen counts too: a jump down the page must not leave a hole behind it.
+          if (!entry.isIntersecting && entry.boundingClientRect.top >= 0) continue;
+          entry.target.setAttribute('data-reveal', 'in');
+          observer.unobserve(entry.target);
         }
       },
-      { rootMargin: '-6% 0px -8% 0px', threshold: 0 },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0 },
     );
-    const watched = new WeakSet<Element>();
     const scan = () => {
-      for (const node of root.querySelectorAll('[data-reveal]')) {
-        if (watched.has(node)) continue;
-        watched.add(node);
-        node.setAttribute('data-reveal-state', 'before');
+      for (const node of root.querySelectorAll('[data-reveal=""]')) {
+        node.setAttribute('data-reveal', 'before');
         observer.observe(node);
       }
     };
@@ -57,9 +49,8 @@ export function useReveal() {
     return () => {
       observer.disconnect();
       mutations?.disconnect();
-      for (const node of root.querySelectorAll('[data-reveal-state]')) {
-        node.removeAttribute('data-reveal-state');
-      }
+      for (const node of root.querySelectorAll('[data-reveal]'))
+        node.setAttribute('data-reveal', '');
     };
   }, []);
 }
