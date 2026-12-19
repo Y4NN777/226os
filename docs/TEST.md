@@ -1,4 +1,4 @@
-# 226os — Testing Strategy, BDD/TDD & Quality Gates
+# Open Stack — Testing Strategy, BDD/TDD & Quality Gates
 
 **Politique :** test-first + preuves reproductibles. Ce document fixe les critères; aucun résultat n'est présumé acquis.
 

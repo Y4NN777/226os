@@ -1,4 +1,4 @@
-# 226os — Delivery, Operations & Release Runbook
+# Open Stack — Delivery, Operations & Release Runbook
 
 **Cible :** Datacloud/Systalink, démonstration accessible avant 2026-11-15 17:00 GMT.
 

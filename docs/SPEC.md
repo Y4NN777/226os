@@ -1,4 +1,4 @@
-# 226os — Functional & Technical Specification
+# Open Stack — Functional & Technical Specification
 
 **Version :** 1.3 (scénarios de US-INTEL-001 précisés selon ADR-0012, 2026-11-14) ; 1.2 (US-INTEL-001, US-CONNECT-001, US-LEARN-002 et extension de US-IDENTITY-001, validées avec l'amendement 3.2 du PRD (approuvé le 2026-11-12) ; 1.1 : US-LEARN-001, PRD 3.1). **Statut :** contrat initial de développement. **Source produit :** [PRD.md](PRD.md)
 
@@ -281,7 +281,7 @@ Feature: Annuaire des membres
 
 ### US-INTEL-001 — Poser une question à l'assistant sourcé (VALIDÉ le 2026-11-12, PRD amendement 3.2 ; scénarios précisés le 2026-11-14 selon ADR-0012)
 
-**Story :** en tant que membre dont l'adresse e-mail est vérifiée, je pose une question technique à l'assistant et j'obtiens une réponse tirée des contenus publiés de 226os, avec ses sources, ou un refus clair quand aucun contenu ne permet de répondre.
+**Story :** en tant que membre dont l'adresse e-mail est vérifiée, je pose une question technique à l'assistant et j'obtiens une réponse tirée des contenus publiés d’Open Stack, avec ses sources, ou un refus clair quand aucun contenu ne permet de répondre.
 
 **Critères d'acceptation** (règles d'intégration : [ADR-0012](decisions/0012-ai-assistant-integration.md), ACCEPTÉ le 2026-11-14 ; fournisseur : [ADR-0011](decisions/0011-ai-assistant-provider.md)) :
 - **Accès.** `askAssistant` (`POST /assistant/answers`) est réservé aux membres dont l'adresse e-mail est vérifiée (401 `UNAUTHENTICATED` sans session, 403 `EMAIL_NOT_VERIFIED`), avec le jeton CSRF. Le sujet vient de la session. Pas d'accès anonyme au P0.

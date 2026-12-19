@@ -1,4 +1,4 @@
-# 226os P0 Authentication and Authorization Matrix
+# Open Stack P0 Authentication and Authorization Matrix
 
 **Status:** ACCEPTED (ADR-0003, 2026-11-11, approver `Y4NN777`)
 **Subject roles:** anonymous, member, moderator, owner. `owner` always means ownership of the specific resource, not a global administrator. "Collaborator" is **not** a role: it is a resource-scoped relationship (an applicant whose application was accepted on a project, ADR-0005). A `project_maintainers` row grants no right at P0: project actions belong to the project owner only (C1, ROADMAP section 10; the project rows below).

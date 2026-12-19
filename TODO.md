@@ -624,6 +624,15 @@ Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
 
+## S15 — The name Open Stack (owner request 2026-12-19)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `docs/platform/open-stack-name`
+
+- [x] Current documents say Open Stack. Archives, decisions and AI-use records keep the name they were written with.
+- [x] DESIGN.md forbids decorative bars and edges.
+- [ ] The site: page titles, texts, logo (the ribbons and « Open Stack »), e-mails.
+- Kept on purpose: the repository, the domain `226os.tech`, package and image names, storage keys, cookies, problem types.
+
 ## S16 — One standard for the comments (owner request 2026-12-19)
 
 - Owner: `Y4NN777` · Status: REVIEW · Branch: `docs/platform/code-comments`

@@ -1,4 +1,4 @@
-# 226os : page d'accueil de l'équipe
+# Open Stack : page d'accueil de l'équipe
 
 > **Lis ceci en premier.** Point d'entrée de l'équipe : contexte, carte des documents, ta mission, les règles. Ce fichier ne remplace rien : le plan fait foi dans [ROADMAP.md](../../ROADMAP.md), le suivi vivant dans [TODO.md](../../TODO.md). En cas de désaccord, on corrige ce fichier.
 >
@@ -6,7 +6,7 @@
 
 ## 1. Contexte
 
-**226os** relie l'entraide technique, les API et outils utiles aux développeurs africains, les projets open source, l'apprentissage et les personnes. L'état du dépôt (ce qui existe, ce qui est construit, ce qui est déployé) est dans le [README](../../README.md) et dans [TODO](../../TODO.md#now) : on ne le recopie pas ici. Les décisions sont dans le [registre des ADR](../decisions/README.md) et le [journal des décisions](../../ROADMAP.md#14-decisions-log) de la ROADMAP.
+**Open Stack** relie l'entraide technique, les API et outils utiles aux développeurs africains, les projets open source, l'apprentissage et les personnes. L'état du dépôt (ce qui existe, ce qui est construit, ce qui est déployé) est dans le [README](../../README.md) et dans [TODO](../../TODO.md#now) : on ne le recopie pas ici. Les décisions sont dans le [registre des ADR](../decisions/README.md) et le [journal des décisions](../../ROADMAP.md#14-decisions-log) de la ROADMAP.
 
 Règles d'honnêteté : G5 et G6 ne sont pas implémentés, G7 est `NOT RUN`, rien n'est déployé tant que la checklist de déploiement de TODO ne le dit pas. S10 (canaux en direct) n'est pas construit : il reste P2, décision du point d'étape du 14 novembre à 12:00 ([ROADMAP, section 14](../../ROADMAP.md#14-decisions-log)).
 

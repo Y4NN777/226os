@@ -1,4 +1,4 @@
-# Contributing to 226os
+# Contributing to Open Stack
 
 **Status:** policy in force (ADR-0001 to ADR-0014). Application work happens inside an open slice of [`TODO.md`](TODO.md); human approval is required for the checkpoints listed in [`AGENTS.md`](AGENTS.md).
 

@@ -1,9 +1,9 @@
-# 226os — Agent Orchestration Contract
+# Open Stack — Agent Orchestration Contract
 
 **Audience:** Claude Code, Codex and other development agents. **Human owner:** `Y4NN777` (repository owner), with a team of four members (see `docs/team/CONTRIBUTORS.md`).
 
 ## Mission
-Build 226os in accordance with `docs/PRD.md`, the constraints of `docs/SPEC.md`, and the practices of `docs/DEV.md` and `docs/TEST.md`, with no architectural drift and with verifiable quality, security and performance. The full vision has nine domains (see `docs/PRD.md` for the current amendment status); deliver P0 first without erasing P1/P2.
+Build Open Stack in accordance with `docs/PRD.md`, the constraints of `docs/SPEC.md`, and the practices of `docs/DEV.md` and `docs/TEST.md`, with no architectural drift and with verifiable quality, security and performance. The full vision has nine domains (see `docs/PRD.md` for the current amendment status); deliver P0 first without erasing P1/P2.
 
 ## Required reading, in this order
 1. `docs/PRD.md` — why/what, nine domains (see it for the current amendment status), user journeys, priority.
