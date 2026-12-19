@@ -638,6 +638,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] `LegalFooterItems` and `useConsentDecided`, ready for the landing footer and Djéli's welcome. Tests: `LegalLinks.test.tsx`.
 - [x] Settings, « Liens »: the GitHub login with its audience, removable, and the warning that it can reveal a real name. Tests: `ProfileLinks.test.tsx`.
 - [x] Menu: one flat list, « Projets » first after the home, same addresses. Tests: `Shell.test.tsx`.
+- [x] Portfolio link: edited beside GitHub with its audience, removable; on the profile only a parsed `https:` address is a link. Tests: `portfolio.test.ts`, `ProfileLinks.test.tsx`, `ProfilePage.test.tsx`.
 - [ ] Account export and account deletion: not in the contract, so the privacy page does not promise them.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)

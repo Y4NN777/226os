@@ -123,4 +123,75 @@ describe('the links of the profile', () => {
     await user.click(github.getByRole('button', { name: 'Enregistrer GitHub' }));
     expect(await github.findByText(/Réessayez dans 20/)).toBeVisible();
   });
+
+  it('saves the portfolio with its audience, next to GitHub', async () => {
+    const { links, sent, user } = await open();
+    expect(links.getByText(/GitHub public ou un portfolio/)).toBeVisible();
+    const portfolio = within(links.getByRole('group', { name: 'Portfolio' }));
+    const input = portfolio.getByRole('textbox');
+    expect(input).toHaveAttribute('placeholder', 'https://votre-site.dev');
+    await user.type(input, ' https://awa.dev/travaux ');
+    await selectSegment(portfolio.getByRole('radio', { name: 'Privé' }));
+    await user.click(portfolio.getByRole('button', { name: 'Enregistrer Portfolio' }));
+    expect(await portfolio.findByText('Lien enregistré.')).toBeInTheDocument();
+    expect(sent).toEqual([
+      { portfolio_url: 'https://awa.dev/travaux', field_visibility: { portfolio: 'private' } },
+    ]);
+  });
+
+  it('removes the portfolio', async () => {
+    const { links, sent, user } = await open({
+      portfolio_url: 'https://awa.dev/',
+      field_visibility: { portfolio: 'members' },
+    });
+    const portfolio = within(links.getByRole('group', { name: 'Portfolio' }));
+    expect(portfolio.getByRole('textbox')).toHaveValue('https://awa.dev/');
+    expect(portfolio.getByRole('radio', { name: 'Membres' })).toBeChecked();
+    await user.click(portfolio.getByRole('button', { name: 'Retirer Portfolio' }));
+    await waitFor(() => {
+      expect(portfolio.getByRole('textbox')).toHaveValue('');
+    });
+    expect(sent).toEqual([{ portfolio_url: null }]);
+  });
+
+  it.each([
+    'http://awa.dev',
+    'javascript:alert(1)',
+    'data:text/html,x',
+    'awa.dev',
+    'HTTPS://awa.dev',
+    'https://',
+    'https://awa dev',
+    'https://awa:secret@awa.dev',
+    'https://localhost',
+    'https://élan.dev',
+  ])('refuses %s as a portfolio and sends nothing', async (value) => {
+    const { links, fetchMock, user } = await open();
+    const portfolio = within(links.getByRole('group', { name: 'Portfolio' }));
+    await user.click(portfolio.getByRole('textbox'));
+    await user.paste(value);
+    await user.click(portfolio.getByRole('button', { name: 'Enregistrer Portfolio' }));
+    await waitFor(() => {
+      expect(portfolio.getByRole('textbox')).toBeInvalid();
+    });
+    expect(portfolio.getAllByText(/Une adresse complète qui commence par https/)).not.toHaveLength(
+      0,
+    );
+    expect(callsTo(fetchMock, PATCH)).toHaveLength(0);
+  });
+
+  it.each([
+    ['invalid_format' as const, /Une adresse complète qui commence par https/],
+    ['too_long' as const, /300 caractères maximum/],
+  ])('says in words what the server refused (%s)', async (code, words) => {
+    const { links, user } = await open({}, () =>
+      problemResponse(422, 'VALIDATION_ERROR', { violations: [{ field: '/portfolio_url', code }] }),
+    );
+    const portfolio = within(links.getByRole('group', { name: 'Portfolio' }));
+    await user.type(portfolio.getByRole('textbox'), 'https://awa.dev');
+    await user.click(portfolio.getByRole('button', { name: 'Enregistrer Portfolio' }));
+    await waitFor(() => {
+      expect(portfolio.getAllByText(words)).not.toHaveLength(0);
+    });
+  });
 });

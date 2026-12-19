@@ -133,6 +133,37 @@ describe('ProfilePage view', () => {
     expect(screen.getByRole('link', { name: 'Privacy settings' })).toBeVisible();
   });
 
+  it('links the portfolio by its host, outside the site and without following it', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /profiles/awa': () =>
+        jsonResponse(publicProfile({ portfolio_url: 'https://www.awa.dev/travaux' })),
+    });
+    await renderApp('/profils/awa');
+    const link = await screen.findByRole('link', { name: /Portfolio.*awa\.dev/ });
+    expect(link).toHaveAttribute('href', 'https://www.awa.dev/travaux');
+    expect(link).toHaveAttribute('target', '_blank');
+    for (const rel of ['noopener', 'noreferrer', 'nofollow', 'ugc']) {
+      expect(link.getAttribute('rel')?.split(' ')).toContain(rel);
+    }
+    // Nothing is fetched from that site: no preview, no favicon.
+    expect(document.querySelector('[src*="awa.dev"]')).toBeNull();
+  });
+
+  it.each(['javascript:alert(1)', 'http://awa.dev', null])(
+    'draws no portfolio for %s, whatever the server returned',
+    async (portfolio_url) => {
+      setLanguages(['fr-FR']);
+      mockApi({
+        'GET /profiles/awa': () =>
+          jsonResponse({ ...publicProfile(), ...(portfolio_url ? { portfolio_url } : {}) }),
+      });
+      await renderApp('/profils/awa');
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByText(/Portfolio/)).toBeNull();
+    },
+  );
+
   it('renders no GitHub link for a malformed github value', async () => {
     setLanguages(['fr-FR']);
     mockApi({

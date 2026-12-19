@@ -15,6 +15,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { errorStatus } from '../identity/validation';
 import { violationsByName } from '../identity/violations';
+import { portfolioProblem } from '../profile/portfolio';
 import { useSaveProfileField, type MyProfile, type ProfileUpdate } from '../profile/queries';
 import { checkItem } from '../profile/validate';
 import { useMe } from './useMe';
@@ -27,10 +28,10 @@ const audiences = ['public', 'members', 'private'] as const satisfies readonly A
 /** What differs from one link to the other. */
 interface LinkKind {
   /** The field of the contract, also its name in a server violation. */
-  field: 'github';
+  field: 'github' | 'portfolio_url';
   label: MessageKey;
   hint: MessageKey;
-  placeholder: string;
+  placeholder: MessageKey;
   audience: (profile: MyProfile) => Audience | undefined;
   /** The message of the first problem with a trimmed value, or undefined. */
   check: (value: string) => MessageKey | undefined;
@@ -44,12 +45,25 @@ const github: LinkKind = {
   field: 'github',
   label: 'profile.github',
   hint: 'profile.item.github.hint',
-  placeholder: 'octocat',
+  placeholder: 'profile.github.placeholder',
   audience: (profile) => profile.field_visibility.github,
   check: (value) => checkItem('github', value),
   refused: () => 'profile.err.github',
   save: (value, audience) => ({ github: value, field_visibility: { github: audience } }),
   remove: { github: null },
+};
+
+const portfolio: LinkKind = {
+  field: 'portfolio_url',
+  label: 'profile.portfolio',
+  hint: 'profile.portfolio.hint',
+  placeholder: 'profile.portfolio.placeholder',
+  audience: (profile) => profile.field_visibility.portfolio,
+  check: portfolioProblem,
+  refused: (code) =>
+    code === 'too_long' ? 'profile.err.portfolio.tooLong' : 'profile.err.portfolio',
+  save: (value, audience) => ({ portfolio_url: value, field_visibility: { portfolio: audience } }),
+  remove: { portfolio_url: null },
 };
 
 /** One link: its value, who sees it, and a way to take it away. */
@@ -100,7 +114,7 @@ function LinkForm({ kind, profile }: { kind: LinkKind; profile: MyProfile }) {
           <TextInput
             label={label}
             description={t(kind.hint)}
-            placeholder={kind.placeholder}
+            placeholder={t(kind.placeholder)}
             width="100%"
             value={value}
             htmlName={kind.field}
@@ -183,6 +197,7 @@ export function ProfileLinks() {
         {t('profile.links.warning')}
       </Text>
       <LinkForm kind={github} profile={me.data.profile} />
+      <LinkForm kind={portfolio} profile={me.data.profile} />
     </VStack>
   );
 }
