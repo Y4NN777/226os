@@ -60,6 +60,15 @@ describe('the help page', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
+  it.each([
+    ['fr-FR', 'Signaler un message ou une lecture partagée', /le drapeau à côté du contenu/],
+    ['en-US', 'Report a message or a shared reading', /the flag next to it/],
+  ])('says how to report what somebody wrote (%s)', async (language, title, how) => {
+    await open(language);
+    expect(screen.getByText(title)).toBeVisible();
+    expect(screen.getByText(how)).toBeVisible();
+  });
+
   it('shows no e-mail address: the domain receives no mail', async () => {
     await open('fr-FR');
     expect(document.querySelector('a[href^="mailto:"]')).toBeNull();

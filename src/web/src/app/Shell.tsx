@@ -29,6 +29,7 @@ import { personName } from '../components/personName';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
   EditIcon,
+  FlagIcon,
   GlobeIcon,
   LogInIcon,
   LogOutIcon,
@@ -180,6 +181,9 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
       >
         <DropdownMenuItem label={t('account.profile')} href={`/profils/${user.username}`} />
         <DropdownMenuItem label={t('account.write')} href="/ecrire" />
+        {user.roles.includes('moderator') ? (
+          <DropdownMenuItem label={t('moderation.title')} href="/moderation" />
+        ) : null}
         <DropdownMenuItem label={t('account.settings')} href="/parametres" />
         <DropdownMenuDivider />
         <LanguageGroup />
@@ -394,6 +398,9 @@ function DrawerAccount({ onSignOut }: { onSignOut: () => void }) {
               href={`/profils/${user.username}`}
             />
             <SideNavItem label={t('account.write')} icon={EditIcon} href="/ecrire" />
+            {user.roles.includes('moderator') ? (
+              <SideNavItem label={t('moderation.title')} icon={FlagIcon} href="/moderation" />
+            ) : null}
             <SideNavItem label={t('account.settings')} icon={SettingsIcon} href="/parametres" />
             <SideNavItem label={t('account.signOut')} icon={LogOutIcon} onClick={onSignOut} />
           </>

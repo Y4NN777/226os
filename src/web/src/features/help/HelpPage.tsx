@@ -31,6 +31,10 @@ export function HelpPage() {
               {item.hint ? <small>{t(item.hint)}</small> : null}
             </li>
           ))}
+          <li>
+            <b>{t('help.content')}</b>
+            <small>{t('help.content.hint')}</small>
+          </li>
         </ul>
       </Section>
       <Section title={t('help.team')} isPanel>

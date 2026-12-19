@@ -78,7 +78,7 @@ describe('the pages members recommend', () => {
       },
     });
     const section = within(await screen.findByRole('region', { name: 'Lectures partagées' }));
-    expect(section.getAllByRole('button')).toHaveLength(1);
+    expect(section.getAllByRole('button', { name: /^Retirer/ })).toHaveLength(1);
     await user.click(section.getByRole('button', { name: 'Retirer «\u00A0Lecture 1\u00A0»' }));
     expect(callsTo(fetchMock, `DELETE ${path}/${own.id}`)).toHaveLength(0);
     await user.click(await screen.findByRole('button', { name: 'Retirer' }));

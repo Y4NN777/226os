@@ -598,6 +598,7 @@ Server (this branch)
 Web (`feature/build/channels-page`)
 - [x] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before more people can read. Tests: `collab/Channels.test.tsx`.
 - [x] « Équipe » tab: people, « Apparaître dans l'équipe », leave, remove. Tests: `collab/Team.test.tsx`.
+- [x] « Signaler » on a message and on a shared reading; the page `/moderation` with the open reports; help and privacy pages say how it works. Tests: `moderation/ReportButton.test.tsx`, `moderation/ModerationPage.test.tsx`, `help/HelpPage.test.tsx`.
 - [ ] Requests received: accept opens the channel of the need; the need can be closed at the same time.
 
 ## S14 — The validated mockup in the site (owner request 2026-12-19)

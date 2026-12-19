@@ -11,6 +11,7 @@ import * as industry from '../features/industry/messages';
 import * as landing from '../features/landing/messages';
 import * as learn from '../features/learn/messages';
 import * as legal from '../features/legal/messages';
+import * as moderation from '../features/moderation/messages';
 import * as profile from '../features/profile/messages';
 import * as readings from '../features/readings/messages';
 import * as search from '../features/search/messages';
@@ -348,6 +349,7 @@ const fr = {
   ...learn.fr,
   ...industry.fr,
   ...readings.fr,
+  ...moderation.fr,
   ...sources.fr,
   ...search.fr,
   ...landing.fr,
@@ -374,6 +376,7 @@ const en: Record<MessageKey, string> = {
   ...learn.en,
   ...industry.en,
   ...readings.en,
+  ...moderation.en,
   ...sources.en,
   ...search.en,
   ...landing.en,
@@ -401,6 +404,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   learn.fr,
   industry.fr,
   readings.fr,
+  moderation.fr,
   sources.fr,
   search.fr,
   landing.fr,
