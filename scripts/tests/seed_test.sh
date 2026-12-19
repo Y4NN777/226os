@@ -125,7 +125,7 @@ run_seed "$scratch" APP_ENV=staging-test COMPOSE_PROFILES=staging-test COMPOSE_E
 run_seed "$scratch" APP_ENV=production-live COMPOSE_ENV_FILE="$tmp/env.staging-test" --
 refused "APP_ENV=production-live is refused even with seeds present"
 
-# db/seeds/local-dev/*.sql (real public data, e.g. committers.top): local-dev only, after the shared files, in
+# db/seeds/local-dev/*.sql (the fictional members of the directory): local-dev only, after the shared files, in
 # lexical order; staging-test never receives them.
 mkdir "$scratch/db/seeds/local-dev"
 printf 'SELECT 4;\n' >"$scratch/db/seeds/local-dev/00002_d.sql"
