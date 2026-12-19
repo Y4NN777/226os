@@ -4121,6 +4121,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          description: Always the login, kept for older clients. The real name of a person without an account is
+            neither stored nor returned (ADR-0018).
         avatar_url:
           type: string
           maxLength: 500

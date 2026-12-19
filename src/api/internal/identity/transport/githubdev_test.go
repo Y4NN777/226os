@@ -38,7 +38,7 @@ func githubStack(t *testing.T, gh *fakeGitHub) (*Handler, *fakeStore) {
 func TestListProfilesServesExternalEntries(t *testing.T) {
 	gen := time.Date(2026, 11, 14, 6, 0, 0, 0, time.UTC)
 	gh := &fakeGitHub{devs: []domain.GitHubDeveloper{{
-		Country: "BF", Login: "Ada-GH", Rank: 1, Name: "Ada", AvatarURL: "https://avatars.githubusercontent.com/u/1",
+		Country: "BF", Login: "Ada-GH", Rank: 1, AvatarURL: "https://avatars.githubusercontent.com/u/1",
 		Contributions: 42, GeneratedAt: gen,
 	}}}
 	h, _ := githubStack(t, gh)
@@ -58,7 +58,7 @@ func TestListProfilesServesExternalEntries(t *testing.T) {
 		t.Fatalf("body %s", body)
 	}
 	e := out.External[0]
-	if e["login"] != "Ada-GH" || e["source"] != "committers.top" || e["rank"] != float64(1) || e["country"] != "BF" ||
+	if e["login"] != "Ada-GH" || e["name"] != "Ada-GH" || e["source"] != "committers.top" || e["rank"] != float64(1) || e["country"] != "BF" ||
 		e["generated_at"] != "2026-11-14T06:00:00Z" || e["organizations"] == nil || len(e) != 9 {
 		t.Fatalf("external entry %v", e)
 	}

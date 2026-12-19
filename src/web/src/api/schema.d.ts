@@ -1181,6 +1181,7 @@ export interface components {
         ExternalDeveloper: {
             /** @description GitHub login. */
             login: string;
+            /** @description Always the login, kept for older clients. The real name of a person without an account is neither stored nor returned (ADR-0018). */
             name: string;
             avatar_url: string;
             country: components["schemas"]["CountryCode"];

@@ -882,7 +882,9 @@ type ExternalDeveloper struct {
 	GeneratedAt Timestamp `json:"generated_at"`
 
 	// Login GitHub login.
-	Login         string                  `json:"login"`
+	Login string `json:"login"`
+
+	// Name Always the login, kept for older clients. The real name of a person without an account is neither stored nor returned (ADR-0018).
 	Name          string                  `json:"name"`
 	Organizations []string                `json:"organizations"`
 	Rank          int                     `json:"rank"`

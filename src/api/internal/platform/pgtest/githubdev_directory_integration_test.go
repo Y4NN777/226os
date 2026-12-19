@@ -200,3 +200,40 @@ func TestProfileRankingIsShownOnlyWithAVisibleGitHub(t *testing.T) {
 		t.Fatalf("opted out: %v", r)
 	}
 }
+
+// A person who never signed up is shown by login only (ADR-0018), whatever the table holds: rows imported before that
+// decision keep a real name until their country is imported again.
+func TestDirectoryNeverShowsTheRealNameOfAGitHubDeveloper(t *testing.T) {
+	ctx := t.Context()
+	s := newS2Stack(ctx, t, nil)
+	viewer := s.signIn(t, "realname-viewer", true, 71)
+	const realName = "Zoungrana Testeur"
+	if _, err := s.conn.Exec(ctx, `INSERT INTO github_developers (country_code, login, rank, name, avatar_url, contributions, organizations, generated_at)
+		VALUES ('BF', 'pseudo-dev', 1, $1, 'https://avatars.githubusercontent.com/u/1', 10, '{}', now())`, realName); err != nil {
+		t.Fatal(err)
+	}
+	for _, who := range []*member{nil, &viewer} {
+		for _, path := range []string{
+			"/api/v1/profiles", "/api/v1/profiles?source=github", "/api/v1/profiles?country=BF",
+			"/api/v1/search?q=Zoungrana", "/api/v1/search?q=Testeur",
+		} {
+			rec := s.read(t, who, path)
+			body := rec.Body.String()
+			if rec.Code != http.StatusOK || strings.Contains(body, realName) || (strings.Contains(path, "/search") && strings.Contains(body, "pseudo-dev")) {
+				t.Fatalf("%s: %d %s", path, rec.Code, body)
+			}
+			if strings.Contains(path, "/profiles") && !strings.Contains(body, `"name":"pseudo-dev"`) {
+				t.Fatalf("%s: the login is the name: %s", path, body)
+			}
+		}
+	}
+
+	// The next import of the country replaces the stored name by the login.
+	if err := repository.New(s.conn).ReplaceGitHubDevelopers(ctx, "BF", []domain.GitHubDeveloper{ghDev("BF", "pseudo-dev", 1)}); err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	if err := s.conn.QueryRow(ctx, `SELECT name FROM github_developers WHERE login = 'pseudo-dev'`).Scan(&stored); err != nil || stored != "pseudo-dev" {
+		t.Fatalf("stored name %q, %v; want the login", stored, err)
+	}
+}

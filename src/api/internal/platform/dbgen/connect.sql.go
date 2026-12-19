@@ -63,14 +63,13 @@ func (q *Queries) GitHubRankForLogin(ctx context.Context, login string) (GitHubR
 
 const insertGitHubDeveloper = `-- name: InsertGitHubDeveloper :exec
 INSERT INTO github_developers (country_code, login, rank, name, avatar_url, contributions, organizations, generated_at, imported_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+VALUES ($1, $2, $3, $2, $4, $5, $6, $7, $8)
 `
 
 type InsertGitHubDeveloperParams struct {
 	CountryCode   string
 	Login         string
 	Rank          int32
-	Name          string
 	AvatarUrl     string
 	Contributions int32
 	Organizations []string
@@ -78,12 +77,12 @@ type InsertGitHubDeveloperParams struct {
 	ImportedAt    pgtype.Timestamptz
 }
 
+// InsertGitHubDeveloper writes the login in the name column too: no real name is stored (ADR-0018).
 func (q *Queries) InsertGitHubDeveloper(ctx context.Context, arg InsertGitHubDeveloperParams) error {
 	_, err := q.db.Exec(ctx, insertGitHubDeveloper,
 		arg.CountryCode,
 		arg.Login,
 		arg.Rank,
-		arg.Name,
 		arg.AvatarUrl,
 		arg.Contributions,
 		arg.Organizations,
@@ -94,7 +93,7 @@ func (q *Queries) InsertGitHubDeveloper(ctx context.Context, arg InsertGitHubDev
 }
 
 const listExternalDevelopers = `-- name: ListExternalDevelopers :many
-SELECT g.country_code, g.login, g.rank, g.name, g.avatar_url, g.contributions, g.organizations, g.generated_at
+SELECT g.country_code, g.login, g.rank, g.avatar_url, g.contributions, g.organizations, g.generated_at
 FROM github_developers g
 WHERE ($1::text IS NULL OR g.country_code = $1::text)
   AND ($2::integer IS NULL
@@ -127,7 +126,6 @@ type ListExternalDevelopersRow struct {
 	CountryCode   string
 	Login         string
 	Rank          int32
-	Name          string
 	AvatarUrl     string
 	Contributions int32
 	Organizations []string
@@ -140,7 +138,8 @@ type ListExternalDevelopersRow struct {
 // github field is visible to the caller: a hidden github field never decides which entry is shown. The page's
 // country filter applies to the external entries only, not to the dedup. Order and keyset: (rank, country_code,
 // login), unique since (country_code, login) is the primary key; served by github_developers_rank_idx for one
-// country and github_developers_global_rank_idx otherwise.
+// country and github_developers_global_rank_idx otherwise. The name column is never read: rows imported before ADR-0018
+// hold real names until the next import of their country.
 func (q *Queries) ListExternalDevelopers(ctx context.Context, arg ListExternalDevelopersParams) ([]ListExternalDevelopersRow, error) {
 	rows, err := q.db.Query(ctx, listExternalDevelopers,
 		arg.Country,
@@ -162,7 +161,6 @@ func (q *Queries) ListExternalDevelopers(ctx context.Context, arg ListExternalDe
 			&i.CountryCode,
 			&i.Login,
 			&i.Rank,
-			&i.Name,
 			&i.AvatarUrl,
 			&i.Contributions,
 			&i.Organizations,
