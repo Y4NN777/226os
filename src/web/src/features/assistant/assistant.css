@@ -50,52 +50,200 @@ button.ask-assistant.ask-assistant.ask-assistant {
   font-size: 0.875rem;
 }
 
+/* ---------- The round button ---------- */
+.djeli-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-night-canvas);
+  box-shadow:
+    0 0 0 1px var(--color-night-line),
+    0 14px 30px -12px rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  transition: transform var(--duration-base) var(--ease-reveal);
+}
+.djeli-button:hover {
+  transform: translateY(-4px);
+}
+.djeli-button:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 3px;
+}
+.djeli-button .dj {
+  width: 46px;
+  height: 56px;
+}
+/* A form that shows its own bar of actions at the bottom marks it with `data-save-bar`. */
+body:has([data-save-bar]:not([hidden])) .djeli-button {
+  display: none;
+}
+
+/* ---------- The panel ---------- */
 .assistant {
   position: fixed;
   z-index: 2;
-  inset: 57px 0 0 auto;
+  top: 70px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 26rem;
-  border-inline-start: 1px solid var(--color-border);
+  width: 430px;
+  overflow: hidden;
+  border-radius: var(--radius-media);
   background: var(--color-background-surface);
-  animation: assistant-in var(--duration-base) var(--ease-reveal);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 24px 60px -24px rgb(0 0 0 / 0.4);
+  animation: assistant-in 400ms var(--ease-reveal);
 }
 @keyframes assistant-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(40px);
   }
 }
 .assistant-head {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
+  background: var(--color-night-canvas);
+  color: var(--color-night-text);
 }
-.assistant-head > svg {
-  width: 18px;
-  height: 18px;
-  color: var(--color-icon-accent);
+.assistant-weave {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 45%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 85%);
+  mask-image: linear-gradient(90deg, transparent, #000 85%);
+}
+.assistant-head > .dj {
+  width: 34px;
+  height: 42px;
 }
 .assistant-head h2 {
   margin: 0;
   font-size: 1.0625rem;
+  color: inherit;
 }
 .assistant-tools {
   display: flex;
+  gap: var(--sp-1);
   margin-inline-start: auto;
 }
+.assistant-tools button {
+  background: var(--color-night-canvas);
+  color: var(--color-night-text);
+}
+.assistant-tools svg {
+  color: inherit;
+}
+.assistant-tools button:focus-visible {
+  outline-color: var(--color-night-focus);
+}
+/* No visible scrollbar: the wheel, a finger and the keyboard still scroll. */
 .assistant-log {
   flex: 1;
   overflow-y: auto;
-  padding: var(--sp-2) var(--sp-4) var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.assistant-log::-webkit-scrollbar,
+.assistant-form textarea::-webkit-scrollbar {
+  display: none;
+}
+.assistant-form textarea {
+  scrollbar-width: none;
+}
+.assistant-log:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -3px;
+  border-radius: var(--radius-field);
 }
 .assistant-log > p {
   margin: 0 0 var(--sp-3);
   color: var(--color-text-secondary);
+}
+.assistant-hello {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-5);
+  text-align: center;
+}
+.assistant-hello .dj {
+  width: 116px;
+  height: 145px;
+  animation: assistant-greet 800ms var(--ease-reveal);
+}
+@keyframes assistant-greet {
+  from {
+    opacity: 0;
+    transform: translateY(22px) rotate(-5deg);
+  }
+}
+.assistant-hello :is(h3, p) {
+  margin: 0;
+}
+.assistant-hello h3 {
+  font-size: 1.25rem;
+}
+.assistant-hello p {
+  margin-block-end: var(--sp-2);
+}
+.assistant-hello ul {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-hello li button {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  border-radius: 13px;
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+  transition: color var(--duration-fast);
+}
+.assistant-hello li button:hover {
+  color: var(--color-text-accent);
+}
+.assistant-hello li button:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
+}
+/* The face beside « Je cherche » and beside an answer that has no source. */
+.assistant-face {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.assistant-face .dj {
+  width: 46px;
+  height: 57px;
 }
 .assistant-turns {
   display: grid;
@@ -120,7 +268,7 @@ button.ask-assistant.ask-assistant.ask-assistant {
   margin: 0;
   padding: var(--sp-2) var(--sp-3);
   overflow: auto;
-  border-radius: 16px 16px 4px;
+  border-radius: 20px 20px 6px;
   background: var(--color-background-muted);
   font-size: 0.9375rem;
   white-space: pre-wrap;
@@ -183,21 +331,38 @@ button.ask-assistant.ask-assistant.ask-assistant {
 /* Wide screens: the page makes room, so both are read side by side. */
 @media (min-width: 1440px) {
   .shell-with-assistant .shell-page {
-    margin-inline-end: 26rem;
+    margin-inline-end: 442px;
     width: auto;
   }
 }
 @media (max-width: 767px) {
+  .djeli-button {
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
+  }
+  .djeli-button .dj {
+    width: 40px;
+    height: 49px;
+  }
+  /* The message field of a channel needs the bottom of a phone screen for itself. */
+  body:has(.collab-composer) .djeli-button {
+    display: none;
+  }
   .assistant {
     z-index: 5;
-    inset: 0;
+    inset: 8px 0 0;
     width: auto;
-    border: 0;
+    border-radius: var(--radius-media) var(--radius-media) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assistant {
+  .assistant,
+  .assistant-hello .dj,
+  .djeli-button {
     animation: none;
+    transition: none;
   }
 }

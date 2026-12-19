@@ -56,10 +56,13 @@ function member(extra: Record<string, () => Response> = {}) {
 }
 
 /** Opens the panel from the search page, with the query ready to send. */
-async function openDock(label: string | RegExp = /^Demander\u00A0: «\u00A0momo/) {
+async function openDock(
+  label: string | RegExp = /^Demander\u00A0: «\u00A0momo/,
+  name: string | RegExp = /^Djéli, /,
+) {
   const user = userEvent.setup({ delay: null });
   await user.click(await screen.findByRole('button', { name: label }));
-  const dock = within(await screen.findByRole('complementary', { name: 'Assistant' }));
+  const dock = within(await screen.findByRole('complementary', { name }));
   return { user, dock };
 }
 
@@ -78,8 +81,7 @@ describe('Assistant', () => {
     const fetchMock = member();
     await renderApp('/recherche?q=momo');
     const { dock } = await openDock();
-    expect(await dock.findByText(/envoyée à Google \(AI Studio\)/)).toBeVisible();
-    expect(dock.getByText(/avec des contenus publics, rien d’autre/)).toBeVisible();
+    expect(await dock.findByText(/envoyés à Google \(AI Studio\), rien d’autre/)).toBeVisible();
     expect(dock.getByRole('textbox', { name: 'Votre message' })).toHaveValue('momo');
     expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
   });
@@ -97,7 +99,7 @@ describe('Assistant', () => {
   it('refuses a message shorter than 3 characters, with the Enter key too', async () => {
     const fetchMock = member();
     await renderApp('/parametres');
-    const { user, dock } = await openDock('Ouvrir l’assistant');
+    const { user, dock } = await openDock('Demander à Djéli, l’agent');
     const field = await dock.findByRole('textbox', { name: 'Votre message' });
     await user.type(field, 'mo{Enter}');
     expect(dock.getByText('3 caractères minimum.')).toBeVisible();
@@ -150,7 +152,14 @@ describe('Assistant', () => {
   });
 
   it.each([
-    ['fr-FR', /^Demander/, 'Envoyer', '2 novembre 2026', 'Publié le 2 novembre 2026', 'Non daté'],
+    [
+      'fr-FR',
+      /^Demander\u00A0: «/,
+      'Envoyer',
+      '2 novembre 2026',
+      'Publié le 2 novembre 2026',
+      'Non daté',
+    ],
     ['en-US', /^Ask: “momo/, 'Send', '2 November 2026', 'Published 2 November 2026', 'Undated'],
   ])(
     'dates each source in %s, or says it has no date',
@@ -211,20 +220,20 @@ describe('Assistant', () => {
     const { router } = await renderApp('/recherche?q=momo');
     const { user, dock } = await openDock();
     await send({ user, dock });
-    expect(await dock.findByText(/Assistant indisponible/)).toBeInTheDocument();
+    expect(await dock.findByText(/Djéli est indisponible/)).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(1);
 
-    await user.click(dock.getByRole('button', { name: 'Fermer l’assistant' }));
+    await user.click(dock.getByRole('button', { name: 'Fermer Djéli' }));
     await router.navigate({ to: '/parametres' });
-    const again = await openDock('Ouvrir l’assistant');
-    expect(await again.dock.findByText(/Assistant indisponible/)).toBeInTheDocument();
+    const again = await openDock('Demander à Djéli, l’agent');
+    expect(await again.dock.findByText(/Djéli est indisponible/)).toBeInTheDocument();
     expect(again.dock.queryByRole('textbox')).toBeNull();
-    await again.user.click(again.dock.getByRole('button', { name: 'Fermer l’assistant' }));
+    await again.user.click(again.dock.getByRole('button', { name: 'Fermer Djéli' }));
 
     const now = Date.now();
     vi.spyOn(Date, 'now').mockReturnValue(now + 31_000);
-    const later = await openDock('Ouvrir l’assistant');
+    const later = await openDock('Demander à Djéli, l’agent');
     expect(await later.dock.findByRole('textbox', { name: 'Votre message' })).toBeInTheDocument();
   });
 
@@ -237,17 +246,19 @@ describe('Assistant', () => {
       '/connexion?next=%2Frecherche%3Fq%3Dmomo',
     );
     expect(dock.queryByRole('textbox')).toBeNull();
+    // No example either: a visitor could not ask it.
+    expect(dock.queryByRole('list', { name: 'Exemples' })).toBeNull();
     expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
   });
 
   it('closes with Escape and gives the focus back', async () => {
     member();
     await renderApp('/parametres');
-    const { user } = await openDock('Ouvrir l’assistant');
+    const { user } = await openDock('Demander à Djéli, l’agent');
     await screen.findByRole('textbox', { name: 'Votre message' });
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('complementary', { name: 'Assistant' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ouvrir l’assistant' })).toHaveFocus();
+    expect(screen.queryByRole('complementary', { name: 'Djéli, l’agent' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Demander à Djéli, l’agent' })).toHaveFocus();
   });
 
   it('gives the title of the public page being read, unless the member removes it', async () => {
@@ -286,5 +297,109 @@ describe('Assistant', () => {
       'Expliquer ce code\n\nconst a = 1;\n\nPage\u00A0: Vérifier une signature',
     );
     expect(bodies[1]?.question).toBe('Merci bien');
+  });
+
+  it('greets with one question and three examples from different trades, and no payment', async () => {
+    const fetchMock = member({ 'POST /assistant/answers': () => jsonResponse(answered) });
+    await renderApp('/parametres');
+    const { user, dock } = await openDock('Demander à Djéli, l’agent');
+    expect(
+      await dock.findByRole('heading', { name: 'En quoi puis-je vous aider\u00A0?' }),
+    ).toBeVisible();
+    const examples = within(dock.getByRole('list', { name: 'Exemples' })).getAllByRole('button');
+    expect(examples.map((button) => button.textContent)).toEqual([
+      'Mon modèle est bon en test, mauvais sur le terrain',
+      'Rendre un contrat modifiable après son déploiement',
+      'Relire le code écrit par des agents',
+    ]);
+    // Choosing an example asks it: the notice under the field says where it goes.
+    expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
+    await user.click(examples[1] as HTMLElement);
+    await dock.findByText('Comment vérifier');
+    const [request] = callsTo(fetchMock, 'POST /assistant/answers');
+    expect(await request?.json()).toEqual({
+      question: 'Rendre un contrat modifiable après son déploiement',
+      lang: 'fr',
+    });
+    expect(dock.queryByRole('list', { name: 'Exemples' })).toBeNull();
+    expect(dock.getByRole('textbox', { name: 'Votre message' })).toHaveFocus();
+  });
+
+  it('only says « Je cherche » while it searches, with the thinking face', async () => {
+    let release: (response: Response) => void = () => undefined;
+    const fetchMock = member();
+    const routed = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((...args) => {
+      const [input] = args;
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.includes('/assistant/answers')) {
+        return new Promise<Response>((resolve) => {
+          release = resolve;
+        });
+      }
+      return routed?.(...args) ?? Promise.reject(new Error('no route'));
+    });
+    await renderApp('/recherche?q=momo');
+    const dock = await send(await openDock());
+    const line = await dock.findByText('Je cherche');
+    const turn = line.closest('li');
+    expect(turn?.textContent).toBe('momoJe cherche');
+    expect(turn?.querySelector('.dj')).toHaveAttribute('data-state', 'thinking');
+    release(jsonResponse(noSource));
+    await dock.findByText('Aucune source pour répondre');
+    expect(turn?.querySelector('.dj')).toHaveAttribute('data-state', 'doubt');
+  });
+
+  it('keeps the conversation reachable by keyboard to scroll it', async () => {
+    member();
+    await renderApp('/parametres');
+    const { dock } = await openDock('Demander à Djéli, l’agent');
+    expect(await dock.findByRole('log', { name: 'Conversation' })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('shows the round button on application pages, and takes it away while the panel is open', async () => {
+    member();
+    await renderApp('/parametres');
+    const name = 'Demander à Djéli, l’agent';
+    expect(await screen.findAllByRole('button', { name })).toHaveLength(1);
+    const { user, dock } = await openDock(name);
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    await user.click(await dock.findByRole('button', { name: 'Fermer Djéli' }));
+    expect(await screen.findByRole('button', { name })).toHaveFocus();
+  });
+
+  it('has no round button on the sign-in pages', async () => {
+    mockApi();
+    await renderApp('/connexion');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('button', { name: /Djéli/ })).not.toBeInTheDocument();
+  });
+
+  it('gives the focus back to the line that opened the panel when it is still there', async () => {
+    member();
+    await renderApp('/recherche?q=momo');
+    const { user, dock } = await openDock();
+    await dock.findByRole('textbox', { name: 'Votre message' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Demander\u00A0: «/ })).toHaveFocus();
+    });
+  });
+
+  it('closes on a phone, where it covers the page, once a source opens another page', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    member({ 'POST /assistant/answers': () => jsonResponse(answered) });
+    const { router } = await renderApp('/recherche?q=momo');
+    const dock = await send(await openDock());
+    await dock.findByRole('link', { name: 'API Mobile Money' });
+    await router.navigate({ to: '/parametres' });
+    await waitFor(() => {
+      expect(screen.queryByRole('complementary', { name: /^Djéli/ })).not.toBeInTheDocument();
+    });
   });
 });

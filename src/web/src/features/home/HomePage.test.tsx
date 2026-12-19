@@ -331,7 +331,7 @@ describe('HomePage', () => {
     const user = userEvent.setup({ delay: null });
     const field = await screen.findByRole('textbox', { name: 'Question, erreur ou code' });
     await user.type(field, 'Erreur 401{Shift>}{Enter}{/Shift}au webhook{Enter}');
-    const dock = within(await screen.findByRole('complementary', { name: 'Assistant' }));
+    const dock = within(await screen.findByRole('complementary', { name: 'Djéli, l’agent' }));
     expect(await dock.findByRole('textbox', { name: 'Votre message' })).toHaveValue(
       'Erreur 401\nau webhook',
     );

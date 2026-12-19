@@ -607,6 +607,13 @@ Web (`feature/build/channels-page`)
 Look
 - [ ] Round shapes and tokens, weave by subject, official technology logos, content-type pills.
 - [ ] The assistant named 226, with the ribbons of the logo.
+- [x] Djéli, the face of the agent: normal, thinking, doubt, and a small form. Tests: `components/Djeli.test.tsx`.
+- [x] Djéli's panel: round button, one question and three examples, « Je cherche », no visible scrollbar, focus back to the button. Tests: `assistant/Assistant.test.tsx`.
+- [x] Weave drawn from a name and its subjects. Tests: `landing/weave.test.tsx`.
+- [x] The map of the landing: country points and the place of the travelling card, pure and tested. Tests: `landing/mapPlaces.test.ts`.
+- [x] Visitor page: projects, people of the directory, articles, answers, catalogue, closing band; the woven map and its card. Tests: `landing/LandingPage.test.tsx`, `landing/Globe.test.tsx`.
+- [x] Djéli welcomes a visitor once: bubble after a moment, guided visit of three sections, never takes the focus. Tests: `landing/DjeliWelcome.test.tsx`.
+- [x] `TopicTag`: readable names in both languages, family colour, official logo for technologies; used on the landing. Tests: `components/TopicTag.test.tsx`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects

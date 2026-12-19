@@ -1,0 +1,90 @@
+/* Djéli, the agent. The host gives the size; the colours belong to the drawing, not to the theme. */
+.dj {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.dj-mini {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+/* Eyes and mouth of the small form show what is behind it. */
+.dj-mini .dj-cut {
+  fill: var(--dj-behind, var(--color-background-surface));
+}
+.dj-eyes,
+.dj-stone {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dj-eyes {
+    animation: dj-blink 5.2s infinite;
+  }
+  .dj-pupils {
+    animation: dj-look 9s ease-in-out infinite;
+  }
+  .dj[data-state='thinking'] .dj-pupils {
+    animation: dj-read 1.1s ease-in-out infinite alternate;
+  }
+  .dj[data-state='thinking'] .dj-threads {
+    animation: dj-weave 1.6s linear infinite;
+  }
+  .dj[data-state='thinking'] .dj-stone {
+    animation: dj-glow 0.8s ease-in-out infinite alternate;
+  }
+}
+.dj[data-state='doubt'] .dj-brow-left {
+  transform: translateY(-6px) rotate(-8deg);
+}
+.dj[data-state='doubt'] .dj-brow-right {
+  transform: translateY(3px);
+}
+@keyframes dj-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes dj-look {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  46%,
+  60% {
+    transform: translateX(4px);
+  }
+  68%,
+  84% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes dj-read {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+/* 120 units are one full repeat of the twelve threads: the loop has no visible seam. */
+@keyframes dj-weave {
+  to {
+    transform: translateX(120px);
+  }
+}
+@keyframes dj-glow {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1.18);
+  }
+}
