@@ -86,6 +86,57 @@ func (h *Handler) CreateSetup(w http.ResponseWriter, r *http.Request, _ apigen.C
 	writeJSON(w, http.StatusCreated, setupJSON(setup))
 }
 
+// UpdateSetup serves PATCH /setups/{setupId} (JSON Merge Patch).
+func (h *Handler) UpdateSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	var body setupPatch
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	change := domain.Change{
+		Title: body.Title, Summary: body.Summary, Lesson: body.Lesson.text, GitHubURL: body.GitHubURL.text, Text: body.Text,
+		Tools: body.Tools, Steps: body.Steps, Source: (*domain.Source)(body.Source), Cover: body.Cover,
+	}
+	if body.Professions != nil {
+		professions := make([]string, len(*body.Professions))
+		for i, p := range *body.Professions {
+			professions[i] = string(p)
+		}
+		change.Professions = &professions
+	}
+	if body.Files != nil {
+		files := make([]domain.File, len(*body.Files))
+		for i, f := range *body.Files {
+			files[i] = domain.File{Path: f.Path, Content: f.Content}
+		}
+		change.Files = &files
+	}
+	setup, err := h.svc.Update(r.Context(), subject.From(r.Context()), setupID.String(), change)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, setupJSON(setup))
+}
+
+// setupPatch is the updateSetup body: the generated SetupUpdate, with the nullable members shadowed so that null
+// (remove) is not read as absent (unchanged).
+type setupPatch struct {
+	apigen.SetupUpdate
+	Lesson    removable   `json:"lesson"`
+	GitHubURL removable   `json:"github_url"`
+	Cover     cover.Patch `json:"cover"`
+}
+
+// removable is an optional text of a merge patch: nil when absent, empty for null.
+type removable struct{ text *string }
+
+// UnmarshalJSON is only called for a present member, null included.
+func (m *removable) UnmarshalJSON(b []byte) error {
+	m.text = new(string)
+	return json.Unmarshal(b, m.text) // null leaves it empty
+}
+
 // DeleteSetup serves DELETE /setups/{setupId}.
 func (h *Handler) DeleteSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
 	if err := h.svc.Remove(r.Context(), subject.From(r.Context()), setupID.String()); err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,7 +40,46 @@ type fakeDB struct {
 	err      error
 	filesErr error
 	args     []any
+	// failOn names the one statement of a transaction that fails, "begin" and "commit" included; ran lists them all.
+	failOn string
+	ran    []string
 }
+
+type fakeTx struct {
+	pgx.Tx
+	db *fakeDB
+}
+
+func (f *fakeDB) step(sql string) error {
+	name := sql
+	if _, after, ok := strings.Cut(sql, "name: "); ok {
+		name, _, _ = strings.Cut(after, " ")
+	}
+	f.ran = append(f.ran, name)
+	if name == f.failOn {
+		return errDB
+	}
+	return nil
+}
+
+func (f *fakeDB) Begin(context.Context) (pgx.Tx, error) { return fakeTx{db: f}, f.step("begin") }
+
+func (t fakeTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if err := t.db.step(sql); err != nil {
+		return pgconn.CommandTag{}, err
+	}
+	return t.db.Exec(ctx, sql, args...)
+}
+
+func (t fakeTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if err := t.db.step(sql); err != nil {
+		return fakeRow{err: err}
+	}
+	return t.db.QueryRow(ctx, sql, args...)
+}
+
+func (t fakeTx) Commit(context.Context) error   { return t.db.step("commit") }
+func (t fakeTx) Rollback(context.Context) error { return nil }
 
 func (f *fakeDB) Exec(_ context.Context, _ string, args ...any) (pgconn.CommandTag, error) {
 	f.args = args
@@ -147,6 +187,56 @@ func TestCreate(t *testing.T) {
 	}
 	if _, err := New(&fakeDB{}).Create(t.Context(), in, 10); !errors.Is(err, domain.ErrTooMany) {
 		t.Fatalf("too many: %v", err)
+	}
+}
+
+func TestUpdate(t *testing.T) {
+	locked := [][]any{{
+		"Titre", "Résumé", []string{"data"}, []string{"Cursor"}, []string{"Un"}, "Leçon", "files", "https://github.com/org/repo", int32(2),
+		pgtype.Int2{Int16: 3, Valid: true}, pgtype.Text{},
+	}}
+	before := domain.Setup{
+		ID: setupID, Title: "Titre", Summary: "Résumé", Professions: []string{"data"}, Tools: []string{"Cursor"}, Steps: []string{"Un"}, Lesson: "Leçon",
+		Source: domain.SourceFiles, GitHubURL: "https://github.com/org/repo", FileCount: 2, Cover: &cover.Cover{Variant: 3},
+	}
+	become := func(in domain.NewSetup) func(domain.Setup) (domain.NewSetup, error) {
+		return func(got domain.Setup) (domain.NewSetup, error) {
+			if !reflect.DeepEqual(got, before) {
+				t.Errorf("before the change: %+v", got)
+			}
+			return in, nil
+		}
+	}
+	db := &fakeDB{rows: locked}
+	if err := New(db).Update(t.Context(), setupID, memberID, become(domain.NewSetup{KeepFiles: true})); err != nil ||
+		!slices.Equal(db.ran, []string{"begin", "LockSetup", "UpdateSetup", "commit"}) {
+		t.Fatalf("files kept: %v %v", err, db.ran)
+	}
+	replaced := domain.NewSetup{Files: []domain.File{{Path: "a.md", Kind: domain.KindOther, Content: "1"}}}
+	all := []string{"begin", "LockSetup", "UpdateSetup", "DeleteSetupFiles", "InsertSetupFiles", "commit"}
+	db = &fakeDB{rows: locked}
+	if err := New(db).Update(t.Context(), setupID, memberID, become(replaced)); err != nil || !slices.Equal(db.ran, all) ||
+		!reflect.DeepEqual(db.args, []any{id(setupID), []string{"a.md"}, []string{"other"}, []string{"1"}}) {
+		t.Fatalf("files replaced: %v %v %v", err, db.ran, db.args)
+	}
+	for i, step := range all {
+		db := &fakeDB{rows: locked, failOn: step}
+		if err := New(db).Update(t.Context(), setupID, memberID, become(replaced)); !errors.Is(err, errDB) || !slices.Equal(db.ran, all[:i+1]) {
+			t.Errorf("%s fails: %v %v", step, err, db.ran)
+		}
+	}
+	refused := errors.New("refused")
+	db = &fakeDB{rows: locked}
+	if err := New(db).Update(t.Context(), setupID, memberID, func(domain.Setup) (domain.NewSetup, error) { return domain.NewSetup{}, refused }); !errors.Is(err, refused) || slices.Contains(db.ran, "UpdateSetup") {
+		t.Fatalf("a refused change: %v %v", err, db.ran)
+	}
+	if err := New(&fakeDB{}).Update(t.Context(), setupID, memberID, nil); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("not theirs: %v", err)
+	}
+	for _, ids := range [][2]string{{"x", memberID}, {setupID, "x"}} {
+		if err := New(&fakeDB{}).Update(t.Context(), ids[0], ids[1], nil); err == nil || errors.Is(err, domain.ErrNotFound) {
+			t.Errorf("%v: %v", ids, err)
+		}
 	}
 }
 

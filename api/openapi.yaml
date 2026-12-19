@@ -730,8 +730,7 @@ paths:
       - profiles
       summary: Publish how one works
       description: The browser reads the folder or the archive and sends text files only. The server never receives an
-        archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation
-        only.
+        archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, as for updateSetup.
       x-priority: P1
       x-spec:
       - US-CONNECT-001
@@ -822,6 +821,60 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateSetup
+      tags:
+      - profiles
+      summary: Edit a setup one published (JSON Merge Patch)
+      description: The body may have 5 MiB, as for createSetup. The setup is checked as a whole, as it would be after the change.
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: author
+        matrix: PATCH /setups/{id}
+        notes: Its author only, with a verified email; anybody else, moderator included, gets the 404 of an unknown setup, and
+          so does its author once a moderator has hidden it. Same checks as createSetup, and the same 20 tries an hour.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -7209,6 +7262,75 @@ components:
           description: For a text source only. Required unless there are at least two steps.
         cover:
           $ref: '#/components/schemas/Cover'
+      additionalProperties: false
+    SetupUpdate:
+      type: object
+      description: JSON Merge Patch. An absent member stays as it is; null removes lesson, github_url or cover.
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 12
+          maxLength: 90
+        summary:
+          type: string
+          minLength: 15
+          maxLength: 180
+          description: What it changes for the member.
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        steps:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        lesson:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 500
+          description: https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a
+            github source.
+        files:
+          type: array
+          maxItems: 300
+          description: Replaces every file. Without it the files stay, unless the source changes. Required to change to a files
+            source, refused for another one. 2 000 000 bytes of content in all.
+          items:
+            $ref: '#/components/schemas/SetupFileCreate'
+        text:
+          type: string
+          maxLength: 6000
+          description: For a text source only, and replaces its text. Without it the text stays, unless the source changes.
+        cover:
+          description: Replaced as a whole; null goes back to the pieces drawn on the cloth of the title.
+          anyOf:
+          - $ref: '#/components/schemas/Cover'
+          - type: 'null'
       additionalProperties: false
     SetupPage:
       type: object

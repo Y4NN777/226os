@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -43,6 +44,7 @@ type store struct {
 	bare    bool
 	err     error
 	created domain.NewSetup
+	updated domain.NewSetup
 	writes  int
 }
 
@@ -75,6 +77,20 @@ func (s *store) Create(_ context.Context, in domain.NewSetup, _ int) (string, er
 	s.writes++
 	s.created = in
 	return setupID, nil
+}
+
+func (s *store) Update(_ context.Context, _, author string, change func(domain.Setup) (domain.NewSetup, error)) error {
+	if s.hidden || author != aliceID {
+		return domain.ErrNotFound
+	}
+	stored := s.setup()
+	stored.Title, stored.Summary = "Mes notebooks relus", "Moins d’erreurs avant l’envoi."
+	in, err := change(stored)
+	if err == nil {
+		s.writes++
+		s.updated = in
+	}
+	return err
 }
 
 func (s *store) Delete(_ context.Context, _, author string) error {
@@ -114,6 +130,9 @@ func create(h *Handler, w http.ResponseWriter, r *http.Request) {
 
 func get(h *Handler, w http.ResponseWriter, r *http.Request) {
 	h.GetSetup(w, r, uuid.MustParse(setupID))
+}
+func update(h *Handler, w http.ResponseWriter, r *http.Request) {
+	h.UpdateSetup(w, r, uuid.MustParse(setupID))
 }
 func remove(h *Handler, w http.ResponseWriter, r *http.Request) {
 	h.DeleteSetup(w, r, uuid.MustParse(setupID))
@@ -212,6 +231,30 @@ func TestCreateAndDelete(t *testing.T) {
 	}
 }
 
+// A merge patch: what is absent stays, null removes, and what the server computes is refused.
+func TestUpdateOnTheWire(t *testing.T) {
+	st := &store{}
+	rec := send(t, st, alice, update, `{"title":"Un titre assez long"}`)
+	var got apigen.Setup
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK || got.Id.String() != setupID ||
+		st.updated.Title != "Un titre assez long" || st.updated.Lesson != "Trop long." || st.updated.GitHubURL == "" || *st.updated.Cover != (cover.Cover{Variant: 14, Family: "data"}) {
+		t.Fatalf("one field: %d %s %+v", rec.Code, rec.Body, st.updated)
+	}
+	body := `{"source":"files","lesson":null,"github_url":null,"cover":null,"professions":["web"],"tools":["Aider"],"steps":[],"files":[{"path":"AGENTS.md","content":"Lis."}]}`
+	want := domain.NewSetup{
+		Title: "Mes notebooks relus", Summary: "Moins d’erreurs avant l’envoi.", Professions: []string{"web"}, Tools: []string{"Aider"},
+		Source: domain.SourceFiles, Files: []domain.File{{Path: "AGENTS.md", Kind: domain.KindRules, Content: "Lis."}},
+	}
+	if rec := send(t, st, alice, update, body); rec.Code != http.StatusOK || !reflect.DeepEqual(st.updated, want) {
+		t.Fatalf("null and files: %d %s %+v", rec.Code, rec.Body, st.updated)
+	}
+	for _, body := range []string{`{"pieces":{}}`, `{"author_id":"` + bobID + `"}`, `{"lesson":7}`, `{"title":"Court"}`} {
+		if rec := send(t, st, alice, update, body); rec.Code < 400 || rec.Code >= 500 || st.writes != 2 {
+			t.Errorf("%s: %d, %d writes", body, rec.Code, st.writes)
+		}
+	}
+}
+
 type denial struct {
 	name string
 	sub  subject.Subject
@@ -234,6 +277,17 @@ func TestAuthzCreateSetupAnonymous(t *testing.T) {
 	denied(t, "/api/v1/setups", create, newBody, []denial{
 		{"anonymous", anon, &store{}, http.StatusUnauthorized},
 		{"unverified", unverif, &store{}, http.StatusForbidden},
+	})
+}
+
+// Negative authz for PATCH /api/v1/setups/{setupId} (its author; nobody else learns that it exists).
+func TestAuthzUpdateSetupNonAuthor(t *testing.T) {
+	denied(t, "/api/v1/setups/{setupId}", update, `{"title":"Un titre assez long"}`, []denial{
+		{"anonymous", anon, &store{}, http.StatusUnauthorized},
+		{"unverified", unverif, &store{}, http.StatusForbidden},
+		{"somebody else", bob, &store{}, http.StatusNotFound},
+		{"moderator", moderator, &store{}, http.StatusNotFound},
+		{"hidden", alice, &store{hidden: true}, http.StatusNotFound},
 	})
 }
 

@@ -53,6 +53,36 @@ WITH f AS (
 )
 SELECT id FROM ins;
 
+-- name: LockSetup :one
+-- A published setup of its author, locked for the transaction that changes it. No row for anybody else, nor for a hidden
+-- one.
+SELECT title, summary, professions, tools, steps, COALESCE(lesson, '')::text AS lesson, source, COALESCE(github_url, '')::text AS github_url,
+       file_count, cover_variant, cover_family
+FROM setups WHERE id = sqlc.arg('id')::uuid AND author_id = sqlc.arg('author_id')::uuid AND status = 'published'
+FOR UPDATE;
+
+-- name: UpdateSetup :exec
+-- The whole row as it is after the change; LockSetup has checked who asks.
+UPDATE setups SET title = sqlc.arg('title')::text, summary = sqlc.arg('summary')::text, professions = sqlc.arg('professions')::text[],
+  tools = sqlc.arg('tools')::text[], steps = sqlc.arg('steps')::text[], lesson = NULLIF(sqlc.arg('lesson')::text, ''),
+  source = sqlc.arg('source')::text, github_url = NULLIF(sqlc.arg('github_url')::text, ''),
+  file_count = CASE WHEN sqlc.arg('keep_files')::boolean THEN file_count ELSE cardinality(sqlc.arg('contents')::text[]) END,
+  file_bytes = CASE WHEN sqlc.arg('keep_files')::boolean THEN file_bytes
+    ELSE (SELECT COALESCE(sum(octet_length(c)), 0) FROM unnest(sqlc.arg('contents')::text[]) AS c) END,
+  cover_variant = sqlc.narg('cover_variant')::smallint, cover_family = sqlc.narg('cover_family')::text
+WHERE id = sqlc.arg('id')::uuid;
+
+-- name: DeleteSetupFiles :exec
+-- Before InsertSetupFiles, in its own statement: the two share their keys.
+DELETE FROM setup_files WHERE setup_id = sqlc.arg('setup_id')::uuid;
+
+-- name: InsertSetupFiles :exec
+INSERT INTO setup_files (setup_id, position, path, kind, content)
+SELECT sqlc.arg('setup_id')::uuid, p.position, p.path, k.kind, c.content
+FROM unnest(sqlc.arg('paths')::text[]) WITH ORDINALITY AS p(path, position)
+JOIN unnest(sqlc.arg('kinds')::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
+JOIN unnest(sqlc.arg('contents')::text[]) WITH ORDINALITY AS c(content, position) USING (position);
+
 -- name: DeleteSetup :execrows
 -- A member takes back what they published: the row goes, its files with it. A hidden one stays with moderation.
 DELETE FROM setups WHERE id = sqlc.arg('id') AND author_id = sqlc.arg('author_id') AND status = 'published';

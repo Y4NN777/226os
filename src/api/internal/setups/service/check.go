@@ -81,6 +81,7 @@ func check(d domain.Draft) (domain.NewSetup, error) {
 		Source:      d.Source,
 		GitHubURL:   f.address(d),
 		Cover:       d.Cover,
+		KeepFiles:   d.KeepFiles,
 	}
 	seen := map[string]bool{}
 	for i, raw := range d.Tools {
@@ -95,15 +96,17 @@ func check(d domain.Draft) (domain.NewSetup, error) {
 	for i, raw := range d.Steps {
 		out.Steps = append(out.Steps, f.line(fmt.Sprintf("/steps/%d", i), raw, 1, maxStep))
 	}
-	if d.Source == domain.SourceFiles {
-		out.Files = f.files(d.Files)
-	} else if len(d.Files) > 0 {
+	switch {
+	case d.Source != domain.SourceFiles && len(d.Files) > 0:
 		f.add("/files", "invalid_value", "files belong to a files source only.")
+	case d.Source == domain.SourceFiles && !d.KeepFiles:
+		out.Files = f.files(d.Files)
 	}
-	if d.Source == domain.SourceText {
-		out.Files = f.text(d.Text, len(d.Steps))
-	} else if d.Text != "" {
+	switch {
+	case d.Source != domain.SourceText && d.Text != "":
 		f.add("/text", "invalid_value", "text belongs to a text source only.")
+	case d.Source == domain.SourceText && !d.KeepFiles:
+		out.Files = f.text(d.Text, len(d.Steps))
 	}
 	return out, f.err()
 }

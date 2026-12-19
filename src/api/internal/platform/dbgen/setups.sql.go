@@ -29,6 +29,16 @@ func (q *Queries) DeleteSetup(ctx context.Context, arg DeleteSetupParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const deleteSetupFiles = `-- name: DeleteSetupFiles :exec
+DELETE FROM setup_files WHERE setup_id = $1::uuid
+`
+
+// Before InsertSetupFiles, in its own statement: the two share their keys.
+func (q *Queries) DeleteSetupFiles(ctx context.Context, setupID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSetupFiles, setupID)
+	return err
+}
+
 const insertSetup = `-- name: InsertSetup :one
 WITH f AS (
   SELECT p.position, p.path, k.kind, c.content
@@ -91,6 +101,31 @@ func (q *Queries) InsertSetup(ctx context.Context, arg InsertSetupParams) (pgtyp
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const insertSetupFiles = `-- name: InsertSetupFiles :exec
+INSERT INTO setup_files (setup_id, position, path, kind, content)
+SELECT $1::uuid, p.position, p.path, k.kind, c.content
+FROM unnest($2::text[]) WITH ORDINALITY AS p(path, position)
+JOIN unnest($3::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
+JOIN unnest($4::text[]) WITH ORDINALITY AS c(content, position) USING (position)
+`
+
+type InsertSetupFilesParams struct {
+	SetupID  pgtype.UUID
+	Paths    []string
+	Kinds    []string
+	Contents []string
+}
+
+func (q *Queries) InsertSetupFiles(ctx context.Context, arg InsertSetupFilesParams) error {
+	_, err := q.db.Exec(ctx, insertSetupFiles,
+		arg.SetupID,
+		arg.Paths,
+		arg.Kinds,
+		arg.Contents,
+	)
+	return err
 }
 
 const listSetupFiles = `-- name: ListSetupFiles :many
@@ -242,6 +277,53 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 	return items, nil
 }
 
+const lockSetup = `-- name: LockSetup :one
+SELECT title, summary, professions, tools, steps, COALESCE(lesson, '')::text AS lesson, source, COALESCE(github_url, '')::text AS github_url,
+       file_count, cover_variant, cover_family
+FROM setups WHERE id = $1::uuid AND author_id = $2::uuid AND status = 'published'
+FOR UPDATE
+`
+
+type LockSetupParams struct {
+	ID       pgtype.UUID
+	AuthorID pgtype.UUID
+}
+
+type LockSetupRow struct {
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	FileCount    int32
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+}
+
+// A published setup of its author, locked for the transaction that changes it. No row for anybody else, nor for a hidden
+// one.
+func (q *Queries) LockSetup(ctx context.Context, arg LockSetupParams) (LockSetupRow, error) {
+	row := q.db.QueryRow(ctx, lockSetup, arg.ID, arg.AuthorID)
+	var i LockSetupRow
+	err := row.Scan(
+		&i.Title,
+		&i.Summary,
+		&i.Professions,
+		&i.Tools,
+		&i.Steps,
+		&i.Lesson,
+		&i.Source,
+		&i.GithubUrl,
+		&i.FileCount,
+		&i.CoverVariant,
+		&i.CoverFamily,
+	)
+	return i, err
+}
+
 const reportSetup = `-- name: ReportSetup :one
 WITH live AS (
   SELECT s.id, s.author_id,
@@ -289,4 +371,51 @@ func (q *Queries) ReportSetup(ctx context.Context, arg ReportSetupParams) (Repor
 	var i ReportSetupRow
 	err := row.Scan(&i.Found, &i.Own, &i.Created)
 	return i, err
+}
+
+const updateSetup = `-- name: UpdateSetup :exec
+UPDATE setups SET title = $1::text, summary = $2::text, professions = $3::text[],
+  tools = $4::text[], steps = $5::text[], lesson = NULLIF($6::text, ''),
+  source = $7::text, github_url = NULLIF($8::text, ''),
+  file_count = CASE WHEN $9::boolean THEN file_count ELSE cardinality($10::text[]) END,
+  file_bytes = CASE WHEN $9::boolean THEN file_bytes
+    ELSE (SELECT COALESCE(sum(octet_length(c)), 0) FROM unnest($10::text[]) AS c) END,
+  cover_variant = $11::smallint, cover_family = $12::text
+WHERE id = $13::uuid
+`
+
+type UpdateSetupParams struct {
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	KeepFiles    bool
+	Contents     []string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+	ID           pgtype.UUID
+}
+
+// The whole row as it is after the change; LockSetup has checked who asks.
+func (q *Queries) UpdateSetup(ctx context.Context, arg UpdateSetupParams) error {
+	_, err := q.db.Exec(ctx, updateSetup,
+		arg.Title,
+		arg.Summary,
+		arg.Professions,
+		arg.Tools,
+		arg.Steps,
+		arg.Lesson,
+		arg.Source,
+		arg.GithubUrl,
+		arg.KeepFiles,
+		arg.Contents,
+		arg.CoverVariant,
+		arg.CoverFamily,
+		arg.ID,
+	)
+	return err
 }

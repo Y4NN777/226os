@@ -683,6 +683,7 @@ Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] An article carries the cover chosen when it was written, in the page and in the lists. Tests: `learn/transport`, `TestArticleCover`.
 - [x] A setup carries the cover chosen when it was published, in the page and in the lists. Tests: `setups/**`, `TestSetupCover`.
 - [x] A cover is in the download of the data, and goes with the drafts, projects and setups that an erasure empties. Tests: `TestCoversInTheDownloadAndTheErasure`.
+- [x] A setup is edited by its author only, with the rules of a publication; its files change only when files are sent (ADR-0023). Tests: `setups/**`, `platform/bodylimit`, `TestSetupsAreEditedByTheirAuthor`.
 - [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)

@@ -32,6 +32,8 @@ type fakeStore struct {
 	q       domain.Query
 	viewer  string
 	created []domain.NewSetup
+	stored  domain.Setup
+	updated []domain.NewSetup
 	most    int
 	deleted []string
 	reports []domain.NewReport
@@ -50,6 +52,17 @@ func (s *fakeStore) Get(_ context.Context, id, viewer string) (domain.Setup, err
 func (s *fakeStore) Create(_ context.Context, in domain.NewSetup, most int) (string, error) {
 	s.created, s.most = append(s.created, in), most
 	return firstID, s.err
+}
+
+func (s *fakeStore) Update(_ context.Context, _, _ string, change func(domain.Setup) (domain.NewSetup, error)) error {
+	if s.err != nil {
+		return s.err
+	}
+	in, err := change(s.stored)
+	if err == nil {
+		s.updated = append(s.updated, in)
+	}
+	return err
 }
 
 func (s *fakeStore) Delete(_ context.Context, id, authorID string) error {

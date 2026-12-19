@@ -294,7 +294,7 @@ export interface paths {
         put?: never;
         /**
          * Publish how one works
-         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation only.
+         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, as for updateSetup.
          */
         post: operations["createSetup"];
         delete?: never;
@@ -318,7 +318,11 @@ export interface paths {
         delete: operations["deleteSetup"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit a setup one published (JSON Merge Patch)
+         * @description The body may have 5 MiB, as for createSetup. The setup is checked as a whole, as it would be after the change.
+         */
+        patch: operations["updateSetup"];
         trace?: never;
     };
     "/setups/{setupId}/reports": {
@@ -2156,6 +2160,25 @@ export interface components {
             text?: string;
             cover?: components["schemas"]["Cover"];
         };
+        /** @description JSON Merge Patch. An absent member stays as it is; null removes lesson, github_url or cover. */
+        SetupUpdate: {
+            title?: string;
+            /** @description What it changes for the member. */
+            summary?: string;
+            professions?: components["schemas"]["Profession"][];
+            tools?: string[];
+            steps?: string[];
+            lesson?: string | null;
+            source?: components["schemas"]["SetupSource"];
+            /** @description https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source. */
+            github_url?: string | null;
+            /** @description Replaces every file. Without it the files stay, unless the source changes. Required to change to a files source, refused for another one. 2 000 000 bytes of content in all. */
+            files?: components["schemas"]["SetupFileCreate"][];
+            /** @description For a text source only, and replaces its text. Without it the text stays, unless the source changes. */
+            text?: string;
+            /** @description Replaced as a whole; null goes back to the pieces drawn on the cloth of the title. */
+            cover?: components["schemas"]["Cover"] | null;
+        };
         SetupPage: {
             items: components["schemas"]["SetupSummary"][];
             /** @description Opaque, integrity-protected; null on the last page. */
@@ -3091,6 +3114,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };

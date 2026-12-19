@@ -54,6 +54,30 @@ func TestSetupsQueries(t *testing.T) {
 	}
 	assertCall(t, db, "INSERT INTO setup_files", []any{list, list, list, member, "t", "s", list, list, list, "l", "files", "u", cloth, text, int32(10)})
 
+	db = &fakeDB{rowVals: []any{"t", "s", list, list, list, "l", "files", "u", int32(2), cloth, text}}
+	if got, err := dbgen.New(db).LockSetup(ctx, dbgen.LockSetupParams{ID: id, AuthorID: member}); err != nil || got.FileCount != 2 || got.CoverFamily != text {
+		t.Fatalf("LockSetup = %+v, %v", got, err)
+	}
+	assertCall(t, db, "status = 'published'\nFOR UPDATE", []any{id, member})
+	db = &fakeDB{}
+	if err := dbgen.New(db).UpdateSetup(ctx, dbgen.UpdateSetupParams{
+		Title: "t", Summary: "s", Professions: list, Tools: list, Steps: list, Lesson: "l", Source: "files", GithubUrl: "u", KeepFiles: true,
+		Contents: list, CoverVariant: cloth, CoverFamily: text, ID: id,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "UPDATE setups SET", []any{"t", "s", list, list, list, "l", "files", "u", true, list, cloth, text, id})
+	db = &fakeDB{}
+	if err := dbgen.New(db).DeleteSetupFiles(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "DELETE FROM setup_files", []any{id})
+	db = &fakeDB{}
+	if err := dbgen.New(db).InsertSetupFiles(ctx, dbgen.InsertSetupFilesParams{SetupID: id, Paths: list, Kinds: list, Contents: list}); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "INSERT INTO setup_files", []any{id, list, list, list})
+
 	db = &fakeDB{}
 	if _, err := dbgen.New(db).DeleteSetup(ctx, dbgen.DeleteSetupParams{ID: id, AuthorID: member}); err != nil {
 		t.Fatal(err)
