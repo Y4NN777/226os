@@ -103,7 +103,7 @@ describe('downloading one’s data', () => {
     await user.click(region.getByRole('button', { name: 'Télécharger' }));
     expect(await region.findByText(/Fichier enregistré/)).toBeInTheDocument();
     expect(saved).toHaveLength(1);
-    expect(saved[0]?.name).toMatch(/^open-stack-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(saved[0]?.name).toMatch(/^tiseo-\d{4}-\d{2}-\d{2}\.json$/);
     expect(saved[0]?.blob.type).toBe('application/json');
     expect(region.queryByText(/n’est pas complet/)).toBeNull();
   });

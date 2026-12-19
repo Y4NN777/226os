@@ -16,7 +16,7 @@ test.describe('Anonymous visitor', () => {
   }) => {
     // The landing has no side navigation: its own header leads to the five areas.
     await page.goto('/');
-    await expect(page).toHaveTitle(/Open Stack/);
+    await expect(page).toHaveTitle(/Tiseo/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Les projets avancent mieux à plusieurs' }),
     ).toBeVisible();

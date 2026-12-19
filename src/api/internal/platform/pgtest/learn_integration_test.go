@@ -474,7 +474,7 @@ func TestStartingContentScript(t *testing.T) {
 			t.Fatalf("owner %q accepted", owner)
 		}
 	}
-	exec(`UPDATE profiles SET display_name = 'Équipe Open Stack' WHERE username = 'equipe-os'`)
+	exec(`UPDATE profiles SET display_name = 'Équipe Tiseo' WHERE username = 'equipe-os'`)
 	// A question that is already there under the same title, as the demo seed has it, is not asked twice.
 	exec(`INSERT INTO questions (author_id, title, body_md, language) SELECT user_id, 'Un webhook peut-il arriver dans le désordre ?', 'x', 'fr' FROM profiles WHERE username = 'equipe-os'`)
 	if err := run("equipe-os"); err != nil {

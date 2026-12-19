@@ -38,7 +38,7 @@
   min-height: var(--size-element-md);
   border-radius: var(--radius-card);
 }
-/* The logo: the ribbons and the name as text. */
+/* The logo: the woven mark and the name as text. */
 .shell-brand {
   gap: var(--sp-2);
   color: var(--color-text-primary);
@@ -47,7 +47,7 @@
 .brand-mark {
   flex: none;
   width: 29px;
-  height: 31px;
+  height: 29px;
 }
 .brand-mark-middle {
   fill: var(--color-brand-middle);
@@ -65,13 +65,13 @@
 @media (max-width: 389px) {
   .brand-mark {
     width: 24px;
-    height: 26px;
+    height: 24px;
   }
   .brand-name {
     font-size: 1rem;
   }
 }
-/* A visitor's narrow phone: the ribbons alone, so « Créer un compte » fits. The link keeps
+/* A visitor's narrow phone: the mark alone, so « Créer un compte » fits. The link keeps
    its accessible name. */
 @media (max-width: 430px) {
   .shell-topnav:has(.shell-sign-up) .brand-name {

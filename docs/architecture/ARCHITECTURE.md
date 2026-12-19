@@ -1,10 +1,10 @@
-# Open Stack — Architecture logicielle
+# Tiseo — Architecture logicielle
 
 Ce document décrit le code tel qu'il est le 2026-11-15, sur la branche `develop` et les PR en cours. Ce qui n'existe pas encore dans le code est marqué « planifié ».
 
 ## 1. Objet et périmètre
 
-Open Stack est un monolithe modulaire : une application web React servie en statique, une API Go unique et une base PostgreSQL, derrière un seul point d'entrée Traefik.
+Tiseo est un monolithe modulaire : une application web React servie en statique, une API Go unique et une base PostgreSQL, derrière un seul point d'entrée Traefik.
 
 - Produit (neuf domaines, quatre piliers publics) : [PRD](../PRD.md). Comportement attendu : [SPEC](../SPEC.md). Décisions : [registre des ADR](../decisions/README.md).
 - Ce document couvre le logiciel : conteneurs, modules, contrat, données, web, sécurité, assistant, topologie d'exécution.

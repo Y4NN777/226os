@@ -57,7 +57,7 @@ describe('Shell', () => {
     await screen.findByRole('navigation', { name: 'Barre du site' });
     await screen.findByRole('link', { name: 'Créer un compte' });
     const header = topBar();
-    expect(within(header).getByRole('link', { name: 'Open Stack, accueil' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Tiseo, accueil' })).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Rechercher ou demander' })).toHaveAttribute(
       'href',
       '/recherche',
@@ -243,13 +243,13 @@ describe('Shell', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('ends every page with the Open Stack footer and links only to documents that exist', async () => {
+  it('ends every page with the Tiseo footer and links only to documents that exist', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText('Open Stack')).toBeInTheDocument();
+    expect(within(footer).getByText('Tiseo')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: /^Licence/ })).toHaveAttribute(
       'href',
       'https://github.com/Y4NN777/226os/blob/main/LICENSE',
@@ -288,7 +288,7 @@ describe('Shell', () => {
       '/parametres',
     );
     await waitFor(() => {
-      expect(document.title).toBe('Paramètres · Open Stack');
+      expect(document.title).toBe('Paramètres · Tiseo');
     });
   });
 
@@ -363,14 +363,14 @@ describe('Shell', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the Open Stack logo as the link home', async () => {
+  it('shows the Tiseo logo as the link home', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
-    const brand = screen.getAllByRole('link', { name: 'Open Stack, accueil' })[0];
+    const brand = screen.getAllByRole('link', { name: 'Tiseo, accueil' })[0];
     expect(brand).toHaveAttribute('href', '/');
-    expect(within(brand as HTMLElement).getByText('Open Stack')).toBeInTheDocument();
+    expect(within(brand as HTMLElement).getByText('Tiseo')).toBeInTheDocument();
   });
 
   it('keeps the top bar to the search, the action and the account, in this order', async () => {

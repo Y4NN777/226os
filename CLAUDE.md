@@ -1,4 +1,4 @@
-# Open Stack — Claude Code Project Harness
+# Tiseo — Claude Code Project Harness
 
 > Project context, not a replacement for `AGENTS.md`, `docs/PRD.md`, or accepted ADRs.
 

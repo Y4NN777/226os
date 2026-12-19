@@ -6,7 +6,7 @@ import { LegalLinks } from '../features/legal/LegalLinks';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
- * Standalone account pages: no app chrome, the Open Stack logo centred
+ * Standalone account pages: no app chrome, the Tiseo logo centred
  * above one 400px card, a way home, and the legal links with the cookie choice under it.
  */
 export function AuthLayout() {

@@ -5,7 +5,7 @@ use, modification and self-hosting; no attribution required, credit kept here). 
 checked on 2026-11-15 and reads "Free to use under the Unsplash License". Files are baseline JPEG,
 metadata stripped.
 The `mock-*` files are captures of the project's own pages on demo content (local-dev seeds, demo authors demo-kofi and demo-nadia, dark theme, French, retaken on 2026-11-18), not stock photos. The portraits are illustrative: they never name, quote or present anyone as a
-member of Open Stack.
+member of Tiseo.
 
 ## Section scene
 

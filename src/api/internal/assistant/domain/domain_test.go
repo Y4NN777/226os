@@ -148,8 +148,8 @@ func TestSystemPrompt(t *testing.T) {
 		}
 	}
 	for lang, prompt := range map[string]string{"fr": fr, "en": en} {
-		if !strings.HasPrefix(prompt, "You are the Open Stack assistant for developers in Africa.") || strings.Contains(prompt, "226") {
-			t.Errorf("%s prompt does not name the product Open Stack: %q", lang, prompt[:60])
+		if !strings.HasPrefix(prompt, "You are the Tiseo assistant for developers in Africa.") || strings.Contains(prompt, "226") {
+			t.Errorf("%s prompt does not name the product Tiseo: %q", lang, prompt[:60])
 		}
 	}
 }

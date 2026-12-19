@@ -92,7 +92,7 @@ Nobody has been contacted. The owner decides whether to write, through each site
 
 | Source | What to ask |
 |---|---|
-| TechCabal | May Open Stack show the title, the date and a link of recent articles read from the public RSS feed, with credit, and may its server read that feed four times a day? |
+| TechCabal | May Tiseo show the title, the date and a link of recent articles read from the public RSS feed, with credit, and may its server read that feed four times a day? |
 | Techpoint Africa | The same question |
 | Condia | The same question |
 | Burkina24 | The same question; its legal notice asks for the agreement of the publication director |

@@ -393,7 +393,7 @@ func TestSeedLeavesPublishedStartingContentAlone(t *testing.T) {
 	const team = seedID + "00000000fb01"
 	for _, sql := range []string{
 		`INSERT INTO users (id, email) VALUES ('` + team + `', 'team@example.org')`,
-		`INSERT INTO profiles (user_id, username, display_name) VALUES ('` + team + `', 'equipe-os', 'Équipe Open Stack')`,
+		`INSERT INTO profiles (user_id, username, display_name) VALUES ('` + team + `', 'equipe-os', 'Équipe Tiseo')`,
 		`SELECT set_config('content.owner_username', 'equipe-os', false)`,
 		string(script),
 	} {

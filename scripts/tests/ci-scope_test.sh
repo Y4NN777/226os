@@ -20,7 +20,7 @@ scope() {
 
 scope docs "README and a doc page" README.md docs/GIT_WORKFLOW.md
 scope docs "ROADMAP, TODO, AI_USAGE, ADR" ROADMAP.md TODO.md AI_USAGE.md docs/decisions/0010-x.md
-scope docs "licence files and brand images" LICENSE NOTICE docs/brand/226os-logo.png
+scope docs "licence files and brand images" LICENSE NOTICE docs/brand/tiseo-logo.png
 scope docs "a design prototype page" prototypes/html/index.html
 scope full "Go code" src/api/internal/app/app.go
 scope full "one code file among docs" README.md src/web/src/main.tsx

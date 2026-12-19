@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { BrandMark } from '../../components/Brand';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { useI18n } from '../../i18n/I18nProvider';
 import { locales, type Locale, type MessageKey } from '../../i18n/messages';
@@ -18,26 +19,6 @@ const areas: readonly { href: string; label: MessageKey }[] = [
   { href: '/apprendre', label: 'landing.nav.learn' },
   { href: '/connect', label: 'landing.nav.connect' },
 ];
-
-/** The three ribbons of the logo, on the night canvas. */
-function Ribbons() {
-  return (
-    <svg className="lh-ribbons" viewBox="0 0 210 224" aria-hidden="true" focusable="false">
-      <path
-        fill="#fff"
-        d="M30 84Q30 74 39 70L186 6Q196 2 203 8 208 12 208 20V40Q208 48 200 52L112 89Q104 92 96 90L82 86Q77 85 72 87L30 105Z"
-      />
-      <path
-        fill="#86b843"
-        d="M14 124Q12 112 22 107L48 95Q54 92 60 95L122 123Q130 127 130 135V158Q130 168 120 164L24 136Q15 133 14 124ZM142 127Q142 119 149 116L196 95Q208 90 208 101V118Q208 126 201 130L154 154Q142 160 142 148Z"
-      />
-      <path
-        fill="#a9dc55"
-        d="M4 186Q-2 180 6 176L24 168Q30 166 36 168L80 183Q86 185 92 182L198 137Q208 133 208 144V162Q208 169 201 172L94 218Q86 221 78 218L14 194Q8 192 4 186Z"
-      />
-    </svg>
-  );
-}
 
 function AreaLinks() {
   const { t } = useI18n();
@@ -110,8 +91,8 @@ function LandingHeader() {
   return (
     <header className="lh">
       <RouterAnchor href="/" className="lh-logo" aria-label={t('landing.nav.home')}>
-        <Ribbons />
-        <b>Open Stack</b>
+        <BrandMark className="lh-mark" />
+        <b>Tiseo</b>
       </RouterAnchor>
       <nav className="lh-nav" aria-label={t('landing.nav.label')}>
         <AreaLinks />
@@ -190,7 +171,7 @@ function LandingFooter({ legal }: { legal?: ReactNode }) {
   const { t } = useI18n();
   return (
     <footer className="lf">
-      <b>Open Stack</b>
+      <b>Tiseo</b>
       {legal}
       <a href={REPOSITORY} target="_blank" rel="noopener noreferrer">
         {t('landing.footer.source')}
@@ -222,7 +203,7 @@ export function LandingLayout({
       <LandingHeader />
       <main id="contenu">{children}</main>
       <div className="lp-end lp-dark">
-        <Weave name="Open Stack" className="lp-end-weave" width={520} height={420} />
+        <Weave name="Tiseo" className="lp-end-weave" width={520} height={420} />
         <Closing />
         <LandingFooter legal={legal} />
       </div>

@@ -19,7 +19,7 @@ The directory lists public GitHub developers who never signed up. ADR-0016 store
 
 ## Consequences
 
-- Nobody can be found by a real name they never gave to Open Stack.
+- Nobody can be found by a real name they never gave to Tiseo.
 - The column is redundant. Dropping it, and dropping `name` from the contract, can follow once no client reads it.
 - The photo and the organisations still come from public GitHub data. Whether the photo stays in the response is open: the directory page is moving to initials.
 - Database backups made before this change keep the names until they expire.

@@ -1,4 +1,4 @@
-# Open Stack — Engineering Rules & Non-Negotiables
+# Tiseo — Engineering Rules & Non-Negotiables
 
 **Portée :** humains, agents IA et CI. **Priorité :** sécurité/intégrité > PRD > SPEC > ADR acceptés > règles techniques > préférences locales (les permissions, gates et preuves des agents sont dans [AGENTS](../AGENTS.md)). Aucune règle de ce fichier ne permet d'ignorer des contraintes supérieures.
 

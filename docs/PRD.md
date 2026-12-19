@@ -1,16 +1,16 @@
-# Open Stack — Product Requirements Document
+# Tiseo — Product Requirements Document
 
 **Version :** 3.3 (amendement 3.3 approuvé le 2026-11-15 ; amendement 3.2 approuvé le 2026-11-12 ; version 3.1 approuvée le 2026-11-11). **Statut :** périmètre produit approuvé, plan de réalisation adaptable. **Date :** 2026-11-15.  
-**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Open Stack. **Domaine :** 226os.tech (réservé par le propriétaire, rien n'y est encore déployé).
+**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Tiseo. **Domaine :** 226os.tech (réservé par le propriétaire, rien n'y est encore déployé).
 
 ## Amendement 3.3 — Positionnement : né au Burkina Faso
 
 **Date :** 2026-11-15. **Version :** 3.2 → 3.3. **Statut :** APPROUVÉ par le propriétaire du dépôt (`Y4NN777`) le 2026-11-15, décision consignée dans le journal des décisions de [ROADMAP.md](../ROADMAP.md) (section 14). Ce changement porte sur le positionnement seulement : le périmètre, les piliers, le modèle de données et l'interface FR/EN ne changent pas.
 
-- **Positionnement : né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** Il remplace « l'Afrique de l'Ouest d'abord, puis toute l'Afrique » de l'amendement 3.2. 226 est l'indicatif du Burkina Faso : Open Stack vise d'abord à devenir la référence des développeurs, ingénieurs et techies burkinabè, puis à s'étendre dans la sous-région par des partenariats (communautés tech, hubs, écoles), puis à l'Afrique.
+- **Positionnement : né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** Il remplace « l'Afrique de l'Ouest d'abord, puis toute l'Afrique » de l'amendement 3.2. 226 est l'indicatif du Burkina Faso : Tiseo vise d'abord à devenir la référence des développeurs, ingénieurs et techies burkinabè, puis à s'étendre dans la sous-région par des partenariats (communautés tech, hubs, écoles), puis à l'Afrique.
 - **Trois cercles.** Le cœur, le Burkina Faso : les membres, les solutions faites au Burkina (paiement mobile, agritech, services publics numériques) et le contenu de lancement. La sous-région : chaque partenariat apporte une communauté, du contenu et des solutions. L'Afrique : l'horizon.
 - **Ce qui ne change pas dans le produit.** La plateforme reste ouverte à tous ; la région « Afrique de l'Ouest » (16 pays, `TODO.md` S7) est un choix en un clic dans Découvrir, qui montre tous les pays par défaut (maquette validée le 2026-12-19, pour que personne ne se sente exclu). L'ordre Burkina, sous-région, Afrique guide le contenu de lancement, l'effort communautaire et les partenariats, pas l'accès.
-- **Mesure.** La première question est : un développeur burkinabè trouve-t-il sur Open Stack une réponse, une API ou un projet qu'il ne trouvait pas ailleurs ?
+- **Mesure.** La première question est : un développeur burkinabè trouve-t-il sur Tiseo une réponse, une API ou un projet qu'il ne trouvait pas ailleurs ?
 
 **Impact documentaire :** README, ROADMAP (journal des décisions), TODO (S7), `docs/research/REFERENCES.md`. Les textes de positionnement de l'interface (accueil et Découvrir, FR et EN) suivent dans une pull request web.
 
@@ -23,7 +23,7 @@
 - **Connect au P0, minimal et réel** (section 5.5) : annuaire des membres en lecture seule, avec un réglage de visibilité du profil dans Identity (section 5.4). Le reste de Connect reste P1 ou P2, affiché « bientôt ».
 - **Apprendre** (section 5.9) : thèmes réorientés vers le développement à l'ère des agents IA, bouton « Poser une question sur cette leçon » et fils par thème ; salons en direct conditionnels au point d'étape du samedi 2026-11-14 à 12:00 GMT. Le détail des thèmes et des catégories est dans la SPEC et dans [DATABASE_DESIGN.md](spec-kit/DATABASE_DESIGN.md).
 - **Contenu original, sans contenu tiers.** En production, le contenu est créé par les comptes réels de l'équipe. Les données de démonstration existent en `local-dev` et en préproduction (`staging-test`), jamais en production ; en préproduction, l'annuaire Connect ne liste pas les comptes de démonstration. La série gratuite publique (US-LEARN-001) est une courte série originale, chargée une seule fois par un script revu en PR et lancé par le propriétaire.
-- **Positionnement : l'Afrique de l'Ouest d'abord, puis toute l'Afrique.** Ce libellé remplace « plateforme panafricaine » ; l'ouverture panafricaine vient ensuite. Le modèle de données et l'interface FR/EN ne changent pas ; la région est une constante côté interface (la liste des 16 pays est DÉCIDÉE dans `TODO.md`, S7 ; les propositions d'interface y restent au statut PROPOSÉ). Open Stack se lit « 226 Open Stack » ; 226 est l'indicatif téléphonique du Burkina Faso.
+- **Positionnement : l'Afrique de l'Ouest d'abord, puis toute l'Afrique.** Ce libellé remplace « plateforme panafricaine » ; l'ouverture panafricaine vient ensuite. Le modèle de données et l'interface FR/EN ne changent pas ; la région est une constante côté interface (la liste des 16 pays est DÉCIDÉE dans `TODO.md`, S7 ; les propositions d'interface y restent au statut PROPOSÉ). Tiseo se lit « 226 Tiseo » ; 226 est l'indicatif téléphonique du Burkina Faso.
 - **Équipe et calendrier.** Quatre personnes inscrites à CADEV. Soumission avant le 2026-11-15 à 17:00 GMT ; vote du 2026-11-15 18:00 au 2026-11-16 23:59 GMT.
 
 **Impact documentaire :** SPEC (US-INTEL-001, US-CONNECT-001, US-LEARN-002, extension de US-IDENTITY-001), DATABASE_DESIGN, README, ROADMAP et TODO. Les opérations de l'annuaire et de l'assistant entrent dans `api/openapi.yaml` par des PR de contrat séparées.
@@ -45,13 +45,13 @@ Documents liés : [SPEC](SPEC.md) (comportements et contrats), [DEV](DEV.md) (mi
 
 ## 1. Résumé exécutif
 
-Open Stack est une plateforme construite pour et par les développeurs, née au Burkina Faso, qui s'ouvre à l'Afrique de l'Ouest puis à toute l'Afrique (amendement 3.3). Elle réunit l'entraide technique, les connaissances vérifiables, la découverte d'API/SDK et de services locaux, les projets open source, la collaboration et les opportunités de carrière dans un écosystème commun. Elle vise à franchir les barrières géographiques, linguistiques et de connectivité.
+Tiseo est une plateforme construite pour et par les développeurs, née au Burkina Faso, qui s'ouvre à l'Afrique de l'Ouest puis à toute l'Afrique (amendement 3.3). Elle réunit l'entraide technique, les connaissances vérifiables, la découverte d'API/SDK et de services locaux, les projets open source, la collaboration et les opportunités de carrière dans un écosystème commun. Elle vise à franchir les barrières géographiques, linguistiques et de connectivité.
 
 **Positionnement :** « L'écosystème où les développeurs africains partagent leurs connaissances, résolvent leurs défis et construisent ensemble. »
 
-**Différence recherchée :** relier une question technique à une réponse expliquée et sourcée, à des ressources pertinentes, puis à un projet ou une opportunité de collaboration, et à des articles, tutoriels et formations qui permettent d'apprendre et de transmettre. Open Stack n'est ni un clone de Stack Overflow, ni un simple annuaire open source.
+**Différence recherchée :** relier une question technique à une réponse expliquée et sourcée, à des ressources pertinentes, puis à un projet ou une opportunité de collaboration, et à des articles, tutoriels et formations qui permettent d'apprendre et de transmettre. Tiseo n'est ni un clone de Stack Overflow, ni un simple annuaire open source.
 
-**Référence de marché :** 225os (`https://www.225os.com/`) est une inspiration en matière de découverte de projets et d'identité communautaire ; Open Stack ne doit pas en reproduire le produit ni le code.
+**Référence de marché :** 225os (`https://www.225os.com/`) est une inspiration en matière de découverte de projets et d'identité communautaire ; Tiseo ne doit pas en reproduire le produit ni le code.
 
 ## 2. Problèmes utilisateurs et objectifs
 
@@ -94,7 +94,7 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 - **L'utilité avant la quantité :** chaque capacité doit résoudre un problème réel et démontrable.
 - **Evidence-based :** conserver les références, versions, contexte d'exécution et dates de mise à jour lorsque pertinentes.
 - **Open source & attribution :** favoriser la contribution sans présenter des travaux tiers comme originaux.
-- **Africa-first, not Africa-only :** contexte africain fort, accès possible au-delà des frontières, identité Open Stack conservée.
+- **Africa-first, not Africa-only :** contexte africain fort, accès possible au-delà des frontières, identité Tiseo conservée.
 - **Mobile-first, FR/EN, faible bande passante :** expériences utilisables dans des conditions réelles.
 - **Sécurité et modération intégrées :** protections de base dès la première livraison.
 
@@ -258,7 +258,7 @@ Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** 
 
 ### E — Participer au-delà des frontières
 
-**Étant donné** deux membres de pays/langues différents, **quand** ils consultent Open Stack, **alors** l'interface peut être affichée en FR ou EN, tandis que le contenu original reste identifiable. Les traductions automatisées ne sont pas implicitement promises pour le MVP.
+**Étant donné** deux membres de pays/langues différents, **quand** ils consultent Tiseo, **alors** l'interface peut être affichée en FR ou EN, tandis que le contenu original reste identifiable. Les traductions automatisées ne sont pas implicitement promises pour le MVP.
 
 ### F — Réseau limité
 

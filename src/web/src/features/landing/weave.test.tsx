@@ -9,7 +9,7 @@ describe('weave', () => {
   });
 
   it('is symmetrical and fills the whole width', () => {
-    const bands = weaveBands('Open Stack', ['blockchain'], 640);
+    const bands = weaveBands('Tiseo', ['blockchain'], 640);
     const half = bands.filter((band) => band.x < 320);
     const total = bands.reduce((sum, band) => sum + band.width, 0);
     expect(total).toBeCloseTo(640, 3);

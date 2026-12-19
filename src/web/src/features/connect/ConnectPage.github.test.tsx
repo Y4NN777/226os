@@ -49,7 +49,7 @@ describe('ConnectPage GitHub developers', () => {
       'href',
       '/inscription',
     );
-    expect(screen.getByText(/^Profils GitHub publics, sans compte Open Stack\./)).toBeVisible();
+    expect(screen.getByText(/^Profils GitHub publics, sans compte Tiseo\./)).toBeVisible();
     // French typography: non-breaking spaces after n°.
     expect(row.textContent).toContain('n°\u00A03');
     // Someone who never signed up here: the login only, no real name and no photo of a face.

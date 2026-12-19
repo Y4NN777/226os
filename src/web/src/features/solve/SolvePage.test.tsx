@@ -403,7 +403,7 @@ describe('SolvePage ask flow', () => {
         jsonResponse({ query: 'q', groups: { questions: { items: [hit], has_more: false } } }),
     });
     const view = await renderApp('/solve?title=Signature%20du%20webhook');
-    const near = within(await screen.findByRole('region', { name: 'Déjà sur Open Stack' }));
+    const near = within(await screen.findByRole('region', { name: 'Déjà sur Tiseo' }));
     expect(await near.findByRole('link', { name: 'Signature refusée' })).toHaveAttribute(
       'href',
       `/questions/${questionId}`,
@@ -419,7 +419,7 @@ describe('SolvePage ask flow', () => {
     });
     await renderApp('/solve?title=Signature%20du%20webhook');
     await screen.findByRole('textbox', { name: 'Titre' });
-    const empty = within(screen.getByRole('region', { name: 'Déjà sur Open Stack' }));
+    const empty = within(screen.getByRole('region', { name: 'Déjà sur Tiseo' }));
     expect(
       empty.getByText('Les réponses proches apparaissent pendant que vous écrivez.'),
     ).toBeVisible();

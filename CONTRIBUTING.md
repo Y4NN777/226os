@@ -1,4 +1,4 @@
-# Contributing to Open Stack
+# Contributing to Tiseo
 
 **Status:** policy in force ([decision registry](docs/decisions/README.md)). Application work happens inside an open slice of [`TODO.md`](TODO.md); human approval is required for the checkpoints listed in [`AGENTS.md`](AGENTS.md).
 

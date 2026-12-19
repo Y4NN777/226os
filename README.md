@@ -1,8 +1,8 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/226os-logo-white.png"><img src="docs/brand/226os-logo.png" alt="Open Stack" height="72"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/tiseo-logo-white.png"><img src="docs/brand/tiseo-logo.png" alt="Tiseo" height="72"></picture>
 </p>
 
-<h1 align="center">Open Stack</h1>
+<h1 align="center">Tiseo</h1>
 
 <p align="center"><strong>Des projets open source, des solutions et des développeurs, depuis l'Afrique.</strong></p>
 
@@ -10,7 +10,7 @@
   <a href="https://github.com/Y4NN777/226os/actions/workflows/quality.yml?query=branch%3Adevelop"><img src="https://github.com/Y4NN777/226os/actions/workflows/quality.yml/badge.svg?branch=develop" alt="Contrôles qualité sur develop"></a>
 </p>
 
-Open Stack réunit au même endroit les projets open source africains, les réponses aux problèmes techniques, les API et outils du continent, et les personnes qui les construisent. La plateforme s'adresse à tous les métiers du développement : IA, données, blockchain, web, mobile, embarqué, sécurité et infrastructure.
+Tiseo réunit au même endroit les projets open source africains, les réponses aux problèmes techniques, les API et outils du continent, et les personnes qui les construisent. La plateforme s'adresse à tous les métiers du développement : IA, données, blockchain, web, mobile, embarqué, sécurité et infrastructure.
 
 Elle est née au Burkina Faso, s'ouvre à l'Afrique de l'Ouest, puis à tout le continent. L'interface existe en français et en anglais.
 
@@ -47,7 +47,7 @@ Une seule recherche couvre les projets, les questions, le catalogue et les artic
 
 ## État du projet
 
-Open Stack est en développement actif sur la branche `develop` et n'est pas encore ouvert au public. Le suivi est dans [TODO.md](TODO.md) ; la section S18 liste ce qu'il reste avant l'ouverture. Le plan d'origine est dans [ROADMAP.md](ROADMAP.md).
+Tiseo est en développement actif sur la branche `develop` et n'est pas encore ouvert au public. Le suivi est dans [TODO.md](TODO.md) ; la section S18 liste ce qu'il reste avant l'ouverture. Le plan d'origine est dans [ROADMAP.md](ROADMAP.md).
 
 Trois fonctions sont écrites mais désactivées par défaut : l'assistant, le fil d'actualité technique et la suppression du compte.
 

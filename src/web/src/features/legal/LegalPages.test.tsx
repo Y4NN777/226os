@@ -25,7 +25,7 @@ describe('the legal pages', () => {
   ])('%s in %s has its title and says it is a draft', async (path, language, title) => {
     expect(await open(path, language)).toHaveTextContent(title);
     await waitFor(() => {
-      expect(document.title).toBe(`${title} · Open Stack`);
+      expect(document.title).toBe(`${title} · Tiseo`);
     });
     const note = screen.getByRole('note');
     expect(note).toHaveTextContent(language === 'fr-FR' ? /juriste/ : /lawyer/);

@@ -653,7 +653,7 @@ Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.
 - [x] The skill filter of the projects and the subject fields find a subject under its readable name. Tests: `build/ProjectCard.test.tsx`.
 - [x] The local demo members are invented, with a pseudonym, eight fields of work and 29 countries: the list of 150 real people is gone, and so is its generator. Tests: `pgtest/local_dev_seed_integration_test.go`.
-- [x] Starting content signed by « Équipe Open Stack »: 12 real catalogue entries with source, licence and date, 6 articles, 11 questions with an answer; loaded by a person (`docs/runbooks/starting-content.md`). Tests: `pgtest/learn_integration_test.go`, `scripts/tests/free-series_test.sh`.
+- [x] Starting content signed by « Équipe Tiseo »: 12 real catalogue entries with source, licence and date, 6 articles, 11 questions with an answer; loaded by a person (`docs/runbooks/starting-content.md`). Tests: `pgtest/learn_integration_test.go`, `scripts/tests/free-series_test.sh`.
 - [x] A third kind of article, `experiment`, in the contract and the database (migration 00024); the six articles of the starting content carry the kind of the mockup. Tests: `pgtest/learn_integration_test.go`. The pages show it in their own change.
 - [x] The texts the repository loads (demo series, free series, starting content) no longer say « leçon », « formation » or « tutoriel ». Tests: `TestSeedWording`, `TestFreeSeriesContentScript`, `TestStartingContentScript`.
 - [x] The demo data no longer has the webhook series: four articles on development with agents instead, a database already seeded loses the old ones on the next `make seed`, and a demo copy steps aside where the team has published the real article. Tests: `TestSeedCounts`, `TestSeedWithdrawsTheOldSeries`, `TestSeedLeavesPublishedStartingContentAlone`.
@@ -710,9 +710,9 @@ Around
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
 
 Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
-- [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
-- [x] The verification and reset e-mails name Open Stack in their subject. Tests: `identity/service/maillink_test.go`.
-- [x] Every message says Open Stack; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
+- [x] Logo: the ribbons and « Tiseo » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
+- [x] The verification and reset e-mails name Tiseo in their subject. Tests: `identity/service/maillink_test.go`.
+- [x] Every message says Tiseo; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
 - [x] Base look: round cards and fields, quiet outline, no line under the top bar, outlined tags, one coloured pill per content type (`components/ContentPill.tsx`), contrast AA in light and dark. Tests: `theme/theme226os.test.tsx`, `components/ContentPill.test.tsx`.
 - [x] Cookie choice: nothing optional before it, refusing as visible as accepting, one switch per purpose, asked again after six months, reopened from every footer, a withdrawal deletes what the purpose stored (`features/consent/`). Tests: `consent.test.ts`, `ConsentLayer.test.tsx`.
 - [x] `/cookies`, `/confidentialite`, `/conditions` in French and English, marked as drafts for a lawyer, linked from the app and account footers. A new cookie or storage key fails a test until it is listed. Tests: `features/legal/`.
@@ -733,7 +733,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] A page that crashes says so in plain words inside the frame, with a retry that asks the server again and a way home; a part that cannot load after a deployment offers a reload, never by itself. Tests: `app/errors.test.tsx`.
 - [x] `/aide`: the ways that work, and the public issue tracker of the project with the advice to write nothing personal. Linked from every footer. Tests: `features/help/HelpPage.test.tsx`.
 - [x] One way to write a person in the team, the landing, the account menu and the welcome; a deleted account has no way to be removed from a team. Tests: `collab/Team.test.tsx`.
-- [x] The assistant prompt and the `mailcheck` mail name Open Stack. Tests: `assistant/domain/domain_test.go`, `app/mailcheck_test.go`.
+- [x] The assistant prompt and the `mailcheck` mail name Tiseo. Tests: `assistant/domain/domain_test.go`, `app/mailcheck_test.go`.
 - [x] One helper writes a person on every page, projects and home included; a test refuses a second rule. Tests: `components/oneName.test.ts`.
 - [x] The team's mailbox is declared once and shown nowhere until it works (`components/support.ts`). Tests: `support.test.ts`, `ConnectPage.github.test.tsx`.
 - [x] Frame: the settings close the side menu, the theme is chosen in the settings and the account menu, the search starts where the content starts. Tests: `Shell.test.tsx`.
@@ -764,7 +764,10 @@ State: the interface of S14 is on `develop`. Staging waits for a deployment, pro
 
 Owner
 - [ ] Approve the staging deployment of the current `develop`; a waiting run of an older commit is rejected, not approved.
-- [ ] The name: a trademark search on « Open Stack », close to the existing OpenStack, before any announcement.
+- [x] The name: Tiseo replaces « Open Stack », too close to the OpenStack trademark (2026-12-19). Internal names (`226os`, cookies, storage keys, domain, packages) do not change.
+- [x] The logo: a T woven from four bands, in the site, the icons and the README (`docs/brand/`). Tests: `components/Brand.test.tsx`, `i18n/productName.test.ts`.
+- [ ] Owner: upload `docs/brand/tiseo-social-preview.png` in the settings of the repository.
+- [ ] A trademark search on « Tiseo » and the choice of its domain, before any announcement.
 - [ ] Legal texts read by a competent person: controller, applicable law, retention, host, contact.
 - [ ] Open `support@226os.tech` (also in S14, Connect).
 - [ ] Name who reads the reports (ADR-0021) and give that account the moderator role.

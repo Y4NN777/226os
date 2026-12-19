@@ -2,31 +2,28 @@ import { Link } from '@tanstack/react-router';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
- * The three ribbons of the mark. Decorative: the name next to it is the text.
- * The first ribbon takes the text colour, the two greens come from the theme, so the mark follows
- * the light, dark and night surfaces without a second image.
+ * The mark: a T woven from four bands, each one over and then under the others. Decorative: the name next to it is
+ * the text. The bar of the T takes the text colour and the two greens come from the theme, so the mark follows the
+ * light, dark and night surfaces without a second image.
  */
 export function BrandMark({ className = 'brand-mark' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 210 224" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="4 5 56 55" aria-hidden="true" focusable="false">
       <path
         fill="currentColor"
-        d="M30 84Q30 74 39 70L186 6Q196 2 203 8 208 12 208 20V40Q208 48 200 52L112 89Q104 92 96 90L82 86Q77 85 72 87L30 105Z"
+        d="M7.2 5h5.4a3.2 3.2 0 0 1 3.2 3.2v5.6a3.2 3.2 0 0 1-3.2 3.2H7.2A3.2 3.2 0 0 1 4 13.8V8.2A3.2 3.2 0 0 1 7.2 5zM36.2 5h20.6A3.2 3.2 0 0 1 60 8.2v5.6a3.2 3.2 0 0 1-3.2 3.2H36.2a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 36.2 5zM7.2 20.2h20.6a3.2 3.2 0 0 1 3.2 3.2V29a3.2 3.2 0 0 1-3.2 3.2H7.2A3.2 3.2 0 0 1 4 29v-5.6a3.2 3.2 0 0 1 3.2-3.2zM51.4 20.2h5.4a3.2 3.2 0 0 1 3.2 3.2V29a3.2 3.2 0 0 1-3.2 3.2h-5.4a3.2 3.2 0 0 1-3.2-3.2v-5.6a3.2 3.2 0 0 1 3.2-3.2z"
       />
-      <g className="brand-mark-middle">
-        <path d="M14 124Q12 112 22 107L48 95Q54 92 60 95L122 123Q130 127 130 135V158Q130 168 120 164L24 136Q15 133 14 124Z" />
-        <path d="M142 127Q142 119 149 116L196 95Q208 90 208 101V118Q208 126 201 130L154 154Q142 160 142 148Z" />
+      <rect className="brand-mark-middle" x="33.6" y="20.2" width="12" height="39.8" rx="3.2" />
+      <g className="brand-mark-base">
+        <rect x="18.4" y="5" width="12" height="12" rx="3.2" />
+        <rect x="18.4" y="34.8" width="12" height="25.2" rx="3.2" />
       </g>
-      <path
-        className="brand-mark-base"
-        d="M4 186Q-2 180 6 176L24 168Q30 166 36 168L80 183Q86 185 92 182L198 137Q208 133 208 144V162Q208 169 201 172L94 218Q86 221 78 218L14 194Q8 192 4 186Z"
-      />
     </svg>
   );
 }
 
 /**
- * The logo: the ribbons, then the product name as text. Used by `Brand`, and by any header or
+ * The logo: the woven mark, then the product name as text. Used by `Brand`, and by any header or
  * footer that brings its own link.
  */
 export function BrandLogo() {

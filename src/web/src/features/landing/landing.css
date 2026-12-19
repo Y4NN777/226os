@@ -119,10 +119,13 @@
   letter-spacing: -0.035em;
   white-space: nowrap;
 }
-.lh-ribbons {
+/* The header is always on the night canvas: the two greens take their night values. */
+.lh-mark {
+  --color-brand-middle: #86b843;
+  --color-brand-base: #a9dc55;
   flex: none;
   width: 29px;
-  height: 31px;
+  height: 29px;
 }
 .lh-nav {
   display: none;
@@ -210,7 +213,7 @@
     font-size: 0.84375rem;
   }
 }
-/* No room for the name beside both account entries: the ribbons stay, the link keeps its label. */
+/* No room for the name beside both account entries: the mark stays, the link keeps its label. */
 @media (max-width: 559px) {
   .lh-logo b {
     display: none;

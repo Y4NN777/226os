@@ -68,7 +68,7 @@ func (h *Handler) ExportMyData(w http.ResponseWriter, r *http.Request) {
 		writeErr(h.logger, w, r, apperr.Wrap(apperr.CodeInternal, err))
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="open-stack-export.json"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="tiseo-export.json"`)
 	writeJSON(w, http.StatusOK, body)
 }
 

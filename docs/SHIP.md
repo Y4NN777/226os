@@ -1,4 +1,4 @@
-# Open Stack — Delivery, Operations & Release Runbook
+# Tiseo — Delivery, Operations & Release Runbook
 
 **Cible :** Datacloud/Systalink, démonstration accessible avant 2026-11-15 17:00 GMT.
 

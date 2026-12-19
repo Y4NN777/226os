@@ -1,4 +1,4 @@
-# Open Stack — Development Playbook
+# Tiseo — Development Playbook
 
 **Statut :** règles d'exécution approuvées par direction produit · **Voir :** [RULES](RULES.md), [SPEC](SPEC.md), [TEST](TEST.md), [ARCHITECTURE](architecture/ARCHITECTURE.md), [AGENTS](../AGENTS.md)
 

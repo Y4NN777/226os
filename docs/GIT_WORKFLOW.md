@@ -1,4 +1,4 @@
-# Open Stack Git Workflow
+# Tiseo Git Workflow
 
 **Status:** Accepted workflow ([ADR-0001](decisions/0001-g0-conditional-baseline.md), [ADR-0002](decisions/0002-interim-single-maintainer-ownership.md), [ADR-0008](decisions/0008-team-work-areas-and-ownership.md), [ADR-0010](decisions/0010-ci-parallel-gate-groups.md)). Repository administration settings belong to the owner.
 

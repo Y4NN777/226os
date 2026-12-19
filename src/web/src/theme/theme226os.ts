@@ -64,7 +64,7 @@ export const tokens: Record<string, Token> = {
   '--color-icon-warning': ['#8A540D', '#F3C46F'],
   '--color-icon-error': ['#B42318', '#FFB0A8'],
   '--color-skeleton': ['#E3EADC', '#2C3926'],
-  // The two green ribbons of the mark; the first one takes the text colour.
+  // The two green bands of the mark; its bar takes the text colour.
   '--color-brand-middle': ['#4D721D', '#86B843'],
   '--color-brand-base': ['#A9DC55', '#A9DC55'],
   // Content pills, each a fill and its text: 4.5:1 or more, tested.

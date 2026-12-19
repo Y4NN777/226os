@@ -1,4 +1,4 @@
-# Open Stack Quality and Release Evidence
+# Tiseo Quality and Release Evidence
 
 **Status:** G1 to G4 run in CI through `make quality`; G5 and G6 are NOT IMPLEMENTED; G7 is NOT RUN (nothing is deployed). The gate matrix, thresholds and commands are owned by [docs/TEST.md](../TEST.md); the exclusion policy by [docs/quality/COVERAGE_SCOPE.md](../quality/COVERAGE_SCOPE.md).
 

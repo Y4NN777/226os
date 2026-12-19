@@ -37,7 +37,7 @@ describe('the help page', () => {
   ] as const)('leads to what works (%s)', async (language, title, links) => {
     expect(await open(language)).toHaveTextContent(title);
     await waitFor(() => {
-      expect(document.title).toBe(`${title} · Open Stack`);
+      expect(document.title).toBe(`${title} · Tiseo`);
     });
     const direct = within(screen.getByRole('region', { name: /^(Accès directs|Direct links)$/ }));
     expect(

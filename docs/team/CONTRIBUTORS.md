@@ -1,4 +1,4 @@
-# Open Stack contributors and work areas
+# Tiseo contributors and work areas
 
 **Status:** ACCEPTED on 2026-11-12 (ADR-0008). Only GitHub logins are recorded here; real names and emails stay with the maintainer and are not recorded in docs. `.mailmap` maps Git identities to the project identity.
 

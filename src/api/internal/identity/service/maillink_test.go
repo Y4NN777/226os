@@ -159,19 +159,19 @@ func TestMailLinksNeverReachTheLogs(t *testing.T) {
 	}
 }
 
-// The product is called Open Stack in what a person reads: the subject of every account mail.
-func TestAccountMailsNameTheProductOpenStack(t *testing.T) {
+// The product is called Tiseo in what a person reads: the subject of every account mail.
+func TestAccountMailsNameTheProduct(t *testing.T) {
 	svc, st, mail := linkSvc(t)
 	if err := svc.SignUp(t.Context(), SignUpInput{Email: "new@example.com", Password: testPassword, Username: "newbie", UIlang: "en", IP: "203.0.113.1"}); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := lastMail(t, mail).Subject, "Verify your Open Stack e-mail"; got != want {
+	if got, want := lastMail(t, mail).Subject, "Verify your Tiseo e-mail"; got != want {
 		t.Fatalf("verification subject %q, want %q", got, want)
 	}
 	if err := svc.RequestPasswordReset(t.Context(), seedAccount(t, st, "reset@example.com").Email, "203.0.113.2"); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := lastMail(t, mail).Subject, "Reset your Open Stack password"; got != want {
+	if got, want := lastMail(t, mail).Subject, "Reset your Tiseo password"; got != want {
 		t.Fatalf("reset subject %q, want %q", got, want)
 	}
 }
