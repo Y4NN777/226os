@@ -33,7 +33,7 @@ export type StatusKind =
 
 type Tint = 'info' | 'warning' | 'secondary' | 'success' | 'error';
 
-// Icons and tints follow the prototype's App.statePill (assets/js/app.js, components.css).
+/** Icon and tint of each state, following the prototype's App.statePill (assets/js/app.js, components.css). */
 const kinds: Record<StatusKind, { icon: SvgIcon; tint: Tint; label: MessageKey }> = {
   verified: { icon: ShieldCheckIcon, tint: 'info', label: 'status.verified' },
   stale: { icon: ClockIcon, tint: 'warning', label: 'status.stale' },

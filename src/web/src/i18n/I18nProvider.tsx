@@ -71,8 +71,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The i18n context.
- * @throws Error outside `I18nProvider`. */
+/**
+ * The i18n context.
+ *
+ * @throws Error outside `I18nProvider`.
+ */
 export function useI18n(): I18nValue {
   const value = useContext(I18nContext);
   if (!value) throw new Error('useI18n must be used inside <I18nProvider>');

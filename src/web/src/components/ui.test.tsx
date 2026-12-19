@@ -420,7 +420,7 @@ describe('Avatar', () => {
   });
 });
 
-// Moved from features/discover/ResourceThumb.test.ts with the tile itself.
+// The monogram helpers behind the tile variant of `Avatar`.
 describe('Avatar tile initials and tone', () => {
   it('takes the first letter of the first two words', () => {
     expect(initials('Kalimba Pay API')).toBe('KP');

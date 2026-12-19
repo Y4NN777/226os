@@ -51,8 +51,11 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The stored theme mode and its setter.
- * @throws Error outside `ThemePreferenceProvider`. */
+/**
+ * The stored theme mode and its setter.
+ *
+ * @throws Error outside `ThemePreferenceProvider`.
+ */
 export function useThemePreference(): ThemePreference {
   const value = useContext(ThemePreferenceContext);
   if (!value) throw new Error('useThemePreference must be used inside <ThemePreferenceProvider>');
