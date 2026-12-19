@@ -3,17 +3,24 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import type { ConnectSearch } from './routeSearch';
 
+/** A member's directory entry, and a GitHub developer imported from committers.top (ADR-0016). */
 export type ProfileSummary = components['schemas']['ProfileSummary'];
 export type ExternalDeveloper = components['schemas']['ExternalDeveloper'];
 
+/** Key root `profiles`; the filters are part of the key, so each filter set caches apart. */
 export const connectKeys = {
   list: (filters: ConnectSearch) => ['profiles', 'list', filters] as const,
 };
 
+/** Retries a network failure once; API answers (4xx, 5xx) are final. */
 function retryOnce(failures: number, error: unknown): boolean {
   return failures < 1 && error instanceof ApiError && error.code === 'NETWORK';
 }
 
+/**
+ * The profile directory, paged by cursor. Each page carries members (`items`) and GitHub
+ * developers (`external`, empty when the server sends none); `next_cursor` ends the list.
+ */
 export function useProfileDirectory(filters: ConnectSearch) {
   return useInfiniteQuery({
     queryKey: connectKeys.list(filters),

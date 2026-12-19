@@ -10,8 +10,10 @@ import {
 import { readStorage, writeStorage } from '../app/storage';
 import { theme226os } from './theme226os';
 
+/** `system` follows the OS `prefers-color-scheme`. */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** localStorage key of the explicit theme choice. */
 const STORAGE_KEY = '226os.theme';
 const modes: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
@@ -49,6 +51,8 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The stored theme mode and its setter.
+ * @throws Error outside `ThemePreferenceProvider`. */
 export function useThemePreference(): ThemePreference {
   const value = useContext(ThemePreferenceContext);
   if (!value) throw new Error('useThemePreference must be used inside <ThemePreferenceProvider>');

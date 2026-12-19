@@ -10,14 +10,18 @@ import * as profile from '../features/profile/messages';
 import * as search from '../features/search/messages';
 import * as solve from '../features/solve/messages';
 
+/** Supported interface languages. */
 export type Locale = 'fr' | 'en';
 
+/** Locales in switcher order. */
 export const locales = ['fr', 'en'] as const satisfies readonly Locale[];
 
+/** Narrows an untrusted string (URL, storage) to a supported locale. */
 export function isLocale(value: string): value is Locale {
   return (locales as readonly string[]).includes(value);
 }
 
+/** Used when neither a stored choice nor the browser's languages match. */
 export const defaultLocale: Locale = 'fr';
 
 // French typography: a non-breaking space (U+00A0) precedes : ; ? ! and
@@ -294,6 +298,7 @@ const fr = {
   ...connect.fr,
 };
 
+/** Every key of the French catalogue; French is the source, English must have the same keys. */
 export type MessageKey = keyof typeof fr;
 
 const en: Record<MessageKey, string> = {
@@ -312,6 +317,7 @@ const en: Record<MessageKey, string> = {
   ...connect.en,
 };
 
+/** Messages per locale; a missing English key falls back to French in `translate`. */
 export type Catalogs = Record<Locale, Partial<Record<MessageKey, string>>>;
 
 /** The French catalogues before merging, so a test can prove no key is overridden. */
@@ -330,4 +336,5 @@ export const frenchParts: readonly Record<string, string>[] = [
   connect.fr,
 ];
 
+/** The merged catalogues, consumed by `translate`. */
 export const catalogs: Catalogs = { fr, en };

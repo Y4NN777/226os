@@ -1,4 +1,7 @@
-/** localStorage that never throws (private mode, disabled storage, quota). */
+/**
+ * Reads localStorage without ever throwing (private mode, disabled storage); null when
+ * unavailable or absent.
+ */
 export function readStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -7,6 +10,7 @@ export function readStorage(key: string): string | null {
   }
 }
 
+/** Best-effort localStorage write; failures such as quota or private mode are swallowed. */
 export function writeStorage(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
