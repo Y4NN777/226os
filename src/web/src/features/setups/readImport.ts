@@ -46,20 +46,24 @@ const PRIVATE =
 const TEXT =
   /(\.(md|mdc|txt|json|jsonc|toml|ya?ml|sh|py|js|mjs|ts|go|rs|rb)|(^|\/)(\.cursorrules|LICENSE|Makefile))$/i;
 
-/** A relative path the server accepts: no empty, « . » or « .. » part, no control character. */
+/**
+ * A relative path the server accepts: no empty, « . » or « .. » part, no control character, and none that reorders the
+ * text (bidirectional controls), which can make a name read as another.
+ */
 function isCleanPath(path: string): boolean {
   return (
     path.length <= importLimits.pathLength &&
-    !/\p{Cc}/u.test(path) &&
+    !/[\p{Cc}\\\uFFFD\u202A-\u202E\u2066-\u2069]/u.test(path) &&
     path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
   );
 }
 
-/** Strict UTF-8 without NUL, or null: anything else is not text. */
+/** Strict UTF-8 without NUL nor the sign of a lost character, or null: the server takes neither for text. */
 function decode(bytes: Uint8Array): string | null {
   if (bytes.includes(0)) return null;
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return text.includes('\uFFFD') ? null : text;
   } catch {
     return null;
   }
@@ -157,7 +161,7 @@ export async function readImport(files: readonly File[]): Promise<ImportResult> 
     const content = decode(bytes);
     if (content === null) leaveOut('unreadable');
     else if (content.trim() === '') leaveOut('empty');
-    else if (looksSecret(content)) leaveOut('secret');
+    else if (looksSecret(content) || looksSecret(path)) leaveOut('secret');
     else if (keptBytes + bytes.length > importLimits.totalBytes) leaveOut('total');
     else {
       keptBytes += bytes.length;

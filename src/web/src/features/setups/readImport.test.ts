@@ -82,6 +82,7 @@ describe('readImport on a folder', () => {
       'mine/latin.md': new Uint8Array([0xe9, 0x74, 0xe9]),
       'mine/big.md': 'a'.repeat(200_001),
       'mine/empty.md': '',
+      'mine/lost.md': 'a \uFFFD b',
       'mine/node_modules/x/index.js': 'x',
       'mine/.git/config.txt': 'x',
     });
@@ -97,6 +98,7 @@ describe('readImport on a folder', () => {
       'latin.md': 'unreadable',
       'big.md': 'tooBig',
       'empty.md': 'empty',
+      'lost.md': 'unreadable',
     });
     expect(JSON.stringify(result.setAside)).not.toContain(KEY);
   });
@@ -224,9 +226,10 @@ describe('readImport on a zip', () => {
       { name: 'ok.md', data: 'again' },
       { name: 'link.md', data: '/etc/passwd', mode: 0o120777 },
       { name: 'bell\u0007.md', data: 'x' },
+      { name: 'read\u202Edm.md', data: 'x' },
       { name: long, data: 'x' },
     ]);
     expect(result.kept).toEqual([{ path: 'ok.md', kind: 'other', content: 'ok' }]);
-    expect(result.setAside.map(({ reason }) => reason)).toEqual(['path', 'path', 'path', 'path']);
+    expect(result.setAside.map(({ reason }) => reason)).toEqual(Array(5).fill('path'));
   });
 });
