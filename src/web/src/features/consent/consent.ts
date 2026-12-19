@@ -6,7 +6,8 @@
  * - `getConsent()`: the valid choice, or `null` when there is none (never made, too old, other version).
  * - `hasChosen()`: whether a valid choice exists, yes or no (Djéli's welcome waits for it on a phone).
  * - `subscribeConsent(listener)`: called on each change, here or in another tab; returns the way out.
- * - `useConsent()` (useConsent.ts): the same for a component, and `openConsentDialog()` for a button.
+ * - In a component (useConsent.ts): `useConsent()`, `useConsentDecided()`, and `openConsentDialog()`
+ *   for a button. The footer items are ready made: `LegalFooterItems` (features/legal).
  *
  * A purpose stores only under its own prefix in `purposeStorage`: saying no deletes every key that
  * starts with it, so nothing survives a withdrawal.

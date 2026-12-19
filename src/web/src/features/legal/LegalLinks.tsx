@@ -10,10 +10,35 @@ const pages: readonly { href: string; label: MessageKey }[] = [
   { href: '/cookies', label: 'legal.cookies.title' },
 ];
 
+/** The button that opens the cookie choice again, drawn as one of the links beside it. */
+function CookieChoiceButton() {
+  const { t } = useI18n();
+  return (
+    <button type="button" className="legal-choice" onClick={openConsentDialog}>
+      {t('consent.dialog.title')}
+    </button>
+  );
+}
+
 /**
- * The legal part of every footer, as list items: the three pages, then the button that opens the
- * cookie choice again. The footer brings its own `<ul>`.
+ * The legal part of every footer: the three pages, then the cookie choice. Bare links and button,
+ * for a footer that lays out its own row (the landing's `legal` slot).
  */
+export function LegalFooterItems() {
+  const { t } = useI18n();
+  return (
+    <>
+      {pages.map((page) => (
+        <Link key={page.href} href={page.href}>
+          {t(page.label)}
+        </Link>
+      ))}
+      <CookieChoiceButton />
+    </>
+  );
+}
+
+/** The same as list items, for a footer that brings its own `<ul>`. */
 export function LegalLinks() {
   const { t } = useI18n();
   return (
@@ -24,9 +49,7 @@ export function LegalLinks() {
         </li>
       ))}
       <li>
-        <button type="button" className="legal-choice" onClick={openConsentDialog}>
-          {t('consent.dialog.title')}
-        </button>
+        <CookieChoiceButton />
       </li>
     </>
   );

@@ -26,6 +26,7 @@ export const fr = {
   'legal.cookies.consent': 'Retenir votre choix et sa date',
   'legal.cookies.preferences': 'Retenir le thème et la langue choisis',
   'legal.cookies.layout': 'Retenir l’affichage choisi',
+  'legal.cookies.welcome': 'Retenir que Djéli s’est déjà présentée',
   'legal.cookies.audience': 'Aucun outil n’est installé à ce jour',
   'legal.cookies.feed':
     'Trier «\u00A0À suivre\u00A0» selon vos lectures. Rien n’est encore enregistré',
@@ -112,6 +113,7 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.cookies.consent': 'Remember your choice and its date',
   'legal.cookies.preferences': 'Remember the theme and language you chose',
   'legal.cookies.layout': 'Remember the layout you chose',
+  'legal.cookies.welcome': 'Remember that Djéli has introduced herself',
   'legal.cookies.audience': 'No tool is installed today',
   'legal.cookies.feed': 'Sort “Up next” by what you read. Nothing is stored yet',
   'legal.cookies.necessary': 'Necessary cookie',

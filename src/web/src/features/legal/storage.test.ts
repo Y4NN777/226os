@@ -25,6 +25,9 @@ function isListed(key: string) {
 /** Deleted on sight, never written: an earlier version kept the display name in the browser. */
 const onlyDeleted = ['226os.displayName'];
 
+/** Written by the landing of `feature/landing/woven-welcome`: drop this line once both are joined. */
+const awaited = ['226os.djeliWelcomed'];
+
 // The cookies page must tell the truth: a new cookie or key fails here until it is listed.
 describe('the list of the cookies page', () => {
   it('names every browser storage key the site uses', () => {
@@ -44,7 +47,7 @@ describe('the list of the cookies page', () => {
 
   it('lists no key the code does not use', () => {
     const code = web.filter(({ file }) => !file.startsWith('features/legal/'));
-    for (const name of listed.filter((key) => key.startsWith('226os.'))) {
+    for (const name of listed.filter((key) => key.startsWith('226os.') && !awaited.includes(key))) {
       const used = code.some(({ text }) => text.includes(name.replace(/\*$/, '')));
       expect(used, name).toBe(true);
     }

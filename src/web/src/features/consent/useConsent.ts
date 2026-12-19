@@ -6,6 +6,11 @@ export function useConsent(): Consent | null {
   return useSyncExternalStore(subscribeConsent, getConsent, () => null);
 }
 
+/** Whether the person has answered, yes or no: what Djéli's welcome waits for on a phone. */
+export function useConsentDecided(): boolean {
+  return useConsent() !== null;
+}
+
 let isOpen = false;
 const listeners = new Set<() => void>();
 
