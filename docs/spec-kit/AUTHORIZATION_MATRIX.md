@@ -46,6 +46,15 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `POST /contribution-needs/{needId}/applications` | D | C (verified, not the project owner) | C | C | duplicate application, closed need, re-apply only after own withdrawal |
 | `GET /projects/{projectId}/applications` | D | O (owner only, C1) | O | D | third party denied; no count or data leak |
 | `PATCH /applications/{applicationId}` | D | applicant (withdraw) or project owner (accept, decline; C1) | O | D | cross-project IDOR, invalid state transition, no re-apply after decline |
+| `GET /projects/{projectId}/channels` (listProjectChannels, ADR-0017) | V | V | V | V | only the channels whose audience includes the caller; private project 404 to all but the owner |
+| `POST /projects/{projectId}/channels` | D | D | O | D | 403 on a public project, 404 on a private one |
+| `PATCH /channels/{channelId}` | D | D | O | D | 403 on a readable channel, 404 on one the caller cannot read |
+| `GET /channels/{channelId}/messages` | V | V | V | V | public: everyone; members: signed in; team: owner and members, else 404; the role of an unlisted member is shown to the team only |
+| `POST /channels/{channelId}/messages` | D | C | O | C | verified email; announcements: owner only; archived: 409; unreadable: 404 |
+| `DELETE /channel-messages/{messageId}` | D | author | O | D | the author erases the text; third party 403 on a readable channel, else 404 |
+| `GET /projects/{projectId}/members` | V | V | V | V | a member who chose not to be listed is returned to the team only |
+| `PATCH /projects/{projectId}/members/me` | D | member of the team | D | D | subject from session only; not in the team 404 |
+| `DELETE /projects/{projectId}/members/{username}` | D | oneself | O | D | third party 403 whether or not the person is in the team |
 | `GET /learn/series/{seriesId}/lessons/{lessonId}/progress`, `PUT` (lesson progress) | P1 | P1 | P1 | P1 | table deferred to a later migration |
 | `POST /learn/articles` | D (401) | C (verified) | C | C | unauthenticated 401, unverified 403, CSRF |
 | content relations via `links[]` on create/update | D | C: only the author of the source item, only to published public targets | O of source | remove only (below) | dangling/private target, non-author link |

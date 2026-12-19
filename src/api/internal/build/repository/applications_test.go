@@ -80,10 +80,13 @@ func TestCreateApplication(t *testing.T) {
 func TestDecideApplication(t *testing.T) {
 	var seen domain.ApplicationAccess
 	capture := func(a domain.ApplicationAccess) error { seen = a; return nil }
-	f := db(t, appLock, ok)
+	f := db(t, appLock, ok, ok) // the decision, then the applicant joins the team
 	if err := New(f).DecideApplication(t.Context(), appID, userID, "accepted", capture); err != nil || !f.committed ||
 		seen != (domain.ApplicationAccess{ApplicantID: bobID, OwnerID: userID, Status: "pending"}) {
 		t.Fatalf("decide %v %+v", err, seen)
+	}
+	if err := New(db(t, appLock, ok)).DecideApplication(t.Context(), appID, userID, "declined", allowApp); err != nil {
+		t.Fatalf("declined, nobody joins: %v", err)
 	}
 	tests := []struct {
 		name          string
@@ -101,7 +104,8 @@ func TestDecideApplication(t *testing.T) {
 		{name: "denied", f: db(t, appLock), id: appID, actor: userID, auth: func(domain.ApplicationAccess) error { return errDeny }, want: errDeny},
 		{name: "no longer pending", f: db(t, appLock, step{zero: true}), id: appID, actor: userID, auth: allowApp, want: domain.ErrStateConflict},
 		{name: "update", f: db(t, appLock, fail(errDB)), id: appID, actor: userID, auth: allowApp, want: errDB},
-		{name: "commit", f: db(t, appLock, ok), id: appID, actor: userID, auth: allowApp, commit: errDB, want: errDB},
+		{name: "join", f: db(t, appLock, ok, fail(errDB)), id: appID, actor: userID, auth: allowApp, want: errDB},
+		{name: "commit", f: db(t, appLock, ok, ok), id: appID, actor: userID, auth: allowApp, commit: errDB, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

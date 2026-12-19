@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  GOTOOLCHAIN: go1.27.4
+  GOTOOLCHAIN: go1.27.5
   # Immutability base for scripts/check-migrations.sh (pull request target branch; develop otherwise).
   MIGRATIONS_BASE_REF: origin/${{ github.base_ref || 'develop' }}
 

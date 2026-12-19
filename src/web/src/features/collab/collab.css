@@ -1,0 +1,194 @@
+/*
+ * Channels and team of a project: the channel list beside the conversation from 760px, above it
+ * below. Product spacing tokens and Astryx semantic colour tokens only.
+ */
+.collab {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.collab-side {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  min-width: 0;
+}
+.collab-channels ul {
+  display: flex;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+.collab-channels li {
+  flex: none;
+  max-width: 16rem;
+}
+.collab-channels-title {
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.collab-channel {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+.collab-channel > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collab-channel:hover {
+  background: var(--color-background-muted);
+}
+.collab-channel[aria-current='page'] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.collab-conversation {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 24rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-media);
+  background: var(--color-background-surface);
+}
+.collab-conversation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.collab-conversation-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.collab-conversation > .ui-state {
+  margin: var(--sp-4);
+}
+.collab-messages {
+  flex: 1;
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+  padding: var(--sp-4);
+}
+.collab-messages ol {
+  display: grid;
+  gap: var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.collab-message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.collab-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+.collab-message-remove {
+  margin-left: auto;
+}
+/* A pointer that can hover sees the action on the message it is about; touch and keyboard always reach it. */
+@media (hover: hover) {
+  .collab-message-remove:not(:focus-visible) {
+    opacity: 0;
+  }
+  .collab-message:hover .collab-message-remove {
+    opacity: 1;
+  }
+}
+.collab-role {
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.collab-conversation-foot {
+  margin-top: auto;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+.collab-composer {
+  display: grid;
+  gap: var(--sp-2);
+}
+.collab-composer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: end;
+}
+
+.collab-team {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.collab-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+  padding: var(--sp-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-media);
+  background: var(--color-background-surface);
+}
+.collab-person-main {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.collab-person > button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+@container (min-width: 760px) {
+  .collab {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+  .collab-channels ul {
+    display: grid;
+    overflow: visible;
+  }
+  .collab-channels li {
+    max-width: none;
+  }
+  .collab-channel {
+    min-height: 38px;
+  }
+  .collab-person {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .collab-person > button {
+    grid-column: auto;
+  }
+}

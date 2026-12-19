@@ -41,8 +41,8 @@ flowchart LR
 | Conteneur | Rôle | Technologie | Épinglé dans |
 |---|---|---|---|
 | `traefik` / `traefik-local` | seul point d'entrée, TLS, en-têtes de sécurité | Traefik v3.6, routes en fichier statique, sans socket Docker | [`compose.yaml`](../../compose.yaml), [`deploy/traefik/`](../../deploy/traefik/) |
-| `web` | sert le build Vite, repli SPA sur `index.html`, CSP | `nginxinc/nginx-unprivileged` | [`src/web/Dockerfile`](../../src/web/Dockerfile), [`src/web/nginx/`](../../src/web/nginx/) |
-| `api` | logique métier, `/api/v1`, `/healthz`, `/readyz` | Go 1.27.4, Chi v5, pgx v5, distroless `nonroot` | [`go.mod`](../../go.mod), [`src/api/Dockerfile`](../../src/api/Dockerfile) |
+| `web` | sert le build Vite, repli SPA sur `index.html`, CSP | `nginx` (Alpine slim), uid 101 | [`src/web/Dockerfile`](../../src/web/Dockerfile), [`src/web/nginx/`](../../src/web/nginx/) |
+| `api` | logique métier, `/api/v1`, `/healthz`, `/readyz` | Go 1.27.5, Chi v5, pgx v5, distroless `nonroot` | [`go.mod`](../../go.mod), [`src/api/Dockerfile`](../../src/api/Dockerfile) |
 | `postgres` | données, contraintes, recherche | `postgres:18`, volume `pgdata` | [`compose.yaml`](../../compose.yaml) |
 | `migrate` / `migrate-gated` | job ponctuel `goose up` | goose v3, distroless | [`src/api/Dockerfile`](../../src/api/Dockerfile) (cible `migrate`) |
 | `mailpit` | capte tout le courrier en `local-dev` | Mailpit v1.33.1 | [`compose.yaml`](../../compose.yaml) |

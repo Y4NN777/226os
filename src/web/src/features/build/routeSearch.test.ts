@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateBuildSearch } from './routeSearch';
+import { validateBuildSearch, validateProjectSearch } from './routeSearch';
 
 describe('validateBuildSearch', () => {
   it('keeps the values the API accepts', () => {
@@ -30,5 +30,22 @@ describe('validateBuildSearch', () => {
 
   it('keeps the other sorts', () => {
     expect(validateBuildSearch({ sort: 'created' })).toEqual({ sort: 'created' });
+  });
+});
+
+describe('validateProjectSearch', () => {
+  const channel = 'e4000000-0000-4000-8000-000000000001';
+  it('keeps a known page and the open channel', () => {
+    expect(validateProjectSearch({ tab: 'channels', channel })).toEqual({
+      tab: 'channels',
+      channel,
+    });
+    expect(validateProjectSearch({ tab: 'team', channel })).toEqual({ tab: 'team' });
+  });
+  it('drops everything else', () => {
+    expect(validateProjectSearch({ tab: 'admin', channel })).toEqual({});
+    expect(validateProjectSearch({ tab: 'channels', channel: '../../me' })).toEqual({
+      tab: 'channels',
+    });
   });
 });

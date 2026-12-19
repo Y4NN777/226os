@@ -61,6 +61,16 @@ type AuditLog struct {
 	Details    []byte
 }
 
+type ChannelMessage struct {
+	ID        pgtype.UUID
+	ChannelID pgtype.UUID
+	AuthorID  pgtype.UUID
+	BodyMd    pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	RemovedAt pgtype.Timestamptz
+	RemovedBy pgtype.UUID
+}
+
 type ContentRelation struct {
 	ID            pgtype.UUID
 	SourceType    string
@@ -243,11 +253,31 @@ type Project struct {
 	SearchDocument interface{}
 }
 
+type ProjectChannel struct {
+	ID         pgtype.UUID
+	ProjectID  pgtype.UUID
+	Kind       string
+	NeedID     pgtype.UUID
+	Name       pgtype.Text
+	Audience   string
+	CreatedBy  pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+	ArchivedAt pgtype.Timestamptz
+}
+
 type ProjectMaintainer struct {
 	ProjectID pgtype.UUID
 	UserID    pgtype.UUID
 	AddedBy   pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+}
+
+type ProjectMember struct {
+	ProjectID pgtype.UUID
+	UserID    pgtype.UUID
+	NeedID    pgtype.UUID
+	Listed    bool
+	JoinedAt  pgtype.Timestamptz
 }
 
 type ProjectTag struct {

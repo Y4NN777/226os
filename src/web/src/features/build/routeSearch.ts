@@ -49,3 +49,24 @@ export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
   if (view) out.view = view;
   return out;
 }
+
+/** The pages of a project beside its presentation. */
+export const projectTabs = ['channels', 'team'] as const;
+
+/** The open page of a project and, on the channels page, the open channel. Kept in the URL so it can be shared. */
+export interface ProjectSearch {
+  tab?: (typeof projectTabs)[number];
+  channel?: string;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Drops what is not a known page or a channel id, so a hand-written address never reaches the API as is. */
+export function validateProjectSearch(raw: Record<string, unknown>): ProjectSearch {
+  const tab = projectTabs.find((candidate) => candidate === raw.tab);
+  if (!tab) return {};
+  if (tab === 'channels' && typeof raw.channel === 'string' && UUID.test(raw.channel)) {
+    return { tab, channel: raw.channel };
+  }
+  return { tab };
+}

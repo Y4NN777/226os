@@ -17,7 +17,7 @@ if [[ ! -f "$scope" ]]; then
   exit 1
 fi
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.4}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"
 mkdir -p "$out"
 
 # Exclusion patterns: lines between the ```coverage-exclude-go fence markers.

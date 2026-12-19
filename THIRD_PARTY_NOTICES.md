@@ -57,10 +57,10 @@ Tags and digests are those pinned in the files. The licence column is the licenc
 | `axllent/mailpit@sha256:aef2aacc...` | local-dev mail catcher | MIT (as recorded in `AI_USAGE.md`, S0 mailer record) |
 | `traefik:v3.6@sha256:31267173...` | edge and local-dev router | MIT (traefik/traefik) |
 | `busybox:stable-musl@sha256:3c6ae800...` | one-shot `acme-init` helper in Compose (staging/production). **No longer in the API image** (removed 2026-11-12; the API image ships its own `/healthcheck` command) | GPL-2.0 per `TODO.md` S8 (observed fact); see the owner decision below |
-| `golang:1.27.4-alpine@sha256:0a5f7fe7...` | API build stage (not shipped) | BSD-3-Clause (golang/go) |
+| `golang:1.27.5-alpine@sha256:8a75a689...` | API build stage (not shipped) | BSD-3-Clause (golang/go) |
 | `gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c...` | API and migrate runtime base | Apache-2.0 (GoogleContainerTools/distroless); contains a minimal set of Debian files under their own licences |
 | `node:26-alpine@sha256:6bd9ab43...` | web build stage (not shipped) | Node.js licence, MIT-style with bundled third-party notices (`LICENSE` of nodejs/node) |
-| `nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4...` | web runtime base | nginx is BSD-2-Clause (nginx/nginx); the unprivileged image recipe is Apache-2.0 |
+| `nginx:stable-alpine-slim@sha256:21922466...` | web runtime base | nginx and the official image recipe are BSD-2-Clause (nginx/nginx, nginx/docker-nginx) |
 
 **Owner decision 2026-11-12:** runtime base images (including busybox, GPL-2.0, in the `acme-init` helper, and Alpine packages in the web image) are treated as deployed container images, not as bundled project code, so the GPL/LGPL ban of CADEV article 6 is read as applying to the project's own source and its declared dependencies. Residual risk: the organiser has not confirmed this reading. Optional follow-ups in `TODO.md` S8: ask the organiser (cadev@systalink.com), produce a licence report of the built images `api`, `migrate`, `web`. Busybox is already out of the API image. No image licence report exists yet.
 

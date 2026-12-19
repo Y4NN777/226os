@@ -1813,6 +1813,374 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/channels:
+    get:
+      operationId: listProjectChannels
+      tags:
+      - projects
+      summary: Channels of a project the caller may read
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /projects/{id}/channels
+        notes: 'Filtered by the audience of each channel: public, members (signed in) or team. Private project: owner only, else 404.'
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Readable channels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createProjectChannel
+      tags:
+      - projects
+      summary: Open a channel
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: owner
+        matrix: POST /projects/{id}/channels
+        notes: 'Verified email. Non-owner: 403 if public, 404 if private. At most 20 open channels of the owner; a name already used answers 409.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /channels/{channelId}:
+    patch:
+      operationId: updateChannel
+      tags:
+      - projects
+      summary: Change the audience, the name or the archive of a channel
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: owner
+        matrix: PATCH /channels/{id}
+        notes: 'Only a custom channel has a name and an archive (else 409). What the caller may not read answers 404.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ChannelId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelUpdate'
+      responses:
+        '200':
+          description: Updated channel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /channels/{channelId}/messages:
+    get:
+      operationId: listChannelMessages
+      tags:
+      - projects
+      summary: Messages of a channel, newest first
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /channels/{id}/messages
+        notes: 'What the caller may not read answers 404. author_role names a team member only to the team, or when that member chose to be listed.'
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ChannelId'
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelMessagePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createChannelMessage
+      tags:
+      - projects
+      summary: Write in a channel
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: member
+        matrix: POST /channels/{id}/messages
+        notes: 'Verified email. Announcements: owner only (403). Archived channel: 409. What the caller may not read answers 404. Limited to 20 messages per minute per user.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ChannelId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelMessageCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            Idempotency-Body-Omitted:
+              $ref: '#/components/headers/IdempotencyBodyOmitted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /channel-messages/{messageId}:
+    delete:
+      operationId: removeChannelMessage
+      tags:
+      - projects
+      summary: Remove a message
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: author|owner
+        matrix: DELETE /channel-messages/{id}
+        notes: 'The author erases the text; the project owner removes it from view. Anyone else: 403 if readable, else 404.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/MessageId'
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/members:
+    get:
+      operationId: listProjectMembers
+      tags:
+      - projects
+      summary: Team of a project
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /projects/{id}/members
+        notes: 'Owner first. A member who chose not to be listed is returned to the team only.'
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMemberList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/members/me:
+    patch:
+      operationId: updateMyMembership
+      tags:
+      - projects
+      summary: Choose to appear in the team outside it
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: member of the team
+        matrix: PATCH /projects/{id}/members/me
+        notes: 'Subject from session only. Not in the team: 404.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipUpdate'
+      responses:
+        '204':
+          description: Recorded
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/members/{username}:
+    delete:
+      operationId: removeProjectMember
+      tags:
+      - projects
+      summary: Leave a team, or remove someone from it
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: owner|self
+        matrix: DELETE /projects/{id}/members/{username}
+        notes: 'Anyone else: 403 whether or not the person is in the team.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/Username'
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /learn/articles:
     get:
       operationId: listLearnArticles
@@ -2455,6 +2823,20 @@ components:
       in: path
       required: true
       description: applicationId (UUID).
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      description: channelId (UUID).
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      description: messageId (UUID).
       schema:
         $ref: '#/components/schemas/Uuid'
     ArticleId:
@@ -4798,6 +5180,223 @@ components:
           - 'null'
           maxLength: 512
           description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
+    ChannelKind:
+      type: string
+      description: announcements and discussion exist once per project; need once per contribution need; custom is opened by the owner.
+      enum:
+      - announcements
+      - discussion
+      - need
+      - custom
+    ChannelAudience:
+      type: string
+      description: Who reads the channel. public is everyone; members is any signed-in account; team is the owner and the members of the project.
+      enum:
+      - public
+      - members
+      - team
+    TeamRole:
+      type: string
+      description: Place of a person in the team.
+      enum:
+      - owner
+      - member
+    Channel:
+      type: object
+      description: One channel the caller may read.
+      required:
+      - id
+      - project_id
+      - kind
+      - name
+      - need_id
+      - need_status
+      - audience
+      - can_write
+      - created_at
+      - archived_at
+      - last_message_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        project_id:
+          $ref: '#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        name:
+          type: string
+          minLength: 0
+          maxLength: 150
+          description: Name of a custom channel or title of the need; empty for announcements and discussion.
+        need_id:
+          anyOf:
+          - $ref: '#/components/schemas/Uuid'
+          - type: 'null'
+        need_status:
+          anyOf:
+          - $ref: '#/components/schemas/NeedStatus'
+          - type: 'null'
+        audience:
+          $ref: '#/components/schemas/ChannelAudience'
+        can_write:
+          type: boolean
+          description: Whether the caller may write here now.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        archived_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        last_message_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+      additionalProperties: false
+    ChannelList:
+      type: object
+      description: The channels of a project, bounded.
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+          maxItems: 200
+      additionalProperties: false
+    ChannelCreate:
+      type: object
+      description: A channel of the owner.
+      required:
+      - name
+      - audience
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 40
+        audience:
+          $ref: '#/components/schemas/ChannelAudience'
+      additionalProperties: false
+    ChannelUpdate:
+      type: object
+      description: Omitted fields are unchanged.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 40
+        audience:
+          $ref: '#/components/schemas/ChannelAudience'
+        archived:
+          type: boolean
+      minProperties: 1
+      additionalProperties: false
+    ChannelMessage:
+      type: object
+      description: One message.
+      required:
+      - id
+      - channel_id
+      - author
+      - author_role
+      - body
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        channel_id:
+          $ref: '#/components/schemas/Uuid'
+        author:
+          $ref: '#/components/schemas/AuthorRef'
+        author_role:
+          anyOf:
+          - $ref: '#/components/schemas/TeamRole'
+          - type: 'null'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Markdown.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    ChannelMessageCreate:
+      type: object
+      description: A message.
+      required:
+      - body
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      additionalProperties: false
+    ChannelMessagePage:
+      type: object
+      description: Page of messages, newest first.
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelMessage'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
+    ProjectMember:
+      type: object
+      description: One person of the team.
+      required:
+      - member
+      - role
+      - need_title
+      - listed
+      - joined_at
+      properties:
+        member:
+          $ref: '#/components/schemas/AuthorRef'
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        need_title:
+          type: string
+          minLength: 0
+          maxLength: 150
+          description: Need the person joined for; empty for the owner.
+        listed:
+          type: boolean
+          description: Whether the person appears outside the team.
+        joined_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    ProjectMemberList:
+      type: object
+      description: The team, bounded.
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectMember'
+          maxItems: 200
+      additionalProperties: false
+    MembershipUpdate:
+      type: object
+      description: The choice of a member.
+      required:
+      - listed
+      properties:
+        listed:
+          type: boolean
       additionalProperties: false
     ArticleSummary:
       type: object

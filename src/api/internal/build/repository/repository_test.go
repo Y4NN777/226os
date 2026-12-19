@@ -234,7 +234,7 @@ func TestURLTaken(t *testing.T) {
 
 func TestCreateProject(t *testing.T) {
 	links := []domain.LinkRef{{Type: "question", ID: qID}, {Type: "resource", ID: qID}, {Type: "article", ID: qID}}
-	f := db(t, rows([]any{uid(projID)}), ok, ok, yes, yes, yes)
+	f := db(t, rows([]any{uid(projID)}), ok, ok, yes, yes, yes, ok)
 	id, err := New(f).CreateProject(t.Context(), newProject(links...))
 	if err != nil || id != projID || !f.committed {
 		t.Fatalf("create %q %v committed %v", id, err, f.committed)
@@ -242,7 +242,7 @@ func TestCreateProject(t *testing.T) {
 	// No technologies: no tag statements at all.
 	in := newProject()
 	in.Technologies = nil
-	if _, err := New(db(t, rows([]any{uid(projID)}))).CreateProject(t.Context(), in); err != nil {
+	if _, err := New(db(t, rows([]any{uid(projID)}), ok)).CreateProject(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
 
@@ -266,7 +266,8 @@ func TestCreateProject(t *testing.T) {
 		{name: "unknown link type", f: db(t, rows([]any{uid(projID)}), ok, ok), in: newProject(domain.LinkRef{Type: "series", ID: qID}), want: domain.ErrLinkTarget},
 		{name: "link error", f: db(t, rows([]any{uid(projID)}), ok, ok, fail(errDB)), in: newProject(domain.LinkRef{Type: "question", ID: qID}), want: errDB},
 		{name: "unusable target", f: db(t, rows([]any{uid(projID)}), ok, ok, no), in: newProject(domain.LinkRef{Type: "article", ID: qID}), want: domain.ErrLinkTarget},
-		{name: "commit", f: db(t, rows([]any{uid(projID)}), ok, ok), in: newProject(), commit: errDB, want: errDB},
+		{name: "channels", f: db(t, rows([]any{uid(projID)}), ok, ok, fail(errDB)), in: newProject(), want: errDB},
+		{name: "commit", f: db(t, rows([]any{uid(projID)}), ok, ok, ok), in: newProject(), commit: errDB, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -431,7 +432,7 @@ func TestProjectAccess(t *testing.T) {
 
 func TestCreateNeed(t *testing.T) {
 	in := domain.NewNeed{ProjectID: projID, CreatedBy: userID, Title: "Backend Go", Description: "D", Lang: "fr", Skills: []string{"go"}}
-	f := db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok)
+	f := db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok, ok)
 	n, err := New(f).CreateNeed(t.Context(), in, allow)
 	want := domain.Need{ID: needID, ProjectID: projID, Title: "Backend Go", Description: "D", Lang: "fr", Status: "open", Skills: []string{"go"}, CreatedAt: ts().Time}
 	if err != nil || !reflect.DeepEqual(n, want) || !f.committed {
@@ -455,7 +456,8 @@ func TestCreateNeed(t *testing.T) {
 		{name: "insert", f: db(t, access, fail(errDB)), in: in, auth: allow, want: errDB},
 		{name: "ensure tags", f: db(t, access, rows([]any{uid(needID), "open", ts()}), fail(errDB)), in: in, auth: allow, want: errDB},
 		{name: "skills", f: db(t, access, rows([]any{uid(needID), "open", ts()}), ok, fail(errDB)), in: in, auth: allow, want: errDB},
-		{name: "commit", f: db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok), in: in, auth: allow, commit: errDB, want: errDB},
+		{name: "channel", f: db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok, fail(errDB)), in: in, auth: allow, want: errDB},
+		{name: "commit", f: db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok, ok), in: in, auth: allow, commit: errDB, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
