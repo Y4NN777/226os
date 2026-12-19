@@ -1,7 +1,7 @@
 import type { components } from '../../api/schema';
 import { Avatar } from '../../components/Avatar';
-import { CountryCode } from '../../components/CountryCode';
-import { CodeIcon, FileTextIcon, MessageIcon } from '../../components/icons';
+import { countryName } from '../../components/CountryCode';
+import { CodeIcon, FileTextIcon, MapPinIcon, MessageIcon } from '../../components/icons';
 import { ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
@@ -10,6 +10,7 @@ import { TopicList } from '../../components/TopicTag';
 import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
+import { subjectsOf, Weave } from '../landing/weave';
 import { NeedsBadge, ProjectCover } from '../build/ProjectCard';
 
 type Question = components['schemas']['Question'];
@@ -20,7 +21,7 @@ type VerificationStatus = components['schemas']['VerificationStatus'];
 
 /**
  * The member home's rows (prototype accueil.html `ul.list > li.row`), built on the shared
- * List/ListRow, StatusBadge, TagList, CountryCode, Meta and Avatar. Only contract fields.
+ * List/ListRow, StatusBadge, TopicList, Meta and Avatar. Only contract fields.
  */
 
 /** Formats a timestamp as a medium date in UTC, so server and browser agree on the day. */
@@ -31,19 +32,20 @@ export function formatDate(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
-/** Country name in the UI language from an ISO 3166-1 alpha-2 code; the code itself if unknown. */
-export function countryName(code: string, locale: Locale): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
+/** How many countries a row names before it says « +n ». */
+const ROW_COUNTRIES = 3;
 
-/** A country code chip with its full name for assistive technology. */
-export function Country({ code }: { code: string }) {
+/** Countries in words, in the language of the interface; never the bare codes. */
+export function Countries({ codes }: { codes: readonly string[] }) {
   const { locale } = useI18n();
-  return <CountryCode code={code} name={countryName(code, locale)} />;
+  const names = codes.slice(0, ROW_COUNTRIES).map((code) => countryName(code, locale));
+  const more = codes.length - names.length;
+  return (
+    <MetaItem icon={MapPinIcon}>
+      {names.join(', ')}
+      {more > 0 ? ` +${String(more)}` : ''}
+    </MetaItem>
+  );
 }
 
 /** Verification as a status pill; claimed and disputed keep their own word. */
@@ -81,7 +83,7 @@ export function QuestionRow({ question }: { question: Question }) {
       meta={
         <Meta>
           <MetaItem>{author.name}</MetaItem>
-          {question.country ? <Country code={question.country} /> : null}
+          {question.country ? <Countries codes={[question.country]} /> : null}
           <MetaItem>
             <time dateTime={question.created_at}>{formatDate(question.created_at, locale)}</time>
           </MetaItem>
@@ -97,6 +99,11 @@ export function QuestionRow({ question }: { question: Question }) {
   );
 }
 
+/** What the cloth of a resource is woven from: the same on the landing and on the home. */
+export function resourceSubjects(resource: Resource) {
+  return subjectsOf([resource.category, ...resource.sdk_languages.map((sdk) => sdk.language)]);
+}
+
 /** A resource as a list row. */
 export function ResourceRow({ resource }: { resource: Resource }) {
   const { t, locale } = useI18n();
@@ -105,14 +112,21 @@ export function ResourceRow({ resource }: { resource: Resource }) {
     <ListRow
       title={resource.name}
       href={`/discover/${resource.id}`}
-      lead={<Avatar name={resource.name} />}
+      lead={
+        <span className="feed-tile" aria-hidden="true">
+          <Weave
+            name={resource.name}
+            subjects={resourceSubjects(resource)}
+            width={96}
+            height={96}
+          />
+        </span>
+      }
       excerpt={resource.summary}
       meta={
         <Meta>
           <MetaItem>{t('feed.catalog.provider', { name: resource.provider.name })}</MetaItem>
-          {resource.countries.slice(0, 4).map((code) => (
-            <Country key={code} code={code} />
-          ))}
+          {resource.countries.length > 0 ? <Countries codes={resource.countries} /> : null}
         </Meta>
       }
       aside={

@@ -158,6 +158,24 @@ describe('HomePage', () => {
     expect(ask.querySelector('svg.dj')).not.toBeNull();
   });
 
+  it('writes the countries of the catalogue in words, beside a cloth and not initials', async () => {
+    setLanguages(['fr-FR']);
+    signedIn(() =>
+      jsonResponse({
+        ...page,
+        items: [{ ...resource('1', 'Mobile Money Alpha'), countries: ['CI', 'SN'] }],
+      }),
+    );
+    await renderApp('/');
+    const row = (await screen.findByRole('link', { name: 'Mobile Money Alpha' })).closest(
+      'li',
+    ) as HTMLElement;
+    expect(within(row).getByText('Côte d’Ivoire, Sénégal')).toBeVisible();
+    expect(within(row).queryByText('CI')).toBeNull();
+    expect(row.querySelector('.feed-tile svg')).not.toBeNull();
+    expect(row.querySelector('.astryx-avatar')).toBeNull();
+  });
+
   it('greets in English too', async () => {
     setLanguages(['en-US']);
     signedIn(() => jsonResponse(page));
@@ -267,7 +285,7 @@ describe('HomePage', () => {
     await catalogue.findByRole('link', { name: 'Mobile Money Alpha' });
     expect(catalogue.getAllByText('Vérifié')).toHaveLength(2);
     expect(catalogue.getAllByText('le 1 nov. 2026')).toHaveLength(2);
-    expect(catalogue.getAllByText('BF')).toHaveLength(2);
+    expect(catalogue.getAllByText('Burkina Faso')).toHaveLength(2);
 
     const built = within(section('Projets à rejoindre'));
     await built.findByRole('link', { name: 'momo-sdk' });

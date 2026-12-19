@@ -12,7 +12,7 @@ import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { categoryLabel } from '../discover/categories';
-import { Country, formatDate, VerificationStatusBadge } from '../home/rows';
+import { Countries, formatDate, resourceSubjects, VerificationStatusBadge } from '../home/rows';
 import { signInHref } from '../solve/signIn';
 import { Globe } from './Globe';
 import './landing.css';
@@ -302,16 +302,19 @@ function Catalogue() {
               href={`/discover/${resource.id}`}
               lead={
                 <span className="lp-swatch">
-                  <Weave name={resource.name} width={120} height={120} />
+                  <Weave
+                    name={resource.name}
+                    subjects={resourceSubjects(resource)}
+                    width={96}
+                    height={96}
+                  />
                 </span>
               }
               excerpt={resource.summary}
               meta={
                 <Meta>
                   <MetaItem>{categoryLabel(resource.category, t)}</MetaItem>
-                  {resource.countries.slice(0, 4).map((code) => (
-                    <Country key={code} code={code} />
-                  ))}
+                  {resource.countries.length > 0 ? <Countries codes={resource.countries} /> : null}
                   <MetaItem>
                     {t('landing.catalogue.updated', {
                       date: formatDate(resource.updated_at, locale),

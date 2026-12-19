@@ -151,6 +151,21 @@
   outline-offset: 2px;
 }
 
+/* The cloth of a catalogue entry, in place of initials. */
+.feed-tile {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.feed-tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* For somebody who has no project here yet. */
 .feed-show {
   display: flex;

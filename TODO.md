@@ -676,6 +676,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] Home: the cloth beside the problem follows the chosen trade; Djéli's head replaces every generic sparkle. Tests: `HomePage.test.tsx`, `oneName.test.ts`.
 - [x] Projects and home: four cards a row from 1280 px, one on a phone. Tests: `build/grid.test.ts`.
 - [x] A project's name is written once, beside its cloth. Tests: `ProjectCard.test.tsx`.
+- [x] Home catalogue: countries in words and a cloth tile. Tests: `HomePage.test.tsx`.
 - [ ] Owner: open `support@226os.tech` (no MX record on 2026-12-19), then set `works` to true. Until then nobody can ask to be removed from Connect (ADR-0016).
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
