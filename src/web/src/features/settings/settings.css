@@ -121,3 +121,16 @@
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
 }
+
+/* What a deletion does: one fact per line, at reading width. */
+.settings-consequences {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: 68ch;
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.settings-password {
+  width: min(100%, 360px);
+}

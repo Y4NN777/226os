@@ -52,6 +52,9 @@ export const tokens: Record<string, Token> = {
   '--color-on-info-muted': ['#1F4FA8', '#9CC4FF'],
   '--color-warning-muted': ['#FBEFD9', '#3A2D12'],
   '--color-on-warning-muted': ['#8A540D', '#F3C46F'],
+  // Real danger only (deleting an account): the product red, not the Astryx pink.
+  '--color-error': ['#B42318', '#FFB0A8'],
+  '--color-on-error': ['#FFFFFF', '#3E1F1C'],
   '--color-error-muted': ['#FCE8E5', '#3E1F1C'],
   '--color-on-error-muted': ['#B42318', '#FFB0A8'],
   '--color-icon-secondary': ['#576454', '#C1CCB9'],

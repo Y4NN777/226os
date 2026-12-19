@@ -11,6 +11,7 @@ import * as learn from '../features/learn/messages';
 import * as legal from '../features/legal/messages';
 import * as profile from '../features/profile/messages';
 import * as search from '../features/search/messages';
+import * as settings from '../features/settings/messages';
 import * as solve from '../features/solve/messages';
 
 /** Supported interface languages. */
@@ -337,6 +338,7 @@ const fr = {
   ...connect.fr,
   ...consent.fr,
   ...legal.fr,
+  ...settings.fr,
 };
 
 /** Every key of the French catalogue; French is the source, English must have the same keys. */
@@ -358,6 +360,7 @@ const en: Record<MessageKey, string> = {
   ...connect.en,
   ...consent.en,
   ...legal.en,
+  ...settings.en,
 };
 
 /** Messages per locale; a missing English key falls back to French in `translate`. */
@@ -380,6 +383,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   connect.fr,
   consent.fr,
   legal.fr,
+  settings.fr,
 ];
 
 /** The merged catalogues, consumed by `translate`. */

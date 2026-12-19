@@ -52,6 +52,7 @@ describe('Graphite & Lime theme tokens', () => {
     ['--color-text-success', '--color-background-surface', 4.5],
     ['--color-text-warning', '--color-background-surface', 4.5],
     ['--focus-outline-color', '--color-background-surface', 3],
+    ['--color-on-error', '--color-error', 4.5],
     ['--color-track', '--color-background-surface', 3],
     ['--color-track', '--color-background-popover', 3],
   ])('%s on %s meets WCAG contrast %s:1 in light and dark', (fg, bg, min) => {

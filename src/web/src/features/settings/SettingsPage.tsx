@@ -3,7 +3,14 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { ReactNode } from 'react';
-import { EyeIcon, LinkIcon, SlidersIcon, UserIcon, type SvgIcon } from '../../components/icons';
+import {
+  EyeIcon,
+  FileTextIcon,
+  LinkIcon,
+  SlidersIcon,
+  UserIcon,
+  type SvgIcon,
+} from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -12,6 +19,7 @@ import { useThemePreference, type ThemeMode } from '../../theme/ThemeProvider';
 import { DisplayName } from './DisplayName';
 import { ProfileLinks } from './ProfileLinks';
 import { ProfileVisibility } from './ProfileVisibility';
+import { YourData } from './YourData';
 import './settings.css';
 
 /** Theme choices, in radio order. */
@@ -28,6 +36,7 @@ const sections = [
   { id: 'liens', key: 'links', icon: LinkIcon },
   { id: 'preferences', key: 'preferences', icon: SlidersIcon },
   { id: 'confidentialite', key: 'privacy', icon: EyeIcon },
+  { id: 'donnees', key: 'data', icon: FileTextIcon },
 ] as const satisfies readonly {
   id: string;
   key: string;
@@ -152,6 +161,9 @@ export function SettingsPage() {
           </SettingsSection>
           <SettingsSection id="confidentialite" sectionKey="privacy">
             <ProfileVisibility />
+          </SettingsSection>
+          <SettingsSection id="donnees" sectionKey="data">
+            <YourData />
           </SettingsSection>
         </VStack>
       </div>
