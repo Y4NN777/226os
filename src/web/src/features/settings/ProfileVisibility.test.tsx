@@ -56,12 +56,14 @@ describe('Profile visibility setting (parametres)', () => {
     expect(privacySection().queryByRole('button', { name: 'Enregistrer' })).toBeNull();
   });
 
-  it('says that bylines still show the name and username', async () => {
+  it('says that what is published stays signed, by the pseudonym or the chosen name', async () => {
     setLanguages(['en-US']);
     member({ 'GET /me': () => jsonResponse({ account: memberAccount, profile }) });
     await renderApp('/parametres');
     expect(
-      await screen.findByText(/your name and username always show on what you publish/i),
+      await screen.findByText(
+        /what you publish stays signed, with your username or the name you chose/i,
+      ),
     ).toBeInTheDocument();
   });
 

@@ -38,7 +38,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     setLanguages(['fr-FR']);
     member();
     await renderApp('/parametres');
-    expect(await screen.findByLabelText(/Nom d’affichage/)).toHaveValue('Awa Traoré');
+    expect(await screen.findByLabelText(/Nom affiché/)).toHaveValue('Awa Traoré');
   });
 
   it('invites an anonymous visitor to sign in instead of showing the form', async () => {
@@ -48,23 +48,25 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(
       await screen.findByRole('link', { name: 'Connectez-vous pour modifier votre nom' }),
     ).toHaveAttribute('href', '/connexion?next=%2Fparametres');
-    expect(screen.queryByLabelText(/Nom d’affichage/)).toBeNull();
+    expect(screen.queryByLabelText(/Nom affiché/)).toBeNull();
   });
 
   it('rejects an empty name on submit and sends nothing', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member();
     await renderApp('/parametres');
-    await userEvent.setup({ delay: null }).clear(await screen.findByLabelText(/Nom d’affichage/));
+    await userEvent.setup({ delay: null }).clear(await screen.findByLabelText(/Nom affiché/));
     await userEvent.setup({ delay: null }).click(
       within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
         name: 'Enregistrer',
       }),
     );
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Saisissez un nom d’affichage.');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Saisissez un nom, ou choisissez votre pseudo.',
+      );
     });
-    expect(screen.getByLabelText(/Nom d’affichage/)).toBeInvalid();
+    expect(screen.getByLabelText(/Nom affiché/)).toBeInvalid();
     expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(0);
   });
 
@@ -79,7 +81,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     await userEvent.setup({ delay: null }).tab();
     // Astryx keeps an aria-live region with role "alert" between tests, so check the field itself.
     expect(input).toBeValid();
-    expect(screen.queryByText(/at least|Enter a display name/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least|Enter a name/)).not.toBeInTheDocument();
     await userEvent.setup({ delay: null }).click(
       within(screen.getByRole('region', { name: 'Profile' })).getByRole('button', {
         name: 'Save',
@@ -100,7 +102,7 @@ describe('SettingsPage display-name form (live profile)', () => {
       },
     });
     await renderApp('/parametres');
-    const input = await screen.findByLabelText(/Nom d’affichage/);
+    const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, '  Awa K.  ');
     await userEvent.setup({ delay: null }).click(
@@ -121,7 +123,7 @@ describe('SettingsPage display-name form (live profile)', () => {
       'PATCH /me/profile': () => jsonResponse({ ...profile, display_name: 'Awa K.' }),
     });
     await renderApp('/parametres');
-    const input = await screen.findByLabelText(/Nom d’affichage/);
+    const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'Awa K.');
     await userEvent.setup({ delay: null }).click(
@@ -134,6 +136,57 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(localStorage.getItem('226os.displayName')).toBeNull();
   });
 
+  it('offers the pseudonym alone, previews it and makes it the shown name', async () => {
+    setLanguages(['fr-FR']);
+    let sent: unknown;
+    member({
+      'PATCH /me/profile': async (request: Request) => {
+        sent = await request.json();
+        return jsonResponse({ ...profile, display_name: 'awa' });
+      },
+    });
+    await renderApp('/parametres');
+    const user = userEvent.setup({ delay: null });
+    const group = within(await screen.findByRole('radiogroup', { name: 'Comment on vous voit' }));
+    expect(group.getByRole('radio', { name: 'Un nom et mon pseudo' })).toBeChecked();
+    const preview = screen.getByRole('group', { name: 'Aperçu' });
+    expect(preview).toHaveTextContent('Awa Traoré@awa');
+    const input = screen.getByLabelText(/Nom affiché/);
+    await user.clear(input);
+    await user.type(input, 'Awa K.');
+    expect(preview).toHaveTextContent('Awa K.@awa');
+
+    await user.click(group.getByRole('radio', { name: 'Mon pseudo' }));
+    expect(preview.textContent).toBe('awa');
+    expect(screen.queryByLabelText(/Nom affiché/)).toBeNull();
+    await user.click(
+      within(screen.getByRole('region', { name: 'Profil' })).getByRole('button', {
+        name: 'Enregistrer',
+      }),
+    );
+    await waitFor(() => {
+      expect(sent).toEqual({ display_name: 'awa' });
+    });
+    expect(await screen.findByRole('button', { name: 'awa' })).toBeInTheDocument();
+  });
+
+  it('starts on the pseudonym for someone known by it, with an empty name to fill', async () => {
+    setLanguages(['en-US']);
+    member({
+      'GET /me': () =>
+        jsonResponse({
+          account: { ...memberAccount, display_name: 'awa' },
+          profile: { ...profile, display_name: 'awa' },
+        }),
+    });
+    await renderApp('/parametres');
+    const user = userEvent.setup({ delay: null });
+    const group = within(await screen.findByRole('radiogroup', { name: 'How people see you' }));
+    expect(group.getByRole('radio', { name: 'My username' })).toBeChecked();
+    await user.click(group.getByRole('radio', { name: 'A name and my username' }));
+    expect(screen.getByLabelText(/Display name/)).toHaveValue('');
+  });
+
   it('shows the server violation on the name field', async () => {
     setLanguages(['fr-FR']);
     member({
@@ -143,7 +196,7 @@ describe('SettingsPage display-name form (live profile)', () => {
         }),
     });
     await renderApp('/parametres');
-    const input = await screen.findByLabelText(/Nom d’affichage/);
+    const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'Awa');
     await userEvent.setup({ delay: null }).click(
@@ -156,7 +209,7 @@ describe('SettingsPage display-name form (live profile)', () => {
         'Le nom doit contenir 80 caractères au plus.',
       );
     });
-    expect(screen.getByLabelText(/Nom d’affichage/)).toBeInvalid();
+    expect(screen.getByLabelText(/Nom affiché/)).toBeInvalid();
     expect(screen.queryByText('Nom enregistré.')).toBeNull();
   });
 
@@ -164,7 +217,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     setLanguages(['fr-FR']);
     member();
     await renderApp('/parametres');
-    const input = await screen.findByLabelText(/Nom d’affichage/);
+    const input = await screen.findByLabelText(/Nom affiché/);
     await userEvent.setup({ delay: null }).clear(input);
     await userEvent.setup({ delay: null }).type(input, 'Moussa');
     await selectSegment(screen.getByRole('radio', { name: 'English' }));
@@ -208,9 +261,7 @@ describe('SettingsPage layout', () => {
       within(screen.getByRole('region', { name: 'Préférences' })).getByText('Thème'),
     ).toBeVisible();
     expect(
-      await within(screen.getByRole('region', { name: 'Profil' })).findByLabelText(
-        /Nom d’affichage/,
-      ),
+      await within(screen.getByRole('region', { name: 'Profil' })).findByLabelText(/Nom affiché/),
     ).toBeVisible();
     expect(
       await within(screen.getByRole('region', { name: 'Confidentialité' })).findByRole(

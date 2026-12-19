@@ -22,5 +22,10 @@ export function DisplayName() {
   }
   if (me.isPending) return <LoadingState />;
   if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
-  return <DisplayNameForm initialName={me.data.profile.display_name} />;
+  return (
+    <DisplayNameForm
+      initialName={me.data.profile.display_name}
+      username={me.data.profile.username}
+    />
+  );
 }
