@@ -1,5 +1,6 @@
 import { Link } from '@astryxdesign/core/Link';
 
+/** An item shown as a tile by `LinkedItems`. */
 export interface LinkedItem {
   key: string;
   /** The kind of content ("Question", "Projet"), written above the title, outside the link. */

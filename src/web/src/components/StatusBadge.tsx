@@ -15,6 +15,7 @@ import {
   type SvgIcon,
 } from './icons';
 
+/** The states a content item can show as a badge; each has its own label, icon and tint. */
 export type StatusKind =
   | 'verified'
   | 'stale'
