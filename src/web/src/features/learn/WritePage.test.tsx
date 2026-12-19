@@ -50,15 +50,14 @@ async function fillIn(field: HTMLElement, text: string) {
 
 async function fillRequired(title = 'Vérifier un webhook signé') {
   await fillIn(await screen.findByRole('textbox', { name: /^Titre/ }), title);
-  await fillIn(
-    screen.getByRole('textbox', { name: /^Contenu/ }),
-    'Calculez le HMAC puis comparez.',
-  );
+  await fillIn(screen.getByRole('textbox', { name: /^Texte/ }), 'Calculez le HMAC puis comparez.');
   await fillTags(screen.getByRole('combobox', { name: /^Étiquettes/ }), 'go, webhook');
 }
 
 async function publish() {
-  await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Publier' }));
+  await userEvent
+    .setup({ delay: null })
+    .click(screen.getByRole('button', { name: 'Publier l’article' }));
 }
 
 async function bodyOf(request: Request) {
@@ -126,7 +125,7 @@ describe('ecrire page', () => {
     await renderApp('/ecrire');
     await fillRequired();
     // Default delay on purpose: the guard is asserted for two clicks a tick apart, as a user makes.
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Publier' }));
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Publier l’article' }));
     await screen.findByRole('heading', { name: 'Article publié' });
     expect(callsTo(fetchMock, 'POST /learn/articles')).toHaveLength(1);
   });
@@ -225,7 +224,7 @@ describe('ecrire page', () => {
     expect(await screen.findByText('Le titre doit faire entre 5 et 200 caractères.')).toBeVisible();
     expect(screen.getByText('Le résumé ne doit pas dépasser 500 caractères.')).toBeVisible();
     expect(screen.getByText(/^Indiquez de 1 à 5 étiquettes/)).toBeVisible();
-    expect(screen.getByText('Choisissez un sujet de la liste.')).toBeVisible();
+    expect(screen.getByText('Choisissez un thème de la liste.')).toBeVisible();
     expect(screen.queryByText('Impossible de publier l’article')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Article publié' })).toBeNull();
   });
@@ -249,14 +248,16 @@ describe('ecrire page', () => {
     await renderApp('/ecrire');
     await fillRequired();
     await fillIn(screen.getByRole('textbox', { name: /^Résumé/ }), 'Un résumé court.');
-    await selectSegment(screen.getByRole('radio', { name: 'Tutoriel' }));
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Mettre en œuvre' }));
     await selectSegment(screen.getByRole('radio', { name: 'Avancé' }));
     // The closed list of the tags also has « Agents IA »: jsdom does not hide a closed popover.
     expect(screen.getByRole('combobox', { name: /^Étiquettes/ })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    const topic = screen.getByRole('combobox', { name: /Sujet/ });
+    const topic = screen.getByRole('combobox', { name: /Thème/ });
     await userEvent.setup({ delay: null }).click(topic);
     const list = document.getElementById(topic.getAttribute('aria-controls') ?? '');
     await userEvent
@@ -274,13 +275,13 @@ describe('ecrire page', () => {
     });
   });
 
-  it('offers the 14 learn topics', async () => {
+  it('offers the 14 themes', async () => {
     setLanguages(['fr-FR']);
     mockApi(member);
     await renderApp('/ecrire');
     await userEvent
       .setup({ delay: null })
-      .click(await screen.findByRole('combobox', { name: /Sujet/ }));
+      .click(await screen.findByRole('combobox', { name: /Thème/ }));
     const options = await screen.findAllByRole('option');
     expect(options).toHaveLength(14);
   });
@@ -293,25 +294,37 @@ describe('ecrire page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Write an article' }),
     ).toBeVisible();
     await fillIn(screen.getByRole('textbox', { name: /^Title/ }), 'Verify a signed webhook');
-    await fillIn(screen.getByRole('textbox', { name: /^Content/ }), 'Compute the HMAC.');
+    await fillIn(screen.getByRole('textbox', { name: /^Text$/ }), 'Compute the HMAC.');
     await fillTags(screen.getByRole('combobox', { name: /^Tags/ }), 'Security');
     expect(screen.getByText('Security')).toBeVisible();
-    await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Publish' }));
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Publish the article' }));
     await screen.findByRole('heading', { name: 'Article published' });
 
     const [request] = callsTo(fetchMock, 'POST /learn/articles');
     expect(await bodyOf(request as Request)).toMatchObject({ lang: 'en', tags: ['securite'] });
   });
 
-  it('lays the form out as the prototype: breadcrumb, tips beside it, a way back', async () => {
+  it('asks for the article first, then its angle and theme, with a way back', async () => {
     setLanguages(['fr-FR']);
     mockApi(member);
     await renderApp('/ecrire');
-    await screen.findByRole('textbox', { name: /^Titre/ });
-    const crumbs = screen.getByRole('navigation', { name: 'Apprendre' });
-    expect(crumbs).toHaveTextContent('Écrire un article');
-    const tips = screen.getByRole('complementary', { name: 'Conseils' });
-    expect(tips).toHaveTextContent('Un seul sujet par article.');
+    expect(await screen.findByRole('textbox', { name: /^Titre/ })).toHaveAttribute(
+      'placeholder',
+      'Ex. Rejouer une tâche sans la doubler',
+    );
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
+    expect(within(trail).getByRole('link', { name: 'Apprendre' })).toHaveAttribute(
+      'href',
+      '/apprendre',
+    );
+    const angles = screen.getByRole('group', { name: 'Angle' });
+    expect(within(angles).getByRole('button', { name: 'Comprendre' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByRole('complementary')).toBeNull();
     expect(screen.getByRole('link', { name: 'Annuler' })).toHaveAttribute('href', '/apprendre');
   });
 
