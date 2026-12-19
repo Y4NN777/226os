@@ -2492,6 +2492,41 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /learn/industry-links:
+    get:
+      operationId: listIndustryLinks
+      tags:
+      - learn
+      summary: List recent links to posts published elsewhere (ADR-0020)
+      description: Titles and addresses read from a fixed list of openly licensed feeds, newest first. Never the text,
+        an image or the author. Empty while the feed is switched off.
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: anonymous|member
+        notes: Public. Holds nothing about a person, and nothing is recorded about the reader.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: theme
+        in: query
+        schema:
+          $ref: '#/components/schemas/IndustryTheme'
+      responses:
+        '200':
+          description: Page of links
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndustryLinkPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /learn/series:
     get:
       operationId: listTrainingSeries
@@ -6035,6 +6070,106 @@ components:
           maxItems: 20
         published_at:
           $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    IndustryTheme:
+      type: string
+      description: The field a link belongs to.
+      enum:
+      - africa
+      - ai
+      - data
+      - web
+      - mobile
+      - embedded
+      - blockchain
+      - security
+      - infrastructure
+      - open-source
+      - tools
+      x-enum-varnames:
+      - IndustryThemeAfrica
+      - IndustryThemeAi
+      - IndustryThemeData
+      - IndustryThemeWeb
+      - IndustryThemeMobile
+      - IndustryThemeEmbedded
+      - IndustryThemeBlockchain
+      - IndustryThemeSecurity
+      - IndustryThemeInfrastructure
+      - IndustryThemeOpenSource
+      - IndustryThemeTools
+    IndustryLink:
+      type: object
+      required:
+      - id
+      - url
+      - title
+      - source
+      - license
+      - lang
+      - theme
+      - published_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+          description: Address of the post on the site of its source, without tracking parameters.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Plain text, in the language of the source.
+        source:
+          type: string
+          description: Name of the site that published it.
+        license:
+          type: object
+          description: The permission the source gives, to show beside the link.
+          required:
+          - name
+          - url
+          properties:
+            name:
+              type: string
+            url:
+              type: string
+              format: uri
+          additionalProperties: false
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+        published_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    IndustryLinkPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - themes
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndustryLink'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+        themes:
+          type: array
+          description: The themes that have a link now, whatever the filter, in display order.
+          items:
+            $ref: '#/components/schemas/IndustryTheme'
+          maxItems: 11
       additionalProperties: false
     SeriesPage:
       type: object

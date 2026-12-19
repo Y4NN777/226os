@@ -752,6 +752,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learn/industry-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent links to posts published elsewhere (ADR-0020)
+         * @description Titles and addresses read from a fixed list of openly licensed feeds, newest first. Never the text, an image or the author. Empty while the feed is switched off.
+         */
+        get: operations["listIndustryLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learn/series": {
         parameters: {
             query?: never;
@@ -1786,6 +1806,39 @@ export interface components {
             lessons: components["schemas"]["Lesson"][];
             related: components["schemas"]["RelatedLink"][];
             published_at: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description The field a link belongs to.
+         * @enum {string}
+         */
+        IndustryTheme: "africa" | "ai" | "data" | "web" | "mobile" | "embedded" | "blockchain" | "security" | "infrastructure" | "open-source" | "tools";
+        IndustryLink: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * Format: uri
+             * @description Address of the post on the site of its source, without tracking parameters.
+             */
+            url: string;
+            /** @description Plain text, in the language of the source. */
+            title: string;
+            /** @description Name of the site that published it. */
+            source: string;
+            /** @description The permission the source gives, to show beside the link. */
+            license: {
+                name: string;
+                /** Format: uri */
+                url: string;
+            };
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+            published_at: components["schemas"]["Timestamp"];
+        };
+        IndustryLinkPage: {
+            items: components["schemas"]["IndustryLink"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+            /** @description The themes that have a link now, whatever the filter, in display order. */
+            themes: components["schemas"]["IndustryTheme"][];
         };
         SeriesPage: {
             items: components["schemas"]["SeriesSummary"][];
@@ -3896,6 +3949,35 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listIndustryLinks: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                theme?: components["schemas"]["IndustryTheme"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryLinkPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
             500: components["responses"]["InternalError"];
         };
     };

@@ -615,6 +615,7 @@ Look
 - [x] Djéli welcomes a visitor once: bubble after a moment, guided visit of three sections, never takes the focus. Tests: `landing/DjeliWelcome.test.tsx`.
 - [x] `TopicTag`: readable names in both languages, family colour, official logo for technologies; used on the landing. Tests: `components/TopicTag.test.tsx`.
 - [x] Visitor page on a narrow screen: one « Menu » button reaches the five areas. Tests: `landing/LandingPage.test.tsx`.
+- [x] « À suivre », automatic part, server side: openly licensed feeds only, off until `INDUSTRY_FEED=true` (ADR-0020, proposed). Tests: `industry/**`, `pgtest/industry_integration_test.go`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects

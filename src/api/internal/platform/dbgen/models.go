@@ -175,6 +175,21 @@ type IdempotencyKey struct {
 	ExpiresAt      pgtype.Timestamptz
 }
 
+type IndustryLink struct {
+	ID          pgtype.UUID
+	Url         string
+	Title       string
+	Source      string
+	PublishedAt pgtype.Timestamptz
+}
+
+type IndustrySource struct {
+	Source       string
+	TriedAt      pgtype.Timestamptz
+	Etag         string
+	LastModified string
+}
+
 type LearnArticle struct {
 	ID             pgtype.UUID
 	AuthorID       pgtype.UUID

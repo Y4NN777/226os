@@ -27,6 +27,8 @@ type Config struct {
 	GitHubImport bool
 	// AccountDeletion opens account deletion and runs the erasure job (ACCOUNT_DELETION, ADR-0019). Off by default.
 	AccountDeletion bool
+	// IndustryFeed reads the feeds of « À suivre » and lists their links (INDUSTRY_FEED, ADR-0020). Off by default.
+	IndustryFeed bool
 }
 
 const (
@@ -84,7 +86,11 @@ func Load(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{AccountDeletion: deletion, GitHubImport: ghImport, GitHubToken: ghToken, AppEnv: env, Addr: addr, DatabaseURL: dbURL, CursorKey: key, SMTP: smtp, AI: ai, AppBaseURL: baseURL}, nil
+	industryFeed, err := LoadIndustryFeed(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{AccountDeletion: deletion, IndustryFeed: industryFeed, GitHubImport: ghImport, GitHubToken: ghToken, AppEnv: env, Addr: addr, DatabaseURL: dbURL, CursorKey: key, SMTP: smtp, AI: ai, AppBaseURL: baseURL}, nil
 }
 
 func checkDatabaseURL(raw string) error {

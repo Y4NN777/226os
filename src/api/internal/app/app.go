@@ -23,6 +23,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
+	"github.com/Y4NN777/226os/src/api/internal/industry"
 	"github.com/Y4NN777/226os/src/api/internal/learn"
 	"github.com/Y4NN777/226os/src/api/internal/moderation"
 	"github.com/Y4NN777/226os/src/api/internal/platform/config"
@@ -119,6 +120,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithBuild(build.NewHandler(pool, github.New(cfg.GitHubToken, logger), codec, limiter, logger)),
 		WithCollab(collab.NewHandler(pool, codec, limiter, logger)),
 		WithAssistant(newAssistantHandler(cfg.AI, pool, limiter, logger)),
+		WithIndustry(industry.NewHandler(pool, codec, cfg.IndustryFeed, logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)
 	deps.Subjects = identitytransport.NewResolver(identSvc, secureCookies)
@@ -130,6 +132,8 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	defer stopImport()
 	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, service.UsernameHasher(cfg.CursorKey), logger)
 	defer stopErasure()
+	stopFeed := industry.StartFeed(ctx, cfg.IndustryFeed, pool, logger)
+	defer stopFeed()
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Addr)
 	if err != nil {
 		logger.Error("listen failed", "error", err)

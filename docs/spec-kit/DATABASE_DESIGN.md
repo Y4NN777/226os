@@ -497,6 +497,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00016_profile_portfolio` | `profiles.portfolio_url`, `profiles.portfolio_visibility` with their named CHECKs (3.2) | Nullable column and constant default (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECKs scan `profiles`, small at P0. |
 | `00017_account_closing` | `users.erase_after`, the `closing` status, `users_closing_ck`, `users_erase_after_idx`, view `bylines` (ADR-0019) | `ACCESS EXCLUSIVE` on `users` for two checks that scan it, small at P0. No row is written. |
 | `00018_username_reservations` | `username_reservations` (ADR-0019): keyed hash of the username of an erased account and its end date, one year | New table, no foreign key. |
+| `00020_industry_links` | `industry_links` (title, address, source key, date) and `industry_sources` (last try and validators), ADR-0020 | Two new tables, no lock on an existing one. A cache of public data: rows are deleted 90 days after publication. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
