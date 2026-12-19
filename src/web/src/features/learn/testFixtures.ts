@@ -7,6 +7,7 @@ export type ArticleSummary = components['schemas']['ArticleSummary'];
 export type SeriesSummary = components['schemas']['SeriesSummary'];
 export type TrainingSeries = components['schemas']['TrainingSeries'];
 
+/** Ids of the fixtures: the first step of the series, the second one, the series. */
 export const articleId = 'd0000000-0000-4000-8000-000000000001';
 export const secondArticleId = 'd0000000-0000-4000-8000-000000000002';
 export const seriesId = 'e0000000-0000-4000-8000-000000000001';
@@ -50,7 +51,7 @@ export function seriesSummary(overrides: Partial<SeriesSummary> = {}): SeriesSum
   return {
     id: seriesId,
     title: 'Premiers pas avec une API de paiement',
-    summary: 'Quatre leçons courtes pour intégrer un paiement.',
+    summary: 'Quatre étapes courtes pour intégrer un paiement.',
     lang: 'fr',
     level: 'beginner',
     tags: [],

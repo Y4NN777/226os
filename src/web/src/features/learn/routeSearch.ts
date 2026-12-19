@@ -1,10 +1,9 @@
 import type { components } from '../../api/schema';
-import { parseView, type ListView } from '../../components/useListView';
 import { topicCodes, type TopicCode } from './topics';
 
 /**
  * Link kinds an article can carry. The API also names `article` (and once `series`), but it answers
- * 422 for those pairs for now, so they are never offered (issue #124).
+ * 422 for those pairs for now, so they are never offered.
  */
 export const linkTypes = ['question', 'resource', 'project'] as const;
 /** One of the link kinds an article can carry. */
@@ -39,11 +38,14 @@ export function validateWriteSearch(raw: Record<string, unknown>): WriteSearch {
     : {};
 }
 
-/** Type chips: the two article kinds (listLearnArticles `type`) and the training series. */
-export const learnTypes = ['article', 'tutorial', 'series'] as const;
-/** One of the type chips of the Learn hub. */
+/**
+ * The angles of an article, by their type in the contract. `experiment` is not in it yet: the address
+ * keeps it, and `articleFilters` does not send it.
+ */
+export const learnTypes = ['article', 'tutorial', 'experiment'] as const;
+/** One of the angles of the Learn page. */
 export type LearnType = (typeof learnTypes)[number];
-/* The level and language values the filters accept; anything else in the URL is dropped. */
+/** The difficulty levels a shared address can filter on; anything else is dropped. */
 export const learnLevels = [
   'beginner',
   'intermediate',
@@ -51,6 +53,7 @@ export const learnLevels = [
 ] as const satisfies readonly components['schemas']['Level'][];
 /** One of the difficulty levels the filter accepts. */
 export type LearnLevel = (typeof learnLevels)[number];
+/** The content languages a shared address can filter on; anything else is dropped. */
 export const learnLangs = ['fr', 'en'] as const satisfies readonly components['schemas']['Lang'][];
 /** One of the content languages the filter accepts. */
 export type LearnLang = (typeof learnLangs)[number];
@@ -58,13 +61,11 @@ export type LearnLang = (typeof learnLangs)[number];
 /** Learn hub filters kept in the URL (shareable, back-button friendly). No personal data. */
 export interface LearnSearch {
   type?: LearnType;
-  /** Text search: listLearnArticles only (1..200 characters); listTrainingSeries has no `q`. */
+  /** Text search, from a shared address only: listLearnArticles has it, listTrainingSeries does not. */
   q?: string;
   topic?: TopicCode;
   level?: LearnLevel;
   lang?: LearnLang;
-  /** Cards or list; absent means the browser's remembered choice, then cards. Not a filter. */
-  view?: ListView;
 }
 
 /** Returns the allowed value equal to `raw`, or undefined; narrows an untrusted URL value without a cast. */
@@ -72,20 +73,18 @@ function pick<T extends string>(values: readonly T[], raw: unknown): T | undefin
   return values.find((value) => value === raw);
 }
 
-/** Unknown values are dropped; `q` is dropped under the series type, which cannot be searched. */
+/** Unknown values are dropped. */
 export function validateLearnSearch(raw: Record<string, unknown>): LearnSearch {
   const out: LearnSearch = {};
   const type = pick(learnTypes, raw.type);
   if (type) out.type = type;
   const q = typeof raw.q === 'string' ? raw.q.trim().slice(0, 200) : '';
-  if (q && type !== 'series') out.q = q;
+  if (q) out.q = q;
   const topic = pick(topicCodes, raw.topic);
   if (topic) out.topic = topic;
   const level = pick(learnLevels, raw.level);
   if (level) out.level = level;
   const lang = pick(learnLangs, raw.lang);
   if (lang) out.lang = lang;
-  const view = parseView(raw.view);
-  if (view) out.view = view;
   return out;
 }

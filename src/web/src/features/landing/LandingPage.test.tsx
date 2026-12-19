@@ -573,7 +573,7 @@ describe('articles and catalogue', () => {
     );
     const articles = within(await main.findByRole('region', { name: 'À lire' }));
     expect(articles.getAllByRole('article')).toHaveLength(3);
-    expect(articles.getAllByText('Tutoriel')).toHaveLength(3);
+    expect(articles.getAllByText('Mettre en œuvre')).toHaveLength(3);
     expect(articles.getByRole('link', { name: 'Article 1' })).toHaveAttribute(
       'href',
       '/apprendre/articles/1',
