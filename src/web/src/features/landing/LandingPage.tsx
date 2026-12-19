@@ -16,6 +16,7 @@ import { Countries, formatDate, ResourceThumbnail, VerificationStatusBadge } fro
 import { signInHref } from '../solve/signIn';
 import { Globe } from './Globe';
 import './landing.css';
+import { PromiseArt, promises } from './PromiseArt';
 import { reveal, useReveal } from './reveal';
 import {
   useLandingArticles,
@@ -264,17 +265,18 @@ function Articles() {
   );
 }
 
-const promises = ['verified', 'local', 'pseudonym', 'profile'] as const;
-
 function Why() {
   const { t } = useI18n();
   return (
     <Block id="reponses" title={t('landing.why.title')} all={t('landing.why.all')} href="/solve">
-      <div className="lp-grid">
+      <div className="lp-promises">
         {promises.map((id, i) => (
           <div key={id} className="lp-card lp-promise" {...reveal(i)}>
-            <h3>{t(`landing.why.${id}.title` satisfies MessageKey)}</h3>
-            <p>{t(`landing.why.${id}.text` satisfies MessageKey)}</p>
+            <div>
+              <h3>{t(`landing.why.${id}.title` satisfies MessageKey)}</h3>
+              <p>{t(`landing.why.${id}.text` satisfies MessageKey)}</p>
+            </div>
+            <PromiseArt id={id} />
           </div>
         ))}
       </div>

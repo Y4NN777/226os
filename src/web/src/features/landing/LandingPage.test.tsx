@@ -700,4 +700,14 @@ describe('one language per page', () => {
       expect(text, key).not.toContain(theirs);
     }
   });
+
+  it('draws a picture beside each of the four promises, silent for a screen reader', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({});
+    await renderApp('/');
+    for (const name of ['Vérifiable', 'Vos réalités', 'Un pseudo suffit', 'Travail visible']) {
+      const card = (await screen.findByRole('heading', { level: 3, name })).closest('.lp-promise');
+      expect(card?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
 });
