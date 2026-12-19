@@ -639,6 +639,8 @@ Content (`feature/build/projects-first`, 2026-12-19)
 - [x] The skill filter of the projects and the subject fields find a subject under its readable name. Tests: `build/ProjectCard.test.tsx`.
 - [x] The local demo members are invented, with a pseudonym, eight fields of work and 29 countries: the list of 150 real people is gone, and so is its generator. Tests: `pgtest/local_dev_seed_integration_test.go`.
 - [x] Starting content signed by « Équipe Open Stack »: 12 real catalogue entries with source, licence and date, 6 articles, 11 questions with an answer; loaded by a person (`docs/runbooks/starting-content.md`). Tests: `pgtest/learn_integration_test.go`, `scripts/tests/free-series_test.sh`.
+- [x] A third kind of article, `experiment`, in the contract and the database (migration 00024); the six articles of the starting content carry the kind of the mockup. Tests: `pgtest/learn_integration_test.go`. The pages show it in their own change.
+- [x] The texts the repository loads (demo series, free series, starting content) no longer say « leçon », « formation » or « tutoriel ». Tests: `TestSeedWording`, `TestFreeSeriesContentScript`, `TestStartingContentScript`.
 - [ ] Load the starting content on staging, then in production: needs the team account and the approval of the owner.
 - [ ] « Projet référencé »: show a public project of somebody who is not a member. Needs, before any is added:
   - a status of its own, said on the card and on the page (« Référencé par l'équipe, pas par ses auteurs »), never « publié par »; only public facts of the repository, with their source and date, and no name, photo or list of contributors;

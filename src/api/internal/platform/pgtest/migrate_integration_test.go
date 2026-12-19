@@ -41,15 +41,15 @@ func TestFreshMigrationToHead(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	p, err := newProvider(db, migrationsFS(t))
 	if err != nil {
-		t.Fatalf("goose provider (expected migrations 00001..00022 in db/migrations): %v", err)
+		t.Fatalf("goose provider (expected migrations 00001..00024 in db/migrations): %v", err)
 	}
 
 	results, err := p.Up(ctx)
 	if err != nil {
 		t.Fatalf("goose up on an empty database: %v", err)
 	}
-	if len(results) != 22 {
-		t.Fatalf("applied %d migrations, want 22", len(results))
+	if len(results) != 24 {
+		t.Fatalf("applied %d migrations, want 24", len(results))
 	}
 	for i, r := range results {
 		if r.Source.Version != int64(i+1) {
@@ -59,8 +59,8 @@ func TestFreshMigrationToHead(t *testing.T) {
 			t.Errorf("migration %d: %v", r.Source.Version, r.Error)
 		}
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 22 {
-		t.Fatalf("GetDBVersion = %d, %v; want 22", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 24 {
+		t.Fatalf("GetDBVersion = %d, %v; want 24", v, err)
 	}
 
 	// Second run is a no-op.
@@ -86,7 +86,7 @@ func TestFreshMigrationToHead(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22}; !slices.Equal(got, want) {
+	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24}; !slices.Equal(got, want) {
 		t.Fatalf("goose_db_version applied = %v, want %v", got, want)
 	}
 }
@@ -289,8 +289,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 22 {
-		t.Fatalf("head version = %d, %v; want 22", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 24 {
+		t.Fatalf("head version = %d, %v; want 24", v, err)
 	}
 
 	var visibility string

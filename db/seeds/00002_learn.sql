@@ -5,7 +5,7 @@
 -- 4. learn_articles
 INSERT INTO learn_articles (id, author_id, kind, title, summary, body_md, language, level, topic_code, status, provenance, published_at, removed_at, created_at, updated_at) VALUES
   ('01900000-0000-7000-8000-000000000701', '01900000-0000-7000-8000-000000000003', 'tutorial', 'Comprendre un webhook',
-   'Un webhook est un appel HTTP envoyé par un service lorsqu''un événement se produit. Cette leçon explique le principe, le corps JSON, l''accusé de réception et la livraison au moins une fois.',
+   'Un webhook est un appel HTTP envoyé par un service lorsqu''un événement se produit. Cet article explique le principe, le corps JSON, l''accusé de réception et la livraison au moins une fois.',
    $md$
 Un webhook est un appel HTTP qu'un service distant envoie à votre application lorsqu'un événement se produit. Au lieu d'interroger l'API toutes les minutes pour savoir si quelque chose a changé, vous exposez une URL et le service vous prévient au bon moment.
 
@@ -27,7 +27,7 @@ Un corps typique ressemble à ceci :
 ## Ce que votre point d'entrée doit faire
 
 1. Lire le corps brut sans le modifier.
-2. Vérifier que la requête vient bien du fournisseur (leçon 2).
+2. Vérifier que la requête vient bien du fournisseur (voir « Vérifier une signature »).
 3. Accuser réception rapidement avec un code `2xx`.
 4. Traiter l'événement en arrière-plan, sans bloquer la réponse.
 
@@ -35,7 +35,7 @@ Le fournisseur ne lit pas votre logique métier : il regarde surtout le code de
 
 ## Livraison au moins une fois
 
-La plupart des services garantissent qu'un événement arrive au moins une fois, et non exactement une fois. Le même événement peut donc être reçu deux fois, par exemple après un délai d'attente réseau. Gardez cela en tête : la leçon 3 montre comment rendre le traitement idempotent.
+La plupart des services garantissent qu'un événement arrive au moins une fois, et non exactement une fois. Le même événement peut donc être reçu deux fois, par exemple après un délai d'attente réseau. Gardez cela en tête : l'article « Rendre le traitement idempotent » montre comment rendre le traitement idempotent.
 
 ## Pourquoi c'est utile
 
@@ -43,7 +43,7 @@ Sur une connexion instable, le webhook évite de multiplier les appels inutiles.
 $md$,
    'fr', 'beginner', 'api-integration', 'published', 'demo', '2026-11-10T09:00:00Z', NULL, '2026-11-10T09:00:00Z', '2026-11-10T09:00:00Z'),
   ('01900000-0000-7000-8000-000000000702', '01900000-0000-7000-8000-000000000003', 'tutorial', 'Vérifier une signature',
-   'La signature prouve qu''un webhook vient bien du fournisseur et n''a pas été modifié en route. Cette leçon montre HMAC, la conservation du corps brut et la comparaison à temps constant.',
+   'La signature prouve qu''un webhook vient bien du fournisseur et n''a pas été modifié en route. Cet article montre HMAC, la conservation du corps brut et la comparaison à temps constant.',
    $md$
 Recevoir un webhook ne suffit pas : n'importe qui connaissant votre URL peut envoyer une requête. La signature est le mécanisme qui prouve que le message vient bien du fournisseur et qu'il n'a pas été modifié en route.
 
@@ -75,7 +75,7 @@ Prévoyez une procédure de rotation : acceptez temporairement deux secrets, ba
 $md$,
    'fr', 'intermediate', 'api-integration', 'published', 'demo', '2026-11-11T09:00:00Z', NULL, '2026-11-11T09:00:00Z', '2026-11-11T09:00:00Z'),
   ('01900000-0000-7000-8000-000000000703', '01900000-0000-7000-8000-000000000003', 'tutorial', 'Rendre le traitement idempotent',
-   'Un même événement peut arriver plusieurs fois. Cette leçon explique la clé d''idempotence, la table de déduplication et l''atomicité nécessaires pour éviter les doublons.',
+   'Un même événement peut arriver plusieurs fois. Cet article explique la clé d''idempotence, la table de déduplication et l''atomicité nécessaires pour éviter les doublons.',
    $md$
 Un webhook peut être livré plusieurs fois. Un paiement ne doit pourtant être enregistré qu'une seule fois. Rendre le traitement idempotent signifie que rejouer le même événement produit le même résultat qu'une exécution unique.
 
@@ -116,7 +116,7 @@ Ainsi, une nouvelle livraison ne change plus rien.
 $md$,
    'fr', 'intermediate', 'api-integration', 'published', 'demo', '2026-11-12T09:00:00Z', NULL, '2026-11-12T09:00:00Z', '2026-11-12T09:00:00Z'),
   ('01900000-0000-7000-8000-000000000704', '01900000-0000-7000-8000-000000000003', 'tutorial', 'Tester et rejouer',
-   'Tester une intégration webhook demande un récepteur local, des fixtures versionnées et une file de rejeu. Cette leçon montre comment vérifier et rejouer sans créer de doublon.',
+   'Tester une intégration webhook demande un récepteur local, des fixtures versionnées et une file de rejeu. Cet article montre comment vérifier et rejouer sans créer de doublon.',
    $md$
 Une intégration webhook se vérifie en rejouant des événements. Tester et rejouer permet de corriger un traitement sans attendre un nouvel incident réel.
 
@@ -167,7 +167,7 @@ ON CONFLICT DO NOTHING;
 -- 6. training_series
 INSERT INTO training_series (id, author_id, origin, title, summary, language, level, topic_code, status, provenance, published_at, removed_at, created_at, updated_at) VALUES
   ('01900000-0000-7000-8000-000000000801', '01900000-0000-7000-8000-000000000003', 'platform', 'Premiers pas avec les webhooks',
-   'Quatre leçons pour intégrer sereinement les webhooks : comprendre l''événement, vérifier la signature, rendre le traitement idempotent, puis tester et rejouer. Un parcours court pour qui branche une API de paiement ou de messagerie sur une connexion instable.',
+   'Quatre articles pour intégrer sereinement les webhooks : comprendre l''événement, vérifier la signature, rendre le traitement idempotent, puis tester et rejouer. Un parcours court pour qui branche une API de paiement ou de messagerie sur une connexion instable.',
    'fr', 'beginner', 'api-integration', 'published', 'demo', '2026-11-13T18:00:00Z', NULL, '2026-11-13T18:00:00Z', '2026-11-13T18:00:00Z')
 ON CONFLICT (id) DO NOTHING;
 

@@ -37,7 +37,7 @@ BEGIN
        'Un petit modèle de langue pour les onze langues écrites officielles d’Afrique du Sud, avec son corpus et son code d’entraînement. C’est un modèle de base : il complète un texte, il ne suit pas d’instructions sans adaptation.',
        '{en}'::text[], 'https://github.com/Anri-Lombard/sallm', '{ZA}'::text[], '{ia,langues,python}'::text[], 'Licence Apache 2.0', 'https://github.com/Anri-Lombard/sallm/blob/HEAD/LICENSE', '{}'::text[]),
       ('01900000-0000-7000-8226-000000020002'::uuid, 'brvm-r', 'BRVM pour R', 'koffi-fredysessie', 'Koffi-Fredysessie', NULL, 'open-finance', 'sdk',
-       'Les cours et l’historique de la bourse régionale d’Afrique de l’Ouest, dans R. L’auteur le classe encore comme expérimental, et il n’est plus sur CRAN depuis juillet 2025 : il s’installe depuis son dépôt. Vérifiez les dates avant une analyse.',
+       'Les prix et l’historique de la bourse régionale d’Afrique de l’Ouest, dans R. L’auteur le classe encore comme expérimental, et il n’est plus sur CRAN depuis juillet 2025 : il s’installe depuis son dépôt. Vérifiez les dates avant une analyse.',
        '{fr,en}'::text[], 'https://github.com/Koffi-Fredysessie/BRVM', '{CI}'::text[], '{data,r,statistiques}'::text[], 'Licence MIT', 'https://github.com/Koffi-Fredysessie/BRVM/blob/HEAD/LICENSE.md', '{r}'::text[]),
       ('01900000-0000-7000-8226-000000020003'::uuid, 'africas-talking-python', 'Africa’s Talking pour Python', 'africas-talking', 'Africa’s Talking', 'https://github.com/AfricasTalkingLtd', 'sms-ussd', 'sdk',
        'Le SDK Python officiel pour envoyer des SMS et appeler les autres API d’Africa’s Talking. Un environnement de test est prévu : le nom d’utilisateur y est toujours « sandbox ».',
@@ -245,7 +245,7 @@ Le monde a pu changer entre-temps. Relisez le solde et le statut juste avant d�
 ## Le piège de la fatigue
 
 À vingt demandes par jour, on finit souvent par valider sans lire. Réservez l’accord aux actions coûteuses ou irréversibles, et mesurez le taux de refus : s’il reste proche de zéro, demandez-vous si ces demandes sont lues, et si elles sont utiles.$body$),
-      ('01900000-0000-7000-8226-000000030004'::uuid, 'tutorial', 'advanced', 'ai-agents', '{agents,evaluation,tests}'::text[],
+      ('01900000-0000-7000-8226-000000030004'::uuid, 'experiment', 'advanced', 'ai-agents', '{agents,evaluation,tests}'::text[],
        'Évaluer un agent sur ses actions, pas sur ses phrases',
        'Un protocole pour comparer deux versions : cas rejoués, état final vérifié, répétitions.',
 $body$Une réponse bien tournée peut cacher une mauvaise action. Et un essai réussi ne dit rien de la régularité. Ce protocole vérifie l’état obtenu, plusieurs fois par cas.
@@ -300,7 +300,7 @@ Ne changez qu’une chose à la fois : modèle, consigne ou outils. Gardez la m
 ## Vos résultats
 
 Publiez le protocole, la version du modèle, ses réglages et la date avec les chiffres. Sans eux, personne ne peut refaire la mesure.$body$),
-      ('01900000-0000-7000-8226-000000030005'::uuid, 'tutorial', 'advanced', 'ai-agents', '{agents,reseau,tests}'::text[],
+      ('01900000-0000-7000-8226-000000030005'::uuid, 'experiment', 'advanced', 'ai-agents', '{agents,reseau,tests}'::text[],
        'Couper le réseau pendant un appel d’outil',
        'Trois pannes à injecter pour savoir si un agent survit à une connexion instable.',
 $body$Sur une liaison mobile, il arrive que la requête parte et que la réponse se perde. Les tests simulent le plus souvent l’autre cas : un appel qui échoue avant l’envoi. Cette expérience couvre les deux.
@@ -511,7 +511,7 @@ $body$Nous avons plusieurs centaines de boîtiers sur le terrain, avec un résea
 Comment organiser les mises à jour ?$body$, NULL, NULL,
 $body$Gardez deux emplacements pour le logiciel. La nouvelle version s’écrit dans l’emplacement libre, et l’ancienne reste intacte. Il faut donc prévoir la mémoire pour deux.
 
-Au redémarrage, la nouvelle version doit prouver qu’elle fonctionne : elle démarre, lit ses capteurs, et garde de quoi recevoir la mise à jour suivante. Sans cette preuve, le programme de démarrage revient seul à l’ancienne. C’est lui qui décide, avec un minuteur matériel, car une version bloquée ne peut pas se juger elle-même.
+Au redémarrage, la nouvelle version doit prouver qu’elle fonctionne : elle démarre, lit ses capteurs, et garde de quoi recevoir la mise à jour suivante. Sans cette preuve, le logiciel de démarrage revient seul à l’ancienne. C’est lui qui décide, avec un minuteur matériel, car une version bloquée ne peut pas se juger elle-même.
 
 Ne faites pas du réseau une preuve à obtenir en quelques minutes : chez vous il tombe souvent, et de bonnes versions seraient rejetées. Laissez-lui plusieurs heures, et plusieurs essais.
 

@@ -354,6 +354,11 @@ func TestLearnListPlansAreBounded(t *testing.T) {
 	}
 }
 
+// refusedWords counts the Learn texts that use a word the owner keeps out of the visible content; « en cours » is fine.
+const refusedWords = `SELECT count(*) FROM (SELECT title || ' ' || COALESCE(summary, '') || ' ' || body_md AS words FROM learn_articles
+  UNION ALL SELECT title || ' ' || COALESCE(summary, '') FROM training_series) w
+  WHERE words ~* '\m(leçon|lecon|formation|atelier|tutoriel|programme)s?\M|(?<!\men )\mcours\M|poser une question'`
+
 // The S4 content script (scripts/content/free-series.sql) on a migrated database: it refuses without an
 // active owner, creates one public series with 4 published lessons attributed to that owner, and a second
 // run changes nothing.
@@ -393,6 +398,9 @@ func TestFreeSeriesContentScript(t *testing.T) {
 	}
 	if series, articles := count(); series != 1 || articles != 4 {
 		t.Fatalf("%d series, %d articles", series, articles)
+	}
+	if n := scalarInt(ctx, t, s.conn, refusedWords); n != 0 {
+		t.Fatalf("%d texts of the series use a word the site does not use", n)
 	}
 	if err := run("learn-owner"); err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("second run: %v", err)
@@ -483,6 +491,9 @@ func TestStartingContentScript(t *testing.T) {
 		t.Helper()
 		check("entries", `SELECT count(*) FROM resources WHERE provenance = 'live' AND summary_language = 'fr' AND created_by = `+team, 12)
 		check("articles", `SELECT count(*) FROM learn_articles WHERE provenance = 'live' AND language = 'fr' AND author_id = `+team, 6)
+		check("articles to understand", `SELECT count(*) FROM learn_articles WHERE kind = 'article' AND author_id = `+team, 2)
+		check("articles to build", `SELECT count(*) FROM learn_articles WHERE kind = 'tutorial' AND author_id = `+team, 2)
+		check("articles to try", `SELECT count(*) FROM learn_articles WHERE kind = 'experiment' AND author_id = `+team, 2)
 		check("questions", `SELECT count(*) FROM questions WHERE language = 'fr' AND author_id = `+team, 11)
 		check("answers", `SELECT count(*) FROM answers WHERE language = 'fr' AND author_id = `+team, 10)
 		check("links", `SELECT count(*) FROM content_relations WHERE created_by = `+team, 7)
@@ -499,7 +510,7 @@ func TestStartingContentScript(t *testing.T) {
 	  WHERE NOT EXISTS (SELECT 1 FROM question_tags x JOIN tags t ON t.id = x.tag_id WHERE t.slug = f.slug)`, 0)
 	check("words the site does not use, or its internal name", `SELECT count(*) FROM (SELECT title || summary || body_md AS words FROM learn_articles
 	  UNION ALL SELECT title || body_md FROM questions UNION ALL SELECT body_md FROM answers UNION ALL SELECT name || summary FROM resources) w
-	  WHERE words ~* '\m(leçon|lecon|formation|atelier)s?\M|226os'`, 0)
+	  WHERE words ~* '\m(leçon|lecon|formation|atelier|tutoriel|programme)s?\M|(?<!\men )\mcours\M|poser une question|226os'`, 0)
 	for _, path := range []string{"/api/v1/resources/01900000-0000-7000-8226-000000020001", "/api/v1/learn/articles/01900000-0000-7000-8226-000000030001"} {
 		if rec := s.do(t, http.MethodGet, path, "", nil); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d: %s", path, rec.Code, rec.Body.String())
@@ -515,4 +526,24 @@ func TestStartingContentScript(t *testing.T) {
 	counts()
 	check("what changed since the first run is kept", `SELECT (SELECT count(*) FROM learn_articles WHERE title = 'Corrigé')
 	  + (SELECT count(*) FROM questions WHERE status = 'removed' AND author_id = `+team+`) + (SELECT count(*) FROM resource_tags WHERE resource_id = '01900000-0000-7000-8226-000000020003')`, 2)
+}
+
+// A member publishes an experiment, reads it back with its type, and the list filters on it.
+func TestLearnPublishesAnExperiment(t *testing.T) {
+	ctx := t.Context()
+	s := newS2Stack(ctx, t, nil)
+	author := s.signIn(t, "lab-author", true, 52)
+	body := strings.Replace(articleJSON("published", ""), `"tutorial"`, `"experiment"`, 1)
+	rec := s.publish(t, &author, body, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("publish = %d: %s", rec.Code, rec.Body.String())
+	}
+	created := decodeAs[apigen.Article](t, rec)
+	if created.Type != apigen.ArticleTypeExperiment {
+		t.Fatalf("type = %q", created.Type)
+	}
+	page := decodeAs[apigen.ArticlePage](t, s.do(t, http.MethodGet, "/api/v1/learn/articles?type=experiment", "", nil))
+	if len(page.Items) != 1 || page.Items[0].Id != created.Id || page.Items[0].Type != apigen.ArticleTypeExperiment {
+		t.Fatalf("filtered list = %+v", page.Items)
+	}
 }

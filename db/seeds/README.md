@@ -400,7 +400,7 @@ Le contenu est original et court. T3b, T3c, T3d et T3e écrivent les textes long
 
 Comptes : Aïcha (Burkina Faso), Kofi (Ghana), Nadia (Sénégal), tous en démo.
 
-Learn, série « Premiers pas avec les webhooks », quatre leçons :
+Learn, série « Premiers pas avec les webhooks », quatre articles :
 
 1. Comprendre un webhook
 2. Vérifier une signature

@@ -126,6 +126,13 @@ func TestSeedCounts(t *testing.T) {
 	}
 }
 
+func TestSeedWording(t *testing.T) {
+	ctx, conn, _ := seededDB(t)
+	if n := scalarInt(ctx, t, conn, refusedWords); n != 0 {
+		t.Fatalf("%d demo texts use a word the site does not use", n)
+	}
+}
+
 func TestSeedProvenanceIsDemo(t *testing.T) {
 	ctx, conn, _ := seededDB(t)
 	for _, table := range []string{"users", "providers", "resources", "questions", "answers", "projects", "learn_articles", "training_series"} {

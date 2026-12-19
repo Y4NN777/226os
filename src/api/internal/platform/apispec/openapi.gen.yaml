@@ -3750,6 +3750,8 @@ components:
       enum:
       - article
       - tutorial
+      - experiment
+      description: 'What the reader does with it: article to understand, tutorial to build, experiment to try and measure.'
     ArticleStatus:
       type: string
       enum:

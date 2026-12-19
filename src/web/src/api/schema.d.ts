@@ -1095,8 +1095,11 @@ export interface components {
         NeedTime: "lt2" | "2to5";
         /** @enum {string} */
         ProjectVisibility: "public" | "private";
-        /** @enum {string} */
-        ArticleType: "article" | "tutorial";
+        /**
+         * @description What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+         * @enum {string}
+         */
+        ArticleType: "article" | "tutorial" | "experiment";
         /**
          * @description Publication lifecycle. Only published articles are public; drafts are visible to their author.
          * @enum {string}

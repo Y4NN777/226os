@@ -72,6 +72,7 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "rate limit hits must be positive", stmt: `INSERT INTO rate_limit_buckets (scope, key_hash, window_start, hits) VALUES ('reset:ip', decode(repeat('06', 32), 'hex'), now(), 0)`, code: checkViol, constraint: "rate_limit_buckets_hits_ck"},
 		{name: "rate limit bucket is unique per window", stmt: `INSERT INTO rate_limit_buckets (scope, key_hash, window_start) VALUES ('signin:ip', decode(repeat('03', 32), 'hex'), date_trunc('minute', now()))`, code: uniqueViol, constraint: "rate_limit_buckets_pk"},
 
+		{name: "unknown article kind", stmt: `UPDATE learn_articles SET kind = 'lesson'`, code: checkViol, constraint: "learn_articles_kind_ck"},
 		// taxonomy
 		{name: "duplicate tag slug", stmt: `INSERT INTO tags (slug, label) VALUES ('go', 'Go again')`, code: uniqueViol, constraint: "tags_slug_uq"},
 		{name: "uppercase tag slug", stmt: `INSERT INTO tags (slug, label) VALUES ('Go', 'Go')`, code: checkViol, constraint: "tags_slug_ck"},
