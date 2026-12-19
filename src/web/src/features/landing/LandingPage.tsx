@@ -305,8 +305,8 @@ function Catalogue() {
                   <Weave
                     name={resource.name}
                     subjects={resourceSubjects(resource)}
-                    width={96}
-                    height={96}
+                    width={240}
+                    height={240}
                   />
                 </span>
               }

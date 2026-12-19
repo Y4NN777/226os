@@ -2,7 +2,9 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 
+/** A link to a page outside, with its source and its licence. */
 export type IndustryLink = components['schemas']['IndustryLink'];
+/** A theme of the feed. */
 export type IndustryTheme = components['schemas']['IndustryTheme'];
 
 /** Retries a network failure once; API answers (4xx, 5xx) are final. */

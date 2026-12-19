@@ -2,7 +2,7 @@
 
 .feed-page {
   display: grid;
-  gap: var(--sp-8);
+  gap: var(--sp-7);
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
@@ -39,12 +39,12 @@
 .feed-hero h1 {
   margin: 0 var(--sp-2) var(--sp-5);
   color: var(--color-night-text);
-  font-size: clamp(1.625rem, 1.2rem + 1.9vw, 2.25rem);
+  font-size: clamp(1.625rem, 1.3rem + 1vw, 2.0625rem);
   line-height: 1.15;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-/* The cloth fades out before it reaches the words (mockup `.hero .tis`). */
+/* The cloth fades out before it reaches the words. */
 .feed-weave {
   position: absolute;
   z-index: -1;
@@ -63,11 +63,6 @@
   .feed-weave {
     width: 38%;
     opacity: 0.6;
-  }
-  .feed-hero h1,
-  .feed-trades,
-  .feed-examples {
-    max-width: 68%;
   }
 }
 .feed-composer {
@@ -166,35 +161,50 @@
   height: 100%;
 }
 
-/* For somebody who has no project here yet. */
+/* « Montrer votre projet », for somebody who has none here yet: a night card with the cloth. */
 .feed-show {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  padding: var(--sp-5);
-  border-radius: 20px;
-  background: var(--color-background-surface);
+  --color-accent: var(--color-night-accent);
+  --color-on-accent: var(--color-night-on-accent);
+  --focus-outline-color: var(--color-night-focus);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding: 22px;
+  border-radius: var(--radius-card);
+  background: var(--color-night-canvas);
+  color: var(--color-night-text);
 }
 .feed-show h2 {
-  margin: 0 0 var(--sp-1);
-  font-size: 1.125rem;
+  margin: 0;
+  color: inherit;
+  font-size: 1.1875rem;
 }
 .feed-show p {
-  margin: 0;
-  color: var(--color-text-secondary);
+  max-width: 60%;
+  margin: 0 0 var(--sp-3);
+  color: inherit;
 }
+/* A question that has answers, in green; without, in the quiet tone. */
+.feed-answered,
+.feed-answered * {
+  color: var(--color-text-success);
+  font-weight: 600;
+}
+
 @media (min-width: 768px) {
   .feed-hero {
-    padding: var(--sp-6);
+    padding: 34px;
   }
   .feed-hero h1 {
     margin-inline: 0;
   }
 }
 
-/* Section head: icon, h2, "see all" link at the end, one sub line (prototype .id-head). */
+/* Section head: h2, "see all" link at the end, one sub line. */
 .feed-section {
   display: grid;
   gap: var(--sp-3);
@@ -209,6 +219,9 @@
   flex: 1;
   min-width: 0;
   margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 680;
+  line-height: 1.3;
 }
 .feed-head-more {
   flex: none;

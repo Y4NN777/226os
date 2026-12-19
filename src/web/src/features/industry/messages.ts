@@ -18,7 +18,7 @@ export const fr = {
   'industry.theme.tools': 'Langages et outils',
   'industry.list': 'Liens récents',
   'industry.more': 'Afficher plus de liens',
-  'industry.all': 'Tout voir',
+  'industry.all': 'Tout le fil',
   'industry.empty': 'Rien à suivre pour l’instant',
   'industry.empty.body': 'Les prochains liens apparaîtront ici.',
   'industry.note':

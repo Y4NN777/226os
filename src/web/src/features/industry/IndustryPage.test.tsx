@@ -137,7 +137,7 @@ describe('IndustrySection', () => {
     renderWithProviders(<RouterProvider router={router} />);
     const section = within(await screen.findByRole('region', { name: 'À suivre' }));
     expect(section.getAllByRole('listitem')).toHaveLength(4);
-    expect(section.getByRole('link', { name: 'Tout voir' })).toHaveAttribute(
+    expect(section.getByRole('link', { name: 'Tout le fil' })).toHaveAttribute(
       'href',
       '/apprendre/a-suivre',
     );

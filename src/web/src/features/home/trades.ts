@@ -12,7 +12,7 @@ interface Trade {
   examples: readonly MessageKey[];
 }
 
-/** The choices under the greeting, in the order of the approved mockup. */
+/** The choices under the greeting. */
 export const trades = [
   {
     id: 'ai',
@@ -64,6 +64,7 @@ export const trades = [
   },
 ] as const satisfies readonly Trade[];
 
+/** A trade, as the device keeps it. */
 export type TradeId = (typeof trades)[number]['id'];
 
 /** The examples before any choice: several fields, so that nobody feels the site is for somebody else. */

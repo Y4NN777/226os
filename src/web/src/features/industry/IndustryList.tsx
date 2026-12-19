@@ -1,10 +1,27 @@
 import { Meta, MetaItem } from '../../components/Meta';
 import { useI18n } from '../../i18n/I18nProvider';
+import { FAMILY_COLORS, type TopicFamily } from '../../components/tagOptions';
 import { formatDate } from '../discover/present';
 import { Outside } from './Outside';
-import type { IndustryLink } from './queries';
+import type { IndustryLink, IndustryTheme } from './queries';
+import './industry.css';
 
-/** Links as rows: the title in its own language, then who published it, under which licence, and when. */
+/** The family of subjects that gives each theme its colour. */
+const families: Record<IndustryTheme, TopicFamily> = {
+  africa: 'field',
+  ai: 'agents',
+  data: 'data',
+  web: 'code',
+  mobile: 'messaging',
+  embedded: 'devices',
+  blockchain: 'blockchain',
+  security: 'security',
+  infrastructure: 'infrastructure',
+  'open-source': 'api',
+  tools: 'maps',
+};
+
+/** Links as rows: the title in its own language, its theme, then who published it, under which licence, and when. */
 export function IndustryList({ links }: { links: readonly IndustryLink[] }) {
   const { t, locale } = useI18n();
   return (
@@ -18,11 +35,16 @@ export function IndustryList({ links }: { links: readonly IndustryLink[] }) {
               </Outside>
             </h3>
             <Meta>
+              <span
+                className="industry-theme"
+                style={{ backgroundColor: FAMILY_COLORS[families[link.theme]] }}
+              >
+                {t(`industry.theme.${link.theme}`)}
+              </span>
               <MetaItem>{link.source}</MetaItem>
               <MetaItem>
                 <Outside href={link.license.url}>{link.license.name}</Outside>
               </MetaItem>
-              <MetaItem>{t(`industry.theme.${link.theme}`)}</MetaItem>
               <MetaItem>
                 <time dateTime={link.published_at}>{formatDate(link.published_at, locale)}</time>
               </MetaItem>
