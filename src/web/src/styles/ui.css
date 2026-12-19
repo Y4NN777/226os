@@ -92,6 +92,32 @@
   box-shadow: var(--shadow-low);
 }
 
+/* ---------- Markdown editor ---------- */
+.ui-editor {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.ui-editor-bar {
+  display: flex;
+  align-items: center;
+}
+.ui-editor-mode {
+  margin-inline-start: auto;
+}
+.ui-editor-label {
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+}
+.ui-editor-preview {
+  min-height: 10rem;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--radius-field);
+  background: var(--color-background-muted);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Code ---------- */
 /* Code sits on the night surface in both modes: its header, label and copy button follow. */
 .astryx-code-block {
