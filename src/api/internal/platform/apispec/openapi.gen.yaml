@@ -2242,6 +2242,53 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /channel-messages/{messageId}/reports:
+    post:
+      operationId: reportChannelMessage
+      tags:
+      - projects
+      summary: Report a message to the moderators
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: member
+        matrix: POST /channel-messages/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /projects/{projectId}/members:
     get:
       operationId: listProjectMembers
@@ -2650,6 +2697,58 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/readings/{readingId}/reports:
+    post:
+      operationId: reportSharedReading
+      tags:
+      - learn
+      summary: Report a shared reading to the moderators
+      x-priority: P0
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: member
+        matrix: POST /learn/readings/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: readingId
+        in: path
+        required: true
+        description: readingId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -3066,6 +3165,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /moderation/content-reports:
+    get:
+      operationId: listContentReports
+      tags:
+      - moderation
+      summary: Items with an open report, oldest first
+      x-priority: P0
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: moderator
+        matrix: GET /moderation/content-reports
+        non_moderator: 403
+        notes: Only the reported text, its reasons and its state; never the reporter, the author, the project or the channel
+          (ADR-0021). Reports about the moderator's own items are left out.
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: At most 50 items; deciding on them brings the next ones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentReportQueue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /moderation/content-reports/{reportId}/decision:
+    post:
+      operationId: decideContentReport
+      tags:
+      - moderation
+      summary: Hide a reported item or dismiss its reports (audited)
+      x-priority: P0
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: moderator
+        matrix: POST /moderation/content-reports/{id}/decision
+        non_moderator: 403
+        notes: Closes every open report of the item, with the audit row in the same transaction. The moderator's own item is
+          403; a report already closed, or hiding an item that is gone or hidden, 409.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: reportId
+        in: path
+        required: true
+        description: reportId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportDecision'
+      responses:
+        '204':
+          description: Done; an audit_log row was written in the same transaction.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -3548,6 +3732,110 @@ components:
       - article
       - relation
       - reading
+      - message
+    ContentReportReason:
+      type: string
+      enum:
+      - spam
+      - harassment
+      - private_data
+      - dangerous
+      - other
+    ContentReportCreate:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          $ref: '#/components/schemas/ContentReportReason'
+        comment:
+          type: string
+          maxLength: 500
+          description: An optional sentence for the moderators.
+      additionalProperties: false
+    ContentReportQueue:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ReportedItem'
+      additionalProperties: false
+    ReportedItem:
+      type: object
+      description: One reported item. It names nobody and gives no way to read more.
+      required:
+      - report_id
+      - target_type
+      - target_id
+      - text
+      - state
+      - report_count
+      - reports
+      properties:
+        report_id:
+          $ref: '#/components/schemas/Uuid'
+        target_type:
+          type: string
+          enum:
+          - message
+          - reading
+        target_id:
+          $ref: '#/components/schemas/Uuid'
+        text:
+          type: string
+          description: The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is
+            left.
+        state:
+          type: string
+          enum:
+          - visible
+          - hidden
+          - gone
+        report_count:
+          type: integer
+          minimum: 1
+        reports:
+          type: array
+          description: The first 20 reports of the item.
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ReportedReason'
+      additionalProperties: false
+    ReportedReason:
+      type: object
+      required:
+      - reason
+      - created_at
+      properties:
+        reason:
+          $ref: '#/components/schemas/ContentReportReason'
+        comment:
+          type: string
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    ContentReportDecision:
+      type: object
+      required:
+      - decision
+      - reason
+      properties:
+        decision:
+          type: string
+          enum:
+          - hide
+          - dismiss
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Kept in the audit log.
+      additionalProperties: false
     ModerationReason:
       type: object
       required:
@@ -4201,6 +4489,7 @@ components:
           - message
           - reading
           - error_report
+          - content_report
         id:
           $ref: '#/components/schemas/Uuid'
         created_at:
@@ -5820,6 +6109,9 @@ components:
           minLength: 1
           maxLength: 4000
           description: Markdown.
+        hidden:
+          type: boolean
+          description: True when a moderator hid the message; only its author still receives it. Absent otherwise.
         created_at:
           $ref: '#/components/schemas/Timestamp'
       additionalProperties: false

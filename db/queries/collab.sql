@@ -32,7 +32,7 @@ ON CONFLICT DO NOTHING;
 SELECT c.id, c.project_id, c.kind, COALESCE(c.name, n.title, '')::text AS name, c.need_id,
        COALESCE(n.status, '')::text AS need_status, c.audience, c.created_at, c.archived_at,
        (SELECT max(m.created_at) FROM channel_messages m
-        WHERE m.channel_id = c.id AND m.removed_at IS NULL)::timestamptz AS last_message_at
+        WHERE m.channel_id = c.id AND m.removed_at IS NULL AND m.hidden_at IS NULL)::timestamptz AS last_message_at
 FROM project_channels c
 LEFT JOIN contribution_needs n ON n.id = c.need_id
 WHERE c.project_id = sqlc.arg('project_id')::uuid
@@ -55,7 +55,7 @@ WHERE c.id = sqlc.arg('channel_id')::uuid;
 SELECT c.id, c.project_id, c.kind, COALESCE(c.name, n.title, '')::text AS name, c.need_id,
        COALESCE(n.status, '')::text AS need_status, c.audience, c.created_at, c.archived_at,
        (SELECT max(m.created_at) FROM channel_messages m
-        WHERE m.channel_id = c.id AND m.removed_at IS NULL)::timestamptz AS last_message_at
+        WHERE m.channel_id = c.id AND m.removed_at IS NULL AND m.hidden_at IS NULL)::timestamptz AS last_message_at
 FROM project_channels c
 LEFT JOIN contribution_needs n ON n.id = c.need_id
 WHERE c.id = sqlc.arg('channel_id')::uuid;
@@ -79,8 +79,9 @@ WHERE id = sqlc.arg('channel_id')::uuid;
 
 -- name: ListMessages :many
 -- Newest first (channel_messages_page_idx). author_role names the team only to the team itself, or when
--- the member chose to be listed.
+-- the member chose to be listed. A message hidden by a moderator is returned to its author only, and says so.
 SELECT m.id, m.channel_id, m.author_id, pr.username, pr.display_name, m.body_md::text AS body_md, m.created_at,
+       (m.hidden_at IS NOT NULL)::boolean AS hidden,
        (CASE WHEN m.author_id = p.owner_id THEN 'owner'
              WHEN pm.user_id IS NOT NULL AND (pm.listed OR sqlc.arg('in_team')::boolean) THEN 'member'
              ELSE '' END)::text AS author_role
@@ -90,6 +91,7 @@ JOIN projects p ON p.id = c.project_id
 JOIN bylines pr ON pr.user_id = m.author_id
 LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = m.author_id
 WHERE m.channel_id = sqlc.arg('channel_id')::uuid AND m.removed_at IS NULL
+  AND (m.hidden_at IS NULL OR m.author_id = sqlc.narg('viewer_id')::uuid)
   AND (sqlc.narg('only_id')::uuid IS NULL OR m.id = sqlc.narg('only_id')::uuid)
   AND (sqlc.narg('after_created')::timestamptz IS NULL
        OR (m.created_at, m.id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::uuid))
@@ -102,9 +104,29 @@ VALUES (sqlc.arg('channel_id')::uuid, sqlc.arg('author_id')::uuid, sqlc.arg('bod
 RETURNING id;
 
 -- name: LockMessage :one
-SELECT m.channel_id, m.author_id FROM channel_messages m
+SELECT m.channel_id, m.author_id, (m.hidden_at IS NOT NULL)::boolean AS hidden FROM channel_messages m
 WHERE m.id = sqlc.arg('message_id')::uuid AND m.removed_at IS NULL
 FOR UPDATE;
+
+-- name: GetMessageRef :one
+-- Where a message is and who wrote it, to decide whether the caller may report it. A hidden one answers no row.
+SELECT m.channel_id, m.author_id FROM channel_messages m
+WHERE m.id = sqlc.arg('message_id')::uuid AND m.removed_at IS NULL AND m.hidden_at IS NULL;
+
+-- name: ReportMessage :one
+-- Keeps a copy of the text (ADR-0021). found is false when the message went away meanwhile; found without created means
+-- that this person had already reported it.
+WITH live AS (
+  SELECT m.id, m.author_id, m.body_md FROM channel_messages m
+  WHERE m.id = sqlc.arg('message_id')::uuid AND m.removed_at IS NULL AND m.hidden_at IS NULL
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT 'message', l.id, l.author_id, sqlc.arg('reporter_id')::uuid, sqlc.arg('reason')::text, NULLIF(sqlc.arg('comment')::text, ''), l.body_md
+  FROM live l
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found, EXISTS (SELECT 1 FROM ins)::boolean AS created;
 
 -- name: RemoveMessage :exec
 -- An author who removes their message erases its text. A text the owner removes is kept, unseen, for a

@@ -130,6 +130,10 @@ func TestConstraintViolations(t *testing.T) {
 			stmt: `INSERT INTO error_reports (resource_id, reporter_id, kind) VALUES ('` + rKal + `', '` + uBob + `', 'broken_link')`, code: uniqueViol, constraint: "error_reports_open_uq"},
 		{name: "error report resolved without handler", stmt: `UPDATE error_reports SET status = 'resolved' WHERE id = '` + erKal + `'`, code: checkViol, constraint: "error_reports_handled_ck"},
 		{name: "error report on a source of another resource", stmt: `INSERT INTO error_reports (resource_id, reporter_id, kind, source_id) VALUES ('` + rKal + `', '` + uBob + `', 'outdated', '` + rsSahel + `')`, code: fkViol, constraint: "error_reports_source_fk"},
+		{name: "content report on one's own item", stmt: contentReport(uBob, uBob, "spam"), code: checkViol, constraint: "content_reports_own_ck"},
+		{name: "content report reason", stmt: contentReport(uAlice, uBob, "ugly"), code: checkViol, constraint: "content_reports_reason_ck"},
+		{name: "second content report of one person", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: contentReport(uAlice, uBob, "other"), code: uniqueViol, constraint: "content_reports_once_uq"},
+		{name: "content report closed by nobody", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: `UPDATE content_reports SET status = 'dismissed'`, code: checkViol, constraint: "content_reports_handled_ck"},
 		{name: "error report kind", stmt: `UPDATE error_reports SET kind = 'spam' WHERE id = '` + erKal + `'`, code: checkViol, constraint: "error_reports_kind_ck"},
 
 		// build
@@ -258,4 +262,9 @@ func mustExec(t *testing.T, tx pgx.Tx, sql string) {
 	if _, err := tx.Exec(t.Context(), sql); err != nil {
 		t.Fatalf("setup failed: %v\nSQL: %s", err, sql)
 	}
+}
+
+// contentReport is a report by reporter on a message of author (ADR-0021).
+func contentReport(author, reporter, reason string) string {
+	return `INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason) VALUES ('message', '` + msgBob + `', '` + author + `', '` + reporter + `', '` + reason + `')`
 }

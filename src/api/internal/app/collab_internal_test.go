@@ -31,6 +31,7 @@ func TestCollabRoutesDelegateOnlyWhenWired(t *testing.T) {
 			s.CreateChannelMessage(w, r, id, apigen.CreateChannelMessageParams{})
 		},
 		"removeChannelMessage": func(s *Server, w http.ResponseWriter, r *http.Request) { s.RemoveChannelMessage(w, r, id) },
+		"reportChannelMessage": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportChannelMessage(w, r, id) },
 		"listProjectMembers":   func(s *Server, w http.ResponseWriter, r *http.Request) { s.ListProjectMembers(w, r, id) },
 		"updateMyMembership":   func(s *Server, w http.ResponseWriter, r *http.Request) { s.UpdateMyMembership(w, r, id) },
 		"removeProjectMember":  func(s *Server, w http.ResponseWriter, r *http.Request) { s.RemoveProjectMember(w, r, id, "bob") },

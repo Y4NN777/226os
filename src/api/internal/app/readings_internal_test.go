@@ -13,7 +13,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/readings"
 )
 
-// The three operations of the shared readings answer 501 without a handler and reach the handler when it is set.
+// The operations of the shared readings answer 501 without a handler and reach the handler when it is set.
 func TestReadingsRoutesDelegateOnlyWhenWired(t *testing.T) {
 	c, err := cursor.New([]byte("0123456789abcdef0123456789abcdef"))
 	if err != nil {
@@ -27,6 +27,7 @@ func TestReadingsRoutesDelegateOnlyWhenWired(t *testing.T) {
 		"share": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.ShareReading(w, r, apigen.ShareReadingParams{})
 		},
+		"report": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportSharedReading(w, r, uuid.New()) },
 		"remove": func(s *Server, w http.ResponseWriter, r *http.Request) { s.RemoveSharedReading(w, r, uuid.New()) },
 	} {
 		status := func(s *Server) int {

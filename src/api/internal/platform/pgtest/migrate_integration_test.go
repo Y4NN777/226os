@@ -11,8 +11,7 @@ import (
 )
 
 // p0Tables is the authoritative P0 inventory of DATABASE_DESIGN.md 2.1: 41
-// tables minus the 3 deferred to P1 (learn_progress, resource_reviews,
-// content_reports).
+// tables minus the 2 deferred to P1 (learn_progress, resource_reviews).
 var p0Tables = []string{
 	"answer_sources", "answers", "applications", "audit_log", "contribution_needs",
 	"content_relations", "countries", "email_verifications", "error_reports",
@@ -27,6 +26,7 @@ var p0Tables = []string{
 	"project_members", "project_channels", "channel_messages", // 00015, ADR-0017
 	"username_reservations",                                 // 00018, ADR-0019
 	"industry_links", "industry_sources", "shared_readings", // 00020 and 00021, ADR-0020
+	"content_reports", // 00023, ADR-0021
 }
 
 func TestFreshMigrationToHead(t *testing.T) {
@@ -41,15 +41,15 @@ func TestFreshMigrationToHead(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	p, err := newProvider(db, migrationsFS(t))
 	if err != nil {
-		t.Fatalf("goose provider (expected migrations 00001..00021 in db/migrations): %v", err)
+		t.Fatalf("goose provider (expected migrations 00001..00023 in db/migrations): %v", err)
 	}
 
 	results, err := p.Up(ctx)
 	if err != nil {
 		t.Fatalf("goose up on an empty database: %v", err)
 	}
-	if len(results) != 21 {
-		t.Fatalf("applied %d migrations, want 21", len(results))
+	if len(results) != 23 {
+		t.Fatalf("applied %d migrations, want 23", len(results))
 	}
 	for i, r := range results {
 		if r.Source.Version != int64(i+1) {
@@ -59,8 +59,8 @@ func TestFreshMigrationToHead(t *testing.T) {
 			t.Errorf("migration %d: %v", r.Source.Version, r.Error)
 		}
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 21 {
-		t.Fatalf("GetDBVersion = %d, %v; want 21", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 23 {
+		t.Fatalf("GetDBVersion = %d, %v; want 23", v, err)
 	}
 
 	// Second run is a no-op.
@@ -86,7 +86,7 @@ func TestFreshMigrationToHead(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}; !slices.Equal(got, want) {
+	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23}; !slices.Equal(got, want) {
 		t.Fatalf("goose_db_version applied = %v, want %v", got, want)
 	}
 }
@@ -113,14 +113,14 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 44 {
-		t.Fatalf("test inventory has %d tables, want 44", len(p0Tables))
+	if len(p0Tables) != 48 {
+		t.Fatalf("test inventory has %d tables, want 48", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
 		t.Fatalf("public tables = %v\nwant %v", got, want)
 	}
-	for _, deferred := range []string{"learn_progress", "resource_reviews", "content_reports"} {
+	for _, deferred := range []string{"learn_progress", "resource_reviews"} {
 		if slices.Contains(got, deferred) {
 			t.Errorf("P1 table %s must not exist yet", deferred)
 		}
@@ -289,8 +289,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 21 {
-		t.Fatalf("head version = %d, %v; want 21", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 23 {
+		t.Fatalf("head version = %d, %v; want 23", v, err)
 	}
 
 	var visibility string
@@ -371,8 +371,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 23 {
-		t.Errorf("found %d uuid id columns, want 23", n)
+	if n != 26 {
+		t.Errorf("found %d uuid id columns, want 26", n)
 	}
 
 	var version int

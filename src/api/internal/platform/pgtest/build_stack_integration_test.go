@@ -13,6 +13,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
+	"github.com/Y4NN777/226os/src/api/internal/moderation"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
@@ -34,6 +35,7 @@ func newBuildStack(t *testing.T, gh *fakeGitHub) *s2Stack {
 		Server: app.NewServer(
 			app.WithIdentity(identitytransport.New(svc, false, nil)),
 			app.WithBuild(build.NewHandler(s.pool, gh, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithModeration(moderation.NewHandler(s.pool, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithReadings(readings.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithCollab(collab.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 		),

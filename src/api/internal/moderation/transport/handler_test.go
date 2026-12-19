@@ -27,6 +27,10 @@ type storeFake struct {
 	hides, restores, resolves int
 	report                    domain.ErrorReport
 	requestID                 string
+	lists                     int
+	items                     []domain.ReportedItem
+	decisions                 []bool
+	err                       error
 }
 
 func (f *storeFake) Hide(_ context.Context, _, _, _, _, requestID string) error {
@@ -43,6 +47,17 @@ func (f *storeFake) ResolveReport(_ context.Context, _, _, _, _, requestID strin
 	f.resolves++
 	f.requestID = requestID
 	return f.report, nil
+}
+
+func (f *storeFake) ListReported(context.Context, string) ([]domain.ReportedItem, error) {
+	f.lists++
+	return f.items, f.err
+}
+
+func (f *storeFake) DecideReport(_ context.Context, _, _ string, hide bool, _, requestID string) error {
+	f.decisions = append(f.decisions, hide)
+	f.requestID = requestID
+	return f.err
 }
 
 type allow struct{}
@@ -115,6 +130,76 @@ func TestAuthzResolveErrorReportNonModerator(t *testing.T) {
 				t.Fatalf("status %d resolves %d", rec.Code, st.resolves)
 			}
 		})
+	}
+}
+
+var outsiders = map[string]struct {
+	sub    subject.Subject
+	status int
+}{
+	"anonymous": {subject.Subject{}, http.StatusUnauthorized},
+	"member":    {subject.Subject{UserID: modID, Roles: []string{"member"}}, http.StatusForbidden},
+}
+
+// Negative authz for GET /api/v1/moderation/content-reports (moderator only).
+func TestAuthzListContentReportsNonModerator(t *testing.T) {
+	for name, tc := range outsiders {
+		st, rec := &storeFake{items: []domain.ReportedItem{{Text: "secret"}}}, httptest.NewRecorder()
+		New(service.New(st, allow{}), nil).ListContentReports(rec, request(t, tc.sub, ""))
+		if rec.Code != tc.status || st.lists != 0 || strings.Contains(rec.Body.String(), "secret") {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body)
+		}
+	}
+}
+
+// Negative authz for POST /api/v1/moderation/content-reports/{reportId}/decision (moderator only).
+func TestAuthzDecideContentReportNonModerator(t *testing.T) {
+	for name, tc := range outsiders {
+		st, rec := &storeFake{}, httptest.NewRecorder()
+		New(service.New(st, allow{}), nil).DecideContentReport(rec, request(t, tc.sub, `{"decision":"hide","reason":"spam"}`), uuid.MustParse(objID))
+		if rec.Code != tc.status || len(st.decisions) != 0 {
+			t.Errorf("%s: %d, %v", name, rec.Code, st.decisions)
+		}
+	}
+}
+
+func TestReportedItemsOnTheWire(t *testing.T) {
+	mod := subject.Subject{UserID: modID, Roles: []string{"moderator"}}
+	at := time.Date(2026, 12, 19, 10, 0, 0, 0, time.FixedZone("+01", 3600))
+	st := &storeFake{items: []domain.ReportedItem{{
+		ReportID: objID, TargetType: "message", TargetID: modID, Text: "Achetez", State: "visible", Count: 2,
+		Reports: []domain.ReportedReason{{Reason: "spam", Comment: "Encore.", CreatedAt: at}, {Reason: "other", CreatedAt: at}},
+	}}}
+	h := New(service.New(st, allow{}), nil)
+	rec := httptest.NewRecorder()
+	h.ListContentReports(rec, request(t, mod, ""))
+	want := `{"items":[{"report_count":2,"report_id":"` + objID + `","reports":[{"comment":"Encore.","created_at":"2026-12-19T09:00:00Z","reason":"spam"},` +
+		`{"created_at":"2026-12-19T09:00:00Z","reason":"other"}],"state":"visible","target_id":"` + modID + `","target_type":"message","text":"Achetez"}]}`
+	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	for _, body := range []string{`{"decision":"hide","reason":"publicité"}`, `{"decision":"dismiss","reason":"rien à redire"}`} {
+		rec := httptest.NewRecorder()
+		h.DecideContentReport(rec, request(t, mod, body), uuid.MustParse(objID))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("%s: %d", body, rec.Code)
+		}
+	}
+	if len(st.decisions) != 2 || !st.decisions[0] || st.decisions[1] {
+		t.Fatalf("decisions %v", st.decisions)
+	}
+	rec = httptest.NewRecorder()
+	if h.DecideContentReport(rec, request(t, mod, `{`), uuid.MustParse(objID)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("broken body: %d", rec.Code)
+	}
+	st.err = errors.New("password in the connection string")
+	rec = httptest.NewRecorder()
+	if h.ListContentReports(rec, request(t, mod, "")); rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "password") {
+		t.Fatalf("failure: %d %s", rec.Code, rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	if h.DecideContentReport(rec, request(t, mod, `{"decision":"hide","reason":"spam"}`), uuid.MustParse(objID)); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("failure: %d", rec.Code)
 	}
 }
 

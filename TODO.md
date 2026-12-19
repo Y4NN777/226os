@@ -593,7 +593,7 @@ Server (this branch)
 - [x] The access rule in one place (`collab/domain`), tested as a matrix.
 - [x] Channels and messages: list, open, change audience, archive, write, take back.
 - [x] Team: joined by an accepted application, chosen visibility, leave, remove.
-- [ ] Reporting a message, with a moderator reading only what was reported.
+- [x] Reporting a message, server side: a moderator reads only what was reported, hides it or dismisses the report (ADR-0021, proposed). Tests: `pgtest/content_reports_integration_test.go`, `moderation/**`, `collab/**`.
 
 Web (`feature/build/channels-page`)
 - [x] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before more people can read. Tests: `collab/Channels.test.tsx`.
@@ -621,7 +621,8 @@ Look
 - [x] « Lectures partagées », pages: recommend a page, see who recommends it and where it leads, take back one's own; a visitor and an unverified member are told what to do. Tests: `readings/Readings.test.tsx`.
 - [x] « Où s'informer »: a curated list of plain links by profession, French and African sources first, filters in the address (ADR-0020 part C). Tests: `sources/sources.test.ts`, `sources/SourcesPage.test.tsx`.
 - [x] Subjects and skills by their readable names in Résoudre, Apprendre, Connect, the profile and the search. Tests: `connect/ConnectPage.test.tsx`, `solve/**`, `learn/**`, `profile/ProfilePage.test.tsx`, `search/SearchPage.test.tsx`.
-- [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
+- [x] A reader reports a reading, server side (ADR-0021). Tests: `readings/**`, `pgtest/content_reports_integration_test.go`.
+- [ ] Reports on questions, answers, articles and projects, in the same table.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects

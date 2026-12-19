@@ -61,6 +61,7 @@ func (h *Handler) RestoreContent(w http.ResponseWriter, r *http.Request, targetT
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ResolveErrorReport closes an error report on a catalogue entry. The answer never names the reporter.
 func (h *Handler) ResolveErrorReport(w http.ResponseWriter, r *http.Request, reportID apigen.Uuid) {
 	var body apigen.ErrorReportResolution
 	if err := httpx.DecodeJSON(w, r, &body); err != nil {
@@ -77,6 +78,49 @@ func (h *Handler) ResolveErrorReport(w http.ResponseWriter, r *http.Request, rep
 		return
 	}
 	writeJSON(w, http.StatusOK, reportJSON(report))
+}
+
+// ListContentReports serves the items with an open report.
+func (h *Handler) ListContentReports(w http.ResponseWriter, r *http.Request) {
+	items, err := h.svc.ListReported(r.Context(), subject.From(r.Context()))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := apigen.ContentReportQueue{Items: make([]apigen.ReportedItem, len(items))}
+	for i, item := range items {
+		out.Items[i] = reportedJSON(item)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// DecideContentReport hides a reported item or dismisses its reports. It answers 204 on success.
+func (h *Handler) DecideContentReport(w http.ResponseWriter, r *http.Request, reportID apigen.Uuid) {
+	var body apigen.ContentReportDecision
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	hide := body.Decision == apigen.Hide
+	if err := h.svc.DecideReport(r.Context(), subject.From(r.Context()), reportID.String(), hide, body.Reason, httpx.RequestID(r.Context())); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func reportedJSON(item domain.ReportedItem) apigen.ReportedItem {
+	out := apigen.ReportedItem{
+		ReportId: uuid.MustParse(item.ReportID), TargetId: uuid.MustParse(item.TargetID), TargetType: apigen.ReportedItemTargetType(item.TargetType),
+		Text: item.Text, State: apigen.ReportedItemState(item.State), ReportCount: item.Count, Reports: make([]apigen.ReportedReason, len(item.Reports)),
+	}
+	for i, report := range item.Reports {
+		out.Reports[i] = apigen.ReportedReason{Reason: apigen.ContentReportReason(report.Reason), CreatedAt: report.CreatedAt.UTC()}
+		if report.Comment != "" {
+			out.Reports[i].Comment = &report.Comment
+		}
+	}
+	return out
 }
 
 func reportJSON(r domain.ErrorReport) apigen.ErrorReport {

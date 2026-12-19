@@ -155,6 +155,45 @@ func (q *Queries) ListSharedReadings(ctx context.Context, arg ListSharedReadings
 	return items, nil
 }
 
+const reportReading = `-- name: ReportReading :one
+WITH live AS (
+  SELECT r.id, r.member_id, r.title || E'\n' || r.reason || E'\n' || r.url AS quote FROM shared_readings r
+  WHERE r.id = $1::uuid AND r.status = 'published'
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT 'reading', l.id, l.member_id, $2::uuid, $3::text, NULLIF($4::text, ''), l.quote
+  FROM live l
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found, EXISTS (SELECT 1 FROM ins)::boolean AS created
+`
+
+type ReportReadingParams struct {
+	ReadingID  pgtype.UUID
+	ReporterID pgtype.UUID
+	Reason     string
+	Comment    string
+}
+
+type ReportReadingRow struct {
+	Found   bool
+	Created bool
+}
+
+// Same as ReportMessage. The copy is what the member typed, one part per line.
+func (q *Queries) ReportReading(ctx context.Context, arg ReportReadingParams) (ReportReadingRow, error) {
+	row := q.db.QueryRow(ctx, reportReading,
+		arg.ReadingID,
+		arg.ReporterID,
+		arg.Reason,
+		arg.Comment,
+	)
+	var i ReportReadingRow
+	err := row.Scan(&i.Found, &i.Created)
+	return i, err
+}
+
 const sharedReadingMember = `-- name: SharedReadingMember :one
 SELECT member_id FROM shared_readings WHERE id = $1 AND status = 'published'
 `

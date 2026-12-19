@@ -107,6 +107,10 @@ WITH target AS (
   FROM target t WHERE x.user_id = t.id
 ), reports AS (
   UPDATE error_reports x SET message = NULL FROM target t WHERE x.reporter_id = t.id
+), content_reports_texts AS (
+  UPDATE content_reports x SET comment = CASE WHEN x.reporter_id = t.id THEN NULL ELSE x.comment END,
+    quote = CASE WHEN x.author_id = t.id THEN NULL ELSE x.quote END
+  FROM target t WHERE x.reporter_id = t.id OR x.author_id = t.id
 ), hidden_readings AS (
   DELETE FROM shared_readings x USING target t WHERE x.member_id = t.id AND x.status = 'removed'
 ), unpublished AS (
@@ -138,8 +142,9 @@ WITH target AS (
 ), hidden_messages AS (
   UPDATE channel_messages x SET body_md = NULL, removed_at = COALESCE(x.removed_at, $1::timestamptz),
     removed_by = COALESCE(x.removed_by, x.author_id)
-  FROM project_channels c, dropped d, target t
-  WHERE c.id = x.channel_id AND c.project_id = d.id AND x.author_id = t.id
+  FROM target t
+  WHERE x.author_id = t.id AND (x.hidden_at IS NOT NULL
+    OR x.channel_id IN (SELECT c.id FROM project_channels c JOIN dropped d ON d.id = c.project_id))
 ), no_return AS (
   INSERT INTO github_developer_optouts (login)
   SELECT lower(t.github_username) FROM target t
@@ -220,7 +225,7 @@ FROM (
   SELECT 'membership', m.project_id, m.joined_at, jsonb_build_object('listed', m.listed)
   FROM project_members m WHERE m.user_id = $1::uuid
   UNION ALL
-  SELECT 'message', m.id, m.created_at, jsonb_build_object('channel_id', m.channel_id, 'body', m.body_md)
+  SELECT 'message', m.id, m.created_at, jsonb_build_object('channel_id', m.channel_id, 'body', m.body_md, 'hidden_by_moderation', m.hidden_at IS NOT NULL)
   FROM channel_messages m WHERE m.author_id = $1::uuid AND m.body_md IS NOT NULL
   UNION ALL
   SELECT 'reading', s.id, s.created_at, jsonb_build_object('url', s.url, 'title', s.title, 'reason', s.reason, 'lang', s.language,
@@ -229,6 +234,10 @@ FROM (
   UNION ALL
   SELECT 'error_report', r.id, r.created_at, jsonb_build_object('resource_id', r.resource_id, 'reason', r.kind, 'message', r.message, 'status', r.status)
   FROM error_reports r WHERE r.reporter_id = $1::uuid
+  UNION ALL
+  SELECT 'content_report', r.id, r.created_at, jsonb_build_object('target_type', r.target_type, 'target_id', r.target_id, 'reason', r.reason,
+         'comment', r.comment, 'status', r.status)
+  FROM content_reports r WHERE r.reporter_id = $1::uuid
 ) e
 ORDER BY e.created_at, e.kind, e.id
 LIMIT $2

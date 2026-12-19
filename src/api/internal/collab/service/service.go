@@ -30,6 +30,11 @@ const (
 	messageScope  = "message:user"
 	messageLimit  = 20
 	limiterWindow = time.Minute
+
+	// Reports on a message and on a shared reading share one budget (ADR-0021).
+	reportScope  = "report:user"
+	reportLimit  = 10
+	reportWindow = time.Hour
 )
 
 // Store loads and saves teams, channels and messages. The service owns this port. RemoveMessage locks
@@ -44,6 +49,8 @@ type Store interface {
 	ListMessages(ctx context.Context, q domain.MessageQuery) ([]domain.Message, error)
 	CreateMessage(ctx context.Context, channelID, authorID, body string) (string, error)
 	RemoveMessage(ctx context.Context, messageID, actorID string, authorize func(domain.MessageAccess) error) error
+	Message(ctx context.Context, messageID, viewerID string) (domain.MessageAccess, error)
+	ReportMessage(ctx context.Context, in domain.NewReport) error
 	ListMembers(ctx context.Context, projectID string, inTeam bool) ([]domain.Member, error)
 	SetListed(ctx context.Context, projectID, userID string, listed bool) error
 	RemoveMember(ctx context.Context, projectID, username string) error
@@ -163,7 +170,7 @@ func (s *Service) ListMessages(ctx context.Context, sub subject.Subject, channel
 	if err != nil {
 		return MessagePage{}, err
 	}
-	q := domain.MessageQuery{ChannelID: channelID, InTeam: access.InTeam(v), Limit: size + 1}
+	q := domain.MessageQuery{ChannelID: channelID, ViewerID: v.UserID, InTeam: access.InTeam(v), Limit: size + 1}
 	hash := "message:" + channelID
 	if token != "" {
 		at, id, err := s.decode(token, hash)
@@ -214,7 +221,7 @@ func (s *Service) CreateMessage(ctx context.Context, sub subject.Subject, channe
 	if err != nil {
 		return domain.Message{}, storeErr(err)
 	}
-	rows, err := s.store.ListMessages(ctx, domain.MessageQuery{ChannelID: channelID, OnlyID: id, InTeam: access.InTeam(v), Limit: 1})
+	rows, err := s.store.ListMessages(ctx, domain.MessageQuery{ChannelID: channelID, ViewerID: v.UserID, OnlyID: id, InTeam: access.InTeam(v), Limit: 1})
 	if err != nil {
 		return domain.Message{}, storeErr(err)
 	}
@@ -235,10 +242,12 @@ func (s *Service) RemoveMessage(ctx context.Context, sub subject.Subject, messag
 	}
 	return storeErr(s.store.RemoveMessage(ctx, messageID, v.UserID, func(a domain.MessageAccess) error {
 		switch {
-		case a.AuthorID == v.UserID, a.Owns(v):
+		case a.AuthorID == v.UserID:
 			return nil
-		case !a.CanRead(v):
+		case a.Hidden, !a.CanRead(v):
 			return notFound()
+		case a.Owns(v):
+			return nil
 		}
 		return apperr.New(apperr.CodeForbidden, "Only the author or the project owner can remove a message.")
 	}))
@@ -322,6 +331,35 @@ func (s *Service) owned(ctx context.Context, sub subject.Subject, projectID stri
 		return domain.ProjectAccess{}, ownerOnly()
 	}
 	return access, nil
+}
+
+// ReportMessage tells the moderators about a message the caller can read (ADR-0021).
+func (s *Service) ReportMessage(ctx context.Context, sub subject.Subject, messageID, reason, comment string) error {
+	if sub.Anonymous() {
+		return unauthenticated()
+	}
+	v := viewer(sub)
+	if comment != "" && !usable(comment) {
+		return invalid("/comment", "invalid_value", "comment must be non-blank valid text.")
+	}
+	ok, retry, err := s.limiter.Hit(ctx, reportScope, v.UserID, reportLimit, reportWindow)
+	if err != nil {
+		return apperr.Wrap(apperr.CodeInternal, err)
+	}
+	if !ok {
+		return apperr.New(apperr.CodeRateLimited, "Too many reports.").WithRetryAfter(retry)
+	}
+	m, err := s.store.Message(ctx, messageID, v.UserID)
+	if err != nil {
+		return storeErr(err)
+	}
+	if !m.CanRead(v) {
+		return notFound()
+	}
+	if m.AuthorID == v.UserID {
+		return apperr.New(apperr.CodeForbidden, "You cannot report your own message.")
+	}
+	return storeErr(s.store.ReportMessage(ctx, domain.NewReport{MessageID: messageID, ReporterID: v.UserID, Reason: reason, Comment: strings.TrimSpace(comment)}))
 }
 
 func (s *Service) readable(ctx context.Context, v domain.Viewer, channelID string) (domain.ChannelAccess, error) {
@@ -415,6 +453,8 @@ func storeErr(err error) error {
 	case errors.Is(err, domain.ErrNameTaken):
 		return apperr.New(apperr.CodeStateConflict, "A channel already has this name.").
 			WithViolations(apperr.Violation{Field: "/name", Code: "duplicate"})
+	case errors.Is(err, domain.ErrAlreadyReported):
+		return apperr.New(apperr.CodeStateConflict, "You have already reported this message.")
 	case errors.Is(err, domain.ErrTooManyChannels):
 		return apperr.New(apperr.CodeStateConflict, "This project already has 20 open channels.")
 	default:

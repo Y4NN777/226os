@@ -19,7 +19,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/readings/service"
 )
 
-// Handler serves the three operations of /learn/readings.
+// Handler serves the operations of /learn/readings.
 type Handler struct {
 	svc    *service.Service
 	logger *slog.Logger
@@ -77,6 +77,24 @@ func (h *Handler) ShareReading(w http.ResponseWriter, r *http.Request, _ apigen.
 // RemoveSharedReading serves DELETE /learn/readings/{readingId}.
 func (h *Handler) RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
 	if err := h.svc.Remove(r.Context(), subject.From(r.Context()), readingID.String()); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ReportSharedReading serves POST /learn/readings/{readingId}/reports.
+func (h *Handler) ReportSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
+	var body apigen.ContentReportCreate
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	comment := ""
+	if body.Comment != nil {
+		comment = *body.Comment
+	}
+	if err := h.svc.Report(r.Context(), subject.From(r.Context()), readingID.String(), string(body.Reason), comment); err != nil {
 		h.fail(w, r, err)
 		return
 	}

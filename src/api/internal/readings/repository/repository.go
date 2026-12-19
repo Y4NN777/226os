@@ -148,6 +148,31 @@ func (r *Repository) Delete(ctx context.Context, id, memberID string) error {
 	return nil
 }
 
+// Report stores a report with a copy of the texts. domain.ErrNotFound when the reading went away meanwhile,
+// domain.ErrAlreadyReported when this person had reported it before.
+func (r *Repository) Report(ctx context.Context, in domain.NewReport) error {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	reading, err := parseID(in.ReadingID)
+	if err != nil {
+		return err
+	}
+	reporter, err := parseID(in.ReporterID)
+	if err != nil {
+		return err
+	}
+	row, err := r.q.ReportReading(ctx, dbgen.ReportReadingParams{ReadingID: reading, ReporterID: reporter, Reason: in.Reason, Comment: in.Comment})
+	switch {
+	case err != nil:
+		return fmt.Errorf("readings report: %w", err)
+	case !row.Found:
+		return domain.ErrNotFound
+	case !row.Created:
+		return domain.ErrAlreadyReported
+	}
+	return nil
+}
+
 func parseID(raw string) (pgtype.UUID, error) {
 	id, err := uuid.Parse(raw)
 	if err != nil {

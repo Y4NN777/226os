@@ -130,6 +130,8 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	// Deferred after pool.Close, so it runs first: the purge job stops before the pool closes.
 	stopPurge := startPurge(ctx, deps.Idempotency, logger)
 	defer stopPurge()
+	stopForgetting := moderation.StartForgetting(ctx, pool, logger)
+	defer stopForgetting()
 	stopImport := startGitHubImport(ctx, cfg.GitHubImport, identRepo, logger)
 	defer stopImport()
 	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, service.UsernameHasher(cfg.CursorKey), logger)

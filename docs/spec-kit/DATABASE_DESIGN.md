@@ -107,7 +107,7 @@ erDiagram
     projects ||--o{ content_relations : "src/tgt"
     learn_articles ||--o{ content_relations : "src/tgt"
     users ||--o{ content_relations : "creates"
-    users ||--o{ content_reports : "reports P1"
+    users ||--o{ content_reports : "reports"
     users ||--o{ audit_log : "acts"
     users ||--o{ idempotency_keys : "retries"
 
@@ -134,7 +134,7 @@ erDiagram
 | Discover | `resource_categories`, `providers`, `resources`, `resource_countries`, `resource_sdk_languages`, `resource_sources`, `resource_tags`, `error_reports`, `resource_reviews` | 9 | `resource_reviews` |
 | Build | `projects`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `applications` | 6 | - |
 | Learn | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons`, `learn_progress` | 5 | `learn_progress` |
-| Cross-cutting | `content_relations`, `content_reports`, `audit_log`, `idempotency_keys` | 4 | `content_reports` (no P0 endpoint; moderators resolve error reports only) |
+| Cross-cutting | `content_relations`, `content_reports`, `audit_log`, `idempotency_keys` | 4 | none |
 | **Total** | | **41** | **3** |
 
 ### 2.2 Why `content_relations` is not polymorphic
@@ -372,52 +372,48 @@ DDL: see `db/migrations/00009_content_relations.sql`.
 
 Canonical orientation means a question's relations to a resource are stored once as `question -> resource` and read from either side with the `src_*`/`tgt_*` indexes. Typical read for a question: `WHERE src_question_id = $1 AND status = 'active'` joined to published, public targets. (The `content_relations_target_idx` and the eight per-FK indexes overlap; review after EXPLAIN evidence and drop the redundant ones.)
 
-**`content_reports`** (**P1**, not in the P0 bootstrap: no P0 endpoint creates it, and the P0 moderator scope covers error reports only) - member reports of abusive/incorrect content for moderators. Same typed-FK pattern, with `answers` added.
+**`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message or a shared reading. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
 
 ```sql
+CREATE TABLE content_reports with one row per reporter and item (content_reports_once_uq); content_reports_open_idx for the queue, content_reports_target_idx to close the reports of an item, content_reports_author_idx, content_reports_handled_by_idx and content_reports_texts_idx for the erasure and the removal of old texts. channel_messages.hidden_at: hidden by a moderator. audit_log_target_type_ck also accepts message.
+-- Lock risk: a new table; its foreign keys take a short SHARE ROW EXCLUSIVE lock on users. ACCESS EXCLUSIVE on channel_messages for a nullable column without default (no rewrite), and on audit_log while its wider check reads the existing rows, small at P0.
+-- Data volume: at most 10 rows per member and per hour.
+-- Transaction: single transaction (goose default).
+-- Compatibility window: additive. The previous image does not read hidden_at: after a rollback a message hidden by a moderator would show again.
+-- Restore plan: forward-only. Restore the pre-migration pg_dump -Fc backup or redeploy the previous image by digest.
+-- Owner: Y4NN777
+-- Design: docs/decisions/0021-reporting-member-content.md. Forward-only: no Down section.
+-- +goose Up
 CREATE TABLE content_reports (
   id          uuid PRIMARY KEY DEFAULT uuidv7(),
-  reporter_id uuid NOT NULL,
-  target_type text NOT NULL,
-  question_id uuid,
-  answer_id   uuid,
-  resource_id uuid,
-  project_id  uuid,
-  article_id  uuid,
-  target_id   uuid GENERATED ALWAYS AS (COALESCE(question_id, answer_id, resource_id, project_id, article_id)) STORED NOT NULL,
-  reason      text NOT NULL,
-  details     text,
-  status      text NOT NULL DEFAULT 'open',
+  target_type text        NOT NULL,
+  target_id   uuid        NOT NULL,                  -- no foreign key: a member may delete a reading that was reported
+  author_id   uuid        NOT NULL,                  -- who wrote the item; for the erasure, never shown
+  reporter_id uuid        NOT NULL,                  -- never shown to anybody
+  reason      text        NOT NULL,
+  comment     text,                                  -- the reporter's sentence; removed with the copy
+  quote       text,                                  -- the item as it was when reported; removed after a while
+  status      text        NOT NULL DEFAULT 'open',   -- upheld: the item was hidden
   handled_by  uuid,
   handled_at  timestamptz,
   created_at  timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT content_reports_author_fk FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE RESTRICT,
   CONSTRAINT content_reports_reporter_fk FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE RESTRICT,
   CONSTRAINT content_reports_handled_by_fk FOREIGN KEY (handled_by) REFERENCES users (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_question_fk FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_answer_fk   FOREIGN KEY (answer_id)   REFERENCES answers (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_resource_fk FOREIGN KEY (resource_id) REFERENCES resources (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_project_fk  FOREIGN KEY (project_id)  REFERENCES projects (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_article_fk  FOREIGN KEY (article_id)  REFERENCES learn_articles (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_target_ck CHECK (
-    num_nonnulls(question_id, answer_id, resource_id, project_id, article_id) = 1
-    AND (target_type = 'question') = (question_id IS NOT NULL)
-    AND (target_type = 'answer')   = (answer_id IS NOT NULL)
-    AND (target_type = 'resource') = (resource_id IS NOT NULL)
-    AND (target_type = 'project')  = (project_id IS NOT NULL)
-    AND (target_type = 'article')  = (article_id IS NOT NULL)),
-  CONSTRAINT content_reports_reason_ck CHECK (reason IN ('spam','abuse','incorrect','copyright','other')),
-  CONSTRAINT content_reports_details_ck CHECK (details IS NULL OR char_length(details) <= 2000),
-  CONSTRAINT content_reports_status_ck CHECK (status IN ('open','actioned','dismissed')),
-  CONSTRAINT content_reports_handled_ck CHECK ((status <> 'open') = (handled_at IS NOT NULL AND handled_by IS NOT NULL))
+  CONSTRAINT content_reports_once_uq UNIQUE (reporter_id, target_type, target_id),
+  CONSTRAINT content_reports_own_ck CHECK (reporter_id <> author_id),
+  CONSTRAINT content_reports_target_type_ck CHECK (target_type IN ('message','reading')),
+  CONSTRAINT content_reports_reason_ck CHECK (reason IN ('spam','harassment','private_data','dangerous','other')),
+  CONSTRAINT content_reports_comment_ck CHECK (char_length(comment) BETWEEN 1 AND 500),
+  CONSTRAINT content_reports_quote_ck CHECK (char_length(quote) <= 4000),
+  CONSTRAINT content_reports_status_ck CHECK (status IN ('open','upheld','dismissed')),
+  CONSTRAINT content_reports_handled_ck CHECK ((status = 'open') = (handled_at IS NULL) AND (handled_at IS NULL) = (handled_by IS NULL))
 );
-CREATE UNIQUE INDEX content_reports_open_uq ON content_reports (reporter_id, target_type, target_id) WHERE status = 'open';
-CREATE INDEX content_reports_queue_idx ON content_reports (status, created_at, id);
+CREATE INDEX content_reports_open_idx ON content_reports (created_at, id) WHERE status = 'open';
+CREATE INDEX content_reports_target_idx ON content_reports (target_type, target_id);
+CREATE INDEX content_reports_author_idx ON content_reports (author_id);
 CREATE INDEX content_reports_handled_by_idx ON content_reports (handled_by) WHERE handled_by IS NOT NULL;
-CREATE INDEX content_reports_question_idx ON content_reports (question_id) WHERE question_id IS NOT NULL;
-CREATE INDEX content_reports_answer_idx   ON content_reports (answer_id)   WHERE answer_id IS NOT NULL;
-CREATE INDEX content_reports_resource_idx ON content_reports (resource_id) WHERE resource_id IS NOT NULL;
-CREATE INDEX content_reports_project_idx  ON content_reports (project_id)  WHERE project_id IS NOT NULL;
-CREATE INDEX content_reports_article_idx  ON content_reports (article_id)  WHERE article_id IS NOT NULL;
+CREATE INDEX content_reports_texts_idx ON content_reports (created_at) WHERE quote IS NOT NULL OR comment IS NOT NULL;
 ```
 Reporter identity is visible only to moderators (reporter privacy).
 
@@ -490,7 +486,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00008_learn` | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons` | |
 | `00009_content_relations` | `content_relations` | Must follow 00005 to 00008 (FK targets). |
 | `00010_search_indexes` | GIN/trigram indexes (3.9) | Normal `CREATE INDEX` on empty tables. **After data exists**, each new index is `CREATE INDEX CONCURRENTLY` in its own file starting with `-- +goose NO TRANSACTION`, with `lock_timeout` set. |
-| a later migration (number from `make migrate-new`) | **Deferred (P1).** `learn_progress`, `resource_reviews`, `content_reports` (DDL in 3.4, 3.6, 3.7) | Listed so the ERD and ADR-0005 stay consistent. `00011` is not reserved for these tables. |
+| a later migration (number from `make migrate-new`) | **Deferred (P1).** `learn_progress`, `resource_reviews` (DDL in 3.4, 3.6) | Listed so the ERD and ADR-0005 stay consistent. `00011` is not reserved for these tables. |
 | `00011_taxonomy_ai_topics` | 5 `learn_topics`, 3 `resource_categories`, 4 relabels (3.1, 3.4); no deletions | `INSERT`/`UPDATE` on small reference tables. Not in `00002` (immutable). |
 | `00012_profile_visibility` | `profiles.profile_visibility` with its named CHECK (3.2) | Constant-default `ADD COLUMN` (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECK scans `profiles`, small at P0. Separate file from E2; not in `00003`. |
 | `00013_error_report_source` | `error_reports.source_id` with a composite FK to `resource_sources (id, resource_id)` (S2 error reports, PR #96) | Lock notes in the migration header. Correction (issue #117 note, 2026-11-14): adding the foreign key takes the SHARE ROW EXCLUSIVE lock on **both** tables, `error_reports` and the referenced `resource_sources`, not only on `error_reports` as the header says; both locks are short (the new column is NULL everywhere, so validation is trivial). The merged migration stays unchanged (immutable). |
@@ -500,6 +496,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00019_profile_private_defaults` | Defaults of the six field audiences of `profiles`: `private` | Catalogue change only. No row is written: existing profiles keep their choices. |
 | `00020_industry_links` | `industry_links` (title, address, source key, date) and `industry_sources` (last try and validators), ADR-0020 | Two new tables, no lock on an existing one. A cache of public data: rows are deleted 90 days after publication. |
 | `00021_shared_readings` | `shared_readings` (ADR-0020 part B), and `audit_log_target_type_ck` accepts `reading` | New table; `ACCESS EXCLUSIVE` on `audit_log` while its check reads the rows, small at P0. |
+| `00023_content_reports` | `content_reports`, `channel_messages.hidden_at`, and `audit_log_target_type_ck` accepts `message` (ADR-0021) | New table; a nullable column without default on `channel_messages` (no rewrite); `ACCESS EXCLUSIVE` on `audit_log` while its check reads the rows, small at P0. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
@@ -536,7 +533,8 @@ General: no `OFFSET` on public lists; `limit` bounded (default 20, max 50, ADR-0
 | Search (all) | `q` length 1-100 (`websearch_to_tsquery('simple', f_unaccent($q))`), type, country, tag, language | rank is unstable for cursors: P0 returns a bounded top-N per source (N <= 50, no deep paging), merged by `(rank DESC, type, id)`; opaque cursor only if the relevance policy fixes a quantized rank | the GIN/trigram indexes in 3.9; candidate set is bounded before `ts_rank` because ranking reads each matching tsvector |
 | Explore / home feed by skills | question tags intersect the user's `user_skills` (capped at 20 skills); also open needs and Learn articles matching those tags | `(published_at DESC, id DESC)` | `user_skills` PK, `question_tags_tag_idx`, `learn_article_tags_tag_idx`; if the join is slow on measured data, denormalize `published_at` into the tag join tables or maintain a per-user feed table (not used at P0) |
 | Content relations on a detail page | source or target = this entity, `status = 'active'` | `(created_at, id)` | per-FK partial indexes in 3.7, then join to published/public targets |
-| Moderation queue (P0: error reports) | `error_reports.status IN ('received','triaged')` | `(created_at, id)` | `error_reports_status_idx` (`content_reports_queue_idx` arrives with `content_reports` in P1) |
+| Moderation queue (P0: error reports) | `error_reports.status IN ('received','triaged')` | `(created_at, id)` | `error_reports_status_idx` |
+| Reported messages and readings (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
 
 Dynamic `ORDER BY` is never built from user input; sort options map to a fixed allowlist of sqlc queries. Optional filters use sqlc `sqlc.narg` with explicit `IS NULL OR` clauses; if the planner handles them poorly (generic plans), split into specialized queries.
 

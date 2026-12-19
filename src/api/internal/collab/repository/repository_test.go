@@ -142,7 +142,8 @@ func row(v ...any) step { return step{rows: [][]any{v}} }
 var (
 	noTime     = pgtype.Timestamptz{}
 	accessRow  = row(uid(projID), "custom", "team", false, uid(aliceID), "public", true)
-	lockRow    = row(uid(chanID), uid(bobID))
+	lockRow    = row(uid(chanID), uid(bobID), true)
+	refRow     = row(uid(chanID), uid(bobID))
 	channelRow = row(uid(chanID), uid(projID), "need", "Docs", uid(needID), "open", "members", ts(), noTime, ts())
 	wantAccess = domain.ChannelAccess{
 		ProjectAccess: domain.ProjectAccess{OwnerID: aliceID, Visibility: "public", IsMember: true},
@@ -177,8 +178,8 @@ func TestReads(t *testing.T) {
 	if c, err := New(db(t, talk)).GetChannel(ctx, chanID); err != nil || c.NeedID != "" || c.LastMessageAt != nil {
 		t.Fatalf("a channel without need or message %+v %v", c, err)
 	}
-	want := domain.Message{ID: msgID, ChannelID: chanID, Body: "Bonjour", Role: "member", CreatedAt: when, Author: domain.Person{ID: bobID, Username: "bob", DisplayName: "Bob"}}
-	f = db(t, row(uid(msgID), uid(chanID), uid(bobID), "bob", "Bob", "Bonjour", ts(), "member"))
+	want := domain.Message{ID: msgID, ChannelID: chanID, Body: "Bonjour", Role: "member", CreatedAt: when, Hidden: true, Author: domain.Person{ID: bobID, Username: "bob", DisplayName: "Bob"}}
+	f = db(t, row(uid(msgID), uid(chanID), uid(bobID), "bob", "Bob", "Bonjour", ts(), true, "member"))
 	if m, err := New(f).ListMessages(ctx, domain.MessageQuery{ChannelID: chanID, AfterCreated: &when, AfterID: msgID, Limit: 31}); err != nil || !reflect.DeepEqual(m, []domain.Message{want}) {
 		t.Fatalf("messages %+v %v", m, err)
 	}
@@ -207,8 +208,16 @@ func TestWrites(t *testing.T) {
 	var seen domain.MessageAccess
 	f = db(t, lockRow, accessRow, step{n: 1})
 	err := New(f).RemoveMessage(ctx, msgID, bobID, func(a domain.MessageAccess) error { seen = a; return nil })
-	if err != nil || !f.committed || seen != (domain.MessageAccess{ChannelAccess: wantAccess, AuthorID: bobID}) {
+	if err != nil || !f.committed || seen != (domain.MessageAccess{ChannelAccess: wantAccess, AuthorID: bobID, Hidden: true}) {
 		t.Fatalf("remove message %v %+v", err, seen)
+	}
+	if m, err := New(db(t, refRow, accessRow)).Message(ctx, msgID, aliceID); err != nil || m != (domain.MessageAccess{ChannelAccess: wantAccess, AuthorID: bobID}) {
+		t.Fatalf("message %+v %v", m, err)
+	}
+	f = db(t, row(true, true))
+	if err := New(f).ReportMessage(ctx, domain.NewReport{MessageID: msgID, ReporterID: aliceID, Reason: "spam", Comment: "Encore."}); err != nil ||
+		!reflect.DeepEqual(f.args[0], []any{uid(msgID), uid(aliceID), "spam", "Encore."}) {
+		t.Fatalf("report message %v %v", err, f.args)
 	}
 	if err := New(db(t, step{n: 1})).SetListed(ctx, projID, bobID, false); err != nil {
 		t.Fatal(err)
@@ -229,6 +238,10 @@ func TestFailuresAreMapped(t *testing.T) {
 		return err
 	}
 	remove := func(r *Repository) error { return r.RemoveMessage(ctx, msgID, bobID, allow) }
+	message := func(r *Repository) error { _, err := r.Message(ctx, msgID, aliceID); return err }
+	report := func(r *Repository) error {
+		return r.ReportMessage(ctx, domain.NewReport{MessageID: msgID, ReporterID: aliceID})
+	}
 	tests := []struct {
 		name string
 		f    *fakeDB
@@ -267,6 +280,13 @@ func TestFailuresAreMapped(t *testing.T) {
 		}, errDeny},
 		{"remove", db(t, lockRow, accessRow, down), remove, errDB},
 		{"remove commit", &fakeDB{t: t, steps: []step{lockRow, accessRow, {n: 1}}, commitErr: errDB}, remove, errDB},
+		{"reported message missing", db(t, step{}), message, domain.ErrNotFound},
+		{"reported message channel", db(t, refRow, down), message, errDB},
+		{"reported message id", db(t), func(r *Repository) error { _, err := r.Message(ctx, "x", aliceID); return err }, nil},
+		{"report", db(t, down), report, errDB},
+		{"report something gone", db(t, row(false, false)), report, domain.ErrNotFound},
+		{"report twice", db(t, row(true, false)), report, domain.ErrAlreadyReported},
+		{"report id", db(t), func(r *Repository) error { return r.ReportMessage(ctx, domain.NewReport{MessageID: "x"}) }, nil},
 		{"list members", db(t, down), func(r *Repository) error { _, err := r.ListMembers(ctx, projID, false); return err }, errDB},
 		{"list members id", db(t), func(r *Repository) error { _, err := r.ListMembers(ctx, "x", false); return err }, nil},
 		{"not in the team", db(t, step{}), func(r *Repository) error { return r.SetListed(ctx, projID, bobID, true) }, domain.ErrNotFound},

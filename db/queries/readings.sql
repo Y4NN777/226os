@@ -33,3 +33,17 @@ SELECT member_id FROM shared_readings WHERE id = $1 AND status = 'published';
 -- name: DeleteSharedReading :execrows
 -- A member takes back what they shared: the row goes, its texts with it. A hidden one stays with moderation.
 DELETE FROM shared_readings WHERE id = sqlc.arg('id') AND member_id = sqlc.arg('member_id') AND status = 'published';
+
+-- name: ReportReading :one
+-- Same as ReportMessage. The copy is what the member typed, one part per line.
+WITH live AS (
+  SELECT r.id, r.member_id, r.title || E'\n' || r.reason || E'\n' || r.url AS quote FROM shared_readings r
+  WHERE r.id = sqlc.arg('reading_id')::uuid AND r.status = 'published'
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT 'reading', l.id, l.member_id, sqlc.arg('reporter_id')::uuid, sqlc.arg('reason')::text, NULLIF(sqlc.arg('comment')::text, ''), l.quote
+  FROM live l
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found, EXISTS (SELECT 1 FROM ins)::boolean AS created;

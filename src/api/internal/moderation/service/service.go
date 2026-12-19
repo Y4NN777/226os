@@ -24,6 +24,8 @@ type Store interface {
 	Hide(context.Context, string, string, string, string, string) error
 	Restore(context.Context, string, string, string, string, string) error
 	ResolveReport(context.Context, string, string, string, string, string) (domain.ErrorReport, error)
+	ListReported(ctx context.Context, moderator string) ([]domain.ReportedItem, error)
+	DecideReport(ctx context.Context, report, moderator string, hide bool, reason, requestID string) error
 }
 
 // Limiter counts a hit for (scope, key) and reports whether it is allowed and,
@@ -44,11 +46,8 @@ func New(store Store, limiter Limiter) *Service { return &Service{store: store, 
 // authorize requires an authenticated moderator (401, then 403) and then
 // applies the per-user write rate limit.
 func (s *Service) authorize(ctx context.Context, sub subject.Subject) error {
-	if sub.Anonymous() {
-		return apperr.New(apperr.CodeUnauthenticated, "Authentication required.")
-	}
-	if !slices.Contains(sub.Roles, "moderator") {
-		return apperr.New(apperr.CodeForbidden, "Moderator role required.")
+	if err := moderatorOnly(sub); err != nil {
+		return err
 	}
 	allowed, retry, err := s.limiter.Hit(ctx, writeScope, sub.UserID, writeLimit, writeWindow)
 	if err != nil {
@@ -58,6 +57,33 @@ func (s *Service) authorize(ctx context.Context, sub subject.Subject) error {
 		return apperr.New(apperr.CodeRateLimited, "Too many requests.").WithRetryAfter(retry)
 	}
 	return nil
+}
+
+func moderatorOnly(sub subject.Subject) error {
+	if sub.Anonymous() {
+		return apperr.New(apperr.CodeUnauthenticated, "Authentication required.")
+	}
+	if !slices.Contains(sub.Roles, "moderator") {
+		return apperr.New(apperr.CodeForbidden, "Moderator role required.")
+	}
+	return nil
+}
+
+// ListReported is the queue of reported items (ADR-0021).
+func (s *Service) ListReported(ctx context.Context, sub subject.Subject) ([]domain.ReportedItem, error) {
+	if err := moderatorOnly(sub); err != nil {
+		return nil, err
+	}
+	items, err := s.store.ListReported(ctx, sub.UserID)
+	return items, mapStoreError(err)
+}
+
+// DecideReport hides a reported item or dismisses its reports.
+func (s *Service) DecideReport(ctx context.Context, sub subject.Subject, report string, hide bool, reason, requestID string) error {
+	if err := s.authorize(ctx, sub); err != nil {
+		return err
+	}
+	return mapStoreError(s.store.DecideReport(ctx, report, sub.UserID, hide, reason, requestID))
 }
 
 // Hide hides the target of the given kind on behalf of a moderator.
@@ -93,6 +119,8 @@ func mapStoreError(err error) error {
 		return nil
 	case errors.Is(err, domain.ErrNotFound):
 		return apperr.New(apperr.CodeNotFound, "Target not found.")
+	case errors.Is(err, domain.ErrOwnItem):
+		return apperr.New(apperr.CodeForbidden, "Another moderator decides on your own item.")
 	case errors.Is(err, domain.ErrStateConflict):
 		return apperr.New(apperr.CodeStateConflict, "The target is not in the required state.")
 	default:

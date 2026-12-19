@@ -30,6 +30,9 @@ const (
 	PerDay = 5
 	// Sharing also has an hourly budget: sharing and taking back in a loop stays bounded.
 	shareScope, shareLimit, shareWindow = "reading:user", 10, time.Hour
+	// Reporting has the same budget as for a channel message: 10 an hour in all (ADR-0021).
+	reportScope, reportLimit, reportWindow = "report:user", 10, time.Hour
+	maxComment                             = 500
 	// Removing draws on the shared write:user budget (ADR-0003).
 	writeScope, writeLimit, writeWindow = "write:user", 60, time.Minute
 )
@@ -42,6 +45,7 @@ type Store interface {
 	Create(ctx context.Context, in domain.NewReading) (string, error)
 	Member(ctx context.Context, id string) (string, error)
 	Delete(ctx context.Context, id, memberID string) error
+	Report(ctx context.Context, in domain.NewReport) error
 }
 
 // Cursors signs page cursors and rejects a cursor used with different filters.
@@ -158,6 +162,34 @@ func (s *Service) Remove(ctx context.Context, sub subject.Subject, id string) er
 	}
 	if errors.Is(err, domain.ErrNotFound) {
 		return apperr.New(apperr.CodeNotFound, "Not found.")
+	}
+	return err
+}
+
+// Report tells the moderators about a published reading (ADR-0021).
+func (s *Service) Report(ctx context.Context, sub subject.Subject, id, reason, comment string) error {
+	if sub.Anonymous() {
+		return unauthenticated()
+	}
+	comment, ok := oneLine(comment, 0, maxComment)
+	if !ok {
+		return invalid("/comment", "invalid_length", "comment must have 500 characters at most.")
+	}
+	if err := s.hit(ctx, reportScope, sub.UserID, reportLimit, reportWindow); err != nil {
+		return err
+	}
+	member, err := s.store.Member(ctx, id)
+	if err == nil && member == sub.UserID {
+		return apperr.New(apperr.CodeForbidden, "You cannot report your own reading.")
+	}
+	if err == nil {
+		err = s.store.Report(ctx, domain.NewReport{ReadingID: id, ReporterID: sub.UserID, Reason: reason, Comment: comment})
+	}
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return apperr.New(apperr.CodeNotFound, "Not found.")
+	case errors.Is(err, domain.ErrAlreadyReported):
+		return apperr.New(apperr.CodeStateConflict, "You have already reported this reading.")
 	}
 	return err
 }

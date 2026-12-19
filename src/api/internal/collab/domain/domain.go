@@ -35,6 +35,8 @@ var (
 	ErrNotFound = errors.New("collab: not found")
 	// ErrNameTaken is a channel name already used in the project.
 	ErrNameTaken = errors.New("collab: channel name taken")
+	// ErrAlreadyReported is a message this person has already reported.
+	ErrAlreadyReported = errors.New("collab: already reported")
 	// ErrTooManyChannels is a project that reached its limit of open channels.
 	ErrTooManyChannels = errors.New("collab: too many channels")
 )
@@ -116,20 +118,30 @@ type Message struct {
 	ID, ChannelID, Body, Role string
 	Author                    Person
 	CreatedAt                 time.Time
+	// Hidden by a moderator: only its author receives it (ADR-0021).
+	Hidden bool
 }
 
 // MessageQuery is one page request. Limit is the page size plus one; OnlyID reads one message.
 type MessageQuery struct {
 	ChannelID, OnlyID, AfterID string
-	InTeam                     bool
-	AfterCreated               *time.Time
-	Limit                      int
+	// ViewerID receives their own hidden messages; empty for an anonymous caller.
+	ViewerID     string
+	InTeam       bool
+	AfterCreated *time.Time
+	Limit        int
 }
 
-// MessageAccess is a locked message with its channel.
+// MessageAccess is a message with its channel.
 type MessageAccess struct {
 	ChannelAccess
 	AuthorID string
+	Hidden   bool
+}
+
+// NewReport is a validated reportChannelMessage (ADR-0021). Comment may be empty.
+type NewReport struct {
+	MessageID, ReporterID, Reason, Comment string
 }
 
 // Member is one person of a team.

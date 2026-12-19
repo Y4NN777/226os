@@ -80,6 +80,11 @@ func (s *store) Delete(context.Context, string, string) error {
 	return nil
 }
 
+func (s *store) Report(context.Context, domain.NewReport) error {
+	s.writes++
+	return nil
+}
+
 type freeLimiter struct{}
 
 func (freeLimiter) Hit(context.Context, string, string, int, time.Duration) (bool, time.Duration, error) {
@@ -98,6 +103,10 @@ func share(h *Handler, w http.ResponseWriter, r *http.Request) {
 
 func remove(h *Handler, w http.ResponseWriter, r *http.Request) {
 	h.RemoveSharedReading(w, r, uuid.MustParse(readingID))
+}
+
+func report(h *Handler, w http.ResponseWriter, r *http.Request) {
+	h.ReportSharedReading(w, r, uuid.MustParse(readingID))
 }
 
 func send(t *testing.T, st *store, sub subject.Subject, c call, body string) *httptest.ResponseRecorder {
@@ -190,5 +199,27 @@ func TestAuthzRemoveSharedReadingNonAuthor(t *testing.T) {
 		{"somebody else", bob, &store{}, http.StatusForbidden},
 		{"moderator", moderator, &store{}, http.StatusForbidden},
 		{"hidden", alice, &store{hidden: true}, http.StatusNotFound},
+	})
+}
+
+func TestReportOnTheWire(t *testing.T) {
+	st := &store{}
+	for _, body := range []string{`{"reason":"spam","comment":"Encore."}`, `{"reason":"other"}`} {
+		if rec := send(t, st, unverif, report, body); rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+			t.Fatalf("report: %d %s", rec.Code, rec.Body)
+		}
+	}
+	// Nobody reports in the name of somebody else.
+	if rec := send(t, st, bob, report, `{"reason":"spam","reporter_id":"`+aliceID+`"}`); rec.Code < 400 || rec.Code > 499 || st.writes != 2 {
+		t.Fatalf("unknown field: %d", rec.Code)
+	}
+}
+
+// Negative authz for POST /api/v1/learn/readings/{readingId}/reports (any member but the one who shared it).
+func TestAuthzReportSharedReadingAnonymous(t *testing.T) {
+	denied(t, "/api/v1/learn/readings/{readingId}/reports", report, `{"reason":"spam"}`, []denial{
+		{"anonymous", anon, &store{}, http.StatusUnauthorized},
+		{"the member who shared it", alice, &store{}, http.StatusForbidden},
+		{"hidden", bob, &store{hidden: true}, http.StatusNotFound},
 	})
 }

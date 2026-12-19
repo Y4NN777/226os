@@ -44,3 +44,7 @@ POST /api/v1/channels/{channelId}/messages TestAuthzCreateChannelMessageAnonymou
 DELETE /api/v1/channel-messages/{messageId} TestAuthzRemoveChannelMessageNonAuthor   # author or project owner: anonymous 401, third party and moderator 403 on a readable channel, else 404
 PATCH /api/v1/projects/{projectId}/members/me TestAuthzUpdateMyMembershipAnonymous   # the member only, subject from session: anonymous 401, private project 404
 DELETE /api/v1/projects/{projectId}/members/{username} TestAuthzRemoveProjectMemberNonOwner   # owner or oneself: anonymous 401, third party 403 whether or not the person is in the team, private project 404
+POST /api/v1/channel-messages/{messageId}/reports TestAuthzReportChannelMessageAnonymous   # member who can read it: anonymous 401, its author 403, team channel and private project 404 (moderator included), nothing stored
+POST /api/v1/learn/readings/{readingId}/reports TestAuthzReportSharedReadingAnonymous   # any member but its author: anonymous 401, the member who shared it 403, hidden 404, nothing stored
+GET /api/v1/moderation/content-reports TestAuthzListContentReportsNonModerator   # moderator only: anonymous 401, member 403, nothing read
+POST /api/v1/moderation/content-reports/{reportId}/decision TestAuthzDecideContentReportNonModerator   # moderator only: anonymous 401, member 403, nothing decided

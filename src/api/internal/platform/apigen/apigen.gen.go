@@ -96,6 +96,21 @@ const (
 	Need          ChannelKind = "need"
 )
 
+// Defines values for ContentReportDecisionDecision.
+const (
+	Dismiss ContentReportDecisionDecision = "dismiss"
+	Hide    ContentReportDecisionDecision = "hide"
+)
+
+// Defines values for ContentReportReason.
+const (
+	ContentReportReasonDangerous   ContentReportReason = "dangerous"
+	ContentReportReasonHarassment  ContentReportReason = "harassment"
+	ContentReportReasonOther       ContentReportReason = "other"
+	ContentReportReasonPrivateData ContentReportReason = "private_data"
+	ContentReportReasonSpam        ContentReportReason = "spam"
+)
+
 // Defines values for ErrorCode.
 const (
 	ACCOUNTCLOSING        ErrorCode = "ACCOUNT_CLOSING"
@@ -164,6 +179,7 @@ const (
 	ExportEntryKindAnswer           ExportEntryKind = "answer"
 	ExportEntryKindApplication      ExportEntryKind = "application"
 	ExportEntryKindArticle          ExportEntryKind = "article"
+	ExportEntryKindContentReport    ExportEntryKind = "content_report"
 	ExportEntryKindContributionNeed ExportEntryKind = "contribution_need"
 	ExportEntryKindErrorReport      ExportEntryKind = "error_report"
 	ExportEntryKindMembership       ExportEntryKind = "membership"
@@ -243,6 +259,7 @@ const (
 const (
 	ModerationTargetTypeAnswer   ModerationTargetType = "answer"
 	ModerationTargetTypeArticle  ModerationTargetType = "article"
+	ModerationTargetTypeMessage  ModerationTargetType = "message"
 	ModerationTargetTypeProject  ModerationTargetType = "project"
 	ModerationTargetTypeQuestion ModerationTargetType = "question"
 	ModerationTargetTypeReading  ModerationTargetType = "reading"
@@ -337,6 +354,19 @@ const (
 	RelatedLinkTypeQuestion RelatedLinkType = "question"
 	RelatedLinkTypeResource RelatedLinkType = "resource"
 	RelatedLinkTypeSeries   RelatedLinkType = "series"
+)
+
+// Defines values for ReportedItemState.
+const (
+	Gone    ReportedItemState = "gone"
+	Hidden  ReportedItemState = "hidden"
+	Visible ReportedItemState = "visible"
+)
+
+// Defines values for ReportedItemTargetType.
+const (
+	ReportedItemTargetTypeMessage ReportedItemTargetType = "message"
+	ReportedItemTargetTypeReading ReportedItemTargetType = "reading"
 )
 
 // Defines values for ResourceProvenance.
@@ -825,6 +855,9 @@ type ChannelMessage struct {
 	// Examples: 2026-11-11T09:30:00Z
 	CreatedAt Timestamp `json:"created_at"`
 
+	// Hidden True when a moderator hid the message; only its author still receives it. Absent otherwise.
+	Hidden *bool `json:"hidden,omitempty"`
+
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
 }
@@ -850,6 +883,32 @@ type ChannelUpdate struct {
 	Audience *ChannelAudience `json:"audience,omitempty"`
 	Name     *string          `json:"name,omitempty"`
 }
+
+// ContentReportCreate defines model for ContentReportCreate.
+type ContentReportCreate struct {
+	// Comment An optional sentence for the moderators.
+	Comment *string             `json:"comment,omitempty"`
+	Reason  ContentReportReason `json:"reason"`
+}
+
+// ContentReportDecision defines model for ContentReportDecision.
+type ContentReportDecision struct {
+	Decision ContentReportDecisionDecision `json:"decision"`
+
+	// Reason Kept in the audit log.
+	Reason string `json:"reason"`
+}
+
+// ContentReportDecisionDecision defines model for ContentReportDecision.Decision.
+type ContentReportDecisionDecision string
+
+// ContentReportQueue defines model for ContentReportQueue.
+type ContentReportQueue struct {
+	Items []ReportedItem `json:"items"`
+}
+
+// ContentReportReason defines model for ContentReportReason.
+type ContentReportReason string
 
 // ContributionNeed defines model for ContributionNeed.
 type ContributionNeed struct {
@@ -1581,6 +1640,42 @@ type RelatedLink struct {
 
 // RelatedLinkType defines model for RelatedLink.Type.
 type RelatedLinkType string
+
+// ReportedItem One reported item. It names nobody and gives no way to read more.
+type ReportedItem struct {
+	ReportCount int `json:"report_count"`
+
+	// ReportId Opaque identifier; never an authorization control.
+	ReportId Uuid `json:"report_id"`
+
+	// Reports The first 20 reports of the item.
+	Reports []ReportedReason  `json:"reports"`
+	State   ReportedItemState `json:"state"`
+
+	// TargetId Opaque identifier; never an authorization control.
+	TargetId   Uuid                   `json:"target_id"`
+	TargetType ReportedItemTargetType `json:"target_type"`
+
+	// Text The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is left.
+	Text string `json:"text"`
+}
+
+// ReportedItemState defines model for ReportedItem.State.
+type ReportedItemState string
+
+// ReportedItemTargetType defines model for ReportedItem.TargetType.
+type ReportedItemTargetType string
+
+// ReportedReason defines model for ReportedReason.
+type ReportedReason struct {
+	Comment *string `json:"comment,omitempty"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp           `json:"created_at"`
+	Reason    ContentReportReason `json:"reason"`
+}
 
 // Resource defines model for Resource.
 type Resource struct {
@@ -2356,6 +2451,9 @@ type VerifyEmailJSONRequestBody = TokenRequest
 // ResendEmailVerificationJSONRequestBody defines body for ResendEmailVerification for application/json ContentType.
 type ResendEmailVerificationJSONRequestBody = VerificationResendRequest
 
+// ReportChannelMessageJSONRequestBody defines body for ReportChannelMessage for application/json ContentType.
+type ReportChannelMessageJSONRequestBody = ContentReportCreate
+
 // UpdateChannelJSONRequestBody defines body for UpdateChannel for application/json ContentType.
 type UpdateChannelJSONRequestBody = ChannelUpdate
 
@@ -2374,6 +2472,9 @@ type CreateLearnArticleJSONRequestBody = ArticleCreate
 // ShareReadingJSONRequestBody defines body for ShareReading for application/json ContentType.
 type ShareReadingJSONRequestBody = SharedReadingCreate
 
+// ReportSharedReadingJSONRequestBody defines body for ReportSharedReading for application/json ContentType.
+type ReportSharedReadingJSONRequestBody = ContentReportCreate
+
 // PutLessonProgressJSONRequestBody defines body for PutLessonProgress for application/json ContentType.
 type PutLessonProgressJSONRequestBody = LessonProgressUpdate
 
@@ -2382,6 +2483,9 @@ type RequestAccountDeletionJSONRequestBody = AccountDeletionRequest
 
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
+
+// DecideContentReportJSONRequestBody defines body for DecideContentReport for application/json ContentType.
+type DecideContentReportJSONRequestBody = ContentReportDecision
 
 // ResolveErrorReportJSONRequestBody defines body for ResolveErrorReport for application/json ContentType.
 type ResolveErrorReportJSONRequestBody = ErrorReportResolution
@@ -2632,6 +2736,9 @@ type ServerInterface interface {
 	// RemoveChannelMessage Remove a message
 	// (DELETE /channel-messages/{messageId})
 	RemoveChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId)
+	// ReportChannelMessage Report a message to the moderators
+	// (POST /channel-messages/{messageId}/reports)
+	ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId)
 	// UpdateChannel Change the audience, the name or the archive of a channel
 	// (PATCH /channels/{channelId})
 	UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
@@ -2668,6 +2775,9 @@ type ServerInterface interface {
 	// RemoveSharedReading Take back a page one recommended
 	// (DELETE /learn/readings/{readingId})
 	RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid)
+	// ReportSharedReading Report a shared reading to the moderators
+	// (POST /learn/readings/{readingId}/reports)
+	ReportSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid)
 	// ListTrainingSeries List training series (free formations)
 	// (GET /learn/series)
 	ListTrainingSeries(w http.ResponseWriter, r *http.Request, params ListTrainingSeriesParams)
@@ -2692,6 +2802,12 @@ type ServerInterface interface {
 	// UpdateMyProfile Update own profile (JSON Merge Patch)
 	// (PATCH /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
+	// ListContentReports Items with an open report, oldest first
+	// (GET /moderation/content-reports)
+	ListContentReports(w http.ResponseWriter, r *http.Request)
+	// DecideContentReport Hide a reported item or dismiss its reports (audited)
+	// (POST /moderation/content-reports/{reportId}/decision)
+	DecideContentReport(w http.ResponseWriter, r *http.Request, reportId Uuid)
 	// ResolveErrorReport Resolve or reject a resource error report (audited)
 	// (POST /moderation/error-reports/{reportId}/resolve)
 	ResolveErrorReport(w http.ResponseWriter, r *http.Request, reportId Uuid)
@@ -2878,6 +2994,12 @@ func (_ Unimplemented) RemoveChannelMessage(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReportChannelMessage Report a message to the moderators
+// (POST /channel-messages/{messageId}/reports)
+func (_ Unimplemented) ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UpdateChannel Change the audience, the name or the archive of a channel
 // (PATCH /channels/{channelId})
 func (_ Unimplemented) UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
@@ -2950,6 +3072,12 @@ func (_ Unimplemented) RemoveSharedReading(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReportSharedReading Report a shared reading to the moderators
+// (POST /learn/readings/{readingId}/reports)
+func (_ Unimplemented) ReportSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListTrainingSeries List training series (free formations)
 // (GET /learn/series)
 func (_ Unimplemented) ListTrainingSeries(w http.ResponseWriter, r *http.Request, params ListTrainingSeriesParams) {
@@ -2995,6 +3123,18 @@ func (_ Unimplemented) ExportMyData(w http.ResponseWriter, r *http.Request) {
 // UpdateMyProfile Update own profile (JSON Merge Patch)
 // (PATCH /me/profile)
 func (_ Unimplemented) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListContentReports Items with an open report, oldest first
+// (GET /moderation/content-reports)
+func (_ Unimplemented) ListContentReports(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DecideContentReport Hide a reported item or dismiss its reports (audited)
+// (POST /moderation/content-reports/{reportId}/decision)
+func (_ Unimplemented) DecideContentReport(w http.ResponseWriter, r *http.Request, reportId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3408,6 +3548,32 @@ func (siw *ServerInterfaceWrapper) RemoveChannelMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveChannelMessage(w, r, messageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportChannelMessage operation middleware
+func (siw *ServerInterfaceWrapper) ReportChannelMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "messageId" -------------
+	var messageId MessageId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "messageId", chi.URLParam(r, "messageId"), &messageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "messageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportChannelMessage(w, r, messageId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3987,6 +4153,32 @@ func (siw *ServerInterfaceWrapper) RemoveSharedReading(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ReportSharedReading operation middleware
+func (siw *ServerInterfaceWrapper) ReportSharedReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "readingId" -------------
+	var readingId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "readingId", chi.URLParam(r, "readingId"), &readingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportSharedReading(w, r, readingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTrainingSeries operation middleware
 func (siw *ServerInterfaceWrapper) ListTrainingSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -4215,6 +4407,46 @@ func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMyProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListContentReports operation middleware
+func (siw *ServerInterfaceWrapper) ListContentReports(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContentReports(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DecideContentReport operation middleware
+func (siw *ServerInterfaceWrapper) DecideContentReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", chi.URLParam(r, "reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DecideContentReport(w, r, reportId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6152,6 +6384,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Delete(options.BaseURL+"/channel-messages/{messageId}", wrapper.RemoveChannelMessage)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-messages/{messageId}/reports", wrapper.ReportChannelMessage)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
 	})
 	r.Group(func(r chi.Router) {
@@ -6182,6 +6417,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Delete(options.BaseURL+"/learn/readings/{readingId}", wrapper.RemoveSharedReading)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/learn/readings/{readingId}/reports", wrapper.ReportSharedReading)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/series", wrapper.ListTrainingSeries)
 	})
 	r.Group(func(r chi.Router) {
@@ -6207,6 +6445,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/moderation/error-reports/{reportId}/resolve", wrapper.ResolveErrorReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/moderation/content-reports", wrapper.ListContentReports)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/moderation/content-reports/{reportId}/decision", wrapper.DecideContentReport)
 	})
 
 	return r
