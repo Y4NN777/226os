@@ -157,6 +157,10 @@ function Filters({
   );
 }
 
+/**
+ * The resource catalogue with its filters and view kept in the URL. Public to read. With no country or region in
+ * the address, the list is the West Africa default (see `listQuery`).
+ */
 export function DiscoverPage() {
   const { t } = useI18n();
   const { view: addressView, ...search } = validateDiscoverSearch(

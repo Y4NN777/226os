@@ -26,12 +26,15 @@ export const categoryCodes = [
   'ai-datasets',
 ] as const;
 
+/** One of the category codes above. */
 export type CategoryCode = (typeof categoryCodes)[number];
 
+/** Tells whether a code is one of the known categories; narrows the type for `categoryKey`. */
 export function isCategoryCode(code: string): code is CategoryCode {
   return categoryCodes.some((known) => known === code);
 }
 
+/** The message key naming a known category. */
 export function categoryKey(code: CategoryCode): MessageKey {
   return `discover.category.${code}`;
 }
