@@ -119,6 +119,13 @@
 @media (forced-colors: active) {
 }
 
+/* Phone: the keyboard has its own search key, so the button does not take a row. */
+@media (max-width: 767px) {
+  .srch-form .no-shrink {
+    display: none;
+  }
+}
+
 /* ---------- Site search: the top bar button and the Ctrl K palette ---------- */
 .quick-trigger {
   display: flex;

@@ -106,6 +106,13 @@ function Results({ q, data }: { q: string; data: SearchResults }) {
         icon={SearchIcon}
         title={t('search.none.title', { q })}
         description={t('search.none.body')}
+        actions={
+          <Button
+            variant="primary"
+            label={t('search.none.ask')}
+            href={`/solve?title=${encodeURIComponent(q)}`}
+          />
+        }
       />
     );
   }

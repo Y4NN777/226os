@@ -24,7 +24,8 @@ export const fr = {
   'search.group.projects': 'Projets',
   'search.more': 'Affinez la recherche pour voir plus de résultats.',
   'search.none.title': 'Aucun résultat pour « {q} »',
-  'search.none.body': 'Essayez d’autres mots.',
+  'search.none.body': 'Posez la question\u00A0: la réponse servira aux suivants.',
+  'search.none.ask': 'Poser la question',
 } as const;
 
 export const en: Record<keyof typeof fr, string> = {
@@ -51,5 +52,6 @@ export const en: Record<keyof typeof fr, string> = {
   'search.group.projects': 'Projects',
   'search.more': 'Refine your search to see more.',
   'search.none.title': 'No results for “{q}”',
-  'search.none.body': 'Try other words.',
+  'search.none.body': 'Ask it: the answer will help the next person.',
+  'search.none.ask': 'Ask the question',
 };

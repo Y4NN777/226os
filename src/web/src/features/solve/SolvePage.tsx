@@ -18,6 +18,7 @@ import { SortSelect } from '../../components/SortSelect';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useSession } from '../../app/session';
 import { AskAssistant } from '../assistant/AskAssistant';
+import { NearContent } from '../search/NearContent';
 import { useIdempotencyKey } from './idempotency';
 import { QuestionForm, type LinkDraft, type QuestionDraft } from './QuestionForm';
 import { QuestionRow } from './QuestionRow';
@@ -132,10 +133,13 @@ function Filters({ search }: { search: SolveSearch }) {
 function AskView({
   onClose,
   link,
+  title,
   focusField,
 }: {
   onClose: () => void;
   link: LinkDraft | undefined;
+  /** Already written elsewhere: a search that found nothing. */
+  title: string;
   focusField: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -157,7 +161,6 @@ function AskView({
       body_md: draft.body_md,
       lang: draft.lang,
       tags: draft.tags,
-      ...(draft.snippets.length > 0 ? { snippets: draft.snippets } : {}),
       ...(draft.links.length > 0 ? { links: draft.links } : {}),
     };
     const created = await create.mutateAsync({ body, key: idempotency.keyFor(body) });
@@ -181,16 +184,19 @@ function AskView({
       />
       <QuestionForm
         mode="create"
-        initial={{ title: '', body: '', tags: [], lang: locale }}
+        initial={{ title, body: '', tags: [], lang: locale }}
         submitLabel={t('solve.form.submit')}
         onSubmit={submit}
         onCancel={onClose}
         initialLink={link}
         assistant={(draft) => (
-          <AskAssistant
-            question={[draft.title.trim(), draft.body.trim()].filter(Boolean).join('\n\n')}
-            hint={t('assistant.ask.draft')}
-          />
+          <>
+            <NearContent text={draft.title} title={t('solve.near.writing')} />
+            <AskAssistant
+              question={[draft.title.trim(), draft.body.trim()].filter(Boolean).join('\n\n')}
+              hint={t('assistant.ask.draft')}
+            />
+          </>
         )}
       />
     </div>
@@ -204,7 +210,9 @@ export function SolvePage() {
   const hash = useLocation({ select: (location) => location.hash });
   const session = useSession();
   const prefilled = parseLink(search.link);
-  const [asking, setAsking] = useState(prefilled !== undefined || hash === 'ask');
+  const [asking, setAsking] = useState(
+    prefilled !== undefined || search.title !== undefined || hash === 'ask',
+  );
   const [fromLink, setFromLink] = useState(false);
   const firstHash = useRef<string | undefined>(hash);
   // « Poser une question » links to /solve#ask: it must also work from the list itself.
@@ -229,6 +237,7 @@ export function SolvePage() {
     return (
       <AskView
         link={prefilled}
+        title={search.title ?? ''}
         focusField={fromLink}
         onClose={() => {
           setFromLink(false);

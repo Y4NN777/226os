@@ -1,5 +1,5 @@
 import type { components } from '../../api/schema';
-import { linkTypes, isValidLinkId, type LinkType } from './validate';
+import { linkTypes, isValidLinkId, TITLE_MAX, type LinkType } from './validate';
 
 type QuestionState = components['schemas']['QuestionState'];
 
@@ -17,6 +17,8 @@ export interface SolveSearch {
   state?: QuestionState;
   /** "article:<uuid>": the content a question is about, set by the page that links here. */
   link?: string;
+  /** The title of a question to ask, from a search that found nothing. */
+  title?: string;
   /** Absent means « new », the default order. */
   sort?: 'votes' | 'unanswered';
 }
@@ -39,5 +41,8 @@ export function validateSolveSearch(raw: Record<string, unknown>): SolveSearch {
   if (state) out.state = state;
   if (raw.sort === 'votes' || raw.sort === 'unanswered') out.sort = raw.sort;
   if (typeof raw.link === 'string' && parseLink(raw.link)) out.link = raw.link.toLowerCase();
+  if (typeof raw.title === 'string' && raw.title.trim()) {
+    out.title = Array.from(raw.title.trim()).slice(0, TITLE_MAX).join('');
+  }
   return out;
 }

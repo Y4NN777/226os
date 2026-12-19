@@ -385,6 +385,9 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+.ui-linked-title a {
+  color: var(--color-text-primary);
+}
 /* The title link covers the tile, so the tile is one target named by the title. */
 .ui-linked-title a::after {
   content: '';

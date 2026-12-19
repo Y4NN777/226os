@@ -342,7 +342,7 @@ describe('SolvePage ask flow', () => {
     });
   });
 
-  it('sends one snippet with its language', async () => {
+  it('keeps the code in the text, with a single place to write it', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member({
       'GET /questions': () => page([]),
@@ -351,10 +351,10 @@ describe('SolvePage ask flow', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
     await fillAndOpen(user);
-    await user.type(screen.getByRole('textbox', { name: /Langage/ }), 'go');
-    await user.type(screen.getByRole('textbox', { name: /Extrait de code/ }), 'fmt.Println(1)');
+    expect(screen.queryByRole('textbox', { name: /Extrait de code/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('textbox', { name: 'Votre question' }));
+    await user.paste('\nfunc main() {\n\tprint(1)\n}\n');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
-
     await waitFor(() => {
       expect(callsTo(fetchMock, 'POST /questions')).toHaveLength(1);
     });
@@ -362,8 +362,52 @@ describe('SolvePage ask flow', () => {
       string,
       unknown
     >;
-    expect(body.snippets).toEqual([{ language: 'go', code: 'fmt.Println(1)' }]);
-    expect(body.links).toBeUndefined();
+    expect(body.body_md).toBe('Voici le contexte.\n```go\nfunc main() {\n\tprint(1)\n}\n```');
+    expect(body).not.toHaveProperty('snippets');
+    expect(body).not.toHaveProperty('links');
+  });
+
+  it('proposes the tags the text names, and adds the one picked', async () => {
+    setLanguages(['fr-FR']);
+    member({ 'GET /questions': () => page([]) });
+    const user = userEvent.setup({ delay: null });
+    await renderApp('/solve?title=Ma%20signature%20HMAC%20de%20webhook');
+    expect(await screen.findByRole('textbox', { name: 'Titre' })).toHaveValue(
+      'Ma signature HMAC de webhook',
+    );
+    const proposed = screen.getByRole('list', { name: 'Étiquettes proposées' });
+    await user.click(within(proposed).getByRole('button', { name: 'Ajouter webhooks' }));
+    expect(within(proposed).queryByRole('button', { name: 'Ajouter webhooks' })).toBeNull();
+    expect(within(proposed).getByRole('button', { name: 'Ajouter securite' })).toBeVisible();
+    expect(screen.getByText('webhooks')).toBeVisible();
+  });
+
+  it('shows close content while the title is written, and nothing when the search fails', async () => {
+    setLanguages(['fr-FR']);
+    const hit = { type: 'question', id: questionId, title: 'Signature refusée', snippet: '' };
+    const fetchMock = member({
+      'GET /questions': () => page([]),
+      'GET /search': () =>
+        jsonResponse({ query: 'q', groups: { questions: { items: [hit], has_more: false } } }),
+    });
+    const view = await renderApp('/solve?title=Signature%20du%20webhook');
+    const near = within(await screen.findByRole('complementary', { name: 'Déjà sur 226os' }));
+    expect(near.getByRole('link', { name: 'Signature refusée' })).toHaveAttribute(
+      'href',
+      `/questions/${questionId}`,
+    );
+    expect(new URL(callsTo(fetchMock, 'GET /search')[0]?.url ?? '').searchParams.get('q')).toBe(
+      'signature or webhook',
+    );
+    view.unmount();
+
+    member({
+      'GET /questions': () => page([]),
+      'GET /search': () => problemResponse(500, 'INTERNAL_ERROR'),
+    });
+    await renderApp('/solve?title=Signature%20du%20webhook');
+    await screen.findByRole('textbox', { name: 'Titre' });
+    expect(screen.queryByRole('complementary', { name: 'Déjà sur 226os' })).toBeNull();
   });
 
   it('keeps the same Idempotency-Key on a retry, and renews it once the content changes', async () => {

@@ -1,5 +1,6 @@
 /* The assistant beside the page, the line that opens it, and its answers. */
-.ask-assistant {
+/* Repeated class: some pages give every button the pill shape and the touch height. */
+button.ask-assistant.ask-assistant.ask-assistant {
   display: flex;
   align-items: center;
   gap: var(--sp-3);

@@ -8,30 +8,36 @@ export type GroupName = keyof components['schemas']['SearchResults']['groups'];
 export const searchGroups: readonly {
   name: GroupName;
   label: MessageKey;
+  /** One entry of the group. */
+  kind: MessageKey;
   icon: SvgIcon;
   path: (id: string) => string;
 }[] = [
   {
     name: 'resources',
     label: 'search.group.resources',
+    kind: 'solve.kind.resource',
     icon: CompassIcon,
     path: (id) => `/discover/${id}`,
   },
   {
     name: 'questions',
     label: 'search.group.questions',
+    kind: 'solve.kind.question',
     icon: HelpIcon,
     path: (id) => `/questions/${id}`,
   },
   {
     name: 'learn',
     label: 'search.group.learn',
+    kind: 'solve.kind.article',
     icon: BookIcon,
     path: (id) => `/apprendre/articles/${id}`,
   },
   {
     name: 'projects',
     label: 'search.group.projects',
+    kind: 'solve.kind.project',
     icon: HammerIcon,
     path: (id) => `/build/${id}`,
   },
