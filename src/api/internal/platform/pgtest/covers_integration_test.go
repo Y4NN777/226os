@@ -5,10 +5,15 @@ package pgtest
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
+	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
@@ -48,6 +53,48 @@ func TestSetupCover(t *testing.T) {
 	for _, bad := range badCovers {
 		assertProblem(t, s.write(t, &alice, http.MethodPost, setupsPath, setupBody(t, map[string]any{"cover": json.RawMessage(bad)}), nil),
 			http.StatusUnprocessableEntity, "VALIDATION_ERROR")
+	}
+}
+
+// A cover is in the download of its author, stays with what stays published, and goes with what an erasure empties.
+func TestCoversInTheDownloadAndTheErasure(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice, bob := s.signIn(t, "cov-end", true, 186), s.signIn(t, "cov-join", true, 187)
+	shared := s.createProject(t, &alice, "https://github.com/cov/shared", "public")
+	s.createProject(t, &alice, "https://github.com/cov/alone", "private")
+	s.publishSetup(t, &alice, map[string]any{"cover": map[string]any{"variant": 5}})
+	for _, stmt := range []string{
+		`INSERT INTO learn_articles (author_id, kind, title, body_md, language, level, status, published_at) VALUES
+			($1, 'article', 'Publié', 'x', 'fr', 'beginner', 'published', now()), ($1, 'article', 'Brouillon', 'x', 'fr', 'beginner', 'draft', NULL)`,
+		`UPDATE learn_articles SET cover_variant = 6, cover_family = 'maps' WHERE author_id = $1`,
+		`UPDATE projects SET cover_variant = 7, cover_family = 'data' WHERE owner_id = $1`,
+	} {
+		if _, err := s.conn.Exec(t.Context(), stmt, alice.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.conn.Exec(t.Context(), `INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)`, shared.Id.String(), bob.id); err != nil {
+		t.Fatal(err)
+	}
+
+	covers := map[string]int{}
+	for _, e := range decodeAs[apigen.AccountExport](t, s.read(t, &alice, "/api/v1/me/export")).Entries {
+		if c, ok := e.Data["cover"]; ok {
+			raw, _ := json.Marshal(c)
+			covers[string(e.Kind)+" "+string(raw)]++
+		}
+	}
+	if want := map[string]int{`article {"family":"maps","variant":6}`: 2, `project {"family":"data","variant":7}`: 2, `setup {"variant":5}`: 1}; !maps.Equal(covers, want) {
+		t.Fatalf("download: %v", covers)
+	}
+
+	status(t, "leave", s.write(t, &alice, http.MethodPost, "/api/v1/me/deletion", `{"password":"correct-horse-battery"}`, nil), http.StatusAccepted)
+	erasure.Once(t.Context(), repository.New(s.pool), hashName, time.Now().Add(afterTheDelay), slog.New(slog.DiscardHandler))
+	var left string
+	if err := s.conn.QueryRow(t.Context(), `SELECT string_agg(x.title || ' ' || x.cover_variant || ' ' || x.cover_family, ', ' ORDER BY x.title) FROM (
+		SELECT title, cover_variant, cover_family FROM learn_articles UNION ALL SELECT github_url, cover_variant, cover_family FROM projects
+	) x WHERE x.cover_variant IS NOT NULL`).Scan(&left); err != nil || left != "https://github.com/cov/shared 7 data, Publié 6 maps" {
+		t.Fatalf("after the erasure: %q %v", left, err)
 	}
 }
 

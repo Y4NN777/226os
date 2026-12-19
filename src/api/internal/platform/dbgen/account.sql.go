@@ -116,12 +116,12 @@ WITH target AS (
 ), ways_of_working AS (
   DELETE FROM setups x USING target t WHERE x.author_id = t.id
 ), unpublished AS (
-  UPDATE learn_articles x SET title = '-', summary = NULL, body_md = '-', status = 'removed',
+  UPDATE learn_articles x SET title = '-', summary = NULL, body_md = '-', cover_variant = NULL, cover_family = NULL, status = 'removed',
     removed_at = $1::timestamptz, updated_at = $1::timestamptz
   FROM target t WHERE x.author_id = t.id AND x.status IN ('draft','archived')
 ), dropped AS (
   UPDATE projects x SET name = '-', summary = '-', description_md = NULL, github_url = NULL, stage = 'idea',
-    license_spdx = NULL, country_code = NULL, status = 'removed',
+    license_spdx = NULL, country_code = NULL, cover_variant = NULL, cover_family = NULL, status = 'removed',
     removed_at = COALESCE(x.removed_at, $1::timestamptz), updated_at = $1::timestamptz
   FROM target t
   WHERE x.owner_id = t.id
@@ -205,7 +205,9 @@ FROM (
   FROM votes v WHERE v.user_id = $1::uuid
   UNION ALL
   SELECT 'article', l.id, l.created_at, jsonb_build_object('type', l.kind, 'title', l.title, 'summary', l.summary, 'body', l.body_md,
-         'lang', l.language, 'level', l.level, 'topic', l.topic_code, 'status', l.status, 'published_at', l.published_at)
+         'lang', l.language, 'level', l.level, 'topic', l.topic_code, 'status', l.status, 'published_at', l.published_at,
+         'cover', CASE WHEN l.cover_variant IS NOT NULL
+           THEN jsonb_strip_nulls(jsonb_build_object('variant', l.cover_variant, 'family', l.cover_family)) END)
   FROM learn_articles l WHERE l.author_id = $1::uuid
   UNION ALL
   SELECT 'series', s.id, s.created_at, jsonb_build_object('title', s.title, 'summary', s.summary, 'lang', s.language, 'level', s.level, 'status', s.status)
@@ -213,7 +215,8 @@ FROM (
   UNION ALL
   SELECT 'project', p.id, p.created_at, jsonb_build_object('name', p.name, 'summary', p.summary, 'description', p.description_md,
          'lang', p.language, 'github_url', p.github_url, 'license', p.license_spdx, 'stage', p.stage, 'country', p.country_code,
-         'visibility', p.visibility, 'status', p.status,
+         'visibility', p.visibility, 'status', p.status, 'cover', CASE WHEN p.cover_variant IS NOT NULL
+           THEN jsonb_strip_nulls(jsonb_build_object('variant', p.cover_variant, 'family', p.cover_family)) END,
          'technologies', ARRAY(SELECT t.slug FROM project_tags pt JOIN tags t ON t.id = pt.tag_id WHERE pt.project_id = p.id ORDER BY t.slug))
   FROM projects p WHERE p.owner_id = $1::uuid
   UNION ALL
@@ -236,7 +239,8 @@ FROM (
   FROM shared_readings s WHERE s.member_id = $1::uuid
   UNION ALL
   SELECT 'setup', s.id, s.created_at, jsonb_build_object('title', s.title, 'summary', s.summary, 'professions', s.professions, 'tools', s.tools,
-         'steps', s.steps, 'lesson', s.lesson, 'source', s.source, 'github_url', s.github_url, 'status', s.status,
+         'steps', s.steps, 'lesson', s.lesson, 'source', s.source, 'github_url', s.github_url, 'status', s.status, 'cover', CASE WHEN s.cover_variant IS NOT NULL
+           THEN jsonb_strip_nulls(jsonb_build_object('variant', s.cover_variant, 'family', s.cover_family)) END,
          'files', ARRAY(SELECT jsonb_build_object('path', f.path, 'content', f.content) FROM setup_files f WHERE f.setup_id = s.id ORDER BY f.position))
   FROM setups s WHERE s.author_id = $1::uuid
   UNION ALL
