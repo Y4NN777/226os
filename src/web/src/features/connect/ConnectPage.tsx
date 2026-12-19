@@ -1,10 +1,7 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Divider } from '@astryxdesign/core/Divider';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Icon } from '@astryxdesign/core/Icon';
 import { Link } from '@astryxdesign/core/Link';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -13,22 +10,23 @@ import { ApiError } from '../../api/http';
 import { countryOptions } from '../../components/countries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { CodeIcon, GlobeIcon, UsersIcon, type SvgIcon } from '../../components/icons';
-import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
-import { StatusBadge } from '../../components/StatusBadge';
 import { TagField, toSlug } from '../../components/TagField';
-import { languageOptions, tagOptions } from '../../components/tagOptions';
+import { languageOptions, topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
-import { GithubDevRow } from './GithubDevRow';
-import { PersonRow } from './PersonRow';
+import { FilterChips } from '../discover/FilterChips';
+import { GithubDevCard } from './GithubDevCard';
+import { PersonCard } from './PersonCard';
 import { useProfileDirectory } from './queries';
 import { validateConnectSearch, type ConnectSearch } from './routeSearch';
 import './connect.css';
 
-/** Every choice applies at once, so the bar has no submit button. */
+/** What the chips choose; `all` is the absence of a source in the address. */
+const sources = ['all', 'members', 'github'] as const;
+
+/** Every choice applies at once, so the line has no submit button. */
 function Filters({
   search,
   seenCountries,
@@ -54,65 +52,69 @@ function Filters({
     <div
       role="group"
       aria-label={t('connect.filters.label')}
-      className="ui-panel ui-filter-bar connect-filter-panel"
+      className="filter-bar connect-filters"
     >
-      <HStack gap={3} vAlign="end" wrap="wrap">
+      <div className="connect-filter">
         <Selector
           label={t('connect.country.label')}
+          isLabelHidden
           placeholder={t('connect.country.placeholder')}
           hasClear
           hasSearch
+          width="100%"
           options={countryOptions([...seenCountries, ...(country ? [country] : [])], locale)}
           value={country ?? null}
           onChange={(value) => {
             choose('country', value);
           }}
         />
+      </div>
+      <div className="connect-filter">
         <Selector
           label={t('connect.language.label')}
+          isLabelHidden
           placeholder={t('connect.language.placeholder')}
           hasClear
           hasSearch
+          width="100%"
           options={languageOptions(locale, language ? [language] : [])}
           value={language ?? null}
           onChange={(value) => {
             choose('language', value);
           }}
         />
-        <div className="connect-skill">
-          <TagField
-            label={t('connect.skill.label')}
-            placeholder={t('connect.skill.placeholder')}
-            options={tagOptions}
-            normalize={toSlug}
-            max={1}
-            value={skill ? [skill] : []}
-            onChange={([value]) => {
-              choose('skill', value ?? null);
-            }}
-          />
-        </div>
-        <SegmentedControl
-          label={t('connect.source.label')}
-          value={search.source ?? 'all'}
-          onChange={(value) => {
-            choose('source', value === 'members' || value === 'github' ? value : null);
+      </div>
+      <div className="connect-filter connect-skill">
+        <TagField
+          label={t('connect.skill.label')}
+          placeholder={t('connect.skill.label')}
+          options={topicOptions(locale)}
+          normalize={toSlug}
+          max={1}
+          value={skill ? [skill] : []}
+          onChange={([value]) => {
+            choose('skill', value ?? null);
           }}
-        >
-          <SegmentedControlItem value="all" label={t('connect.source.all')} />
-          <SegmentedControlItem value="members" label={t('connect.source.members')} />
-          <SegmentedControlItem value="github" label={t('connect.source.github')} />
-        </SegmentedControl>
-        {active ? (
-          <Button
-            variant="ghost"
-            label={t('connect.reset')}
-            onClick={() => {
-              go({});
-            }}
-          />
-        ) : null}
-      </HStack>
+        />
+      </div>
+      <FilterChips
+        label={t('connect.source.label')}
+        options={sources.map((value) => ({ value, label: t(`connect.source.${value}`) }))}
+        value={search.source ?? 'all'}
+        onChange={(value) => {
+          choose('source', value === 'all' ? null : value);
+        }}
+      />
+      {active ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          label={t('connect.reset')}
+          onClick={() => {
+            go({});
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -135,49 +137,6 @@ function LoadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }
         collapsible={false}
         endContent={<Button label={t('state.retry')} onClick={onRetry} />}
       />
-    </div>
-  );
-}
-
-/** The spaces announced as « Bientôt »; none has a route yet. */
-const spaces: readonly {
-  key: 'country' | 'tech' | 'topic';
-  icon: SvgIcon;
-}[] = [
-  { key: 'country', icon: GlobeIcon },
-  { key: 'tech', icon: CodeIcon },
-  { key: 'topic', icon: UsersIcon },
-];
-
-/**
- * The spaces block the DISCLAIMER keeps on Connect, labelled « Bientôt » once: plain rows with no
- * link or action, so nothing looks usable before it is.
- */
-function SpacesSoon() {
-  const { t } = useI18n();
-  return (
-    <div className="connect-spaces">
-      <Section
-        title={t('connect.spaces.title')}
-        titleAside={<StatusBadge kind="later" label={t('connect.spaces.badge')} />}
-      >
-        <Text as="p" type="supporting">
-          {t('connect.soon')}
-        </Text>
-        <div className="ui-panel connect-spaces-panel">
-          <VStack as="ul" gap={0}>
-            {spaces.map((space, index) => (
-              <li key={space.key}>
-                <HStack gap={3} vAlign="start" wrap="nowrap" paddingBlock={2}>
-                  <Icon icon={space.icon} color="secondary" />
-                  <Text weight="semibold">{t(`connect.space.${space.key}`)}</Text>
-                </HStack>
-                {index < spaces.length - 1 ? <Divider variant="subtle" /> : null}
-              </li>
-            ))}
-          </VStack>
-        </div>
-      </Section>
     </div>
   );
 }
@@ -267,11 +226,7 @@ export function ConnectPage() {
 
   return (
     <div className="ui-page connect-page">
-      <PageHeader
-        title={t('connect.title')}
-        breadcrumbs={[{ label: t('nav.home'), href: '/' }, { label: t('connect.title') }]}
-        lead={t('connect.lede')}
-      />
+      <PageHeader title={t('connect.title')} lead={t('connect.lede')} />
       <Filters search={search} seenCountries={seenCountries} />
       <div className="connect-results">
         {showMembers ? (
@@ -279,11 +234,11 @@ export function ConnectPage() {
             {status}
             {items.length > 0 ? (
               <VStack gap={4}>
-                <List label={t('connect.results.label')}>
+                <ul className="connect-grid" aria-label={t('connect.results.label')}>
                   {items.map((person) => (
-                    <PersonRow key={person.username} person={person} />
+                    <PersonCard key={person.username} person={person} />
                   ))}
-                </List>
+                </ul>
                 {external.length === 0 ? more : null}
               </VStack>
             ) : null}
@@ -294,11 +249,15 @@ export function ConnectPage() {
             {showMembers ? null : status}
             {external.length > 0 ? (
               <VStack gap={4}>
-                <List label={t('connect.external.title')}>
+                <Text as="p" type="supporting">
+                  {t('connect.external.lede')}{' '}
+                  <Link href="/inscription">{t('connect.external.join')}</Link>
+                </Text>
+                <ul className="connect-grid" aria-label={t('connect.external.title')}>
                   {external.map((dev) => (
-                    <GithubDevRow key={`${dev.country}/${dev.login}`} dev={dev} />
+                    <GithubDevCard key={`${dev.country}/${dev.login}`} dev={dev} />
                   ))}
-                </List>
+                </ul>
                 {more}
                 {firstExternal ? <ExternalFooter generatedAt={firstExternal.generated_at} /> : null}
               </VStack>
@@ -306,7 +265,6 @@ export function ConnectPage() {
           </Section>
         ) : null}
       </div>
-      <SpacesSoon />
     </div>
   );
 }

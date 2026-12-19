@@ -1,15 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
 import { callsTo, mockApi } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
-import { selectSegment } from '../../test/segmented';
 import { validateConnectSearch } from './routeSearch';
 
 type Summary = components['schemas']['ProfileSummary'];
 type External = components['schemas']['ExternalDeveloper'];
 
-const awa: Summary = { username: 'awa', display_name: 'Awa Traoré', country: 'BF' };
+const awa: Summary = { username: 'awa', display_name: 'awa', country: 'BF' };
 const ade: External = {
   login: 'ade-dev',
   name: 'Adé Ouédraogo',
@@ -40,15 +40,18 @@ describe('ConnectPage GitHub developers', () => {
     expect(name).toHaveAttribute('href', 'https://github.com/ade-dev');
     expect(name).toHaveAttribute('target', '_blank');
     const row = name.closest('li') as HTMLElement;
-    expect(within(row).getByText(/^Profil GitHub public/).textContent).toBe(
+    expect(within(row).getByText(/^Profil GitHub public ·/).textContent).toBe(
       'Profil GitHub public · n°\u00A03 au Burkina Faso (committers.top)',
     );
-    expect(
-      within(row).getByRole('link', { name: /^C’est vous\s\? Rejoignez Open Stack$/ }),
-    ).toHaveAttribute('href', '/inscription');
-    // French typography: non-breaking spaces after n° and before ? and :.
+    // One invitation for the whole list, not one on every card.
+    expect(screen.getAllByRole('link', { name: 'Créer mon compte' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Créer mon compte' })).toHaveAttribute(
+      'href',
+      '/inscription',
+    );
+    expect(screen.getByText(/^Profils GitHub publics, sans compte Open Stack\./)).toBeVisible();
+    // French typography: non-breaking spaces after n°.
     expect(row.textContent).toContain('n°\u00A03');
-    expect(row.textContent).toContain('vous\u00A0?');
     // Someone who never signed up here: the login only, no real name and no photo of a face.
     expect(document.body.textContent).not.toContain('Adé Ouédraogo');
     expect(row.querySelector('img')).toBeNull();
@@ -67,9 +70,9 @@ describe('ConnectPage GitHub developers', () => {
     expect(optout).not.toHaveAttribute('target');
     // Members keep their own list, first.
     expect(screen.getByRole('list', { name: 'Membres' })).toContainElement(
-      screen.getByRole('link', { name: 'Awa Traoré' }),
+      screen.getByRole('link', { name: 'awa' }),
     );
-    expect(screen.getByRole('list', { name: 'Développeurs GitHub' })).toContainElement(row);
+    expect(screen.getByRole('list', { name: 'Profils GitHub' })).toContainElement(row);
   });
 
   it('speaks English too', async () => {
@@ -80,7 +83,7 @@ describe('ConnectPage GitHub developers', () => {
     expect(
       within(row).getByText('Public GitHub profile · No. 3 in Burkina Faso (committers.top)'),
     ).toBeVisible();
-    expect(within(row).getByRole('link', { name: 'Is this you? Join Open Stack' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Create my account' })).toBeVisible();
     expect(
       screen.getByText('Source: committers.top · generated on November 14, 2026'),
     ).toBeVisible();
@@ -93,30 +96,32 @@ describe('ConnectPage GitHub developers', () => {
         page([], [{ ...ade, login: '../x', avatar_url: 'https://evil.example/a.png' }]),
     });
     await renderApp('/connect');
-    const row = (await screen.findByText(/Profil GitHub public/)).closest('li') as HTMLElement;
+    const row = (await screen.findByText(/^Profil GitHub public ·/)).closest('li') as HTMLElement;
     expect(row.querySelector('img')).toBeNull();
     expect(within(row).queryByRole('link', { name: /Adé|x/ })).not.toBeInTheDocument();
   });
 
-  it('sends no source by default and the GitHub segment once picked', async () => {
+  it('sends no source by default and the GitHub chip once picked', async () => {
     setLanguages(['fr-FR']);
     const api = mockApi({ 'GET /profiles': () => page([awa], [ade]) });
     await renderApp('/connect');
     await screen.findByRole('link', { name: /ade-dev/ });
     expect(params(callsTo(api, 'GET /profiles')[0]).has('source')).toBe(false);
-    await selectSegment(screen.getByRole('radio', { name: 'GitHub' }));
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Profils GitHub' }));
     await waitFor(() => {
       expect(params(callsTo(api, 'GET /profiles').at(-1)).get('source')).toBe('github');
     });
   });
 
-  it('sends the source from the address and checks its segment', async () => {
+  it('sends the source from the address and presses its chip', async () => {
     setLanguages(['fr-FR']);
     const api = mockApi({ 'GET /profiles': () => page([awa]) });
     await renderApp('/connect?source=members');
-    await screen.findByRole('link', { name: 'Awa Traoré' });
+    await screen.findByRole('link', { name: 'awa' });
     expect(params(callsTo(api, 'GET /profiles')[0]).get('source')).toBe('members');
-    expect(screen.getByRole('radio', { name: 'Membres' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('button', { name: 'Membres' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('hides the members section when only GitHub developers are asked for', async () => {

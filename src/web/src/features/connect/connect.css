@@ -1,82 +1,85 @@
+/* Connect: one line of filters, then people as cards (mockup `.bar2`, `.mgrid`, `.card.mb`). */
 .connect-page {
-  gap: var(--sp-6);
   font-family: var(--font-product);
 }
-
-.connect-filter-panel {
-  padding: var(--sp-3);
-  border-radius: var(--radius-card);
+.connect-filter {
+  flex: 0 1 11rem;
+  min-width: 0;
 }
-
 .connect-skill {
-  flex: 0 1 14rem;
-  min-width: 10rem;
+  flex-basis: 12rem;
 }
-
-.connect-results .ui-section,
-.connect-spaces .ui-section {
-  gap: var(--sp-4);
-}
-
-.connect-results :where(.ui-list, .ui-skeleton-list) {
+/* The field has no option to hide its label: it stays for a screen reader, the placeholder is on screen. */
+.connect-skill label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-
-.connect-results .ui-row {
-  gap: var(--sp-3);
-  padding: var(--sp-4);
+.connect-results {
+  display: grid;
+  gap: var(--sp-6);
 }
-
-.connect-results .ui-state {
-  gap: var(--sp-2);
-  padding: var(--sp-7) var(--sp-5);
-  border-radius: var(--radius-card);
-}
-
-.connect-spaces-panel {
-  padding: var(--sp-3) var(--sp-5);
-  border-radius: var(--radius-card);
-}
-
-.connect-spaces-panel ul {
+.connect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: var(--sp-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-.connect-spaces-panel li > div:first-child {
-  min-height: var(--sp-7);
+.connect-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: 22px;
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
+}
+.connect-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.connect-card-top > div {
+  min-width: 0;
+}
+.connect-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.connect-card h3 a {
+  color: var(--color-text-primary);
+}
+.connect-card h3 a * {
+  font-weight: inherit;
+}
+.connect-card p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+/* The source closes the card, so a row of cards lines up. */
+.connect-card-source {
+  margin-top: auto;
 }
 
-/* Phone: two filters a row, so the first person shows without scrolling. */
 @media (max-width: 767px) {
-  .connect-filter-panel > :first-child > * {
-    flex: 1 1 calc(50% - var(--sp-3));
-    min-width: 0;
+  .connect-filter {
+    flex: 1 1 calc(50% - var(--sp-2));
   }
-  .connect-filter-panel .astryx-selector {
-    width: 100%;
-  }
-  .connect-filter-panel
-    > :first-child
-    > :is(.astryx-segmented-control, :has(.astryx-segmented-control)) {
+  .connect-skill {
     flex-basis: 100%;
   }
-}
-
-@media (min-width: 768px) {
-  .connect-page {
-    gap: var(--sp-7);
-  }
-
-  .connect-filter-panel {
+  .connect-card {
     padding: var(--sp-4);
-  }
-
-  .connect-results .ui-row {
-    gap: var(--sp-4);
-    padding: var(--sp-4) var(--sp-5);
   }
 }
