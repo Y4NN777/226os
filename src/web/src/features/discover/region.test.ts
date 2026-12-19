@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEST_AFRICA, listQuery } from './region';
+import { WEST_AFRICA, categoriesOf, listQuery } from './region';
 
 describe('WEST_AFRICA', () => {
   it('lists the 16 West African ISO codes', () => {
@@ -27,5 +27,13 @@ describe('listQuery', () => {
   });
   it('sends no country for the whole continent', () => {
     expect(listQuery({ region: 'all' })).toEqual({ limit: 50 });
+  });
+});
+
+describe('categoriesOf', () => {
+  it('asks once without a category, once for a named one, and once for each one of a need', () => {
+    expect(categoriesOf({})).toEqual([undefined]);
+    expect(categoriesOf({ category: 'ai-models' })).toEqual(['ai-models']);
+    expect(categoriesOf({ need: 'messages' })).toEqual(['sms-ussd', 'chat-messaging']);
   });
 });

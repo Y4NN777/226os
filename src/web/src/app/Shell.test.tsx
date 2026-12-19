@@ -58,9 +58,9 @@ describe('Shell', () => {
     await screen.findByRole('link', { name: 'Créer un compte' });
     const header = topBar();
     expect(within(header).getByRole('link', { name: 'Open Stack, accueil' })).toBeInTheDocument();
-    expect(within(header).getByRole('button', { name: 'Rechercher sur le site' })).toHaveAttribute(
-      'aria-haspopup',
-      'dialog',
+    expect(within(header).getByRole('link', { name: 'Rechercher ou demander' })).toHaveAttribute(
+      'href',
+      '/recherche',
     );
     expect(within(header).getByRole('link', { name: 'Créer un compte' })).toHaveAttribute(
       'href',
@@ -358,7 +358,7 @@ describe('Shell', () => {
       '/discover',
     );
     expect(
-      within(topBar()).getByRole('button', { name: 'Rechercher sur le site' }),
+      within(topBar()).getByRole('combobox', { name: 'Rechercher ou demander' }),
     ).toBeInTheDocument();
   });
 

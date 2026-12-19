@@ -47,7 +47,7 @@ import { AssistantProvider, useAssistant } from '../features/assistant/Assistant
 import { LandingLayout } from '../features/landing/LandingChrome';
 import { useConsentDecided } from '../features/consent/useConsent';
 import { LegalFooterItems, LegalLinks } from '../features/legal/LegalLinks';
-import { QuickSearch } from '../features/search/QuickSearch';
+import { SearchField } from '../features/search/SearchField';
 import { useI18n } from '../i18n/I18nProvider';
 import { locales, type Locale } from '../i18n/messages';
 import { useResolvedTheme, useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
@@ -68,7 +68,7 @@ const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
 /** The site search, once: centred on a desktop, beside the account on a phone. */
 function SearchSlot({ on }: { on: 'desktop' | 'phone' }) {
   const { isMobile } = useAppShellMobile();
-  return isMobile === (on === 'phone') ? <QuickSearch /> : null;
+  return isMobile === (on === 'phone') ? <SearchField isPhone={isMobile} /> : null;
 }
 
 function ThemeToggle() {

@@ -1,0 +1,84 @@
+/* Plain chips and the one-line filter bar; shared by Découvrir, Connect and the search. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  /* A page grid must not grow to the width of the chips: on a phone they scroll inside. */
+  min-width: 0;
+}
+.filter-bar > .filter-chips {
+  flex: 1 1 16rem;
+}
+/* The labels are read by a screen reader; the placeholder says the same on screen. */
+.filter-bar :is(.astryx-text-input, .astryx-selector, .astryx-tokenizer) {
+  border-radius: var(--radius-button);
+}
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+}
+.filter-chips > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-reveal),
+    color var(--duration-fast) var(--ease-reveal);
+}
+.filter-chips > button:hover {
+  background: color-mix(in srgb, var(--color-background-muted) 60%, transparent);
+  color: var(--color-text-primary);
+}
+.filter-chips > button[aria-pressed='true'] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.filter-chips > button:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+.filter-chips > button > span {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .filter-bar > .filter-chips {
+    flex: 1 0 100%;
+  }
+  .filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-chips > button {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .filter-chips > button[aria-pressed='true'] {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-chips > button {
+    transition: none;
+  }
+}

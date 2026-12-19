@@ -1,21 +1,24 @@
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Icon } from '@astryxdesign/core/Icon';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { components } from '../../api/schema';
+import { ContentPill, type ContentKind } from '../../components/ContentPill';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { SearchIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
-import { PageHeader } from '../../components/PageHeader';
+import { Section } from '../../components/Section';
 import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { AskAssistant } from '../assistant/AskAssistant';
-import { searchGroups } from './hits';
+import { FilterChips } from '../discover/FilterChips';
+import { requestFieldFocus, takeFieldFocus } from './fieldFocus';
+import { highlightParts } from './highlight';
+import { pageGroups, type GroupName } from './hits';
 import { isSearchable, normalizeQuery, searchQuery } from './searchQuery';
 import './search.css';
 
@@ -26,12 +29,20 @@ function SearchForm({ initial }: { initial: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [value, setValue] = useState(initial);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (takeFieldFocus()) form.current?.querySelector('input')?.focus();
+  }, []);
   const submit = () => {
     const q = normalizeQuery(value);
+    if (q === initial) return;
+    // A new search mounts a new form: the cursor follows.
+    requestFieldFocus();
     void navigate({ to: '/recherche', search: q ? { q } : {} });
   };
   return (
     <form
+      ref={form}
       role="search"
       className="srch-form"
       onSubmit={(event) => {
@@ -39,58 +50,69 @@ function SearchForm({ initial }: { initial: string }) {
         submit();
       }}
     >
-      <span className="srch-field">
-        <TextInput
-          type="search"
-          label={t('search.label')}
-          isLabelHidden
-          placeholder={t('search.placeholder')}
-          startIcon={<Icon icon="search" />}
-          value={value}
-          onChange={setValue}
-          htmlName="q"
-          enterKeyHint="search"
-          autoComplete="off"
-          width="100%"
-        />
-      </span>
-      {/* The field takes the free width; the button keeps its full label. */}
-      <span className="no-shrink">
-        <Button type="submit" variant="primary" label={t('search.submit')} />
-      </span>
+      <TextInput
+        type="search"
+        label={t('search.label')}
+        isLabelHidden
+        placeholder={t('search.placeholder')}
+        value={value}
+        onChange={setValue}
+        htmlName="q"
+        enterKeyHint="search"
+        autoComplete="off"
+        width="100%"
+      />
     </form>
   );
 }
 
-/** Tags of the demo data, so a suggestion always finds something (no counts: none are served). */
-const topics = ['mobile-money', 'webhooks', 'ussd', 'sms', 'api', 'go', 'python'] as const;
+/** Subjects to start from; each one opens its own search. */
+const topics = ['webhooks', 'mobile-money', 'sms', 'cartographie', 'python'] as const;
 
-/** No query yet (prototype `recherche.html`): a heading, one line and topic chips, left-aligned. */
+/** Nothing to search for yet: a few subjects, and no request. */
 function Start() {
   const { t } = useI18n();
   return (
-    <section className="srch-start" aria-labelledby="search-start-h">
-      <Heading level={2} id="search-start-h">
-        {t('search.start.title')}
-      </Heading>
-      <p>{t('search.start.body')}</p>
-      <TopicList ids={topics} label={t('search.topics')} hrefFor={(id) => `/recherche?q=${id}`} />
-    </section>
+    <TopicList ids={topics} label={t('search.topics')} hrefFor={(id) => `/recherche?q=${id}`} />
   );
 }
 
-/** One hit as a shared dense row: the title link and the plain-text snippet. */
-function Hit({ hit, href }: { hit: SearchHit; href: string }) {
+/** One result as a row: the title with the words of the query marked, an excerpt, and what it is. */
+function Hit({
+  hit,
+  href,
+  kind,
+  q,
+}: {
+  hit: SearchHit;
+  href: string;
+  kind: ContentKind;
+  q: string;
+}) {
   const { locale } = useI18n();
   const lang = hit.lang && hit.lang !== locale ? hit.lang : undefined;
-  return <ListRow title={hit.title} href={href} lang={lang} excerpt={hit.snippet || undefined} />;
+  return (
+    <ListRow
+      title={highlightParts(hit.title, q).map((part, index) =>
+        part.isMatch ? <mark key={index}>{part.text}</mark> : part.text,
+      )}
+      href={href}
+      lang={lang}
+      excerpt={hit.snippet || undefined}
+      meta={<ContentPill kind={kind} />}
+    />
+  );
 }
+
+/** A count that stays true: « 5+ » when the server holds more than it sent. */
+const countOf = (n: number, hasMore: boolean) => `${String(n)}${hasMore ? '+' : ''}`;
 
 function Results({ q, data }: { q: string; data: SearchResults }) {
   const { t } = useI18n();
-  const groups = searchGroups.flatMap(({ name, label, icon, path }) => {
+  const [kind, setKind] = useState<GroupName | 'all'>('all');
+  const groups = pageGroups.flatMap(({ name, label, pill, path }) => {
     const group = data.groups[name];
-    return group && group.items.length > 0 ? [{ name, label, icon, path, group }] : [];
+    return group && group.items.length > 0 ? [{ name, label, pill, path, group }] : [];
   });
   if (groups.length === 0) {
     return (
@@ -101,36 +123,50 @@ function Results({ q, data }: { q: string; data: SearchResults }) {
         actions={
           <Button
             variant="primary"
-            label={t('search.none.ask')}
+            label={t('search.none.action')}
             href={`/solve?title=${encodeURIComponent(q)}`}
           />
         }
       />
     );
   }
+  const total = groups.reduce((sum, { group }) => sum + group.items.length, 0);
   return (
-    <div className="srch-groups">
-      {groups.map(({ name, label, icon, path, group }) => (
-        <section key={name} className="srch-section" aria-labelledby={`search-group-${name}`}>
-          <div className="srch-head">
-            <Icon icon={icon} color="secondary" />
-            <Heading level={2} id={`search-group-${name}`}>
-              {t(label)}
-            </Heading>
-            {/* A count only when it is the whole group: with more results it would be false. */}
-            {group.has_more ? null : (
-              <span className="srch-count">{String(group.items.length)}</span>
-            )}
-          </div>
-          <List label={t(label)}>
-            {group.items.map((hit) => (
-              <Hit key={hit.id} hit={hit} href={path(hit.id)} />
-            ))}
-          </List>
-          {group.has_more ? <p className="srch-more">{t('search.more')}</p> : null}
-        </section>
-      ))}
-    </div>
+    <>
+      <AskAssistant question={q} label={t('search.ask', { q })} />
+      <FilterChips<GroupName | 'all'>
+        label={t('search.filter.label')}
+        options={[
+          {
+            value: 'all',
+            label: t('search.filter.all'),
+            aside: countOf(
+              total,
+              groups.some(({ group }) => group.has_more),
+            ),
+          },
+          ...groups.map(({ name, label, group }) => ({
+            value: name,
+            label: t(label),
+            aside: countOf(group.items.length, group.has_more),
+          })),
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
+      {groups
+        .filter(({ name }) => kind === 'all' || kind === name)
+        .map(({ name, label, pill, path, group }) => (
+          <Section key={name} title={t(label)} titleId={`search-group-${name}`}>
+            <List label={t(label)}>
+              {group.items.map((hit) => (
+                <Hit key={hit.id} hit={hit} href={path(hit.id)} kind={pill} q={q} />
+              ))}
+            </List>
+            {group.has_more ? <p className="srch-more">{t('search.more')}</p> : null}
+          </Section>
+        ))}
+    </>
   );
 }
 
@@ -150,32 +186,19 @@ function Outcome({ q }: { q: string }) {
 }
 
 /**
- * The site search page: the query lives in the URL (`q`), a query under the minimum length is explained instead of
- * sent, and a searchable one shows the grouped results with a line that opens the assistant with that question.
+ * The site search page: one field, and the query lives in the URL (`q`). A query too short for the API shows the
+ * starting subjects instead of being sent. The results come by kind, under a line that asks the assistant the same
+ * question; with no result, the way on is to describe the problem.
  */
 export function SearchPage() {
   const { t } = useI18n();
   const { q: rawQ } = useSearch({ strict: false });
   const q = normalizeQuery(rawQ ?? '');
-  const searchable = q !== '' && isSearchable(q);
   return (
-    <div className="srch-page">
-      <PageHeader title={searchable ? t('search.results.title', { q }) : t('search.title')} />
+    <div className="ui-page srch-page">
+      <VisuallyHidden as="h1">{t('search.title')}</VisuallyHidden>
       <SearchForm key={q} initial={q} />
-      {q === '' ? (
-        <Start />
-      ) : !searchable ? (
-        <EmptyState
-          icon={SearchIcon}
-          title={t('search.short.title')}
-          description={t('search.short.body')}
-        />
-      ) : (
-        <>
-          <AskAssistant question={q} label={t('assistant.ask.q', { q })} />
-          <Outcome q={q} />
-        </>
-      )}
+      {isSearchable(q) ? <Outcome key={`results-${q}`} q={q} /> : <Start />}
     </div>
   );
 }

@@ -1,105 +1,36 @@
-/* Search page, aligned with the landing foundations while keeping the existing result IA. */
-
+/* Search page: one large field, the line that asks the assistant, then the results by kind. */
 .srch-page {
-  --_button-radius: var(--radius-button);
-
-  display: grid;
-  gap: var(--sp-6);
-  width: min(100%, var(--content-max));
-  margin-inline: auto;
-  min-width: 0;
   font-family: var(--font-product);
 }
-.srch-page .ui-page-header {
-  gap: var(--sp-2);
-  margin-bottom: 0;
+.srch-form .astryx-text-input {
+  min-height: 46px;
+  font-size: 1.0625rem;
+  font-weight: 550;
 }
-.srch-page .ui-page-title {
-  font-weight: 700;
+.srch-form input {
+  font: inherit;
 }
-/* The query sits in the title with no-break spaces: let a long one wrap on a phone. */
-.srch-page .ui-page-header h1 {
-  overflow-wrap: anywhere;
+.srch-page button.ask-assistant.ask-assistant.ask-assistant {
+  border-radius: var(--radius-button);
 }
-.srch-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--sp-2);
+.srch-page .ui-row {
+  padding: 14px 20px;
 }
-.srch-field {
-  flex: 1 1 14rem;
-  min-width: 0;
-  max-width: 40rem;
-}
-/* No query yet: left-aligned heading, one line, topic chips (prototype `recherche.html`). */
-.srch-start {
-  display: grid;
-  gap: var(--sp-2);
-  justify-items: start;
-}
-.srch-start h2 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.35;
-}
-.srch-start p {
-  margin: 0;
-  color: var(--color-text-secondary);
-}
-.srch-groups {
-  display: grid;
-  gap: var(--sp-7);
-}
-.srch-section {
-  display: grid;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-.srch-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-}
-.srch-head h2 {
-  margin: 0;
-}
-.srch-count {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+.srch-page .ui-row-title mark {
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--color-kind-project);
+  color: inherit;
 }
 .srch-more {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
-.srch-page .ui-list,
-.srch-page .ui-state,
-.srch-page .ui-skeleton-list {
-  border-radius: var(--radius-card);
-}
-.srch-page .ui-state {
-  gap: var(--sp-2);
-  padding: var(--sp-8) var(--sp-4);
-}
-.srch-page .ui-skeleton-row {
-  gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
-}
-@media (forced-colors: active) {
-}
 
-/* Phone: the keyboard has its own search key, so the button does not take a row. */
-@media (max-width: 767px) {
-  .srch-form .no-shrink {
-    display: none;
-  }
-}
-
-/* ---------- Site search: the top bar button and the Ctrl K palette ---------- */
-.quick-trigger {
+/* ---------- The field of the top bar, and the panel under it ---------- */
+.search-field {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -112,91 +43,121 @@
   border-radius: var(--radius-button);
   background: var(--color-background-surface);
   color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 0.9375rem;
-  text-align: start;
-  cursor: pointer;
+  font-family: var(--font-product);
 }
-.quick-trigger:hover {
-  border-color: color-mix(in srgb, var(--color-text-primary) 35%, var(--color-border-emphasized));
+.search-field:hover {
+  border-color: var(--field-hover);
 }
-.quick-trigger:focus-visible {
-  outline: 2px solid var(--focus-outline-color);
-  outline-offset: 2px;
+.search-field:focus-within {
+  border-color: var(--field-active);
 }
-.quick-trigger svg,
-.quick-item svg {
+.search-field > svg,
+.search-link svg,
+.search-panel svg {
   flex: none;
   width: 18px;
   height: 18px;
 }
-.quick-trigger-text {
+.search-field > input {
   flex: 1;
+  min-width: 0;
+  min-height: calc(var(--control-md) - 2px);
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
 }
-.quick-trigger kbd {
+.search-field > input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+.search-field > kbd {
   padding: 2px var(--sp-2);
   border-radius: 6px;
   background: var(--color-background-muted);
   font-family: var(--font-family-code);
   font-size: 0.75rem;
 }
-.quick-item {
+.search-field:focus-within > kbd {
+  visibility: hidden;
+}
+.search-panel {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 5;
+  overflow-y: auto;
+  max-height: min(32rem, calc(100dvh - 6rem));
+  padding: var(--sp-2);
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow:
+    var(--outline-card),
+    0 12px 32px rgb(0 0 0 / 16%);
+}
+.search-panel p {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3) var(--sp-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.search-panel [role='option'] {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  font-size: 0.9375rem;
+  cursor: pointer;
 }
-.quick-item svg {
-  color: var(--color-text-secondary);
-}
-.quick-item > span {
+.search-panel [role='option'] > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.search-panel [role='option']:hover,
+.search-panel [aria-selected='true'] {
+  background: var(--color-background-muted);
+}
+.search-link {
+  display: grid;
+  place-items: center;
+  width: var(--control-md);
+  min-height: var(--control-md);
+  margin-inline-start: auto;
+  color: var(--color-text-primary);
+}
 @media (min-width: 768px) and (max-width: 1099px) {
-  .quick-trigger {
+  .search-field {
     width: 260px;
   }
-}
-/* Phone: the icon alone, next to the account. */
-@media (max-width: 767px) {
-  .quick-trigger {
-    justify-content: center;
-    width: var(--control-md);
-    margin-inline-start: auto;
-    padding: 0;
-    border-color: transparent;
-    background: none;
-    color: var(--color-text-primary);
-  }
-  .quick-trigger-text,
-  .quick-trigger kbd {
-    display: none;
+  .search-panel {
+    inset-inline: 50% auto;
+    width: 24rem;
+    transform: translateX(-50%);
   }
 }
 /* No keyboard, no shortcut to teach. */
 @media (pointer: coarse) {
-  .quick-trigger kbd {
+  .search-field > kbd {
     display: none;
   }
 }
-
-/* Anchored at the top, so the dialog does not move when the results change its height. */
-.quick-palette {
-  margin-block: 12dvh auto;
-}
-/* The only field of a modal, focused from the start: the caret is enough. */
-.quick-palette input:focus-visible {
-  outline: none;
-}
-@media (max-width: 767px) {
-  .quick-palette {
-    margin-block-start: var(--sp-4);
+@media (forced-colors: active) {
+  .search-panel {
+    border: 1px solid;
   }
-}
-@media (pointer: coarse) {
-  .quick-palette .astryx-command-palette-footer {
-    display: none;
+  .search-panel [aria-selected='true'] {
+    outline: 2px solid;
+    outline-offset: -2px;
   }
 }
