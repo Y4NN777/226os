@@ -260,6 +260,10 @@ var textColumns = map[string]string{
 	"project_channels.name": "kept with the project", "project_channels.kind": "fixed list", "project_channels.audience": "fixed list",
 	"channel_messages.body_md": "kept with the project",
 
+	"shared_readings.url": "published, hidden ones deleted", "shared_readings.title": "published, hidden ones deleted",
+	"shared_readings.reason": "published, hidden ones deleted", "shared_readings.language": "fixed list",
+	"shared_readings.theme": "fixed list", "shared_readings.status": "fixed list",
+
 	"tags.slug": "shared vocabulary", "tags.label": "shared vocabulary", "tags.status": "fixed list", "tags.provenance": "fixed list",
 	"content_relations.source_type": "fixed list", "content_relations.relation_kind": "fixed list", "content_relations.target_type": "fixed list", "content_relations.status": "fixed list",
 	"audit_log.actor_role": "fixed list", "audit_log.action": "fixed list", "audit_log.target_type": "fixed list", "audit_log.outcome": "fixed list",
@@ -357,6 +361,10 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO resources (id, provider_id, slug, name, summary, summary_language, type, category_code, created_by) SELECT '00000000-0000-7000-8000-00000000d052', '00000000-0000-7000-8000-00000000d051', 'res', 'Res', 'Res', 'fr', 'api', (SELECT min(code) FROM resource_categories), '` + other + `'`)
 	exec(`INSERT INTO error_reports (resource_id, reporter_id, kind, message) VALUES ('00000000-0000-7000-8000-00000000d052', '` + who + `', 'other', 'zzmark report')`)
 
+	exec(`INSERT INTO shared_readings (member_id, url, title, reason, language, theme, status, removed_at) VALUES
+		('` + who + `', 'https://blog.example/kept', 'Kept reading', 'Kept reason, long enough', 'fr', 'data', 'published', NULL),
+		('` + who + `', 'https://blog.example/zzmark', 'zzmark reading', 'zzmark reason, long enough', 'fr', 'data', 'removed', now())`)
+
 	// tablesWith names the tables where some row still holds the marker, whatever the column.
 	tablesWith := func(marker string) []string {
 		t.Helper()
@@ -395,7 +403,7 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	if after := tablesWith("zzmark"); !slices.Equal(after, []string{"github_developer_optouts"}) {
 		t.Fatalf("a personal value survives in %v", after)
 	}
-	for _, kept := range []string{"Kept question", "Kept answer", "Kept article", "Kept message", "Reply of Other", "Words of Other", "Shared text", "Shared need"} {
+	for _, kept := range []string{"Kept question", "Kept answer", "Kept article", "Kept reading", "Kept message", "Reply of Other", "Words of Other", "Shared text", "Shared need"} {
 		if len(tablesWith(kept)) == 0 {
 			t.Errorf("%q is gone", kept)
 		}

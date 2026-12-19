@@ -752,6 +752,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/learn/industry-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent links to posts published elsewhere (ADR-0020)
+         * @description Titles and addresses read from a fixed list of openly licensed feeds, newest first. Never the text, an image or the author. Empty while the feed is switched off.
+         */
+        get: operations["listIndustryLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the pages members recommend (ADR-0020)
+         * @description Each one is a page published elsewhere, with the member's own title and reason, newest first. The server never opens the address.
+         */
+        get: operations["listSharedReadings"];
+        put?: never;
+        /** Recommend a page published elsewhere */
+        post: operations["shareReading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/readings/{readingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a page one recommended */
+        delete: operations["removeSharedReading"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/learn/series": {
         parameters: {
             query?: never;
@@ -934,7 +992,7 @@ export interface components {
             lang: components["schemas"]["Lang"];
         };
         /** @enum {string} */
-        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation";
+        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation" | "reading";
         ModerationReason: {
             reason: string;
         };
@@ -1177,7 +1235,7 @@ export interface components {
         };
         ExportEntry: {
             /** @enum {string} */
-            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "error_report";
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "error_report";
             id: components["schemas"]["Uuid"];
             created_at: components["schemas"]["Timestamp"];
             /** @description The fields the caller filled in, by name. */
@@ -1794,6 +1852,67 @@ export interface components {
             lessons: components["schemas"]["Lesson"][];
             related: components["schemas"]["RelatedLink"][];
             published_at: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description The field a link belongs to.
+         * @enum {string}
+         */
+        IndustryTheme: "africa" | "ai" | "data" | "web" | "mobile" | "embedded" | "blockchain" | "security" | "infrastructure" | "open-source" | "tools";
+        IndustryLink: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * Format: uri
+             * @description Address of the post on the site of its source, without tracking parameters.
+             */
+            url: string;
+            /** @description Plain text, in the language of the source. */
+            title: string;
+            /** @description Name of the site that published it. */
+            source: string;
+            /** @description The permission the source gives, to show beside the link. */
+            license: {
+                name: string;
+                /** Format: uri */
+                url: string;
+            };
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+            published_at: components["schemas"]["Timestamp"];
+        };
+        IndustryLinkPage: {
+            items: components["schemas"]["IndustryLink"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+            /** @description The themes that have a link now, whatever the filter, in display order. */
+            themes: components["schemas"]["IndustryTheme"][];
+        };
+        /** @description A page published elsewhere that a member recommends. Title and reason are the member's words. */
+        SharedReading: {
+            id: components["schemas"]["Uuid"];
+            /** Format: uri */
+            url: string;
+            /** @description Domain name of the address, to show before anybody follows it. */
+            host: string;
+            title: string;
+            reason: string;
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+            shared_by: components["schemas"]["AuthorRef"];
+            created_at: components["schemas"]["Timestamp"];
+        };
+        SharedReadingCreate: {
+            /** @description https address on a domain name. Tracking parameters are removed; the server never opens it. */
+            url: string;
+            title: string;
+            /** @description Why it is worth reading, in the member's own words. */
+            reason: string;
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+        };
+        SharedReadingPage: {
+            items: components["schemas"]["SharedReading"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
         };
         SeriesPage: {
             items: components["schemas"]["SeriesSummary"][];
@@ -3902,6 +4021,129 @@ export interface operations {
                     "application/json": components["schemas"]["Article"];
                 };
             };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listIndustryLinks: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                theme?: components["schemas"]["IndustryTheme"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryLinkPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listSharedReadings: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                theme?: components["schemas"]["IndustryTheme"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of recommended pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReadingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    shareReading: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedReadingCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    "Idempotency-Body-Omitted": components["headers"]["IdempotencyBodyOmitted"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReading"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    removeSharedReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description readingId (UUID). */
+                readingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

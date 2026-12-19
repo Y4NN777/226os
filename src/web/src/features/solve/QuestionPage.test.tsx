@@ -37,6 +37,15 @@ function readRoutes(overrides: Record<string, () => Response> = {}) {
 }
 
 describe('QuestionPage reading', () => {
+  it('names the subjects of a question in words', async () => {
+    setLanguages(['fr-FR']);
+    const tagged = question({ tags: ['securite'] });
+    mockApi(readRoutes({ [`GET ${key()}`]: () => withEtag(tagged, '"v1"') }));
+    await renderApp(base);
+    expect(await screen.findByText('Sécurité')).toBeInTheDocument();
+    expect(screen.queryByText('securite')).toBeNull();
+  });
+
   it('asks for 50 answers a page, so a question with up to 50 answers has a single page', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(readRoutes());

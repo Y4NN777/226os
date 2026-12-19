@@ -9,12 +9,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { ErrorState } from '../../components/ErrorState';
@@ -98,6 +98,7 @@ export function ArticleForm({
   onSubmit: (draft: ArticleCreate) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
+  const subjects = useMemo(() => topicOptions(locale), [locale]);
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
@@ -277,7 +278,7 @@ export function ArticleForm({
                 <TagField
                   label={t('learn.form.tags')}
                   description={t('learn.form.tags.hint')}
-                  options={tagOptions}
+                  options={subjects}
                   normalize={toSlug}
                   max={5}
                   value={parseTags(field.state.value)}

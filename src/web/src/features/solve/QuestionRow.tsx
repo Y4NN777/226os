@@ -5,7 +5,7 @@ import { CheckCircleIcon, MessageIcon } from '../../components/icons';
 import { LangCode } from '../../components/LangCode';
 import { ListRow } from '../../components/List';
 import { Meta } from '../../components/Meta';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { DateText, excerptOf, Person, QuestionState } from './present';
 import type { Question } from './queries';
@@ -68,7 +68,7 @@ export function QuestionRow({ question }: { question: Question }) {
             tags: (
               <div className="solve-pill-tags">
                 <QuestionState state={question.state} />
-                {question.tags.length > 0 ? <TagList tags={question.tags} /> : null}
+                {question.tags.length > 0 ? <TopicList ids={question.tags} /> : null}
               </div>
             ),
           }

@@ -57,6 +57,15 @@ func (q *Queries) HideModerationQuestion(ctx context.Context, id pgtype.UUID) er
 	return err
 }
 
+const hideModerationReading = `-- name: HideModerationReading :exec
+UPDATE shared_readings SET status = 'removed', removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) HideModerationReading(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hideModerationReading, id)
+	return err
+}
+
 const hideModerationRelation = `-- name: HideModerationRelation :exec
 UPDATE content_relations SET status = 'hidden' WHERE id = $1
 `
@@ -189,6 +198,17 @@ func (q *Queries) LockModerationQuestion(ctx context.Context, id pgtype.UUID) (s
 	return status, err
 }
 
+const lockModerationReading = `-- name: LockModerationReading :one
+SELECT status FROM shared_readings WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockModerationReading(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockModerationReading, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const lockModerationRelation = `-- name: LockModerationRelation :one
 SELECT status FROM content_relations WHERE id = $1 FOR UPDATE
 `
@@ -286,6 +306,15 @@ UPDATE questions SET status = 'published', removed_at = NULL, updated_at = now()
 
 func (q *Queries) RestoreModerationQuestion(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, restoreModerationQuestion, id)
+	return err
+}
+
+const restoreModerationReading = `-- name: RestoreModerationReading :exec
+UPDATE shared_readings SET status = 'published', removed_at = NULL WHERE id = $1
+`
+
+func (q *Queries) RestoreModerationReading(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreModerationReading, id)
 	return err
 }
 

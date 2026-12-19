@@ -117,6 +117,7 @@ describe('ArticlePage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Lire le corps brut' })).toBeVisible();
     const tags = screen.getByRole('list', { name: 'Étiquettes' });
     expect(within(tags).getByText('webhook')).toBeInTheDocument();
+    expect(within(tags).getByText('Go')).toBeInTheDocument();
     const outline = screen.getByRole('navigation', { name: 'Sur cette page' });
     expect(within(outline).getByRole('link', { name: 'Comparer' })).toBeInTheDocument();
   });

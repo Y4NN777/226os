@@ -93,11 +93,11 @@ describe('SearchPage', () => {
     const field = await screen.findByRole('searchbox', { name: 'Votre recherche' });
     expect(field).toHaveAttribute('placeholder', 'Ex. webhook, USSD, Go');
     const topics = screen.getByRole('list', { name: 'Sujets' });
-    expect(within(topics).getByRole('link', { name: 'mobile-money' })).toHaveAttribute(
+    expect(within(topics).getByRole('link', { name: 'Mobile money' })).toHaveAttribute(
       'href',
       '/recherche?q=mobile-money',
     );
-    expect(within(topics).getByRole('link', { name: 'webhooks' })).toHaveAttribute(
+    expect(within(topics).getByRole('link', { name: 'Webhooks' })).toHaveAttribute(
       'href',
       '/recherche?q=webhooks',
     );

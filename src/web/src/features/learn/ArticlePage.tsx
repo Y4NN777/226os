@@ -11,6 +11,7 @@ import { useId } from 'react';
 import { ApiError } from '../../api/http';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
 import { codeParts } from '../assistant/CodeSample';
@@ -26,7 +27,7 @@ import {
   type SvgIcon,
 } from './icons';
 import './learn.css';
-import { AuthorByline, CodeTags, KindBadge, LangCode, LevelBadge } from './present';
+import { AuthorByline, KindBadge, LangCode, LevelBadge } from './present';
 import { useArticle, type Article } from './queries';
 
 type Related = Article['related'][number];
@@ -114,7 +115,7 @@ function Detail({ article }: { article: Article }) {
               </div>
               <div className="learn-body" lang={locale}>
                 {article.tags.length > 0 ? (
-                  <CodeTags tags={article.tags} label={t('learn.form.tags')} />
+                  <TopicList ids={article.tags} label={t('learn.form.tags')} />
                 ) : null}
                 <div>
                   <Button
