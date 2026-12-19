@@ -1,20 +1,10 @@
 import type { components } from '../../api/schema';
 import { countryName as sharedCountryName } from '../../components/CountryCode';
-import type { StatusKind } from '../../components/StatusBadge';
 import type { Locale } from '../../i18n/messages';
 import type { MessageKey } from '../../i18n/messages';
 
 /** How far the facts of an entry, or one of its sources, were checked. */
 export type VerificationStatus = components['schemas']['VerificationStatus'];
-
-/** The shared state pill for each verification status. */
-export const statusKind = {
-  verified: 'verified',
-  claimed: 'claimed',
-  unverified: 'unverified',
-  stale: 'stale',
-  disputed: 'disputed',
-} as const satisfies Record<VerificationStatus, StatusKind>;
 
 /** The message key naming each verification status. */
 export const statusKey = {

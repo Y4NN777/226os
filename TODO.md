@@ -623,6 +623,7 @@ Look
 - [x] Subjects and skills by their readable names in Résoudre, Apprendre, the profile and the search. Tests: `solve/**`, `learn/**`, `profile/ProfilePage.test.tsx`, `search/SearchPage.test.tsx`.
 - [x] Connect as in the mockup: cards by pseudonym with initials only, filters on one line, nothing announced that does not exist. Tests: `connect/**`.
 - [x] Découvrir: one line of filters, needs as chips with payment last, one list of woven rows. Tests: `discover/DiscoverPage.test.tsx`, `discover/needs.test.ts`.
+- [x] Catalogue entry: woven tile, quiet status, « À savoir », sources, facts at the side, « À voir aussi » as pills. Tests: `discover/ResourcePage.test.tsx`.
 - [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 

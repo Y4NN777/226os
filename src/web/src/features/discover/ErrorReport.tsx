@@ -1,6 +1,5 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -9,6 +8,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
+import { FlagIcon } from '../../components/icons';
 import { useSession } from '../../app/session';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -191,7 +191,7 @@ function Form({ resourceId, onSent }: { resourceId: string; onSent: () => void }
   );
 }
 
-/** The header icon action (prototype flag button); it shows or hides the panel below. */
+/** « Signaler une erreur », under the facts of an entry; it shows or hides the panel below. */
 export function ErrorReportToggle({
   isOpen,
   panelId,
@@ -203,11 +203,12 @@ export function ErrorReportToggle({
 }) {
   const { t } = useI18n();
   return (
-    <IconButton
+    <Button
       variant="ghost"
+      size="sm"
+      className="discover-report-toggle"
       label={t('discover.report.action')}
-      tooltip={t('discover.report.action')}
-      icon={<Icon icon="warning" />}
+      icon={<Icon icon={FlagIcon} />}
       aria-expanded={isOpen}
       aria-controls={isOpen ? panelId : undefined}
       onClick={onToggle}
