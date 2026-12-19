@@ -65,21 +65,19 @@ type Store interface {
 	UpdateQuestion(ctx context.Context, id string, patch domain.QuestionPatch, guard func(domain.Question) error) (domain.Question, error)
 	ListAnswers(ctx context.Context, q domain.AnswerQuery) ([]domain.Answer, error)
 	CreateAnswer(ctx context.Context, in domain.NewAnswer) (domain.Answer, error)
+	// VoteTarget returns domain.ErrNotFound when the question or answer is missing, not published or in a
+	// removed question: the same test SetVote applies, read without a lock and without writing.
 	VoteTarget(ctx context.Context, targetType, id string) error
+	// SetVote writes the vote (value 0 deletes it) and moves the target's vote_score by the difference,
+	// in one transaction under the target's row lock. It returns domain.ErrNotFound when the target is
+	// missing, not published or in a removed question, and domain.ErrSelfVote when the voter wrote the
+	// target.
 	SetVote(ctx context.Context, v domain.Vote) (domain.VoteState, error)
+	// SetAcceptedAnswer locks the question, then returns domain.ErrNotFound (missing or removed
+	// question), domain.ErrForbidden (the actor is not its author) or domain.ErrAnswerNotInQuestion, and
+	// otherwise replaces or clears the accepted answer in that one transaction.
 	SetAcceptedAnswer(ctx context.Context, c domain.AcceptChange) (domain.Question, error)
 }
-
-// VoteTarget returns domain.ErrNotFound when the question or answer is missing, not published or in a
-// removed question: the same test SetVote applies, read without a lock and without writing.
-//
-// SetVote writes the vote (value 0 deletes it) and moves the target's vote_score by the difference, in one
-// transaction under the target's row lock. It returns domain.ErrNotFound when the target is missing, not
-// published or in a removed question, and domain.ErrSelfVote when the voter wrote the target.
-//
-// SetAcceptedAnswer locks the question, then returns domain.ErrNotFound (missing or removed question),
-// domain.ErrForbidden (the actor is not its author) or domain.ErrAnswerNotInQuestion, and otherwise
-// replaces or clears the accepted answer in that one transaction.
 
 // Cursors signs page cursors and rejects a cursor used with different filters.
 type Cursors interface {
@@ -268,8 +266,8 @@ func (s *Service) CreateQuestion(ctx context.Context, sub subject.Subject, req C
 	return q, nil
 }
 
-// UpdateQuestion edits the caller's own question. Order: session (401), body (422), the write budget (429, fails closed), then in the store's
-// transaction the unknown or removed question (404), a visible question that is not the caller's (403),
+// UpdateQuestion edits the caller's own question. Order: session (401), body (422), the write budget
+// (429, fails closed), then in the store's transaction the unknown or removed question (404), a visible question that is not the caller's (403),
 // and only then the precondition (check: 428 missing, 412 stale), so 403 and 404 never depend on the tag.
 func (s *Service) UpdateQuestion(ctx context.Context, sub subject.Subject, id string, req UpdateQuestionRequest,
 	check func(tag string) error,
