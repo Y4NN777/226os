@@ -33,10 +33,11 @@ export const fr = {
   'identity.signIn.bad.body': 'E-mail ou mot de passe incorrect.',
 
   'identity.signUp.title': 'Créer un compte',
-  'identity.signUp.name.label': 'Nom d’affichage',
-  'identity.signUp.username.label': 'Nom d’utilisateur',
+  'identity.signUp.name.label': 'Nom affiché',
+  'identity.signUp.name.description': 'Un vrai nom n’est jamais nécessaire.',
+  'identity.signUp.username.label': 'Pseudo',
   'identity.signUp.username.description': 'Public. Minuscules, chiffres, - et _.',
-  'identity.signUp.err.username.required': 'Choisissez un nom d’utilisateur.',
+  'identity.signUp.err.username.required': 'Choisissez un pseudo.',
   'identity.signUp.err.username.format':
     'De 3 à 30 caractères\u00A0: a-z, 0-9, - et _. Pas de - ni _ au début.',
   'identity.signUp.err.name.tooLong': '80 caractères maximum.',
@@ -129,6 +130,7 @@ export const en: Record<keyof typeof fr, string> = {
 
   'identity.signUp.title': 'Create an account',
   'identity.signUp.name.label': 'Display name',
+  'identity.signUp.name.description': 'A real name is never needed.',
   'identity.signUp.username.label': 'Username',
   'identity.signUp.username.description': 'Public. Lowercase letters, digits, - and _.',
   'identity.signUp.err.username.required': 'Choose a username.',

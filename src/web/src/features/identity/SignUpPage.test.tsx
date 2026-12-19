@@ -19,13 +19,13 @@ async function open(language = 'fr-FR', routes: Parameters<typeof mockApi>[0] = 
 
 async function fillAll(user: ReturnType<typeof userEvent.setup>, labels: string[]) {
   const [username, email, password] = labels;
-  await user.type(screen.getByLabelText(/^Nom d’affichage/), 'Awa Traoré');
+  await user.type(screen.getByLabelText(/^Nom affiché/), 'Awa Traoré');
   await user.type(screen.getByLabelText(username ?? ''), 'awa_t');
   await user.type(screen.getByLabelText(email ?? ''), 'awa@example.org');
   await user.type(screen.getByLabelText(password ?? ''), 'a long passphrase');
 }
 
-const FR = ['Nom d’utilisateur', 'Adresse e-mail', 'Mot de passe'];
+const FR = ['Pseudo', 'Adresse e-mail', 'Mot de passe'];
 
 describe('SignUpPage', () => {
   it('shows the form with an h1 and the username rule', async () => {
@@ -43,15 +43,15 @@ describe('SignUpPage', () => {
   it('validates on submit and focuses the first invalid field', async () => {
     const { user, fetchMock } = await open();
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
-    expect(await screen.findAllByText('Choisissez un nom d’utilisateur.')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Choisissez un pseudo.')).not.toHaveLength(0);
     expect(screen.getAllByText('Saisissez votre adresse e-mail.')).not.toHaveLength(0);
-    await waitFor(() => expect(screen.getByLabelText('Nom d’utilisateur')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText('Pseudo')).toHaveFocus());
     expect(callsTo(fetchMock, SIGN_UP)).toHaveLength(0);
   });
 
   it('rejects a malformed username and a short password', async () => {
     const { user, fetchMock } = await open();
-    await user.type(screen.getByLabelText('Nom d’utilisateur'), 'Awa!');
+    await user.type(screen.getByLabelText('Pseudo'), 'Awa!');
     await user.type(screen.getByLabelText('Adresse e-mail'), 'awa@example.org');
     await user.type(screen.getByLabelText('Mot de passe'), 'short');
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
@@ -64,9 +64,9 @@ describe('SignUpPage', () => {
 
   it('rejects a display name over 80 characters', async () => {
     const { user, fetchMock } = await open();
-    await user.click(screen.getByLabelText(/^Nom d’affichage/));
+    await user.click(screen.getByLabelText(/^Nom affiché/));
     await user.paste('x'.repeat(81));
-    await user.type(screen.getByLabelText('Nom d’utilisateur'), 'awa_t');
+    await user.type(screen.getByLabelText('Pseudo'), 'awa_t');
     await user.type(screen.getByLabelText('Adresse e-mail'), 'awa@example.org');
     await user.type(screen.getByLabelText('Mot de passe'), 'a long passphrase');
     await user.click(screen.getByRole('button', { name: 'Créer mon compte' }));
@@ -114,7 +114,17 @@ describe('SignUpPage', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('omits an empty display name and sends the English locale', async () => {
+  it('asks for the pseudonym first and says that a real name is never needed', async () => {
+    await open();
+    const fields = screen.getAllByRole('textbox').map((field) => field.getAttribute('name'));
+    expect(fields.slice(0, 2)).toEqual(['username', 'name']);
+    const name = screen.getByLabelText(/^Nom affiché/);
+    expect(name).toHaveAccessibleDescription(/Un vrai nom n’est jamais nécessaire\./);
+    expect(name).not.toBeRequired();
+    expect(screen.getAllByText(/facultatif/i)).not.toHaveLength(0);
+  });
+
+  it('sends the pseudonym as the display name when none is given, and the English locale', async () => {
     const { user, fetchMock, router } = await open('en-US', { [SIGN_UP]: accepted });
     await user.type(screen.getByLabelText('Username'), 'awa_t');
     await user.type(screen.getByLabelText('Email address'), 'awa@example.org');
@@ -128,6 +138,7 @@ describe('SignUpPage', () => {
       email: 'awa@example.org',
       password: 'a long passphrase',
       username: 'awa_t',
+      display_name: 'awa_t',
       ui_lang: 'en',
     });
   });
@@ -152,7 +163,7 @@ describe('SignUpPage', () => {
     expect(screen.getAllByText('12 caractères minimum.')).not.toHaveLength(0);
     expect(screen.getAllByText('Vérifiez l’adresse e-mail.')).not.toHaveLength(0);
     expect(screen.getAllByText('80 caractères maximum.')).not.toHaveLength(0);
-    await waitFor(() => expect(screen.getByLabelText(/^Nom d’affichage/)).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText('Pseudo')).toHaveFocus());
   });
 
   it('also maps violations named without a pointer', async () => {
