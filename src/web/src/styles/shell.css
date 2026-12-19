@@ -14,6 +14,13 @@
   --shell-content-max: var(--content-max);
   --shell-bottom-nav-height: 60px;
 }
+/* The mockup's gutter on a wide window: four cards fit beside the menu from 1280 px. */
+@media (min-width: 1280px) {
+  .shell,
+  .shell-footer {
+    --shell-gutter: 32px;
+  }
+}
 
 /* ---------- Top bar ---------- */
 .shell .astryx-app-shell-header {
