@@ -40,7 +40,8 @@ describe('a project card', () => {
     expect(scope.getByText('Cherche 3 personnes')).toHaveClass('build-seeks');
     expect(scope.getByText(/Équipe\s: Kofi Mensah, Bob et 3 autres/)).toBeInTheDocument();
     expect(scope.getByText('Go')).toBeVisible();
-    expect(scope.getByRole('link', { name: 'kora-sdk' })).toBeInTheDocument();
+    // The name is written once: the cloth above it carries no second title.
+    expect(scope.getAllByText('kora-sdk')).toHaveLength(1);
   });
 
   it('stays plain when nobody is looked for, and names a deleted owner as such', async () => {

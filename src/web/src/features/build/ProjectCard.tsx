@@ -17,7 +17,7 @@ const CARD_TOPICS = 3;
 
 /**
  * The cover of a project: a cloth woven from its name and its subjects, so nothing is loaded from another site. Same
- * name, same cloth. Decorative: the name is written next to it.
+ * name, same cloth. Decorative: the name is written once, next to it.
  */
 export function ProjectCover({
   project,
@@ -29,7 +29,6 @@ export function ProjectCover({
   return (
     <span className={`build-cover build-cover-${size}`} aria-hidden="true">
       <Weave name={project.name} subjects={subjectsOf(project.technologies)} />
-      {size === 'mini' ? null : <b>{project.name}</b>}
     </span>
   );
 }

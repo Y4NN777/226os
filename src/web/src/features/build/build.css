@@ -209,21 +209,6 @@
   width: 100%;
   height: 100%;
 }
-.build-cover b {
-  position: absolute;
-  left: 5%;
-  bottom: 9%;
-  max-width: 88%;
-  overflow: hidden;
-  padding: 0.35em 0.8em;
-  border-radius: var(--radius-button);
-  background: var(--color-night-canvas);
-  color: var(--color-night-text);
-  font-size: 0.8125rem;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .build-cover-mini {
   flex: none;
   width: 84px;
@@ -232,9 +217,6 @@
 .build-cover-page {
   aspect-ratio: 16 / 9;
   border-radius: 20px;
-}
-.build-cover-page b {
-  font-size: 1.125rem;
 }
 
 /* Project cards: the same card as the public home page. */
