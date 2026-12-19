@@ -85,7 +85,8 @@ INSERT INTO user_credentials (user_id, password_hash) VALUES
   ('` + uAlice + `', '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$aGFzaGhhc2g');
 INSERT INTO tags (id, slug, label, created_by) VALUES
   ('` + tGo + `', 'go', 'Go', '` + uAlice + `'),
-  ('` + tWebhook + `', 'webhook', 'Webhook', '` + uBob + `');
+  ('` + tWebhook + `', 'webhook', 'Webhook', '` + uBob + `')
+ON CONFLICT (slug) DO UPDATE SET id = EXCLUDED.id, label = EXCLUDED.label, created_by = EXCLUDED.created_by; -- 'go' is in the vocabulary (00022)
 INSERT INTO user_skills (user_id, tag_id) VALUES ('` + uAlice + `', '` + tGo + `');
 INSERT INTO sessions (id, user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at, ip_prefix, user_agent_summary) VALUES
   ('` + sAlice + `', '` + uAlice + `', decode(repeat('ab', 32), 'hex'), decode(repeat('cd', 32), 'hex'),

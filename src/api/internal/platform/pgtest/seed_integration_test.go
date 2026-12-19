@@ -96,7 +96,10 @@ func TestSeedCounts(t *testing.T) {
 	}{
 		{"users", `SELECT count(*) FROM users`, 3},
 		{"profiles", `SELECT count(*) FROM profiles`, 3},
-		{"tags", `SELECT count(*) FROM tags`, 15},
+		// The 15 slugs of the seed are all in the vocabulary of migration 00022: it adds no tag of its own, and 13 of them mark its content.
+		{"tags outside the vocabulary", `SELECT count(*) FROM tags WHERE created_by IS NOT NULL`, 0},
+		{"vocabulary tags on demo content", `SELECT count(DISTINCT tag_id) FROM (SELECT tag_id FROM resource_tags UNION SELECT tag_id FROM project_tags
+		   UNION SELECT tag_id FROM question_tags UNION SELECT tag_id FROM learn_article_tags) used`, 13},
 		{"learn_articles", `SELECT count(*) FROM learn_articles`, 4},
 		{"learn_articles all tutorial", `SELECT count(*) FROM learn_articles WHERE kind = 'tutorial'`, 4},
 		{"training_series", `SELECT count(*) FROM training_series`, 1},
@@ -125,7 +128,7 @@ func TestSeedCounts(t *testing.T) {
 
 func TestSeedProvenanceIsDemo(t *testing.T) {
 	ctx, conn, _ := seededDB(t)
-	for _, table := range []string{"users", "tags", "providers", "resources", "questions", "answers", "projects", "learn_articles", "training_series"} {
+	for _, table := range []string{"users", "providers", "resources", "questions", "answers", "projects", "learn_articles", "training_series"} {
 		t.Run(table, func(t *testing.T) {
 			if n := scalarInt(ctx, t, conn, fmt.Sprintf(`SELECT count(*) FROM %s WHERE provenance <> 'demo'`, table)); n != 0 {
 				t.Fatalf("%s has %d non-demo rows", table, n)
@@ -239,7 +242,8 @@ func TestSeedReusesLiveTagsBySlug(t *testing.T) {
 	ctx := t.Context()
 	conn := migratedDB(ctx, t)
 	const liveGo, liveAPI = "01900000-0000-7000-8000-00000000ff01", "01900000-0000-7000-8000-00000000ff02"
-	if _, err := conn.Exec(ctx, `INSERT INTO tags (id, slug, label) VALUES ($1, 'go', 'Go'), ($2, 'api', 'API')`, liveGo, liveAPI); err != nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO tags (id, slug, label) VALUES ($1, 'go', 'Go'), ($2, 'api', 'API')
+	  ON CONFLICT (slug) DO UPDATE SET id = EXCLUDED.id`, liveGo, liveAPI); err != nil {
 		t.Fatal(err)
 	}
 	_, batch := seedFiles(t)

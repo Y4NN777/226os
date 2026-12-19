@@ -77,7 +77,7 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "uppercase tag slug", stmt: `INSERT INTO tags (slug, label) VALUES ('Go', 'Go')`, code: checkViol, constraint: "tags_slug_ck"},
 		{name: "tag slug starting with a dash", stmt: `INSERT INTO tags (slug, label) VALUES ('-go', 'Go')`, code: checkViol, constraint: "tags_slug_ck"},
 		{name: "tag slug over 32 characters", stmt: `INSERT INTO tags (slug, label) VALUES (repeat('a', 33), 'Long')`, code: checkViol, constraint: "tags_slug_ck"},
-		{name: "tag created by unknown user", stmt: `INSERT INTO tags (slug, label, created_by) VALUES ('rust', 'Rust', '` + idp + `0000000000ff')`, code: fkViol, constraint: "tags_created_by_fk"},
+		{name: "tag created by unknown user", stmt: `INSERT INTO tags (slug, label, created_by) VALUES ('nobody', 'Nobody', '` + idp + `0000000000ff')`, code: fkViol, constraint: "tags_created_by_fk"},
 		{name: "country code must be two capitals", stmt: `INSERT INTO countries (code, name_fr, name_en) VALUES ('fra', 'France', 'France')`, code: checkViol, constraint: "countries_code_ck"},
 
 		// solve

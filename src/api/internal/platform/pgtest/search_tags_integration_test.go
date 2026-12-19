@@ -23,7 +23,8 @@ func TestSearchFindsContentByItsTag(t *testing.T) {
 	tag, hidden := sid(700), sid(701)
 	e.exec(ctx, t,
 		fmt.Sprintf(`INSERT INTO tags (id, slug, label, status, created_by) VALUES
-		  ('%s', 'webhooks', 'Webhooks', 'active', '%s'), ('%s', 'masquee', 'Masquée', 'hidden', '%s')`, tag, u, hidden, u),
+		  ('%s', 'webhooks', 'Webhooks', 'active', '%s'), ('%s', 'masquee', 'Masquée', 'hidden', '%s')
+		  ON CONFLICT (slug) DO UPDATE SET id = EXCLUDED.id, created_by = EXCLUDED.created_by`, tag, u, hidden, u),
 		fmt.Sprintf(`INSERT INTO questions (id, author_id, title, body_md, language, country_code) VALUES
 		  ('%s', '%s', 'Un webhook arrive deux fois', 'x', 'fr', 'CI'),
 		  ('%s', '%s', 'Faut-il garder le corps brut ?', 'x', 'fr', 'CI'),

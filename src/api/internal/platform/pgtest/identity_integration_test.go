@@ -526,13 +526,7 @@ func TestIdentityProfilesEndToEnd(t *testing.T) {
 		t.Fatalf("me %s", rec.Body.String())
 	}
 
-	// Seed an active tag so the skills patch resolves (same database the
-	// stack serves: migratedDB clones a fresh schema per call).
 	conn := s.conn
-	if _, err := conn.Exec(ctx,
-		`INSERT INTO tags (slug, label, status, provenance) VALUES ('go', 'Go', 'active', 'live'), ('rust', 'Rust', 'active', 'live')`); err != nil {
-		t.Fatalf("seed tag: %v", err)
-	}
 
 	// Merge patch: set fields, replace skills atomically.
 	rec = s.do(t, http.MethodPatch, "/api/v1/me/profile",
@@ -682,9 +676,6 @@ func TestIdentityNewProfileIsPrivateByDefault(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
 	s := newIdentityStack(ctx, t)
-	if _, err := s.conn.Exec(ctx, `INSERT INTO tags (slug, label, status, provenance) VALUES ('go', 'Go', 'active', 'live')`); err != nil {
-		t.Fatal(err)
-	}
 	s.signUp(t, "quiet@example.com", "quiet")
 	s.signUp(t, "curious@example.com", "curious")
 	owner, csrf := s.signInMember(t, "quiet@example.com")
@@ -846,7 +837,7 @@ func TestIdentityProfileHiddenTagFiltered(t *testing.T) {
 
 	if _, err := conn.Exec(ctx,
 		`INSERT INTO tags (slug, label, status, provenance) VALUES
-		 ('go', 'Go', 'active', 'live'), ('secret', 'Secret', 'hidden', 'live')`); err != nil {
+		 ('secret', 'Secret', 'hidden', 'live')`); err != nil {
 		t.Fatalf("seed tags: %v", err)
 	}
 	// Link both tags directly, bypassing the service resolution.
@@ -935,11 +926,6 @@ func TestIdentityProfileConcurrentSkillReplace(t *testing.T) {
 	s.signUp(t, "race@example.com", "raceuser")
 	conn := s.conn
 
-	if _, err := conn.Exec(ctx,
-		`INSERT INTO tags (slug, label, status, provenance) VALUES
-		 ('go', 'Go', 'active', 'live'), ('rust', 'Rust', 'active', 'live')`); err != nil {
-		t.Fatalf("seed tags: %v", err)
-	}
 	var uid string
 	if err := conn.QueryRow(ctx,
 		`SELECT id::text FROM users WHERE email = 'race@example.com'`).Scan(&uid); err != nil {

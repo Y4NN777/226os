@@ -634,6 +634,9 @@ Projects
 - [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 
+Content (`feature/build/projects-first`, 2026-12-19)
+- [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.
+
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
 - [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
