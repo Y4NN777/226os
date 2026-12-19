@@ -1,6 +1,6 @@
 ---
 name: go-backend
-description: 226os Go modular monolith rules and practices (Chi transport-only handlers, domain/service/repository boundaries, context deadlines, error wrapping, slog logging, config, concurrency, package layout, 100% statement coverage). Use when touching src/api/**.
+description: Tiseo Go modular monolith rules and practices (Chi transport-only handlers, domain/service/repository boundaries, context deadlines, error wrapping, slog logging, config, concurrency, package layout, 100% statement coverage). Use when touching src/api/**.
 ---
 # Go Backend (modular monolith)
 

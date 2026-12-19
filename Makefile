@@ -1,4 +1,4 @@
-# 226os Makefile: the single entrypoint for the quality gates and local operations (ADR-0006).
+# Tiseo Makefile: the single entrypoint for the quality gates and local operations (ADR-0006).
 #
 # This file only sets the shell semantics, the target list and the include order. All recipes live in
 # mk/*.mk (included in lexical order):

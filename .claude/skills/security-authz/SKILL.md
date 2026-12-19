@@ -1,6 +1,6 @@
 ---
 name: security-authz
-description: 226os authentication and authorization (first-party email/password, Argon2id, opaque hashed sessions in PostgreSQL, cookie flags, synchronizer CSRF, PostgreSQL rate limits, anonymous/member/moderator/owner + resource ownership/IDOR, negative authz tests, error redaction, OWASP ASVS/Top 10). Use when touching src/api/internal/identity/**, src/api/**/auth*/**, src/web/src/features/identity/**, or any endpoint's permission check.
+description: Tiseo authentication and authorization (first-party email/password, Argon2id, opaque hashed sessions in PostgreSQL, cookie flags, synchronizer CSRF, PostgreSQL rate limits, anonymous/member/moderator/owner + resource ownership/IDOR, negative authz tests, error redaction, OWASP ASVS/Top 10). Use when touching src/api/internal/identity/**, src/api/**/auth*/**, src/web/src/features/identity/**, or any endpoint's permission check.
 ---
 # Security, Authentication & Authorization
 

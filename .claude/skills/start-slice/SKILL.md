@@ -1,6 +1,6 @@
 ---
 name: start-slice
-description: Open one 226os implementation slice from its block in TODO.md after checking ADR coverage, owner/reviewer, branch, allowed paths, tests, gates, and stop condition.
+description: Open one Tiseo implementation slice from its block in TODO.md after checking ADR coverage, owner/reviewer, branch, allowed paths, tests, gates, and stop condition.
 argument-hint: "<slice id, e.g. S1>"
 disable-model-invocation: true
 ---

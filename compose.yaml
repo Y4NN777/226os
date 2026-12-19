@@ -1,4 +1,4 @@
-# 226os Compose tree (ADR-0006): one file, profiles local-dev | staging-test | production-live.
+# Tiseo Compose tree (ADR-0006): one file, profiles local-dev | staging-test | production-live.
 # Always go through scripts/compose.sh (it runs scripts/compose-env-guard.sh: APP_ENV must equal
 # the profile). A profile selects services; it is not a safety boundary.
 #

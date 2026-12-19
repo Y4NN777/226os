@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""226os domain-skill guard for Claude Code hooks (stdlib only).
+"""Tiseo domain-skill guard for Claude Code hooks (stdlib only).
 
 Modes (argv[1]):
   pre            PreToolUse on Read|Edit|Write|MultiEdit|NotebookEdit.
@@ -137,7 +137,7 @@ def mode_pre(payload):
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
                 "permissionDecisionReason": (
-                    f"226os domain-skill guard: .claude/hooks/skill-map.json is unreadable or invalid "
+                    f"Tiseo domain-skill guard: .claude/hooks/skill-map.json is unreadable or invalid "
                     f"({type(exc).__name__}: {exc}). Fix it before editing {rel}."),
             }})
         return
@@ -157,13 +157,13 @@ def mode_pre(payload):
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
                 "permissionDecisionReason": (
-                    f"226os domain-skill guard: mapped skill(s) {', '.join(broken)} are missing "
+                    f"Tiseo domain-skill guard: mapped skill(s) {', '.join(broken)} are missing "
                     f"(.claude/skills/<name>/SKILL.md). Fix .claude/hooks/skill-map.json or restore the skill before editing {rel}."),
             }})
         return
 
     names = ", ".join(missing)
-    directive = (f"226os domain-skill guard: `{rel}` is governed by project skill(s) {names}. "
+    directive = (f"Tiseo domain-skill guard: `{rel}` is governed by project skill(s) {names}. "
                  f"Load each one with the Skill tool (skill: {names}) and apply its rules; "
                  "these are binding project rules for this domain.")
 

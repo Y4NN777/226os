@@ -1,4 +1,4 @@
-// Command api is the 226os HTTP API entrypoint.
+// Command api is the Tiseo HTTP API entrypoint.
 package main
 
 import (

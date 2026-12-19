@@ -1,6 +1,6 @@
 name: Deploy
 
-# Delivery of 226os to two separate servers (docs/SHIP.md section 2, docs/runbooks/deploy-setup.md, ADR-0006).
+# Delivery of Tiseo to two separate servers (docs/SHIP.md section 2, docs/runbooks/deploy-setup.md, ADR-0006).
 #
 #   staging (profile staging-test)   every push to develop, once the Quality workflow is green on that exact SHA
 #                                    (workflow_run). Builds the three images, scans them, pushes them to GHCR by SHA,

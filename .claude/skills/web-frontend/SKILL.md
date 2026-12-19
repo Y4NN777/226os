@@ -1,8 +1,8 @@
 ---
 name: web-frontend
-description: 226os frontend rules for React 19 + strict TypeScript + Vite + TanStack Router/Query/Form on a pinned Meta Astryx foundation with Graphite & Lime tokens, FR/EN i18n, WCAG 2.2 AA, mobile/low-bandwidth, typed OpenAPI client and CSRF-protected mutations. Use when touching src/web/**.
+description: Tiseo frontend rules for React 19 + strict TypeScript + Vite + TanStack Router/Query/Form on a pinned Meta Astryx foundation with Graphite & Lime tokens, FR/EN i18n, WCAG 2.2 AA, mobile/low-bandwidth, typed OpenAPI client and CSRF-protected mutations. Use when touching src/web/**.
 ---
-# 226os Web Frontend
+# Tiseo Web Frontend
 
 ## Scope and triggers
 - Any create/edit under `src/web/**`: routes, features, product components, theme/token mapping, i18n catalogs, API client wiring, frontend tests.
@@ -92,7 +92,7 @@ description: 226os frontend rules for React 19 + strict TypeScript + Vite + TanS
 
 **Vite and CSRF**
 - Never put secrets in `VITE_*` variables, because they are inlined into the bundle ([Vite env](https://vite.dev/guide/env-and-mode)).
-- Lazy-load heavy routes and code-highlighting (226os convention; `docs/DEV.md:53`).
+- Lazy-load heavy routes and code-highlighting (Tiseo convention; `docs/DEV.md:53`).
 - Send the CSRF token in a custom header on mutations to trusted same-origin endpoints only. Never send it in a URL, log or global default, and never store it in a cookie for the synchronizer pattern ([OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)).
 
 **Accessibility**
@@ -104,7 +104,7 @@ description: 226os frontend rules for React 19 + strict TypeScript + Vite + TanS
   - 3.3.7 Redundant Entry.
   - 3.3.8 Accessible Authentication: allow paste and password managers on sign-in.
 - Set `lang` on user-content blocks whose language differs from the UI (WCAG 3.1.2). Whether the API exposes content language is `OPEN`.
-- Move focus to the page `h1` or main region on route change, and announce async results through a polite live region ([APG practices](https://www.w3.org/WAI/ARIA/apg/practices/); 226os convention).
+- Move focus to the page `h1` or main region on route change, and announce async results through a polite live region ([APG practices](https://www.w3.org/WAI/ARIA/apg/practices/); Tiseo convention).
 - Measure LCP, INP and CLS on throttled mobile. Report measured values only ([web.dev Web Vitals](https://web.dev/articles/vitals)).
 
 ## SOLID / design notes

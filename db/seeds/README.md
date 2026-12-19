@@ -1,4 +1,4 @@
-# Fixtures de démo 226os : contrat
+# Fixtures de démo Tiseo : contrat
 
 Ce document est le contrat des fixtures de démo du slice SEED #75. Il fixe les identifiants, les comptes, les tags, le contenu et le découpage SQL. Il ne contient aucun SQL : les fichiers sont écrits par les agents T3a à T3e.
 

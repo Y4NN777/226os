@@ -1,6 +1,6 @@
 ---
 name: spec-to-task
-description: Turn a 226os SPEC user story or G0 decision into a slice or task entry for TODO.md, without inventing requirements.
+description: Turn a Tiseo SPEC user story or G0 decision into a slice or task entry for TODO.md, without inventing requirements.
 argument-hint: "<story ID or decision ID>"
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: ci-cd-delivery
-description: 226os delivery pipeline (G1-G7 wiring). Covers fail-closed Make targets, least-privilege SHA-pinned GitHub Actions, SAST/SCA/secrets/licences, non-root multi-stage images, Compose + Traefik TLS with a private DB, backup/restore, rollback, and develop->main promotion of the tested build. Use when touching Makefile, .github/workflows/**, infra/**, docker/**, **/Dockerfile, compose*.yml.
+description: Tiseo delivery pipeline (G1-G7 wiring). Covers fail-closed Make targets, least-privilege SHA-pinned GitHub Actions, SAST/SCA/secrets/licences, non-root multi-stage images, Compose + Traefik TLS with a private DB, backup/restore, rollback, and develop->main promotion of the tested build. Use when touching Makefile, .github/workflows/**, infra/**, docker/**, **/Dockerfile, compose*.yml.
 ---
 # CI/CD and Delivery
 

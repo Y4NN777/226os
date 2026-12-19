@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time preparation of a FRESH Ubuntu or Debian server for the 226os deploy workflow (docs/runbooks/deploy-setup.md).
+# One-time preparation of a FRESH Ubuntu or Debian server for the Tiseo deploy workflow (docs/runbooks/deploy-setup.md).
 # Run once by the owner, as root, on the server. Idempotent: running it again changes nothing that is already right.
 #
 # Usage: server-bootstrap.sh [--dry-run] [--ssh-fingerprint SHA256:...] "<ssh public key of the CI deploy key>"

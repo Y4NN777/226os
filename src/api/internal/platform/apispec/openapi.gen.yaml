@@ -1,8 +1,8 @@
-# 226os P0 API contract (OpenAPI 3.1). ACCEPTED (ADR-0004, 2026-11-11). Source of truth for verbs/schemas/status codes;
+# Tiseo P0 API contract (OpenAPI 3.1). ACCEPTED (ADR-0004, 2026-11-11). Source of truth for verbs/schemas/status codes;
 # narrative in docs/spec-kit/API_CONTRACT.md.
 openapi: 3.1.0
 info:
-  title: 226os P0 API
+  title: Tiseo P0 API
   version: 1.0.0
   summary: Contract for Solve, Discover, Build, Learn, identity and search.
   description: |-

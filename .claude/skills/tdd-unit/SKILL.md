@@ -1,6 +1,6 @@
 ---
 name: tdd-unit
-description: RED/GREEN/REFACTOR unit-test discipline for 226os Go (testing, table-driven, -race, fuzz) and React (Vitest + Testing Library) with the G2 coverage gates. Use when touching **/*_test.go, **/*.test.ts, **/*.test.tsx, **/*.spec.ts, **/*.spec.tsx, or when writing code that needs a failing test first.
+description: RED/GREEN/REFACTOR unit-test discipline for Tiseo Go (testing, table-driven, -race, fuzz) and React (Vitest + Testing Library) with the G2 coverage gates. Use when touching **/*_test.go, **/*.test.ts, **/*.test.tsx, **/*.spec.ts, **/*.spec.tsx, or when writing code that needs a failing test first.
 ---
 # TDD and Unit Tests (G2)
 

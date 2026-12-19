@@ -5,7 +5,7 @@ Illustrative fragments. The real contract is `api/openapi.yaml` (ADR-0004); when
 ## Shared components
 ```yaml
 openapi: 3.1.0
-info: { title: 226os API, version: 1.0.0 }
+info: { title: Tiseo API, version: 1.0.0 }
 servers: [{ url: /api/v1 }]
 components:
   securitySchemes:

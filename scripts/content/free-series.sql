@@ -9,7 +9,7 @@
 -- content.owner_username (never a hard-coded id). The account must exist and be active.
 -- Refuses (nothing written) when the setting is missing, the account is unknown or inactive, or a platform
 -- series on topic 'ai' already exists (whatever its title), so a second run changes nothing.
--- Text: original team text, written for 226os; review it in the PR before the first run.
+-- Text: original team text, written for Tiseo; review it in the PR before the first run.
 
 DO $script$
 DECLARE

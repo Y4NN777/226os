@@ -1,4 +1,4 @@
-# 226os API image (ADR-0006). Build from the repository root:
+# Tiseo API image (ADR-0006). Build from the repository root:
 #   docker build -f src/api/Dockerfile --target api     -t 226os-api .
 #   docker build -f src/api/Dockerfile --target migrate -t 226os-migrate .
 # Every base image is pinned by digest; the tag is kept in the comment above it.

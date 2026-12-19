@@ -1,4 +1,4 @@
-# 226os web image (ADR-0006): Vite build served by an unprivileged nginx on 8080.
+# Tiseo web image (ADR-0006): Vite build served by an unprivileged nginx on 8080.
 # Build from the repository root: docker build -f src/web/Dockerfile -t 226os-web .
 
 # node:26-alpine (Node 26.13.1; .nvmrc says 26). Node 26 no longer bundles corepack, so a pinned

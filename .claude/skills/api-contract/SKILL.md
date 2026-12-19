@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: 226os design-first REST contract (OpenAPI 3.1 in api/openapi.yaml, RFC 9457 problem+json, REST verbs + action endpoints, opaque cursor pagination, Idempotency-Key, codegen and drift checks). Use when touching api/openapi.yaml, api/**, generated server/client code, or HTTP status/error mapping.
+description: Tiseo design-first REST contract (OpenAPI 3.1 in api/openapi.yaml, RFC 9457 problem+json, REST verbs + action endpoints, opaque cursor pagination, Idempotency-Key, codegen and drift checks). Use when touching api/openapi.yaml, api/**, generated server/client code, or HTTP status/error mapping.
 ---
 # API Contract (OpenAPI 3.1, design-first)
 

@@ -1,6 +1,6 @@
 ---
 name: postgres-data
-description: 226os PostgreSQL data layer (pgx v5 + sqlc, forward-only versioned SQL migrations, DB-enforced invariants, UUID keys, tsvector/GIN/pg_trgm search, bounded queries, EXPLAIN evidence, synthetic seeds). Use when touching db/**, db/migrations/**, db/queries/**, or sqlc config/generated code.
+description: Tiseo PostgreSQL data layer (pgx v5 + sqlc, forward-only versioned SQL migrations, DB-enforced invariants, UUID keys, tsvector/GIN/pg_trgm search, bounded queries, EXPLAIN evidence, synthetic seeds). Use when touching db/**, db/migrations/**, db/queries/**, or sqlc config/generated code.
 ---
 # PostgreSQL Data (pgx + sqlc)
 
