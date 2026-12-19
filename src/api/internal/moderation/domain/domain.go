@@ -8,7 +8,7 @@ import (
 
 var (
 	// ErrNotFound means the target does not exist, or its kind is unknown.
-	ErrNotFound      = errors.New("moderation: target not found")
+	ErrNotFound = errors.New("moderation: target not found")
 	// ErrStateConflict means the target is not in the state the action needs,
 	// for example hiding content that is already hidden.
 	ErrStateConflict = errors.New("moderation: state conflict")
