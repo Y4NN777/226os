@@ -14,29 +14,29 @@ export interface StoredItem {
  */
 export const storedItems: readonly StoredItem[] = [
   {
-    names: ['__Host-226os_session'],
+    names: ['__Host-tiseo_session'],
     purpose: 'legal.cookies.session',
     type: 'legal.cookies.necessary',
   },
-  { names: ['__Host-226os_csrf'], purpose: 'legal.cookies.csrf', type: 'legal.cookies.necessary' },
-  { names: ['226os.consent'], purpose: 'legal.cookies.consent', type: 'legal.cookies.device' },
+  { names: ['__Host-tiseo_csrf'], purpose: 'legal.cookies.csrf', type: 'legal.cookies.necessary' },
+  { names: ['tiseo.consent'], purpose: 'legal.cookies.consent', type: 'legal.cookies.device' },
   {
-    names: ['226os.theme', '226os.locale'],
+    names: ['tiseo.theme', 'tiseo.locale'],
     purpose: 'legal.cookies.preferences',
     type: 'legal.cookies.device',
   },
   {
-    names: ['226os.view.*'],
+    names: ['tiseo.view.*'],
     purpose: 'legal.cookies.layout',
     type: 'legal.cookies.device',
   },
   {
-    names: ['226os.djeliWelcomed'],
+    names: ['tiseo.djeliWelcomed'],
     purpose: 'legal.cookies.welcome',
     type: 'legal.cookies.device',
   },
   {
-    names: ['226os.trade'],
+    names: ['tiseo.trade'],
     purpose: 'legal.cookies.trade',
     type: 'legal.cookies.device',
   },

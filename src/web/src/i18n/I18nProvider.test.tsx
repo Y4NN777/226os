@@ -46,14 +46,14 @@ describe('I18nProvider', () => {
 
   it('lets an explicit stored choice win over the browser language', () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.locale', 'en');
+    localStorage.setItem('tiseo.locale', 'en');
     renderProbe();
     expect(screen.getByText('en|Settings')).toBeInTheDocument();
   });
 
   it('ignores an invalid stored value', () => {
     setLanguages(['en-US']);
-    localStorage.setItem('226os.locale', 'klingon');
+    localStorage.setItem('tiseo.locale', 'klingon');
     renderProbe();
     expect(screen.getByText('en|Settings')).toBeInTheDocument();
   });
@@ -64,7 +64,7 @@ describe('I18nProvider', () => {
     await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'en' }));
     expect(screen.getByText('en|Settings')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
-    expect(localStorage.getItem('226os.locale')).toBe('en');
+    expect(localStorage.getItem('tiseo.locale')).toBe('en');
   });
 
   it('throws when useI18n is used outside the provider', () => {

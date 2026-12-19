@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/setups"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups"
 )
 
 // The operations of the setups answer 501 without a handler and reach the handler when it is set.

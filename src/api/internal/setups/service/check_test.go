@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/domain"
 )
 
 // key looks like a secret for the check; it is built here so that no scanner takes the source for a leak.

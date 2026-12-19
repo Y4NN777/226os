@@ -57,7 +57,7 @@ export const en: Record<keyof typeof fr, string> = {
   'connect.source.members': 'Members',
   'connect.source.github': 'GitHub profiles',
   'connect.external.title': 'GitHub profiles',
-  'connect.external.lede': 'Public GitHub profiles, without an Tiseo account. Is this you?',
+  'connect.external.lede': 'Public GitHub profiles, without a Tiseo account. Is this you?',
   'connect.country.none': 'Country not given',
   'connect.external.label': 'Public GitHub profile · No. {rank} {place} (committers.top)',
   'connect.external.join': 'Create my account',

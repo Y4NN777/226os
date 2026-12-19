@@ -5,7 +5,7 @@ import { ApiError, createApi } from './http';
 function problem(status: number, code: string, extra: Record<string, unknown> = {}, headers = {}) {
   return new Response(
     JSON.stringify({
-      type: `urn:226os:problem:${code}`,
+      type: `urn:tiseo:problem:${code}`,
       title: code,
       status,
       code,

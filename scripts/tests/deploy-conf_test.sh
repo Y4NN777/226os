@@ -16,7 +16,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 kh='203.0.113.7 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
 valid() {
-  printf '# comment\n\nDEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=%s\n' "$kh"
+  printf '# comment\n\nDEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=%s\n' "$kh"
 }
 
 # run NAME CONTENT: the parser on a file with this content (printf %b of CONTENT); sets rc, out, err.
@@ -37,7 +37,7 @@ refused() {
 run valid "$(valid)\n"
 want="DEPLOY_HOST=203.0.113.7
 DEPLOY_USER=deploy
-PUBLIC_HOST=staging.226os.tech
+PUBLIC_HOST=staging.tiseo.tech
 DEPLOY_KNOWN_HOSTS=$kh"
 [ "$rc" -eq 0 ] && [ "$out" = "$want" ] && ok "a valid file prints the four validated KEY=value lines" || ko "valid (rc=$rc out=$out err=$err)"
 
@@ -46,7 +46,7 @@ run nonl "$(valid)"
 [ "$rc" -eq 0 ] && ok "a last line without newline is read" || ko "no trailing newline (rc=$rc err=$err)"
 
 # A name instead of an IP, a DNS host key line.
-run dnshost "DEPLOY_HOST=srv-1.example.test\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=srv-1.example.test ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMq\n"
+run dnshost "DEPLOY_HOST=srv-1.example.test\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=srv-1.example.test ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMq\n"
 [ "$rc" -eq 0 ] && ok "a DNS name works as DEPLOY_HOST" || ko "dns host (rc=$rc err=$err)"
 
 # The profile argument and the file.
@@ -61,58 +61,58 @@ rc=0
 [ "$rc" -ne 0 ] && ok "no target is refused" || ko "no target (rc=$rc)"
 
 # Each field invalid, with the same regexes as deploy.yml had.
-refused host_space "DEPLOY_HOST=a b\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "DEPLOY_HOST with a space is refused"
-refused host_slash "DEPLOY_HOST=a/b\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "DEPLOY_HOST with a slash is refused"
-refused host_empty "DEPLOY_HOST=\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an empty DEPLOY_HOST is refused"
-refused user_upper "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=Deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an upper-case DEPLOY_USER is refused"
-refused user_at "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=root@evil\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a DEPLOY_USER with @ is refused"
-refused pub_upper "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=Staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an upper-case PUBLIC_HOST is refused"
+refused host_space "DEPLOY_HOST=a b\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "DEPLOY_HOST with a space is refused"
+refused host_slash "DEPLOY_HOST=a/b\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "DEPLOY_HOST with a slash is refused"
+refused host_empty "DEPLOY_HOST=\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an empty DEPLOY_HOST is refused"
+refused user_upper "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=Deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an upper-case DEPLOY_USER is refused"
+refused user_at "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=root@evil\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a DEPLOY_USER with @ is refused"
+refused pub_upper "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=Staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an upper-case PUBLIC_HOST is refused"
 refused pub_nodot "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=localhost\nDEPLOY_KNOWN_HOSTS=$kh\n" "a PUBLIC_HOST that is not a DNS name is refused"
 refused pub_ip "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=203.0.113.7\nDEPLOY_KNOWN_HOSTS=$kh\n" "a PUBLIC_HOST that is an IP address is refused"
-refused kh_type "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=203.0.113.7 ssh-dss AAAA\n" "a known_hosts line with another key type is refused"
-refused kh_other_host "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=203.0.113.8 ssh-ed25519 AAAAC3Nza\n" "a known_hosts line for another host than DEPLOY_HOST is refused"
-refused kh_wild "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=* ssh-ed25519 AAAAC3Nza\n" "a wildcard known_hosts line is refused"
-refused kh_extra "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh extra\n" "a known_hosts line with a trailing field is refused"
-refused kh_marker "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=@cert-authority 203.0.113.7 ssh-ed25519 AAAAC3Nza\n" "a known_hosts marker is refused"
+refused kh_type "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=203.0.113.7 ssh-dss AAAA\n" "a known_hosts line with another key type is refused"
+refused kh_other_host "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=203.0.113.8 ssh-ed25519 AAAAC3Nza\n" "a known_hosts line for another host than DEPLOY_HOST is refused"
+refused kh_wild "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=* ssh-ed25519 AAAAC3Nza\n" "a wildcard known_hosts line is refused"
+refused kh_extra "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh extra\n" "a known_hosts line with a trailing field is refused"
+refused kh_marker "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=@cert-authority 203.0.113.7 ssh-ed25519 AAAAC3Nza\n" "a known_hosts marker is refused"
 
 # Keys: missing, unknown, duplicate, lower case, spaces around =.
-refused missing "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\n" "a missing key is refused"
+refused missing "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\n" "a missing key is refused"
 refused unknown "$(valid)\nEXTRA=1\n" "an unknown key is refused"
 refused dup "$(valid)\nDEPLOY_USER=other\n" "a duplicate key is refused"
 refused lower "$(valid)\ndeploy_user=x\n" "a lower-case key is refused"
-refused spaced "DEPLOY_HOST = 203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "spaces around = are refused"
+refused spaced "DEPLOY_HOST = 203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "spaces around = are refused"
 refused noeq "$(valid)\nJUNKLINE\n" "a line that is not KEY=value is refused"
 refused indented "$(valid)\n DEPLOY_USER=deploy\n" "an indented line is refused"
-refused export "export DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an export line is refused"
+refused export "export DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an export line is refused"
 refused empty "" "an empty file is refused"
 
 # Placeholders: refused with a message that names the file to fill.
-printf 'DEPLOY_HOST=FILL-ME\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=FILL-ME ssh-ed25519 FILL-ME\n' >"$tmp/ph.conf"
+printf 'DEPLOY_HOST=FILL-ME\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=FILL-ME ssh-ed25519 FILL-ME\n' >"$tmp/ph.conf"
 rc=0
 out="$("$conf" staging "$tmp/ph.conf" 2>&1)" || rc=$?
 [ "$rc" -eq 2 ] && grep -q 'fill deploy/staging.conf' <<<"$out" && ok "a placeholder is refused and says: fill deploy/staging.conf" || ko "placeholder (rc=$rc out=$out)"
-printf 'DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=226os.tech\nDEPLOY_KNOWN_HOSTS=FILL-ME ssh-ed25519 FILL-ME\n' >"$tmp/ph2.conf"
+printf 'DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=tiseo.tech\nDEPLOY_KNOWN_HOSTS=FILL-ME ssh-ed25519 FILL-ME\n' >"$tmp/ph2.conf"
 rc=0
 out="$("$conf" production "$tmp/ph2.conf" 2>&1)" || rc=$?
 [ "$rc" -eq 2 ] && grep -q 'fill deploy/production.conf' <<<"$out" && ok "a placeholder in one value only is refused (production)" || ko "placeholder production (rc=$rc out=$out)"
 
 # Injection attempts: nothing on stdout, exit 2, the payload is never executed (marker file stays absent).
-refused inj_sub "DEPLOY_HOST=\$(touch $tmp/pwned)\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a command substitution in a value is refused"
-refused inj_tick "DEPLOY_HOST=\`touch $tmp/pwned\`\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a backtick in a value is refused"
-refused inj_semi "DEPLOY_HOST=203.0.113.7;touch $tmp/pwned\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a semicolon in a value is refused"
-refused inj_amp "DEPLOY_HOST=203.0.113.7&&id\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an ampersand in a value is refused"
-refused inj_pipe "DEPLOY_USER=deploy|id\nDEPLOY_HOST=203.0.113.7\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a pipe in a value is refused"
-refused inj_dq "DEPLOY_HOST=\"203.0.113.7\"\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "double quotes around a value are refused"
-refused inj_sq "DEPLOY_HOST='203.0.113.7'\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "single quotes around a value are refused"
-refused inj_dollar "DEPLOY_HOST=\${HOME}\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a variable reference in a value is refused"
-refused inj_cr "DEPLOY_HOST=203.0.113.7\r\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a carriage return is refused"
-refused inj_nl_kh "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n$kh\n" "a second host key line (a repeated key) is refused"
-refused inj_newline_env "DEPLOY_HOST=203.0.113.7\nGITHUB_ENV=/tmp/x\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a line that would set another variable is refused"
-refused inj_tab "DEPLOY_HOST=203.0.113.7\tx\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a tab in a value is refused"
+refused inj_sub "DEPLOY_HOST=\$(touch $tmp/pwned)\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a command substitution in a value is refused"
+refused inj_tick "DEPLOY_HOST=\`touch $tmp/pwned\`\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a backtick in a value is refused"
+refused inj_semi "DEPLOY_HOST=203.0.113.7;touch $tmp/pwned\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a semicolon in a value is refused"
+refused inj_amp "DEPLOY_HOST=203.0.113.7&&id\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "an ampersand in a value is refused"
+refused inj_pipe "DEPLOY_USER=deploy|id\nDEPLOY_HOST=203.0.113.7\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a pipe in a value is refused"
+refused inj_dq "DEPLOY_HOST=\"203.0.113.7\"\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "double quotes around a value are refused"
+refused inj_sq "DEPLOY_HOST='203.0.113.7'\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "single quotes around a value are refused"
+refused inj_dollar "DEPLOY_HOST=\${HOME}\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a variable reference in a value is refused"
+refused inj_cr "DEPLOY_HOST=203.0.113.7\r\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a carriage return is refused"
+refused inj_nl_kh "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n$kh\n" "a second host key line (a repeated key) is refused"
+refused inj_newline_env "DEPLOY_HOST=203.0.113.7\nGITHUB_ENV=/tmp/x\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a line that would set another variable is refused"
+refused inj_tab "DEPLOY_HOST=203.0.113.7\tx\nDEPLOY_USER=deploy\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n" "a tab in a value is refused"
 [ ! -e "$tmp/pwned" ] && ok "no payload ran" || ko "a payload ran"
 
 # Errors name the key and never print the value.
-run secretish "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=Sup3rSecretValue\nPUBLIC_HOST=staging.226os.tech\nDEPLOY_KNOWN_HOSTS=$kh\n"
+run secretish "DEPLOY_HOST=203.0.113.7\nDEPLOY_USER=Sup3rSecretValue\nPUBLIC_HOST=staging.tiseo.tech\nDEPLOY_KNOWN_HOSTS=$kh\n"
 [ "$rc" -eq 2 ] && grep -q DEPLOY_USER <<<"$err" && ! grep -q Sup3rSecretValue <<<"$err" && ok "an error names the key, not the value" || ko "error text (rc=$rc err=$err)"
 
 # The committed files: right keys, and refused while they hold a placeholder (the deploy job must say so).

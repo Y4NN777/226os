@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/collab"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/collab"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // The nine team and channel routes answer 501 without a handler and reach it when it is set.

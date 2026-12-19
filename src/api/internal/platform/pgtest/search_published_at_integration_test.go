@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/search/domain"
-	"github.com/Y4NN777/226os/src/api/internal/search/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/repository"
 )
 
 // The assistant dates its sources from the publication date of each search hit (AI-5). All four

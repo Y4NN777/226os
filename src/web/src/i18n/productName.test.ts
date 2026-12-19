@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogs, locales } from './messages';
 
 // The product is called Tiseo everywhere a person can read it. Internal names (cookies,
-// storage keys, domain, packages) keep « 226os »; they never go through the catalogues.
+// storage keys, domain, packages) keep « tiseo »; they never go through the catalogues.
 describe('the product name a person reads', () => {
   it.each(locales)('is never « 226 » in a %s message', (locale) => {
     const leaks = Object.entries(catalogs[locale]).filter(([, text]) => text.includes('226'));

@@ -1,6 +1,6 @@
 package httpx
 
-import "github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+import "github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
 
 // Pagination bounds (ADR-0004): default 20, maximum 50, never clamped.
 const (

@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 // Contract test for the account queries (db/queries/account.sql, ADR-0019). Behaviour is in

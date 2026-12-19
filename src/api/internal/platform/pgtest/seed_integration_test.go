@@ -158,7 +158,7 @@ func TestSeedDemoAccountsHaveNoCredentials(t *testing.T) {
 		query string
 	}{
 		{"username not demo-", `SELECT count(*) FROM profiles WHERE username NOT LIKE 'demo-%'`},
-		{"email outside demo domain", `SELECT count(*) FROM users WHERE email NOT LIKE '%@demo.226os.invalid'`},
+		{"email outside demo domain", `SELECT count(*) FROM users WHERE email NOT LIKE '%@demo.tiseo.invalid'`},
 		{"user_credentials", `SELECT count(*) FROM user_credentials`},
 		{"sessions", `SELECT count(*) FROM sessions`},
 		{"email_verifications", `SELECT count(*) FROM email_verifications`},

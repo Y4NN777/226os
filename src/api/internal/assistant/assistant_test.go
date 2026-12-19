@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/assistant"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	searchdomain "github.com/Y4NN777/226os/src/api/internal/search/domain"
-	searchservice "github.com/Y4NN777/226os/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	searchdomain "github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
+	searchservice "github.com/Y4NN777/Tiseo/src/api/internal/search/service"
 )
 
 type searcher struct {

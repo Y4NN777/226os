@@ -15,12 +15,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // newIdentityPoolStack is newIdentityStack over a connection pool, so requests

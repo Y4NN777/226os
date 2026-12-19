@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/bodylimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/bodylimit"
 )
 
 // Only the two operations that carry the files of a setup may be larger than the rest.

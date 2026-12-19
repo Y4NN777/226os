@@ -4,7 +4,7 @@
 @import './shell.css';
 @import './ui.css';
 
-/* Graphite & Lime tokens live in src/theme/theme226os.ts (Astryx token slots). */
+/* Graphite & Lime tokens live in src/theme/tiseoTheme.ts (Astryx token slots). */
 body {
   margin: 0;
   background: var(--color-background-body);

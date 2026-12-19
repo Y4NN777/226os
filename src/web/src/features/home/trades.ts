@@ -112,7 +112,7 @@ export type TradeId = (typeof trades)[number]['id'];
 /** The examples before any choice: several fields, so that nobody feels the site is for somebody else. */
 const anyExamples = ['feed.ex.field', 'feed.ex.contract', 'feed.ex.review'] as const;
 
-const STORAGE_KEY = '226os.trade';
+const STORAGE_KEY = 'tiseo.trade';
 
 const tradeOf = (id: string | null): Trade | undefined => trades.find((trade) => trade.id === id);
 

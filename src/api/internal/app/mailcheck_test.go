@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer/smtptest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer/smtptest"
 )
 
 func mailEnv(s *smtptest.Server, extra map[string]string) func(string) string {
 	m := map[string]string{
 		"APP_ENV": "local-dev", "SMTP_HOST": s.Host(), "SMTP_PORT": strconv.Itoa(s.Port()),
-		"SMTP_TLS": "none", "SMTP_FROM": "no-reply@226os.local",
+		"SMTP_TLS": "none", "SMTP_FROM": "no-reply@tiseo.local",
 	}
 	for k, v := range extra {
 		m[k] = v
@@ -41,7 +41,7 @@ func TestMailCheckSendsOneMessage(t *testing.T) {
 		t.Fatalf("code = %d out = %q err = %q", code, out, errOut)
 	}
 	got := s.Messages()
-	if len(got) != 1 || got[0].From != "no-reply@226os.local" || len(got[0].To) != 1 || got[0].To[0] != "dev@example.net" {
+	if len(got) != 1 || got[0].From != "no-reply@tiseo.local" || len(got[0].To) != 1 || got[0].To[0] != "dev@example.net" {
 		t.Fatalf("messages = %+v", got)
 	}
 	msg, err := mail.ReadMessage(strings.NewReader(got[0].Data))

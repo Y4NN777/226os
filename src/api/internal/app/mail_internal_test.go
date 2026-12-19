@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer/smtptest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer/smtptest"
 )
 
 var (
@@ -98,7 +98,7 @@ func TestRunLogsMailStateWithoutSecrets(t *testing.T) {
 		if !strings.Contains(log, "mail configured") || !strings.Contains(log, "smtp.example.org") || !strings.Contains(log, "starttls") {
 			t.Fatalf("log = %s", log)
 		}
-		for _, secret := range []string{mailUser, mailPass, "no-reply@example.org", "226os <"} {
+		for _, secret := range []string{mailUser, mailPass, "no-reply@example.org", "tiseo <"} {
 			if strings.Contains(log, secret) {
 				t.Fatalf("log leaks %q: %s", secret, log)
 			}

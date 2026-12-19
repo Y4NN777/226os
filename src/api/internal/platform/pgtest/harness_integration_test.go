@@ -30,7 +30,7 @@ import (
 // pulled on 2026-11-11. Override with PGTEST_IMAGE only for a deliberate upgrade.
 const defaultImage = "postgres:18@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
 
-const containerLabel = "226os.pgtest=1"
+const containerLabel = "tiseo.pgtest=1"
 
 // Why the docker CLI and not testcontainers-go: it avoids a new large
 // dependency tree (docker client, ryuk reaper) that would need its own ADR; the

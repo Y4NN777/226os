@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/search/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
 )
 
 const hitID = "00000000-0000-7000-8000-0000000000a1"

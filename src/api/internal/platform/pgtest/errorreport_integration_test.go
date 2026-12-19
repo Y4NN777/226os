@@ -18,21 +18,21 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/discover"
-	discoverservice "github.com/Y4NN777/226os/src/api/internal/discover/service"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
-	"github.com/Y4NN777/226os/src/api/internal/learn"
-	"github.com/Y4NN777/226os/src/api/internal/moderation"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
-	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
-	"github.com/Y4NN777/226os/src/api/internal/search"
-	searchservice "github.com/Y4NN777/226os/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/discover"
+	discoverservice "github.com/Y4NN777/Tiseo/src/api/internal/discover/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search"
+	searchservice "github.com/Y4NN777/Tiseo/src/api/internal/search/service"
 )
 
 var s2Secret = []byte("0123456789abcdef0123456789abcdef")
@@ -132,7 +132,7 @@ func (s *s2Stack) preSession(t *testing.T) (*http.Cookie, string) {
 		t.Fatalf("csrf %d %s", rec.Code, rec.Body.String())
 	}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			return c, body.CsrfToken
 		}
 	}
@@ -201,7 +201,7 @@ func (s *s2Stack) signIn(t *testing.T, name string, verified bool, network int) 
 	}
 	m := member{csrf: state.CsrfToken}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_session" {
+		if c.Name == "tiseo_session" {
 			m.session = c
 		}
 	}

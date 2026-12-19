@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
 )
 
 func TestDisabledReturnsNotConfigured(t *testing.T) {

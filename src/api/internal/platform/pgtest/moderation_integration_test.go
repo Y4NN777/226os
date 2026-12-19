@@ -11,18 +11,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	builddomain "github.com/Y4NN777/226os/src/api/internal/build/domain"
-	buildrepo "github.com/Y4NN777/226os/src/api/internal/build/repository"
-	discoverdomain "github.com/Y4NN777/226os/src/api/internal/discover/domain"
-	discoverrepo "github.com/Y4NN777/226os/src/api/internal/discover/repository"
-	learndomain "github.com/Y4NN777/226os/src/api/internal/learn/domain"
-	learnrepo "github.com/Y4NN777/226os/src/api/internal/learn/repository"
-	moderationdomain "github.com/Y4NN777/226os/src/api/internal/moderation/domain"
-	moderationrepo "github.com/Y4NN777/226os/src/api/internal/moderation/repository"
-	searchdomain "github.com/Y4NN777/226os/src/api/internal/search/domain"
-	searchrepo "github.com/Y4NN777/226os/src/api/internal/search/repository"
-	solvedomain "github.com/Y4NN777/226os/src/api/internal/solve/domain"
-	solverepo "github.com/Y4NN777/226os/src/api/internal/solve/repository"
+	builddomain "github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
+	buildrepo "github.com/Y4NN777/Tiseo/src/api/internal/build/repository"
+	discoverdomain "github.com/Y4NN777/Tiseo/src/api/internal/discover/domain"
+	discoverrepo "github.com/Y4NN777/Tiseo/src/api/internal/discover/repository"
+	learndomain "github.com/Y4NN777/Tiseo/src/api/internal/learn/domain"
+	learnrepo "github.com/Y4NN777/Tiseo/src/api/internal/learn/repository"
+	moderationdomain "github.com/Y4NN777/Tiseo/src/api/internal/moderation/domain"
+	moderationrepo "github.com/Y4NN777/Tiseo/src/api/internal/moderation/repository"
+	searchdomain "github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
+	searchrepo "github.com/Y4NN777/Tiseo/src/api/internal/search/repository"
+	solvedomain "github.com/Y4NN777/Tiseo/src/api/internal/solve/domain"
+	solverepo "github.com/Y4NN777/Tiseo/src/api/internal/solve/repository"
 )
 
 func TestModerationAuthorizationCSRFAndWriteLimit(t *testing.T) {

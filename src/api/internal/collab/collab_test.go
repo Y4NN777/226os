@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // The wired handler refuses an anonymous write before it reaches the store.

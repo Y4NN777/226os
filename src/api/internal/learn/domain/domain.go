@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 )
 
 // Errors the store returns; the service maps them to problem+json.

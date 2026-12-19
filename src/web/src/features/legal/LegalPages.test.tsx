@@ -56,7 +56,7 @@ describe('the legal pages', () => {
   it('lists what is stored, and says that no audience tool is installed', async () => {
     await open('/cookies');
     const table = within(screen.getByRole('table'));
-    expect(table.getByText('__Host-226os_session')).toBeInTheDocument();
+    expect(table.getByText('__Host-tiseo_session')).toBeInTheDocument();
     expect(table.getByText(/Aucun outil n’est installé/)).toBeInTheDocument();
     expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       'Nom',

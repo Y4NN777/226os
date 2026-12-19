@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/moderation/repository"
-	"github.com/Y4NN777/226os/src/api/internal/moderation/service"
-	"github.com/Y4NN777/226os/src/api/internal/moderation/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/transport"
 )
 
 // NewHandler builds the moderation HTTP handler. The limiter throttles moderator

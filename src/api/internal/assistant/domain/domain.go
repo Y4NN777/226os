@@ -74,7 +74,7 @@ var (
 	// rule, which would otherwise take "pass@host" for an address.
 	authHeader   = regexp.MustCompile(`(?i)\bauthorization\s*:[^\n]*`)
 	cookieHeader = regexp.MustCompile(`(?i)\b(set-cookie|cookie)\s*:[^\n]*`)
-	sessionToken = regexp.MustCompile(`(?i)\b(?:__host-)?226os_(?:session|csrf)=[^\s;]+`)
+	sessionToken = regexp.MustCompile(`(?i)\b(?:__host-)?tiseo_(?:session|csrf)=[^\s;]+`)
 	urlUserinfo  = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@`)
 	email        = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`)
 	privateKey   = regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)`)

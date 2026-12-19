@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 )
 
 func TestListenAddrDefaultsAndOverrides(t *testing.T) {

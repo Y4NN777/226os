@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/industry/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/domain"
 )
 
 // testServer answers locally; the returned client has no dial guard, which refuses loopback and is tested on its own.

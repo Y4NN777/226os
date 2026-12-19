@@ -5,10 +5,10 @@ package build
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/repository"
-	"github.com/Y4NN777/226os/src/api/internal/build/service"
-	"github.com/Y4NN777/226os/src/api/internal/build/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // NewHandler wires projects and contribution needs. gh reads GitHub (github.New in production, a

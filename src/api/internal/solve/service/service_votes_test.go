@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
-	"github.com/Y4NN777/226os/src/api/internal/solve/domain"
-	"github.com/Y4NN777/226os/src/api/internal/solve/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/service"
 )
 
 func (f *fakeStore) SetVote(_ context.Context, v domain.Vote) (domain.VoteState, error) {

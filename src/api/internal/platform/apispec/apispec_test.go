@@ -8,7 +8,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apispec"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apispec"
 )
 
 // Same repo-root-relative path as apigen/contract_test.go.

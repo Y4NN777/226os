@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/collab/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/collab/domain"
 )
 
 const (

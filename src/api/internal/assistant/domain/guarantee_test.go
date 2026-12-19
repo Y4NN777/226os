@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/Y4NN777/226os/src/api/internal/assistant/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant/domain"
 )
 
 // AI-3: a sentence that affirms a guarantee about an API, or presents a solution as verified, is

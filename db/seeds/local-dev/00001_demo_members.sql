@@ -57,10 +57,10 @@ INSERT INTO seed_members (id, username, display_name, country_code, languages, s
   ('01900000-0000-7000-8000-000000000b30', 'demo-kalimba', 'Kalimba (démo)', 'MZ', '{pt,en}', '{infra,reseau,docker}');
 
 INSERT INTO users (id, email, email_verified_at, role, status, provenance, created_at, updated_at, deleted_at)
-SELECT s.id, s.username || '@demo.226os.invalid', '2026-12-19T12:00:00Z', 'member', 'active', 'demo', '2026-12-19T12:00:00Z', '2026-12-19T12:00:00Z', NULL
+SELECT s.id, s.username || '@demo.tiseo.invalid', '2026-12-19T12:00:00Z', 'member', 'active', 'demo', '2026-12-19T12:00:00Z', '2026-12-19T12:00:00Z', NULL
 FROM seed_members s
 WHERE NOT EXISTS (SELECT 1 FROM profiles p WHERE p.username = s.username)
-AND NOT EXISTS (SELECT 1 FROM users x WHERE x.email = s.username || '@demo.226os.invalid')
+AND NOT EXISTS (SELECT 1 FROM users x WHERE x.email = s.username || '@demo.tiseo.invalid')
 ON CONFLICT (id) DO NOTHING;
 
 -- Every audience is written out: the column defaults are private, and this seed exists to fill a public directory.

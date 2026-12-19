@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // Cover is a choice. Nil stands for no choice: the cloth then comes from the title and the subjects. An empty Family

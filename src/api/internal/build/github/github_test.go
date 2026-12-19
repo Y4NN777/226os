@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
 )
 
 func allowAll(string, string, syscall.RawConn) error { return nil }

@@ -7,12 +7,12 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/assistant/domain"
-	"github.com/Y4NN777/226os/src/api/internal/assistant/service"
-	"github.com/Y4NN777/226os/src/api/internal/assistant/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	searchdomain "github.com/Y4NN777/226os/src/api/internal/search/domain"
-	searchservice "github.com/Y4NN777/226os/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	searchdomain "github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
+	searchservice "github.com/Y4NN777/Tiseo/src/api/internal/search/service"
 )
 
 // Searcher is the part of the search service the assistant reads through.

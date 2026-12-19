@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // SPEC 6 typo tolerance (issue #248 item 2): when full text finds nothing in a group, a title or name that

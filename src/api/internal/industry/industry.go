@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/industry/feed"
-	"github.com/Y4NN777/226os/src/api/internal/industry/repository"
-	"github.com/Y4NN777/226os/src/api/internal/industry/service"
-	"github.com/Y4NN777/226os/src/api/internal/industry/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/feed"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // NewHandler wires the public read. Not enabled, it always answers an empty page and never reads db.

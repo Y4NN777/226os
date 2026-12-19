@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
 )
 
 const idemRoute = "/api/v1/questions"
@@ -154,7 +154,7 @@ func TestIdempotencyStoreReplaysProblemDocuments(t *testing.T) {
 	e := newIdemEnv(t)
 	h := hashOf("p")
 	attempt := e.start(t, uAlice, idemKey, h, e.now)
-	problem := []byte(`{"type":"urn:226os:problem:CONFLICT","status":409,"code":"CONFLICT"}`)
+	problem := []byte(`{"type":"urn:tiseo:problem:CONFLICT","status":409,"code":"CONFLICT"}`)
 	if err := e.store.Complete(e.ctx, uAlice, idemKey, attempt, idempotency.Response{Status: 409, ContentType: "application/problem+json", Body: problem}, e.now); err != nil {
 		t.Fatal(err)
 	}
@@ -271,8 +271,8 @@ func TestIdempotencyStoreTakeoverFencesTheOriginalOwner(t *testing.T) {
 // Idempotency-Body-Omitted, see the middleware tests), since an empty body labelled
 // application/json would make res.json() throw in a client.
 func TestIdempotencyStoreEnvelopeRoundTrip(t *testing.T) {
-	marker := `{"title":"urn:226os:problem:not-a-problem","n":[1,2,3]}`
-	problem := `{"type":"urn:226os:problem:CONFLICT","status":409,"code":"CONFLICT"}`
+	marker := `{"title":"urn:tiseo:problem:not-a-problem","n":[1,2,3]}`
+	problem := `{"type":"urn:tiseo:problem:CONFLICT","status":409,"code":"CONFLICT"}`
 	tests := []struct {
 		name        string
 		resp        idempotency.Response

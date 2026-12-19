@@ -13,7 +13,7 @@ source "$here/lib.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/app"
-dr="$tmp/226os"
+dr="$tmp/tiseo"
 mkdir -p "$app/scripts" "$app/secrets" "$app/deploy/traefik" "$tmp/bin" "$dr/env" "$dr/state" "$dr/backups"
 cp "$root/scripts/deploy-remote.sh" "$app/scripts/" 2>/dev/null || true
 printf 'routes: v1\n' >"$app/deploy/traefik/dynamic.edge.yml"

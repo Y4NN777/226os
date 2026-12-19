@@ -7,6 +7,7 @@
 # `scripts/compose.sh local-dev exec postgres psql ...` (no host port also avoids clashes with
 # other local Postgres instances).
 # Secrets come only from the per-profile env file (see .env.example), never from this file.
+# The former name stays: Compose names the database volume after it, so a new name would start an empty database.
 name: os226
 
 # Bounded container logs: 3 files of 10 MB per service, so a noisy service cannot fill the disk.
@@ -55,7 +56,7 @@ services:
   migrate:
     <<: *hardened
     restart: "no"
-    image: ${MIGRATE_IMAGE:-226os-migrate:dev}
+    image: ${MIGRATE_IMAGE:-tiseo-migrate:dev}
     build: { context: ., dockerfile: src/api/Dockerfile, target: migrate }
     profiles: [local-dev]
     user: "65532:65532"
@@ -72,7 +73,7 @@ services:
   migrate-gated:
     <<: *hardened
     restart: "no"
-    image: ${MIGRATE_IMAGE:-226os-migrate:dev}
+    image: ${MIGRATE_IMAGE:-tiseo-migrate:dev}
     profiles: [migrate-gated]
     user: "65532:65532"
     environment:
@@ -110,7 +111,7 @@ services:
 
   api:
     <<: *hardened
-    image: ${API_IMAGE:-226os-api:dev}
+    image: ${API_IMAGE:-tiseo-api:dev}
     build: { context: ., dockerfile: src/api/Dockerfile, target: api }
     profiles: [local-dev, staging-test, production-live]
     user: "65532:65532"
@@ -138,6 +139,10 @@ services:
       AI_TIMEOUT: ${AI_TIMEOUT:-}
       # « À suivre » (ADR-0020, optional): off unless INDUSTRY_FEED=true; the API then reads a fixed list of public feeds.
       INDUSTRY_FEED: ${INDUSTRY_FEED:-}
+      # Account deletion and its erasure job (ADR-0019, optional): off unless ACCOUNT_DELETION=true.
+      ACCOUNT_DELETION: ${ACCOUNT_DELETION:-}
+      # Daily import of the Connect directory (ADR-0016): empty keeps the default, on everywhere but in local-dev.
+      CONNECT_GITHUB_IMPORT: ${CONNECT_GITHUB_IMPORT:-}
       # Optional GitHub API token for project registration (a secret, from the profile's env file); empty keeps the unauthenticated quota.
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     networks: [edge, backend]
@@ -152,7 +157,7 @@ services:
 
   web:
     <<: *hardened
-    image: ${WEB_IMAGE:-226os-web:dev}
+    image: ${WEB_IMAGE:-tiseo-web:dev}
     build: { context: ., dockerfile: src/web/Dockerfile, target: web }
     profiles: [local-dev, staging-test, production-live]
     user: "101:101"

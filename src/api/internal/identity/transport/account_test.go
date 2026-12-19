@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
 )
 
 const goodPassword = "correct-horse-battery"
@@ -57,7 +57,7 @@ func TestRequestAccountDeletion(t *testing.T) {
 		rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
-	if c := rec.Result().Cookies(); len(c) != 1 || c[0].Name != "226os_session" || c[0].MaxAge >= 0 {
+	if c := rec.Result().Cookies(); len(c) != 1 || c[0].Name != "tiseo_session" || c[0].MaxAge >= 0 {
 		t.Fatalf("the session cookie stays: %+v", c)
 	}
 	// Signing in says so; cancelling brings the account back without opening a session.

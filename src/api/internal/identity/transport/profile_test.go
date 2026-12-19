@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // seedOwnProfile creates the profile row the sign-up flow would have produced
@@ -54,7 +54,7 @@ func memberCall(t *testing.T, h *Handler, st *fakeStore, op op, method, path, bo
 	req := httptest.NewRequestWithContext(t.Context(), method, path, rdr)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-CSRF-Token", csrf)
-	req.AddCookie(&http.Cookie{Name: "226os_session", Value: plain})
+	req.AddCookie(&http.Cookie{Name: "tiseo_session", Value: plain})
 	acct, err := st.AccountByEmail(t.Context(), email)
 	if err != nil {
 		t.Fatal(err)

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 var errBoom = errors.New("boom: postgres://user:secret@host/db")
@@ -225,7 +225,7 @@ func TestBucketKeyUsesAnHKDFSubkeyNotTheRawSecret(t *testing.T) {
 	got := q.hitArgs[0].KeyHash
 
 	// Independent derivation: HKDF-Expand(secret, info, 32), then HMAC over scope|value.
-	sub, err := hkdf.Expand(sha256.New, secret(), "226os/ratelimit/bucket", 32)
+	sub, err := hkdf.Expand(sha256.New, secret(), "tiseo/ratelimit/bucket", 32)
 	if err != nil {
 		t.Fatal(err)
 	}

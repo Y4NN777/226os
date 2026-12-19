@@ -344,7 +344,7 @@ describe('landing header and footer', () => {
     expect(footer.getByText('Tiseo')).toBeInTheDocument();
     expect(footer.getByRole('link', { name: /Code source/ })).toHaveAttribute(
       'href',
-      'https://github.com/Y4NN777/226os',
+      'https://github.com/Y4NN777/Tiseo',
     );
     expect(footer.getByText('Licence Apache 2.0')).toBeInTheDocument();
     expect(element.textContent).not.toMatch(
@@ -370,7 +370,7 @@ describe('landing header and footer', () => {
 
   it('opens Djéli from the round button, over the landing', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.djeliWelcomed', '1');
+    localStorage.setItem('tiseo.djeliWelcomed', '1');
     await open();
     const user = userEvent.setup({ delay: null });
     await user.click(screen.getByRole('button', { name: 'Demander à Djéli, l’agent' }));

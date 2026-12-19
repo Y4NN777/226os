@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm/aistest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm/aistest"
 )
 
 // Both Gemma 4 models put their reasoning in the answer (V4, ROADMAP). The adapter must hand the

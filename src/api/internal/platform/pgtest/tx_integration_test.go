@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/db"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/db"
 )
 
 // countRows returns how many rows of table match the key column value.

@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
-	"github.com/Y4NN777/226os/src/api/internal/search/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
 )
 
 const queryTimeout = 2 * time.Second

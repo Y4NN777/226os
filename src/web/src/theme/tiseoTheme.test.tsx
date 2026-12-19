@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core/theme';
-import { codeColors, kindTones, theme226os, tokens } from './theme226os';
+import { codeColors, kindTones, tiseoTheme, tokens } from './tiseoTheme';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => {
@@ -24,8 +24,8 @@ function pair(token: string): [string, string] {
 }
 
 describe('Graphite & Lime theme tokens', () => {
-  it('is a defined Astryx theme named 226os', () => {
-    expect(theme226os).toMatchObject({ name: '226os' });
+  it('is a defined Astryx theme named tiseo', () => {
+    expect(tiseoTheme).toMatchObject({ name: 'tiseo' });
   });
 
   it('maps the DESIGN.md palette onto Astryx slots for both modes', () => {
@@ -70,7 +70,7 @@ describe('Graphite & Lime theme tokens', () => {
   });
 
   it('emits the product tokens Astryx has no slot for, in both modes', () => {
-    render(<Theme theme={theme226os}>content</Theme>);
+    render(<Theme theme={tiseoTheme}>content</Theme>);
     const css = [...document.querySelectorAll('style')].map((el) => el.textContent).join('\n');
     expect(css).toContain('--color-brand-middle: light-dark(#4D721D, #86B843)');
     expect(css).toContain('--color-kind-need: light-dark(#DCF2E2, #1B3A27)');
@@ -91,7 +91,7 @@ describe('Graphite & Lime theme tokens', () => {
   });
 
   it('sets the Astryx body size to 16px (core default is 14px)', () => {
-    render(<Theme theme={theme226os}>content</Theme>);
+    render(<Theme theme={tiseoTheme}>content</Theme>);
     const css = [...document.querySelectorAll('style')].map((el) => el.textContent).join('\n');
     expect(css).toMatch(/--_scaled-font-size-base:\s*min\(calc\(1rem /);
   });

@@ -764,10 +764,12 @@ State: the interface of S14 is on `develop`. Staging waits for a deployment, pro
 
 Owner
 - [ ] Approve the staging deployment of the current `develop`; a waiting run of an older commit is rejected, not approved.
-- [x] The name: Tiseo replaces « Open Stack », too close to the OpenStack trademark (2026-12-19). Internal names (`226os`, cookies, storage keys, domain, packages) do not change.
+- [x] The name: Tiseo replaces « Open Stack », too close to the OpenStack trademark (2026-12-19). The repository, the Go module, the images, the cookies and the storage keys follow. The Compose project `os226` and `/opt/226os` stay: they hold the data of the servers.
 - [x] The logo: a T woven from four bands, in the site, the icons and the README (`docs/brand/`). Tests: `components/Brand.test.tsx`, `i18n/productName.test.ts`.
 - [ ] Owner: upload `docs/brand/tiseo-social-preview.png` in the settings of the repository.
-- [ ] A trademark search on « Tiseo » and the choice of its domain, before any announcement.
+- [ ] Owner: a trademark search on « Tiseo » before any announcement.
+- [ ] The switch to `tiseo.tech`, in one go: DNS records, sending domain, `PUBLIC_HOST` and `APP_BASE_URL` in the encrypted files, `deploy/*.conf`, then a redirect from the former domain.
+- [ ] Planned operation on the servers, after a checked backup: the Compose project and `/opt/226os` take the new name.
 - [ ] Legal texts read by a competent person: controller, applicable law, retention, host, contact.
 - [ ] Open `support@226os.tech` (also in S14, Connect).
 - [ ] Name who reads the reports (ADR-0021) and give that account the moderator role.

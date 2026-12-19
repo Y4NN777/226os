@@ -3,7 +3,7 @@
  * there is lost: set `works` to true once the owner has opened the mailbox and received a test.
  */
 export const mailbox: { address: string; works: boolean } = {
-  address: 'support@226os.tech',
+  address: 'support@tiseo.tech',
   works: false,
 };
 

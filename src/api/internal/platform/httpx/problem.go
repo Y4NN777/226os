@@ -12,7 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
 )
 
 // statusTable is the single code -> HTTP status mapping (ADR-0004 point 4). It
@@ -120,7 +120,7 @@ func WriteError(logger *slog.Logger) func(w http.ResponseWriter, r *http.Request
 			)
 		}
 		body := problemBody{
-			Type:      "urn:226os:problem:" + string(ae.Code),
+			Type:      "urn:tiseo:problem:" + string(ae.Code),
 			Title:     titleTable[ae.Code],
 			Status:    status,
 			Instance:  capRunes(r.URL.Path, maxInstanceLen),

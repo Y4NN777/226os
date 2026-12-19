@@ -18,7 +18,7 @@ case_() {
   local name="$1" expect="$2" rc=0 out
   printf '%b' "$3" >"$tmp/go.csv"
   printf '%s' "$4" >"$tmp/js.json"
-  out="$(python3 -I "$checker" --go-csv "$tmp/go.csv" --js-json "$tmp/js.json" --out "$tmp/out" --first-party github.com/Y4NN777/226os 2>&1)" || rc=$?
+  out="$(python3 -I "$checker" --go-csv "$tmp/go.csv" --js-json "$tmp/js.json" --out "$tmp/out" --first-party github.com/Y4NN777/Tiseo 2>&1)" || rc=$?
   if [ "$expect" = pass ]; then
     [ "$rc" -eq 0 ] && ok "$name" || ko "$name (rc=$rc out=$out)"
   else
@@ -29,7 +29,7 @@ js_ok='{"MIT":[{"name":"a","versions":["1.0.0"]}],"Apache-2.0":[{"name":"b","ver
 go_ok='github.com/x/y,https://x,MIT\ngolang.org/x/text,https://x,BSD-3-Clause\n'
 
 case_ "all allowed licences pass" pass "$go_ok" "$js_ok"
-case_ "first-party module is not checked" pass 'github.com/Y4NN777/226os/src/api,https://x,Unknown\nx/y,u,MIT\n' "$js_ok"
+case_ "first-party module is not checked" pass 'github.com/Y4NN777/Tiseo/src/api,https://x,Unknown\nx/y,u,MIT\n' "$js_ok"
 case_ "BSD-2, ISC, Unlicense pass" pass 'a/b,u,BSD-2-Clause\nc/d,u,ISC\ne/f,u,Unlicense\n' '{"ISC":[{"name":"i","versions":["1"]}],"Unlicense":[{"name":"u","versions":["1"]}]}'
 case_ "OR expression with one allowed alternative passes" pass "$go_ok" '{"(MIT OR GPL-3.0-only)":[{"name":"c","versions":["1"]}]}'
 case_ "parenthesised OR of allowed passes" pass "$go_ok" '{"(MIT OR Apache-2.0)":[{"name":"c","versions":["1"]}]}'
@@ -47,6 +47,6 @@ case_ "empty JS inventory fails (nothing proved)" fail "$go_ok" '{}'
 case_ "malformed JSON fails" fail "$go_ok" 'not json'
 
 rc=0
-python3 -I "$checker" --go-csv "$tmp/go.csv" --js-json "$tmp/js.json" --out "$tmp/out2" --first-party github.com/Y4NN777/226os >/dev/null 2>&1 || rc=$?
+python3 -I "$checker" --go-csv "$tmp/go.csv" --js-json "$tmp/js.json" --out "$tmp/out2" --first-party github.com/Y4NN777/Tiseo >/dev/null 2>&1 || rc=$?
 [ -s "$tmp/out2/licenses-summary.txt" ] && ok "writes an inventory artifact even on failure" || ko "no inventory artifact"
 finish

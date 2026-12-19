@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // SMTP is the outgoing mail configuration. Username and Password are secrets:

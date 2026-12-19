@@ -4,14 +4,14 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/assistant"
-	assistantservice "github.com/Y4NN777/226os/src/api/internal/assistant/service"
-	assistanttransport "github.com/Y4NN777/226os/src/api/internal/assistant/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	searchrepository "github.com/Y4NN777/226os/src/api/internal/search/repository"
-	searchservice "github.com/Y4NN777/226os/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant"
+	assistantservice "github.com/Y4NN777/Tiseo/src/api/internal/assistant/service"
+	assistanttransport "github.com/Y4NN777/Tiseo/src/api/internal/assistant/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	searchrepository "github.com/Y4NN777/Tiseo/src/api/internal/search/repository"
+	searchservice "github.com/Y4NN777/Tiseo/src/api/internal/search/service"
 )
 
 // assistantModel builds the provider client from the AI config. Without config (AI_ENABLED false)

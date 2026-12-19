@@ -3,12 +3,12 @@ package transport
 import (
 	"net/http"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/domain"
-	"github.com/Y4NN777/226os/src/api/internal/build/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/byline"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // CreateApplication serves POST /contribution-needs/{needId}/applications. The applicant is the session

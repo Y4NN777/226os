@@ -51,7 +51,7 @@ export const railQuery = '(min-width: 768px) and (max-width: 1023px)';
  */
 export const bottomNavItems = navItems.slice(0, 4);
 
-const repository = 'https://github.com/Y4NN777/226os/blob/main';
+const repository = 'https://github.com/Y4NN777/Tiseo/blob/main';
 
 /** How to take part, in the public repository: named in every footer. */
 export const contributeUrl = `${repository}/CONTRIBUTING.md`;

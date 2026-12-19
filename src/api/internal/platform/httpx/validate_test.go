@@ -12,9 +12,9 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apispec"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apispec"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 const validQuestion = `{"title":"How do I parse JSON?","body_md":"Some body","lang":"en","tags":["go"]}`

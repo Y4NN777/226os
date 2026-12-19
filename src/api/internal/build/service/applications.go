@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/domain"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // CreateApplicationRequest is the createApplication body.

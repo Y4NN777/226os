@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 )
 
 // Visibility values of a project (projects_visibility_ck).

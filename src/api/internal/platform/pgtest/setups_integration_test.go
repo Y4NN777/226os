@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
-	setupsrepo "github.com/Y4NN777/226os/src/api/internal/setups/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/erasure"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/domain"
+	setupsrepo "github.com/Y4NN777/Tiseo/src/api/internal/setups/repository"
 )
 
 // How members work (ADR-0023), through the router, on a migrated database.

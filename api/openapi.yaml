@@ -8,7 +8,7 @@ info:
   description: |-
     Accepted contract (ADR-0004). Source of truth for verbs, schemas and status codes; see docs/spec-kit/API_CONTRACT.md.
 
-    Conventions: base path `/api/v1`; JSON UTF-8; UUID ids; RFC 3339 UTC timestamps; cookie session + `X-CSRF-Token` on every unsafe method (no bearer tokens); errors are RFC 9457 `application/problem+json` with `type` = `urn:226os:problem:<code>`; cursor pagination (`cursor`, `limit` default 20, max 50, above 50 -> 422, envelope `{items, next_cursor}`); `Idempotency-Key` on retried creates (24 h retention); `ETag`/`If-Match` on question edits; user content carries `lang` (fr|en) and is never auto-translated. Status policy: 401 no session; 403 authenticated but not allowed on an object visible to the caller (also CSRF_FAILED, EMAIL_NOT_VERIFIED, SELF_VOTE_FORBIDDEN, REAUTH_REQUIRED); 404 absent or private object whose existence must not leak; 409 duplicate/state conflict; 412/428 precondition; 422 validation; 429 with Retry-After. Publishing needs a verified email. PATCH uses JSON Merge Patch (RFC 7396).
+    Conventions: base path `/api/v1`; JSON UTF-8; UUID ids; RFC 3339 UTC timestamps; cookie session + `X-CSRF-Token` on every unsafe method (no bearer tokens); errors are RFC 9457 `application/problem+json` with `type` = `urn:tiseo:problem:<code>`; cursor pagination (`cursor`, `limit` default 20, max 50, above 50 -> 422, envelope `{items, next_cursor}`); `Idempotency-Key` on retried creates (24 h retention); `ETag`/`If-Match` on question edits; user content carries `lang` (fr|en) and is never auto-translated. Status policy: 401 no session; 403 authenticated but not allowed on an object visible to the caller (also CSRF_FAILED, EMAIL_NOT_VERIFIED, SELF_VOTE_FORBIDDEN, REAUTH_REQUIRED); 404 absent or private object whose existence must not leak; 409 duplicate/state conflict; 412/428 precondition; 422 validation; 429 with Retry-After. Publishing needs a verified email. PATCH uses JSON Merge Patch (RFC 7396).
 
     Extensions: `x-priority` (P0|P1), `x-spec` (US-* refs), `x-authz` (matrix mapping and 403/404 choice).
   license:
@@ -3564,9 +3564,9 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: __Host-226os_session
-      description: Opaque server-side session (HttpOnly, SameSite=Lax, Secure in deployed envs). Cookie name is `__Host-226os_session`
-        in staging-test and production-live, `226os_session` in local-dev (ADR-0003). Idle 2 h, absolute 7 d.
+      name: __Host-tiseo_session
+      description: Opaque server-side session (HttpOnly, SameSite=Lax, Secure in deployed envs). Cookie name is `__Host-tiseo_session`
+        in staging-test and production-live, `tiseo_session` in local-dev (ADR-0003). Idle 2 h, absolute 7 d.
     csrfToken:
       type: apiKey
       in: header
@@ -3737,7 +3737,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:MALFORMED_REQUEST
+            type: urn:tiseo:problem:MALFORMED_REQUEST
             title: Malformed request (syntax, invalid cursor)
             status: 400
             code: MALFORMED_REQUEST
@@ -3753,7 +3753,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:UNAUTHENTICATED
+            type: urn:tiseo:problem:UNAUTHENTICATED
             title: No valid session
             status: 401
             code: UNAUTHENTICATED
@@ -3769,7 +3769,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:FORBIDDEN
+            type: urn:tiseo:problem:FORBIDDEN
             title: Authenticated but not permitted, or CSRF check failed
             status: 403
             code: FORBIDDEN
@@ -3785,7 +3785,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:NOT_FOUND
+            type: urn:tiseo:problem:NOT_FOUND
             title: Absent, or private/non-visible object whose existence must not leak
             status: 404
             code: NOT_FOUND
@@ -3801,7 +3801,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:STATE_CONFLICT
+            type: urn:tiseo:problem:STATE_CONFLICT
             title: Uniqueness or state conflict, or in-flight idempotent duplicate
             status: 409
             code: STATE_CONFLICT
@@ -3817,7 +3817,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:PRECONDITION_FAILED
+            type: urn:tiseo:problem:PRECONDITION_FAILED
             title: If-Match does not match the current ETag
             status: 412
             code: PRECONDITION_FAILED
@@ -3833,7 +3833,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:PRECONDITION_REQUIRED
+            type: urn:tiseo:problem:PRECONDITION_REQUIRED
             title: If-Match header is required
             status: 428
             code: PRECONDITION_REQUIRED
@@ -3849,7 +3849,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:PAYLOAD_TOO_LARGE
+            type: urn:tiseo:problem:PAYLOAD_TOO_LARGE
             title: Body exceeds the size limit
             status: 413
             code: PAYLOAD_TOO_LARGE
@@ -3865,7 +3865,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:VALIDATION_ERROR
+            type: urn:tiseo:problem:VALIDATION_ERROR
             title: Semantic validation failed (violations[] lists fields)
             status: 422
             code: VALIDATION_ERROR
@@ -3883,7 +3883,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:RATE_LIMITED
+            type: urn:tiseo:problem:RATE_LIMITED
             title: Rate limit exceeded
             status: 429
             code: RATE_LIMITED
@@ -3899,7 +3899,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:INTERNAL_ERROR
+            type: urn:tiseo:problem:INTERNAL_ERROR
             title: Unexpected server failure (no internals disclosed)
             status: 500
             code: INTERNAL_ERROR
@@ -3917,7 +3917,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: urn:226os:problem:SERVICE_UNAVAILABLE
+            type: urn:tiseo:problem:SERVICE_UNAVAILABLE
             title: Dependency unavailable (e.g. GitHub import)
             status: 503
             code: SERVICE_UNAVAILABLE
@@ -4491,9 +4491,9 @@ components:
           minLength: 1
           maxLength: 256
           format: uri-reference
-          description: Stable identifier of the problem type, `urn:226os:problem:<code>`; an identifier only, not dereferenceable at P0.
+          description: Stable identifier of the problem type, `urn:tiseo:problem:<code>`; an identifier only, not dereferenceable at P0.
           examples:
-          - urn:226os:problem:VALIDATION_ERROR
+          - urn:tiseo:problem:VALIDATION_ERROR
         title:
           type: string
           minLength: 1

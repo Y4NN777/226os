@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm/aistest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm/aistest"
 )
 
 // The free tier answers 429, 500 and 503 and times out (V2, ROADMAP). The tracker counts each class per

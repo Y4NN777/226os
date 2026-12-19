@@ -116,9 +116,9 @@ export const codeColors = {
 } as const;
 
 /** The Astryx theme of the site, light and dark. */
-export const theme226os = defineTheme({
-  name: '226os',
-  syntax: defineSyntaxTheme({ name: '226os-code', tokens: codeColors }),
+export const tiseoTheme = defineTheme({
+  name: 'tiseo',
+  syntax: defineSyntaxTheme({ name: 'tiseo-code', tokens: codeColors }),
   // DESIGN.md: 16px body text (Astryx core default is 14px). ratio 1.2 is the documented default.
   typography: { scale: { base: 16, ratio: 1.2 } },
   tokens,

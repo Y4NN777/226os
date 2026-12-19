@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
 )
 
 // A member waiting for verification gets a new code by mail, and the new code works.

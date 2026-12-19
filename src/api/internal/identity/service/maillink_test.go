@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 const linkBase = "http://127.0.0.1:8088"

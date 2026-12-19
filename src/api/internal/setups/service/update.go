@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
-	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/domain"
 )
 
 // Update changes a setup the caller published, with the checks and the budget of a publication. Somebody else's, and one

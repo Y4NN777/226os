@@ -14,13 +14,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
-	solverepo "github.com/Y4NN777/226os/src/api/internal/solve/repository"
-	solveservice "github.com/Y4NN777/226os/src/api/internal/solve/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
+	solverepo "github.com/Y4NN777/Tiseo/src/api/internal/solve/repository"
+	solveservice "github.com/Y4NN777/Tiseo/src/api/internal/solve/service"
 )
 
 // US-SOLVE-001 votes and the accepted answer, on the production router over a migrated database: one vote

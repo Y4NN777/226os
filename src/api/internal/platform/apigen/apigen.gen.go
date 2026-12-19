@@ -1373,9 +1373,9 @@ type Problem struct {
 	// Title Stable per type.
 	Title string `json:"title"`
 
-	// Type Stable identifier of the problem type, `urn:226os:problem:<code>`; an identifier only, not dereferenceable at P0.
+	// Type Stable identifier of the problem type, `urn:tiseo:problem:<code>`; an identifier only, not dereferenceable at P0.
 	//
-	// Examples: urn:226os:problem:VALIDATION_ERROR
+	// Examples: urn:tiseo:problem:VALIDATION_ERROR
 	Type                 string                 `json:"type"`
 	Violations           *[]Violation           `json:"violations,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`

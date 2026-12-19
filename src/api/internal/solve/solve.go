@@ -4,10 +4,10 @@ package solve
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/solve/repository"
-	"github.com/Y4NN777/226os/src/api/internal/solve/service"
-	"github.com/Y4NN777/226os/src/api/internal/solve/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/transport"
 )
 
 // NewHandler wires the question and answer operations. limiter counts writes on the shared write:user

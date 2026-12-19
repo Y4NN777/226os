@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	moderationdomain "github.com/Y4NN777/226os/src/api/internal/moderation/domain"
-	moderationrepo "github.com/Y4NN777/226os/src/api/internal/moderation/repository"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/erasure"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	moderationdomain "github.com/Y4NN777/Tiseo/src/api/internal/moderation/domain"
+	moderationrepo "github.com/Y4NN777/Tiseo/src/api/internal/moderation/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // Reports on member content (ADR-0021), through the router, on a migrated database.

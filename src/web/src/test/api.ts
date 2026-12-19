@@ -45,7 +45,7 @@ export function problemResponse(
   if (extra.retryAfter !== undefined) headers['Retry-After'] = String(extra.retryAfter);
   return new Response(
     JSON.stringify({
-      type: `urn:226os:problem:${code}`,
+      type: `urn:tiseo:problem:${code}`,
       title: code,
       status,
       code,

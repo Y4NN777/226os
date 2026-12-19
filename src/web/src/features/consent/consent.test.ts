@@ -95,12 +95,12 @@ describe('the cookie choice', () => {
   it('deletes what a purpose had stored when it is withdrawn, and nothing else', () => {
     acceptAll();
     localStorage.setItem(feedKey, '["ia"]');
-    localStorage.setItem('226os.theme', 'dark');
+    localStorage.setItem('tiseo.theme', 'dark');
     saveConsent({ audience: true, feed: true });
     expect(localStorage.getItem(feedKey)).toBe('["ia"]');
     saveConsent({ audience: true, feed: false });
     expect(localStorage.getItem(feedKey)).toBeNull();
-    expect(localStorage.getItem('226os.theme')).toBe('dark');
+    expect(localStorage.getItem('tiseo.theme')).toBe('dark');
   });
 
   it('deletes what was stored under a choice that is no longer valid', () => {
@@ -120,7 +120,7 @@ describe('the cookie choice', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     // The same choice made in another tab.
     window.dispatchEvent(new StorageEvent('storage', { key: CONSENT_KEY }));
-    window.dispatchEvent(new StorageEvent('storage', { key: '226os.theme' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tiseo.theme' }));
     expect(listener).toHaveBeenCalledTimes(2);
     leave();
     acceptAll();

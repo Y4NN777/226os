@@ -1,4 +1,4 @@
-module github.com/Y4NN777/226os
+module github.com/Y4NN777/Tiseo
 
 go 1.27.5
 

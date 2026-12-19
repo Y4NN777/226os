@@ -44,9 +44,9 @@ Deux règles de détail :
 
 | UUID | Username | Nom affiché | Email | Pays | Rôle | Statut |
 |---|---|---|---|---|---|---|
-| `01900000-0000-7000-8000-000000000001` | `demo-aicha` | `Aïcha (démo)` | `demo-aicha@demo.226os.invalid` | `BF` | `member` | `active` |
-| `01900000-0000-7000-8000-000000000002` | `demo-kofi` | `Kofi (démo)` | `demo-kofi@demo.226os.invalid` | `GH` | `member` | `active` |
-| `01900000-0000-7000-8000-000000000003` | `demo-nadia` | `Nadia (démo)` | `demo-nadia@demo.226os.invalid` | `SN` | `member` | `active` |
+| `01900000-0000-7000-8000-000000000001` | `demo-aicha` | `Aïcha (démo)` | `demo-aicha@demo.tiseo.invalid` | `BF` | `member` | `active` |
+| `01900000-0000-7000-8000-000000000002` | `demo-kofi` | `Kofi (démo)` | `demo-kofi@demo.tiseo.invalid` | `GH` | `member` | `active` |
+| `01900000-0000-7000-8000-000000000003` | `demo-nadia` | `Nadia (démo)` | `demo-nadia@demo.tiseo.invalid` | `SN` | `member` | `active` |
 
 Valeurs communes aux trois lignes `users` :
 
@@ -379,7 +379,7 @@ Les tables filles (`profiles`, `resource_sources`, `resource_countries`, `resour
 - Aucun `questions.accepted_answer_id`.
 - Aucun `questions.answer_count` incohérent : il vaut exactement le nombre de réponses insérées, soit `1` pour `901` et `902`.
 - Aucune URL hors `https://example.org/...`.
-- Aucun email hors du domaine `@demo.226os.invalid`.
+- Aucun email hors du domaine `@demo.tiseo.invalid`.
 - Aucune entreprise, personne, marque ou donnée réelle.
 - Aucun contenu copié depuis un site externe.
 
@@ -460,7 +460,7 @@ Tout écart avec ce contrat doit être signalé au orchestrateur avant écriture
 
 ## 12. Lancer et vérifier les seeds
 
-Sur une base `local-dev` ou `staging-test` démarrée et migrée (`make up-local-dev`), neuve, réinitialisée (`make db-reset`, réservé à `local-dev`) ou qui contient déjà du contenu réel. Un tag dont le slug existe déjà (par exemple `api` ou `go` créé par un vrai article) est réutilisé : le seed n'en crée pas de doublon de démo et y rattache ses contenus, car les tables de liaison retrouvent les tags par leur slug. Les comptes de démo ne peuvent pas entrer en conflit (préfixe `demo-`, emails en `@demo.226os.invalid`). Toute autre violation d'unicité annule tout le lot, sans écriture partielle. Relancer le seed remet à jour les noms et résumés des fournisseurs et ressources Découvrir et le titre de leurs sources (lignes de démo seulement) : une base déjà seedée suit le texte actuel sans être recréée.
+Sur une base `local-dev` ou `staging-test` démarrée et migrée (`make up-local-dev`), neuve, réinitialisée (`make db-reset`, réservé à `local-dev`) ou qui contient déjà du contenu réel. Un tag dont le slug existe déjà (par exemple `api` ou `go` créé par un vrai article) est réutilisé : le seed n'en crée pas de doublon de démo et y rattache ses contenus, car les tables de liaison retrouvent les tags par leur slug. Les comptes de démo ne peuvent pas entrer en conflit (préfixe `demo-`, emails en `@demo.tiseo.invalid`). Toute autre violation d'unicité annule tout le lot, sans écriture partielle. Relancer le seed remet à jour les noms et résumés des fournisseurs et ressources Découvrir et le titre de leurs sources (lignes de démo seulement) : une base déjà seedée suit le texte actuel sans être recréée.
 
 ```sh
 APP_ENV=local-dev make seed   # 90 lignes la première fois

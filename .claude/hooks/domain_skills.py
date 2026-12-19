@@ -13,7 +13,7 @@ Modes (argv[1]):
   session-start  SessionStart: clears the session cache on compact/clear.
 
 Cache: one JSON file per (session_id, agent_id) under CLAUDE_SKILL_STATE_DIR
-(default: $TMPDIR/226os-domain-skills). A skill counts as loaded once
+(default: $TMPDIR/tiseo-domain-skills). A skill counts as loaded once
 the Skill tool ran for it in that context (or the subagent preloads it).
 Malformed hook input fails open (exit 0, no output). For writes, an unreadable or
 invalid skill-map.json, or a mapped skill whose SKILL.md is missing, is denied
@@ -40,7 +40,7 @@ def project_dir(payload):
 
 
 def state_file(payload):
-    base = pathlib.Path(os.environ.get("CLAUDE_SKILL_STATE_DIR") or pathlib.Path(tempfile.gettempdir()) / "226os-domain-skills")
+    base = pathlib.Path(os.environ.get("CLAUDE_SKILL_STATE_DIR") or pathlib.Path(tempfile.gettempdir()) / "tiseo-domain-skills")
     key = f"{payload.get('session_id', 'nosession')}::{payload.get('agent_id', 'main')}"
     return base / (hashlib.sha256(key.encode()).hexdigest()[:32] + ".json")
 

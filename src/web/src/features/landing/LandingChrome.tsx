@@ -10,7 +10,7 @@ import { Weave } from './weave';
 
 /** Each language named in itself. */
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
-const REPOSITORY = 'https://github.com/Y4NN777/226os';
+const REPOSITORY = 'https://github.com/Y4NN777/Tiseo';
 
 const areas: readonly { href: string; label: MessageKey }[] = [
   { href: '/build', label: 'landing.nav.projects' },

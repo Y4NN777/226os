@@ -24,9 +24,9 @@ describe('storage', () => {
 
 describe('removeLegacyKeys', () => {
   it('deletes the display name an earlier version kept on this device', () => {
-    localStorage.setItem('226os.displayName', 'Awa');
+    localStorage.setItem('tiseo.displayName', 'Awa');
     removeLegacyKeys();
-    expect(localStorage.getItem('226os.displayName')).toBeNull();
+    expect(localStorage.getItem('tiseo.displayName')).toBeNull();
   });
 
   it('does nothing when the key is absent, and never throws when storage is unavailable', () => {

@@ -252,11 +252,11 @@ describe('Shell', () => {
     expect(within(footer).getByText('Tiseo')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: /^Licence/ })).toHaveAttribute(
       'href',
-      'https://github.com/Y4NN777/226os/blob/main/LICENSE',
+      'https://github.com/Y4NN777/Tiseo/blob/main/LICENSE',
     );
     expect(within(footer).getByRole('link', { name: /^Contribuer/ })).toHaveAttribute(
       'href',
-      'https://github.com/Y4NN777/226os/blob/main/CONTRIBUTING.md',
+      'https://github.com/Y4NN777/Tiseo/blob/main/CONTRIBUTING.md',
     );
     // Like every external link of the app: a new tab, said in the link text, no opener.
     for (const link of within(footer).getAllByRole('link', { name: /^(Licence|Contribuer)/ })) {
@@ -513,7 +513,7 @@ describe('Shell', () => {
       await screen.findByRole('menuitemradio', { name: 'Système', checked: true }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('menuitemradio', { name: 'Sombre' }));
-    expect(localStorage.getItem('226os.theme')).toBe('dark');
+    expect(localStorage.getItem('tiseo.theme')).toBe('dark');
   });
 
   it('exposes the current language as a checked radio in the account menu', async () => {

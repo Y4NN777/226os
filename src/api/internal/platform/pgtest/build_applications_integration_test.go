@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // US-BUILD-001 applications on the production router over a migrated database: a member applies to a

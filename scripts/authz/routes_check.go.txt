@@ -52,9 +52,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 const (
@@ -552,7 +552,7 @@ var (
 			"ListenAndServeTLS": true, "Serve": true, "ServeTLS": true, "FileServer": true, "FileServerFS": true,
 		},
 		"net/http/fcgi": {"Serve": true},
-		"github.com/Y4NN777/226os/src/api/internal/platform/apigen": {
+		"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen": {
 			"Handler": true, "HandlerFromMux": true, "HandlerFromMuxWithBaseURL": true, "HandlerWithOptions": true,
 		},
 	}

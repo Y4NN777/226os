@@ -24,13 +24,13 @@ describe('useListView', () => {
       result.current[1]('cards');
     });
     expect(result.current[0]).toBe('cards');
-    expect(localStorage.getItem('226os.view.discover')).toBe('cards');
-    expect(localStorage.getItem('226os.view.solve')).toBeNull();
+    expect(localStorage.getItem('tiseo.view.discover')).toBe('cards');
+    expect(localStorage.getItem('tiseo.view.solve')).toBeNull();
     expect(renderHook(() => useListView('discover')).result.current[0]).toBe('cards');
   });
 
   it('ignores a stored value it does not know', () => {
-    localStorage.setItem('226os.view.build', 'grid');
+    localStorage.setItem('tiseo.view.build', 'grid');
     expect(renderHook(() => useListView('build')).result.current[0]).toBe('cards');
   });
 });

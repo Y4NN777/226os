@@ -20,7 +20,7 @@ export const purposes = ['audience', 'feed'] as const;
 export type Purpose = (typeof purposes)[number];
 
 /** Where the browser keeps the choice. */
-export const CONSENT_KEY = '226os.consent';
+export const CONSENT_KEY = 'tiseo.consent';
 
 /** Raise it when a purpose is added or changes meaning: everyone is then asked again. */
 export const CONSENT_VERSION = 1;
@@ -30,8 +30,8 @@ const VALID_MONTHS = 6;
 
 /** The localStorage prefix each purpose owns. No audience tool is installed: nothing uses its prefix. */
 export const purposeStorage: Record<Purpose, string> = {
-  audience: '226os.audience.',
-  feed: '226os.feed.',
+  audience: 'tiseo.audience.',
+  feed: 'tiseo.feed.',
 };
 
 /** A valid choice. `decidedAt` is an ISO date. */

@@ -8,13 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import { readStorage, writeStorage } from '../app/storage';
-import { theme226os } from './theme226os';
+import { tiseoTheme } from './tiseoTheme';
 
 /** `system` follows the OS `prefers-color-scheme`. */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 /** localStorage key of the explicit theme choice. */
-const STORAGE_KEY = '226os.theme';
+const STORAGE_KEY = 'tiseo.theme';
 const modes: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
 interface ThemePreference {
@@ -44,7 +44,7 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   );
   return (
     <ThemePreferenceContext value={value}>
-      <Theme theme={theme226os} mode={mode}>
+      <Theme theme={tiseoTheme} mode={mode}>
         {children}
       </Theme>
     </ThemePreferenceContext>

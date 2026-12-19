@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer/smtptest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer/smtptest"
 )
 
 var (
@@ -49,7 +49,7 @@ func TestSendPlainBuildsAndDeliversTheMessage(t *testing.T) {
 	s := smtptest.NewServer(t)
 	now := time.Date(2026, 11, 12, 10, 30, 0, 0, time.UTC)
 	text := "Line one\n.\n.dotted\nlast é line without newline"
-	m := mailer.Message{To: okMsg.To, Subject: "Café 226os ☕", Text: text}
+	m := mailer.Message{To: okMsg.To, Subject: "Café tiseo ☕", Text: text}
 	if err := send(t, s, mailer.ModeNone, false, m,
 		mailer.WithClock(func() time.Time { return now }), mailer.WithHostname("api.example.org")); err != nil {
 		t.Fatal(err)
@@ -616,7 +616,7 @@ func TestBareAddressesReachTheWireVerbatim(t *testing.T) {
 }
 
 func TestSenderMustBeABareAddress(t *testing.T) {
-	for _, from := range []string{"226os <no-reply@example.org>", `"a> BODY=8BITMIME"@example.org`, "<a@example.org>", "é@example.org"} {
+	for _, from := range []string{"tiseo <no-reply@example.org>", `"a> BODY=8BITMIME"@example.org`, "<a@example.org>", "é@example.org"} {
 		var dials atomic.Int32
 		c := mailer.SMTPConfig{Host: "127.0.0.1", Port: 25, From: from, TLS: mailer.ModeNone}
 		err := mailer.NewSMTP(c, countingDialer(&dials)).Send(t.Context(), okMsg)

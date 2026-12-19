@@ -5,10 +5,10 @@ package collab
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/collab/repository"
-	"github.com/Y4NN777/226os/src/api/internal/collab/service"
-	"github.com/Y4NN777/226os/src/api/internal/collab/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/collab/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/collab/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/collab/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // NewHandler wires teams and channels. A nil logger discards logs.

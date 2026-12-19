@@ -3,7 +3,7 @@ package domain_test
 import (
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/solve/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/domain"
 )
 
 func TestQuestionStateIsDerived(t *testing.T) {

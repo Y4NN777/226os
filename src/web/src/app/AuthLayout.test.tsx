@@ -22,7 +22,7 @@ describe('AuthLayout', () => {
 
   it('draws the bar of the mark in the text colour, so the logo follows the dark theme', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.theme', 'dark');
+    localStorage.setItem('tiseo.theme', 'dark');
     mockApi();
     await renderApp('/connexion');
     const home = await screen.findByRole('link', { name: 'Tiseo, accueil' });

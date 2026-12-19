@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // Project facts (owner decision 2026-11-15, prototype data gaps): stage, license_spdx and country_code are

@@ -56,7 +56,7 @@ describe('the help page', () => {
     expect(team.getByText(isPublic)).toBeVisible();
     expect(team.getByText(advice)).toBeVisible();
     const link = team.getByRole('link', { name: /GitHub/ });
-    expect(link).toHaveAttribute('href', 'https://github.com/Y4NN777/226os/issues');
+    expect(link).toHaveAttribute('href', 'https://github.com/Y4NN777/Tiseo/issues');
     expect(link).toHaveAttribute('target', '_blank');
   });
 

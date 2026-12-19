@@ -19,7 +19,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
 )
 
 const (
@@ -28,7 +28,7 @@ const (
 	dialTimeout    = 3 * time.Second
 	maxBody        = 1 << 20
 	maxName        = 100 // projects_name_ck
-	userAgent      = "226os-build"
+	userAgent      = "tiseo-build"
 )
 
 var errBlockedAddress = errors.New("github: address not allowed")
