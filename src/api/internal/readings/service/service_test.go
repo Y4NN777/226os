@@ -33,6 +33,7 @@ type fakeStore struct {
 	createErr error
 	memberErr error
 	deleteErr error
+	reportErr error
 	recent    int
 	member    string
 
@@ -40,6 +41,7 @@ type fakeStore struct {
 	since   time.Time
 	created []domain.NewReading
 	deleted []string
+	reports []domain.NewReport
 }
 
 func (s *fakeStore) List(_ context.Context, q domain.Query) ([]domain.Reading, error) {
@@ -168,6 +170,44 @@ func TestShareRefusals(t *testing.T) {
 		if _, err := build(t, st, &limiter{}).Share(t.Context(), alice, good()); !errors.Is(err, errBoom) {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+func (s *fakeStore) Report(_ context.Context, in domain.NewReport) error {
+	if s.reportErr == nil {
+		s.reports = append(s.reports, in)
+	}
+	return s.reportErr
+}
+
+func TestReport(t *testing.T) {
+	st := &fakeStore{member: "bob"}
+	unverified := subject.Subject{UserID: "alice"}
+	if err := build(t, st, &limiter{}).Report(t.Context(), unverified, firstID, "dangerous", " Un faux\nsite. "); err != nil || len(st.reports) != 1 ||
+		st.reports[0] != (domain.NewReport{ReadingID: firstID, ReporterID: "alice", Reason: "dangerous", Comment: "Un faux site."}) {
+		t.Fatalf("%v %+v", err, st.reports)
+	}
+	for name, tc := range map[string]struct {
+		sub     subject.Subject
+		st      fakeStore
+		l       limiter
+		comment string
+		want    apperr.Code
+	}{
+		"anonymous":      {st: fakeStore{member: "bob"}, want: apperr.CodeUnauthenticated},
+		"their own":      {sub: alice, st: fakeStore{member: "alice"}, want: apperr.CodeForbidden},
+		"unknown":        {sub: alice, st: fakeStore{memberErr: domain.ErrNotFound}, want: apperr.CodeNotFound},
+		"gone meanwhile": {sub: alice, st: fakeStore{member: "bob", reportErr: domain.ErrNotFound}, want: apperr.CodeNotFound},
+		"twice":          {sub: alice, st: fakeStore{member: "bob", reportErr: domain.ErrAlreadyReported}, want: apperr.CodeStateConflict},
+		"long comment":   {sub: alice, st: fakeStore{member: "bob"}, comment: strings.Repeat("a", 501), want: apperr.CodeValidation},
+		"budget":         {sub: alice, st: fakeStore{member: "bob"}, l: limiter{refuse: true}, want: apperr.CodeRateLimited},
+	} {
+		if err := build(t, &tc.st, &tc.l).Report(t.Context(), tc.sub, firstID, "spam", tc.comment); code(err) != tc.want || len(tc.st.reports) != 0 {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := build(t, &fakeStore{memberErr: errBoom}, &limiter{}).Report(t.Context(), alice, firstID, "spam", ""); !errors.Is(err, errBoom) {
+		t.Errorf("store failure: %v", err)
 	}
 }
 

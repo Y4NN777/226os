@@ -108,6 +108,21 @@ Feature: Équipe et canaux d'un projet
     When il choisit de ne pas être affiché
     Then les personnes hors équipe ne le voient plus dans l'équipe ni son rôle sur ses messages
     And l'équipe le voit toujours
+
+  Scenario: Signaler un message (ADR-0021)
+    Given Bob a écrit une insulte dans un canal réservé à l'équipe
+    When Carole, qui fait partie de l'équipe, la signale
+    Then un modérateur lit ce message et le motif, et rien d'autre du canal
+    And ni Bob ni le modérateur ne savent qui a signalé
+
+  Scenario: Masquer un message signalé
+    When le modérateur masque le message avec un motif
+    Then plus personne ne le lit, sauf Bob, qui voit que la modération l'a masqué
+    And la décision et son motif sont dans le journal d'audit
+
+  Scenario: Signaler ce qu'on ne peut pas lire
+    When quelqu'un hors de l'équipe signale ce message
+    Then la réponse est 404, comme pour un message qui n'existe pas
 ```
 
 ### US-LEARN-001 — Apprendre et publier un article (VALIDÉ par le propriétaire le 2026-11-11, PRD amendement 3.1 ; 401 sans session confirmé)

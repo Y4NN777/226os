@@ -21,6 +21,20 @@ type fakeStore struct {
 	actor, target, kind, reason, requestID, status, note string
 	err                                                  error
 	report                                               domain.ErrorReport
+	listed, decided                                      int
+	hide                                                 bool
+}
+
+func (f *fakeStore) ListReported(_ context.Context, moderator string) ([]domain.ReportedItem, error) {
+	f.listed++
+	f.actor = moderator
+	return []domain.ReportedItem{{ReportID: targetID}}, f.err
+}
+
+func (f *fakeStore) DecideReport(_ context.Context, report, moderator string, hide bool, reason, requestID string) error {
+	f.decided++
+	f.target, f.actor, f.hide, f.reason, f.requestID = report, moderator, hide, reason, requestID
+	return f.err
 }
 
 func (f *fakeStore) Hide(_ context.Context, kind, target, actor, reason, requestID string) error {
@@ -139,4 +153,31 @@ func TestModerationFailurePaths(t *testing.T) {
 	_ = code(t, err, apperr.CodeStateConflict)
 	_, err = New(st, &fakeLimiter{allowed: true}).ResolveReport(t.Context(), subject.Subject{}, targetID, "resolved", "note", "req")
 	_ = code(t, err, apperr.CodeUnauthenticated)
+}
+
+func TestReportedItems(t *testing.T) {
+	mod := subject.Subject{UserID: actorID, Roles: []string{"moderator"}}
+	st, lim := &fakeStore{}, &fakeLimiter{allowed: true}
+	svc := New(st, lim)
+	if items, err := svc.ListReported(t.Context(), mod); err != nil || len(items) != 1 || st.actor != actorID || lim.hits != 0 {
+		t.Fatalf("%+v %v, %d hits", items, err, lim.hits)
+	}
+	if err := svc.DecideReport(t.Context(), mod, targetID, true, "publicité", "req"); err != nil || !st.hide || st.target != targetID || st.reason != "publicité" || lim.hits != 1 {
+		t.Fatalf("%v %+v", err, st)
+	}
+	for sub, want := range map[string]apperr.Code{"": apperr.CodeUnauthenticated, actorID: apperr.CodeForbidden} {
+		st := &fakeStore{}
+		who := subject.Subject{UserID: sub, Roles: []string{"member"}}
+		_, err := New(st, lim).ListReported(t.Context(), who)
+		_ = code(t, err, want)
+		_ = code(t, New(st, lim).DecideReport(t.Context(), who, targetID, false, "motif", "req"), want)
+		if st.listed+st.decided != 0 {
+			t.Fatalf("%q reached the store", sub)
+		}
+	}
+	st.err = domain.ErrOwnItem
+	_ = code(t, svc.DecideReport(t.Context(), mod, targetID, false, "motif", "req"), apperr.CodeForbidden)
+	st.err = errors.New("db down")
+	_, err := svc.ListReported(t.Context(), mod)
+	_ = code(t, err, apperr.CodeInternal)
 }

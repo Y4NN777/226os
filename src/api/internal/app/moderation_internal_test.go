@@ -12,7 +12,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 )
 
-// The three S6 routes keep the generated 501 fallback until the moderation handler is wired.
+// The moderation routes keep the generated 501 fallback until the moderation handler is wired.
 func TestModerationRoutesDelegateOnlyWhenWired(t *testing.T) {
 	id := uuid.MustParse("00000000-0000-7000-8000-0000000000a1")
 	calls := map[string]func(*Server, http.ResponseWriter, *http.Request){
@@ -24,6 +24,10 @@ func TestModerationRoutesDelegateOnlyWhenWired(t *testing.T) {
 		},
 		"resolveErrorReport": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.ResolveErrorReport(w, r, id)
+		},
+		"listContentReports": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ListContentReports(w, r) },
+		"decideContentReport": func(s *Server, w http.ResponseWriter, r *http.Request) {
+			s.DecideContentReport(w, r, id)
 		},
 	}
 	wired := NewServer(WithModeration(moderation.NewHandler(&fakePool{}, allowLimiter{}, nil)))

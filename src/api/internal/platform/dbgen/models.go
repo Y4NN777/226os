@@ -78,6 +78,7 @@ type ChannelMessage struct {
 	CreatedAt pgtype.Timestamptz
 	RemovedAt pgtype.Timestamptz
 	RemovedBy pgtype.UUID
+	HiddenAt  pgtype.Timestamptz
 }
 
 type ContentRelation struct {
@@ -98,6 +99,21 @@ type ContentRelation struct {
 	Status        string
 	CreatedBy     pgtype.UUID
 	CreatedAt     pgtype.Timestamptz
+}
+
+type ContentReport struct {
+	ID         pgtype.UUID
+	TargetType string
+	TargetID   pgtype.UUID
+	AuthorID   pgtype.UUID
+	ReporterID pgtype.UUID
+	Reason     string
+	Comment    pgtype.Text
+	Quote      pgtype.Text
+	Status     string
+	HandledBy  pgtype.UUID
+	HandledAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type ContributionNeed struct {

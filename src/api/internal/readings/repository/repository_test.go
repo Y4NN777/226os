@@ -133,6 +133,24 @@ func TestWrites(t *testing.T) {
 	}
 }
 
+func TestReport(t *testing.T) {
+	in := domain.NewReport{ReadingID: readingID, ReporterID: memberID, Reason: "spam", Comment: "Encore."}
+	db := &fakeDB{rows: [][]any{{true, true}}}
+	if err := New(db).Report(t.Context(), in); err != nil || !reflect.DeepEqual(db.args, []any{id(readingID), id(memberID), "spam", "Encore."}) {
+		t.Fatalf("%v %v", err, db.args)
+	}
+	if err := New(&fakeDB{rows: [][]any{{false, false}}}).Report(t.Context(), in); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("gone: %v", err)
+	}
+	if err := New(&fakeDB{rows: [][]any{{true, false}}}).Report(t.Context(), in); !errors.Is(err, domain.ErrAlreadyReported) {
+		t.Fatalf("twice: %v", err)
+	}
+	in.ReporterID = "x"
+	if err := New(&fakeDB{}).Report(t.Context(), in); err == nil {
+		t.Fatal("bad reporter accepted")
+	}
+}
+
 func TestBadIdsAndFailures(t *testing.T) {
 	calls := map[string]func(r *Repository, reading, member string) error{
 		"list": func(r *Repository, reading, _ string) error {
@@ -154,6 +172,9 @@ func TestBadIdsAndFailures(t *testing.T) {
 		"member": func(r *Repository, reading, _ string) error {
 			_, err := r.Member(t.Context(), reading)
 			return err
+		},
+		"report": func(r *Repository, reading, member string) error {
+			return r.Report(t.Context(), domain.NewReport{ReadingID: reading, ReporterID: member})
 		},
 		"delete": func(r *Repository, reading, member string) error { return r.Delete(t.Context(), reading, member) },
 	}

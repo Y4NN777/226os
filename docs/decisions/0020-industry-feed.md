@@ -132,7 +132,7 @@ The sites people like best (ByteByteGo, LeadDev, InfoQ, Medium, Stack Overflow..
 | Hidden or reordered text | Control and direction characters are removed, texts are kept on one line and shown as text |
 | Sharing and taking back in a loop | Ten attempts an hour, whatever was removed |
 
-**Not there yet:** a reader cannot report a reading. The only report the product has is on a catalogue entry (`error_reports`); messages of a channel wait for the same thing (ADR-0017). One report for all member content is the better next step than a third special case.
+**Reports:** a reader reports a reading like a message of a channel, with the same rules ([ADR-0021](0021-reporting-member-content.md)).
 
 ## Decision C: where to read (« Où s'informer »)
 

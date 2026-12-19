@@ -33,6 +33,7 @@ import { DateText } from '../build/present';
 import { FailureNotice } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
+import { ReportButton } from '../moderation/ReportButton';
 import { signInHref } from '../solve/signIn';
 import './collab.css';
 import {
@@ -171,9 +172,11 @@ function AudienceField({ projectId, channel }: { projectId: string; channel: Cha
 function MessageRow({
   message,
   canRemove,
+  canReport,
   onRemove,
 }: {
   message: ChannelMessage;
+  canReport: boolean;
   canRemove: boolean;
   onRemove: () => void;
 }) {
@@ -192,9 +195,16 @@ function MessageRow({
           <Text type="supporting">
             <DateText iso={message.created_at} />
           </Text>
+          {canReport ? (
+            <ReportButton
+              className="collab-message-action"
+              target={{ type: 'message', id: message.id }}
+              label={t('moderation.report.message', { name })}
+            />
+          ) : null}
           {canRemove ? (
             <IconButton
-              className="collab-message-remove"
+              className="collab-message-action"
               variant="ghost"
               size="sm"
               label={t('collab.message.remove', { name })}
@@ -203,6 +213,7 @@ function MessageRow({
             />
           ) : null}
         </div>
+        {message.hidden ? <Text type="supporting">{t('moderation.hidden')}</Text> : null}
         <Markdown headingLevelStart={4} contentWidth="100%">
           {message.body}
         </Markdown>
@@ -352,6 +363,7 @@ function Conversation({
                 <MessageRow
                   key={message.id}
                   message={message}
+                  canReport={userId !== undefined && message.author.id !== userId}
                   canRemove={userId !== undefined && (isOwner || message.author.id === userId)}
                   onRemove={() => {
                     setRemoving(message);

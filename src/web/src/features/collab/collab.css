@@ -108,15 +108,19 @@
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
 }
-.collab-message-remove {
+/* The first action of the line goes to its end, the next one follows it. */
+.collab-message-action {
   margin-left: auto;
+}
+.collab-message-action ~ .collab-message-action {
+  margin-left: 0;
 }
 /* A pointer that can hover sees the action on the message it is about; touch and keyboard always reach it. */
 @media (hover: hover) {
-  .collab-message-remove:not(:focus-visible) {
+  .collab-message-action:not(:focus-visible) {
     opacity: 0;
   }
-  .collab-message:hover .collab-message-remove {
+  .collab-message:hover .collab-message-action {
     opacity: 1;
   }
 }

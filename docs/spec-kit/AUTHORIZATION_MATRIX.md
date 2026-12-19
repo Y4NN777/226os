@@ -59,7 +59,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `PATCH /channels/{channelId}` | D | D | O | D | 403 on a readable channel, 404 on one the caller cannot read |
 | `GET /channels/{channelId}/messages` | V | V | V | V | public: everyone; members: signed in; team: owner and members, else 404; the role of an unlisted member is shown to the team only |
 | `POST /channels/{channelId}/messages` | D | C | O | C | verified email; announcements: owner only; archived: 409; unreadable: 404 |
-| `DELETE /channel-messages/{messageId}` | D | author | O | D | the author erases the text; third party 403 on a readable channel, else 404 |
+| `DELETE /channel-messages/{messageId}` | D | author | O | D | the author erases the text; third party 403 on a readable channel, else 404; one hidden by a moderator 404 to everybody but its author |
 | `GET /projects/{projectId}/members` | V | V | V | V | a member who chose not to be listed is returned to the team only |
 | `PATCH /projects/{projectId}/members/me` | D | member of the team | D | D | subject from session only; not in the team 404 |
 | `DELETE /projects/{projectId}/members/{username}` | D | oneself | O | D | third party 403 whether or not the person is in the team |
@@ -67,6 +67,10 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `POST /learn/articles` | D (401) | C (verified) | C | C | unauthenticated 401, unverified 403, CSRF |
 | content relations via `links[]` on create/update | D | C: only the author of the source item, only to published public targets | O of source | remove only (below) | dangling/private target, non-author link |
 | `POST /moderation/{targetType}/{targetId}/hide`, `/restore` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
+| `POST /channel-messages/{messageId}/reports` (reportChannelMessage, ADR-0021) | D | C (readable) | D (own) | C (readable) | anonymous 401, an unverified member may; what the caller cannot read, unknown, removed or hidden 404, moderator included; own message 403; a second report 409; 10 an hour, shared with readings, then 429; nobody is told who reported |
+| `POST /learn/readings/{readingId}/reports` (reportSharedReading, ADR-0021) | D | C | D (own) | C | same rules; a hidden or removed reading 404 |
+| `GET /moderation/content-reports` (listContentReports, ADR-0021) | D | D | D | M | the reported text, its state and the reasons only; never the reporter, the author, the project or the channel; the moderator's own items are left out; non-moderator 403 |
+| `POST /moderation/content-reports/{reportId}/decision` (decideContentReport, ADR-0021) | D | D | D | M (not own) | audit row in the same transaction; closes every open report of the item; own item 403; already decided, or hiding what is gone or hidden, 409; non-moderator 403 |
 | `POST /moderation/error-reports/{reportId}/resolve` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
 | tag merge/rename | not in P0 | not in P0 | not in P0 | P1 (policy: moderators) | not exposed at P0 |
 

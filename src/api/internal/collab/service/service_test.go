@@ -30,19 +30,21 @@ var (
 
 // store is a scripted Store: errs names the method that fails, calls records the writes.
 type store struct {
-	access   domain.ChannelAccess
-	errs     map[string]error
-	calls    []string
-	channels []domain.Channel
-	messages []domain.Message
-	members  []domain.Member
-	username string
-	author   string
-	signedIn bool
-	inTeam   bool
-	query    domain.MessageQuery
-	created  domain.NewChannel
-	patch    domain.ChannelPatch
+	access    domain.ChannelAccess
+	errs      map[string]error
+	calls     []string
+	channels  []domain.Channel
+	messages  []domain.Message
+	members   []domain.Member
+	username  string
+	author    string
+	concealed bool
+	report    domain.NewReport
+	signedIn  bool
+	inTeam    bool
+	query     domain.MessageQuery
+	created   domain.NewChannel
+	patch     domain.ChannelPatch
 }
 
 func (f *store) write(name string) error {
@@ -89,10 +91,19 @@ func (f *store) CreateMessage(context.Context, string, string, string) (string, 
 }
 
 func (f *store) RemoveMessage(_ context.Context, _, _ string, authorize func(domain.MessageAccess) error) error {
-	if err := authorize(domain.MessageAccess{ChannelAccess: f.access, AuthorID: f.author}); err != nil {
+	if err := authorize(domain.MessageAccess{ChannelAccess: f.access, AuthorID: f.author, Hidden: f.concealed}); err != nil {
 		return err
 	}
 	return f.write("RemoveMessage")
+}
+
+func (f *store) Message(context.Context, string, string) (domain.MessageAccess, error) {
+	return domain.MessageAccess{ChannelAccess: f.access, AuthorID: f.author}, f.errs["Message"]
+}
+
+func (f *store) ReportMessage(_ context.Context, in domain.NewReport) error {
+	f.report = in
+	return f.write("ReportMessage")
 }
 
 func (f *store) ListMembers(_ context.Context, _ string, inTeam bool) ([]domain.Member, error) {
@@ -339,10 +350,46 @@ func TestRemoveMessage(t *testing.T) {
 	refuse(t, []refusal{
 		{name: "anonymous", sub: anon, want: apperr.CodeUnauthenticated},
 		{name: "someone else", sub: bob, st: store{access: open, author: aliceID}, want: apperr.CodeForbidden},
+		{name: "owner, hidden by a moderator", sub: alice, st: store{access: open, author: bobID, concealed: true}, want: apperr.CodeNotFound},
 		{name: "someone else, hidden channel", sub: bob, st: store{access: team, author: aliceID}, want: apperr.CodeNotFound},
 		{name: "rate limited", sub: bob, lim: limiter{scope: writeScope}, want: apperr.CodeRateLimited},
 		{name: "store", sub: alice, st: store{access: open, errs: failing("RemoveMessage")}, want: apperr.CodeInternal},
 	}, remove)
+}
+
+func TestReportMessage(t *testing.T) {
+	report := func(s *Service, sub subject.Subject) error {
+		return s.ReportMessage(t.Context(), sub, msgID, "spam", "  Trois fois ce matin. ")
+	}
+	for name, sub := range map[string]subject.Subject{"member": bob, "unverified member": unverif} {
+		st := &store{access: open, author: aliceID}
+		want := domain.NewReport{MessageID: msgID, ReporterID: bobID, Reason: "spam", Comment: "Trois fois ce matin."}
+		if err := report(New(st, codec(t), limiter{}), sub); err != nil || st.report != want {
+			t.Fatalf("%s: %v %+v", name, err, st.report)
+		}
+	}
+	refuse(t, []refusal{
+		{name: "anonymous", sub: anon, st: store{access: open}, want: apperr.CodeUnauthenticated},
+		{name: "own message", sub: bob, st: store{access: open, author: bobID}, want: apperr.CodeForbidden},
+		{name: "team channel", sub: bob, st: store{access: team, author: aliceID}, want: apperr.CodeNotFound},
+		{name: "private project", sub: bob, st: store{access: hidden, author: aliceID}, want: apperr.CodeNotFound},
+		{name: "unknown, removed or hidden", sub: bob, st: store{errs: map[string]error{"Message": domain.ErrNotFound}}, want: apperr.CodeNotFound},
+		{name: "twice", sub: bob, st: store{access: open, author: aliceID, errs: map[string]error{"ReportMessage": domain.ErrAlreadyReported}}, want: apperr.CodeStateConflict},
+		{name: "rate limited", sub: bob, st: store{access: open, author: aliceID}, lim: limiter{scope: reportScope}, want: apperr.CodeRateLimited},
+		{name: "limiter down", sub: bob, st: store{access: open, author: aliceID}, lim: limiter{scope: reportScope, err: errDB}, want: apperr.CodeInternal},
+	}, report)
+	refuse(t, []refusal{{name: "blank comment", sub: bob, st: store{access: open, author: aliceID}, want: apperr.CodeValidation}},
+		func(s *Service, sub subject.Subject) error {
+			return s.ReportMessage(t.Context(), sub, msgID, "spam", "   ")
+		})
+}
+
+// Only the caller's own hidden messages come back, so the store must know who asks.
+func TestListMessagesSaysWhoAsks(t *testing.T) {
+	st := &store{access: open}
+	if _, err := New(st, codec(t), limiter{}).ListMessages(t.Context(), bob, "c", "", nil); err != nil || st.query.ViewerID != bobID {
+		t.Fatalf("%v %+v", err, st.query)
+	}
 }
 
 func TestListMembersHidesWhoChoseIt(t *testing.T) {

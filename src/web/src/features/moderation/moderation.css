@@ -1,0 +1,51 @@
+.moderation-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+.moderation-form h2,
+.moderation-form p {
+  margin: 0;
+}
+.moderation-form h2 {
+  font-size: 1.1875rem;
+}
+.moderation-actions,
+.moderation-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.moderation-actions {
+  justify-content: flex-end;
+}
+.moderation-sent {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.moderation-outcome {
+  margin: 0 0 var(--sp-4);
+}
+/* The reported text as it was written, on a soft fill; a long word never widens a phone. */
+.moderation-text {
+  margin: 0;
+  padding: var(--sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-background-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.moderation-reasons {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.moderation-reasons p {
+  margin: 0;
+}
+.moderation-reasons time {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

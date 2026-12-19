@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -25,6 +26,8 @@ var errStore = errors.New("db down")
 
 type dbStep struct {
 	vals []any
+	many [][]any
+	none bool // an update that changes nothing
 	err  error
 }
 
@@ -48,16 +51,31 @@ func (f *fakeDB) next(kind string) dbStep {
 
 func (f *fakeDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
 	s := f.next("exec")
+	if s.none {
+		return pgconn.NewCommandTag("UPDATE 0"), s.err
+	}
 	return pgconn.NewCommandTag("UPDATE 1"), s.err
 }
 
 func (f *fakeDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
-	return nil, errors.New("unexpected query")
+	s := f.next("query")
+	return &fakeRows{rows: s.many}, s.err
 }
+
+type fakeRows struct {
+	pgx.Rows
+	rows [][]any
+	i    int
+}
+
+func (r *fakeRows) Next() bool             { r.i++; return r.i <= len(r.rows) }
+func (r *fakeRows) Scan(dest ...any) error { return fakeRow{vals: r.rows[r.i-1]}.Scan(dest...) }
+func (r *fakeRows) Err() error             { return nil }
+func (r *fakeRows) Close()                 {}
 
 func (f *fakeDB) QueryRow(context.Context, string, ...any) pgx.Row {
 	s := f.next("query row")
-	return fakeRow(s)
+	return fakeRow{vals: s.vals, err: s.err}
 }
 
 func (f *fakeDB) Begin(context.Context) (pgx.Tx, error) {
@@ -114,11 +132,14 @@ func failDB(err error) dbStep                    { return dbStep{err: err} }
 func pgID(raw string) pgtype.UUID                { return pgtype.UUID{Bytes: uuid.MustParse(raw), Valid: true} }
 
 func TestChangeEveryTargetInBothDirections(t *testing.T) {
-	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation", "reading"} {
+	for _, kind := range []string{"question", "answer", "resource", "project", "article", "relation", "reading", "message"} {
 		t.Run(kind+" hide", func(t *testing.T) {
 			steps := []dbStep{row(visibleState(kind)), execOK(), execOK()}
 			if kind == "answer" {
 				steps = append([]dbStep{row(pgID(testTarget))}, steps...)
+			}
+			if kind == "reading" || kind == "message" { // its open reports are closed too
+				steps = append(steps, execOK())
 			}
 			f := fake(t, steps...)
 			if err := New(f).Hide(t.Context(), kind, testTarget, testActor, "spam", "req"); err != nil || !f.committed || f.n != len(steps) {
@@ -154,6 +175,8 @@ func TestChangeFailuresRollback(t *testing.T) {
 		{name: "answer parent lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{failDB(errStore)}, want: errStore},
 		{name: "answer lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{row(pgID(testTarget)), failDB(errStore)}, want: errStore},
 		{name: "unknown kind", kind: "planet", target: testTarget, actor: testActor, want: domain.ErrNotFound},
+		{name: "removed by its author", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{row("gone")}, want: domain.ErrStateConflict},
+		{name: "close reports", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{row("published"), execOK(), failDB(errStore)}, want: errStore},
 		{name: "wrong state", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("removed")}, want: domain.ErrStateConflict},
 		{name: "update", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("published"), failDB(errStore)}, want: errStore},
 		{name: "audit", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("published"), execOK(), failDB(errStore)}, want: errStore},
@@ -207,6 +230,84 @@ func TestResolveReportFlows(t *testing.T) {
 				t.Fatalf("err=%v want=%v committed=%v", err, tc.want, f.committed)
 			}
 		})
+	}
+}
+
+const otherActor = "018f0000-0000-7000-8000-000000000003"
+
+func TestListReportedGroupsTheReportsOfAnItem(t *testing.T) {
+	at := time.Date(2026, 12, 19, 9, 0, 0, 0, time.UTC)
+	stamp := pgtype.Timestamptz{Time: at, Valid: true}
+	line := func(id, kind, target, reason, comment string, total int32, body, state string) []any {
+		return []any{pgID(id), kind, pgID(target), reason, comment, stamp, total, body, state}
+	}
+	f := fake(t, dbStep{many: [][]any{
+		line(testActor, "message", testTarget, "spam", "Encore.", 2, "Achetez", "visible"),
+		line(otherActor, "message", testTarget, "other", "", 2, "Achetez", "visible"),
+		line(testTarget, "reading", otherActor, "dangerous", "", 1, "", "gone"),
+	}})
+	got, err := New(f).ListReported(t.Context(), testActor)
+	want := []domain.ReportedItem{
+		{ReportID: testActor, TargetType: "message", TargetID: testTarget, Text: "Achetez", State: "visible", Count: 2, Reports: []domain.ReportedReason{
+			{Reason: "spam", Comment: "Encore.", CreatedAt: at}, {Reason: "other", CreatedAt: at},
+		}},
+		{ReportID: testTarget, TargetType: "reading", TargetID: otherActor, State: "gone", Count: 1, Reports: []domain.ReportedReason{{Reason: "dangerous", CreatedAt: at}}},
+	}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := New(fake(t, failDB(errStore))).ListReported(t.Context(), testActor); !errors.Is(err, errStore) {
+		t.Fatalf("store: %v", err)
+	}
+	if _, err := New(fake(t)).ListReported(t.Context(), "bad"); err == nil {
+		t.Fatal("bad moderator accepted")
+	}
+}
+
+func TestDecideReport(t *testing.T) {
+	report := func(status string) dbStep { return row("message", pgID(testTarget), pgID(otherActor), status) }
+	tests := []struct {
+		name          string
+		report, actor string
+		hide          bool
+		steps         []dbStep
+		want          error
+		ok            bool
+	}{
+		{name: "hide", hide: true, steps: []dbStep{report("open"), row("published"), execOK(), execOK(), execOK()}, ok: true},
+		{name: "dismiss", steps: []dbStep{report("open"), execOK(), execOK()}, ok: true},
+		{name: "bad report", report: "bad"},
+		{name: "bad actor", actor: "bad"},
+		{name: "unknown", steps: []dbStep{failDB(pgx.ErrNoRows)}, want: domain.ErrNotFound},
+		{name: "read", steps: []dbStep{failDB(errStore)}, want: errStore},
+		{name: "own item", actor: otherActor, steps: []dbStep{report("open")}, want: domain.ErrOwnItem},
+		{name: "already decided", steps: []dbStep{report("upheld")}, want: domain.ErrStateConflict},
+		{name: "hide what its author removed", hide: true, steps: []dbStep{report("open"), row("gone")}, want: domain.ErrStateConflict},
+		{name: "hide what no longer exists", hide: true, steps: []dbStep{report("open"), failDB(pgx.ErrNoRows)}, want: domain.ErrStateConflict},
+		{name: "dismissed while hiding", hide: true, steps: []dbStep{report("open"), row("published"), execOK(), {none: true}, execOK()}, want: domain.ErrStateConflict},
+		{name: "hide fails", hide: true, steps: []dbStep{report("open"), failDB(errStore)}, want: errStore},
+		{name: "another moderator was faster", steps: []dbStep{report("open"), {none: true}}, want: domain.ErrStateConflict},
+		{name: "close", steps: []dbStep{report("open"), failDB(errStore)}, want: errStore},
+		{name: "audit", steps: []dbStep{report("open"), execOK(), failDB(errStore)}, want: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := fake(t, tc.steps...)
+			id, actor := cmp.Or(tc.report, testActor), cmp.Or(tc.actor, testActor)
+			err := New(f).DecideReport(t.Context(), id, actor, tc.hide, "motif", "req")
+			if (err == nil) != tc.ok || (tc.want != nil && !errors.Is(err, tc.want)) || f.committed != tc.ok || f.n != len(tc.steps) {
+				t.Fatalf("err=%v want=%v committed=%v calls=%d", err, tc.want, f.committed, f.n)
+			}
+		})
+	}
+}
+
+func TestForgetTexts(t *testing.T) {
+	if n, err := New(fake(t, execOK())).ForgetTexts(t.Context(), time.Now()); err != nil || n != 1 {
+		t.Fatalf("%d %v", n, err)
+	}
+	if _, err := New(fake(t, failDB(errStore))).ForgetTexts(t.Context(), time.Now()); !errors.Is(err, errStore) {
+		t.Fatalf("store: %v", err)
 	}
 }
 

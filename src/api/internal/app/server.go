@@ -663,3 +663,39 @@ func (s *Server) RemoveProjectMember(w http.ResponseWriter, r *http.Request, pro
 	}
 	s.collab.RemoveProjectMember(w, r, projectID, username)
 }
+
+// ReportChannelMessage tells the moderators about a message. A server built without WithCollab stays unimplemented.
+func (s *Server) ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageID apigen.MessageId) {
+	if s.collab == nil {
+		s.Unimplemented.ReportChannelMessage(w, r, messageID)
+		return
+	}
+	s.collab.ReportChannelMessage(w, r, messageID)
+}
+
+// ReportSharedReading tells the moderators about a shared reading. A server built without WithReadings stays unimplemented.
+func (s *Server) ReportSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
+	if s.readings == nil {
+		s.Unimplemented.ReportSharedReading(w, r, readingID)
+		return
+	}
+	s.readings.ReportSharedReading(w, r, readingID)
+}
+
+// ListContentReports serves the reported items to a moderator. A server built without WithModeration stays unimplemented.
+func (s *Server) ListContentReports(w http.ResponseWriter, r *http.Request) {
+	if s.moderation == nil {
+		s.Unimplemented.ListContentReports(w, r)
+		return
+	}
+	s.moderation.ListContentReports(w, r)
+}
+
+// DecideContentReport hides a reported item or dismisses its reports. A server built without WithModeration stays unimplemented.
+func (s *Server) DecideContentReport(w http.ResponseWriter, r *http.Request, reportID apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.DecideContentReport(w, r, reportID)
+		return
+	}
+	s.moderation.DecideContentReport(w, r, reportID)
+}

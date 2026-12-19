@@ -61,6 +61,12 @@ func TestReadingsQueries(t *testing.T) {
 		t.Error("expected an exec error")
 	}
 
+	db = &fakeDB{rowVals: []any{true, true}}
+	if got, err := dbgen.New(db).ReportReading(ctx, dbgen.ReportReadingParams{ReadingID: id, ReporterID: member, Reason: "spam", Comment: "c"}); err != nil || !got.Found || !got.Created {
+		t.Fatalf("ReportReading = %+v, %v", got, err)
+	}
+	assertCall(t, db, "ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING", []any{id, member, "spam", "c"})
+
 	db = &fakeDB{rowVals: []any{"published"}}
 	if state, err := dbgen.New(db).LockModerationReading(ctx, id); err != nil || state != "published" {
 		t.Fatalf("LockModerationReading = %q, %v", state, err)

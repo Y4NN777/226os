@@ -258,7 +258,9 @@ var textColumns = map[string]string{
 	"contribution_needs.title": "kept with the project", "contribution_needs.description_md": "kept with the project",
 	"contribution_needs.language": "fixed list", "contribution_needs.level": "fixed list", "contribution_needs.time_commitment": "fixed list", "contribution_needs.status": "fixed list",
 	"project_channels.name": "kept with the project", "project_channels.kind": "fixed list", "project_channels.audience": "fixed list",
-	"channel_messages.body_md": "kept with the project",
+	"channel_messages.body_md":    "kept with the project, those hidden by a moderator emptied",
+	"content_reports.target_type": "fixed list", "content_reports.reason": "fixed list", "content_reports.status": "fixed list",
+	"content_reports.comment": "erased with the reporter", "content_reports.quote": "erased with the author",
 
 	"shared_readings.url": "published, hidden ones deleted", "shared_readings.title": "published, hidden ones deleted",
 	"shared_readings.reason": "published, hidden ones deleted", "shared_readings.language": "fixed list",
@@ -361,6 +363,10 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO resources (id, provider_id, slug, name, summary, summary_language, type, category_code, created_by) SELECT '00000000-0000-7000-8000-00000000d052', '00000000-0000-7000-8000-00000000d051', 'res', 'Res', 'Res', 'fr', 'api', (SELECT min(code) FROM resource_categories), '` + other + `'`)
 	exec(`INSERT INTO error_reports (resource_id, reporter_id, kind, message) VALUES ('00000000-0000-7000-8000-00000000d052', '` + who + `', 'other', 'zzmark report')`)
 
+	exec(`INSERT INTO channel_messages (channel_id, author_id, body_md, hidden_at) VALUES ('00000000-0000-7000-8000-00000000d031', '` + who + `', 'zzmark hidden', now())`)
+	exec(`INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote) VALUES
+		('message', '00000000-0000-7000-8000-00000000d061', '` + who + `', '` + other + `', 'spam', 'Comment of Other', 'zzmark copy'),
+		('message', '00000000-0000-7000-8000-00000000d062', '` + other + `', '` + who + `', 'spam', 'zzmark comment', 'Copy of Other')`)
 	exec(`INSERT INTO shared_readings (member_id, url, title, reason, language, theme, status, removed_at) VALUES
 		('` + who + `', 'https://blog.example/kept', 'Kept reading', 'Kept reason, long enough', 'fr', 'data', 'published', NULL),
 		('` + who + `', 'https://blog.example/zzmark', 'zzmark reading', 'zzmark reason, long enough', 'fr', 'data', 'removed', now())`)
@@ -403,7 +409,7 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	if after := tablesWith("zzmark"); !slices.Equal(after, []string{"github_developer_optouts"}) {
 		t.Fatalf("a personal value survives in %v", after)
 	}
-	for _, kept := range []string{"Kept question", "Kept answer", "Kept article", "Kept reading", "Kept message", "Reply of Other", "Words of Other", "Shared text", "Shared need"} {
+	for _, kept := range []string{"Kept question", "Kept answer", "Kept article", "Kept reading", "Kept message", "Reply of Other", "Words of Other", "Comment of Other", "Copy of Other", "Shared text", "Shared need"} {
 		if len(tablesWith(kept)) == 0 {
 			t.Errorf("%q is gone", kept)
 		}
@@ -422,8 +428,8 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 		t.Fatalf("after the erasure\n got %s\nwant %s", summary, want)
 	}
 	// Other is untouched.
-	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 6 {
-		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships and 2 messages", len(rows), err)
+	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 7 {
+		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships, 2 messages and 1 report", len(rows), err)
 	}
 }
 

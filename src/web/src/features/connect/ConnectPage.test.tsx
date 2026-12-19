@@ -46,8 +46,8 @@ describe('ConnectPage list', () => {
     const card = link.closest('li') as HTMLElement;
     expect(within(card).getByText('Burkina Faso')).toBeVisible();
     expect(within(card).getByText('français, anglais')).toBeVisible();
-    expect(within(card).getByText('go')).toBeVisible();
-    expect(within(card).getByText('postgresql')).toBeVisible();
+    expect(within(card).getByText('Go')).toBeVisible();
+    expect(within(card).getByText('PostgreSQL')).toBeVisible();
     expect(within(card).getByRole('link', { name: 'GitHub de Awa Traoré' })).toHaveAttribute(
       'href',
       'https://github.com/awa-dev',

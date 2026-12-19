@@ -10,7 +10,8 @@ var (
 	// ErrNotFound means no published reading has this id.
 	ErrNotFound = errors.New("readings: not found")
 	// ErrAlreadyShared means the address is already there.
-	ErrAlreadyShared = errors.New("readings: address already shared")
+	ErrAlreadyReported = errors.New("readings: already reported")
+	ErrAlreadyShared   = errors.New("readings: address already shared")
 )
 
 // Person is who a reading is signed by, as the bylines view gives it.
@@ -33,3 +34,6 @@ type Query struct {
 	AfterID      string
 	Limit        int
 }
+
+// NewReport is a report on a reading (ADR-0021). Comment may be empty.
+type NewReport struct{ ReadingID, ReporterID, Reason, Comment string }

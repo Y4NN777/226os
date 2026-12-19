@@ -11,12 +11,21 @@ import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
 import { formatDate } from '../discover/present';
 import { FailureNotice, FocusRegion } from '../identity/notices';
+import { ReportButton } from '../moderation/ReportButton';
 import { Outside } from '../industry/Outside';
 import type { IndustryTheme } from '../industry/queries';
 import { useReadings, useRemoveReading, type SharedReading } from './queries';
 import './readings.css';
 
-function Row({ reading, onRemove }: { reading: SharedReading; onRemove?: () => void }) {
+function Row({
+  reading,
+  canReport,
+  onRemove,
+}: {
+  reading: SharedReading;
+  canReport: boolean;
+  onRemove?: () => void;
+}) {
   const { t, locale } = useI18n();
   return (
     <li className="ui-row">
@@ -42,6 +51,14 @@ function Row({ reading, onRemove }: { reading: SharedReading; onRemove?: () => v
           </MetaItem>
         </Meta>
       </div>
+      {canReport ? (
+        <div className="ui-row-aside">
+          <ReportButton
+            target={{ type: 'reading', id: reading.id }}
+            label={t('moderation.report.reading', { title: reading.title })}
+          />
+        </div>
+      ) : null}
       {onRemove ? (
         <div className="ui-row-aside">
           <IconButton
@@ -81,6 +98,7 @@ export function ReadingList({ theme }: { theme?: IndustryTheme }) {
             <Row
               key={reading.id}
               reading={reading}
+              canReport={me !== undefined && reading.shared_by.id !== me}
               {...(me !== undefined && reading.shared_by.id === me
                 ? {
                     onRemove: () => {

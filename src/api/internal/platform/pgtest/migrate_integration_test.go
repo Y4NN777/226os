@@ -11,8 +11,7 @@ import (
 )
 
 // p0Tables is the authoritative P0 inventory of DATABASE_DESIGN.md 2.1: 41
-// tables minus the 3 deferred to P1 (learn_progress, resource_reviews,
-// content_reports).
+// tables minus the 2 deferred to P1 (learn_progress, resource_reviews).
 var p0Tables = []string{
 	"answer_sources", "answers", "applications", "audit_log", "contribution_needs",
 	"content_relations", "countries", "email_verifications", "error_reports",
@@ -27,6 +26,7 @@ var p0Tables = []string{
 	"project_members", "project_channels", "channel_messages", // 00015, ADR-0017
 	"username_reservations",                                 // 00018, ADR-0019
 	"industry_links", "industry_sources", "shared_readings", // 00020 and 00021, ADR-0020
+	"content_reports", // 00023, ADR-0021
 }
 
 func TestFreshMigrationToHead(t *testing.T) {
@@ -113,14 +113,14 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 47 {
-		t.Fatalf("test inventory has %d tables, want 47", len(p0Tables))
+	if len(p0Tables) != 48 {
+		t.Fatalf("test inventory has %d tables, want 48", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
 		t.Fatalf("public tables = %v\nwant %v", got, want)
 	}
-	for _, deferred := range []string{"learn_progress", "resource_reviews", "content_reports"} {
+	for _, deferred := range []string{"learn_progress", "resource_reviews"} {
 		if slices.Contains(got, deferred) {
 			t.Errorf("P1 table %s must not exist yet", deferred)
 		}
@@ -371,8 +371,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 25 {
-		t.Errorf("found %d uuid id columns, want 25", n)
+	if n != 26 {
+		t.Errorf("found %d uuid id columns, want 26", n)
 	}
 
 	var version int

@@ -158,12 +158,12 @@ func (r *Repository) UpdateChannel(ctx context.Context, channelID string, p doma
 func (r *Repository) ListMessages(ctx context.Context, q domain.MessageQuery) ([]domain.Message, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	ids, err := parse(q.ChannelID, q.OnlyID, q.AfterID)
+	ids, err := parse(q.ChannelID, q.OnlyID, q.AfterID, q.ViewerID)
 	if err != nil {
 		return nil, err
 	}
 	arg := dbgen.ListMessagesParams{
-		ChannelID: ids[0], OnlyID: ids[1], AfterID: ids[2], InTeam: q.InTeam,
+		ChannelID: ids[0], OnlyID: ids[1], AfterID: ids[2], ViewerID: ids[3], InTeam: q.InTeam,
 		RowLimit: int32(q.Limit), //nolint:gosec // page size is at most 51
 	}
 	if q.AfterCreated != nil {
@@ -176,7 +176,7 @@ func (r *Repository) ListMessages(ctx context.Context, q domain.MessageQuery) ([
 	out := make([]domain.Message, len(rows))
 	for i, row := range rows {
 		out[i] = domain.Message{
-			ID: text(row.ID), ChannelID: text(row.ChannelID), Body: row.BodyMd, Role: row.AuthorRole, CreatedAt: row.CreatedAt.Time,
+			ID: text(row.ID), ChannelID: text(row.ChannelID), Body: row.BodyMd, Role: row.AuthorRole, CreatedAt: row.CreatedAt.Time, Hidden: row.Hidden,
 			Author: domain.Person{ID: text(row.AuthorID), Username: row.Username, DisplayName: row.DisplayName},
 		}
 	}
@@ -220,7 +220,7 @@ func (r *Repository) RemoveMessage(ctx context.Context, messageID, actorID strin
 	if err != nil {
 		return err
 	}
-	if err := authorize(domain.MessageAccess{ChannelAccess: access, AuthorID: text(row.AuthorID)}); err != nil {
+	if err := authorize(domain.MessageAccess{ChannelAccess: access, AuthorID: text(row.AuthorID), Hidden: row.Hidden}); err != nil {
 		return err
 	}
 	if err := q.RemoveMessage(ctx, dbgen.RemoveMessageParams{MessageID: ids[0], ActorID: ids[1]}); err != nil {
@@ -228,6 +228,46 @@ func (r *Repository) RemoveMessage(ctx context.Context, messageID, actorID strin
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return mapped("remove commit", err)
+	}
+	return nil
+}
+
+// Message returns who wrote a message and where; domain.ErrNotFound when it was removed or hidden.
+func (r *Repository) Message(ctx context.Context, messageID, viewerID string) (domain.MessageAccess, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	ids, err := parse(messageID, viewerID)
+	if err != nil {
+		return domain.MessageAccess{}, err
+	}
+	row, err := r.q.GetMessageRef(ctx, ids[0])
+	if err != nil {
+		return domain.MessageAccess{}, mapped("message", err)
+	}
+	access, err := channelAccess(ctx, r.q, row.ChannelID, ids[1])
+	if err != nil {
+		return domain.MessageAccess{}, err
+	}
+	return domain.MessageAccess{ChannelAccess: access, AuthorID: text(row.AuthorID)}, nil
+}
+
+// ReportMessage stores a report with a copy of the text. domain.ErrNotFound when the message went away meanwhile,
+// domain.ErrAlreadyReported when this person had reported it before.
+func (r *Repository) ReportMessage(ctx context.Context, in domain.NewReport) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	ids, err := parse(in.MessageID, in.ReporterID)
+	if err != nil {
+		return err
+	}
+	row, err := r.q.ReportMessage(ctx, dbgen.ReportMessageParams{MessageID: ids[0], ReporterID: ids[1], Reason: in.Reason, Comment: in.Comment})
+	switch {
+	case err != nil:
+		return mapped("report message", err)
+	case !row.Found:
+		return domain.ErrNotFound
+	case !row.Created:
+		return domain.ErrAlreadyReported
 	}
 	return nil
 }

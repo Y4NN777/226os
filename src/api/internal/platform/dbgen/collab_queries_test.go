@@ -42,8 +42,13 @@ func TestCollabQueries(t *testing.T) {
 		{"InsertMessage", "INSERT INTO channel_messages", []any{id}, []any{other, id, "Bonjour"}, func(q *dbgen.Queries) (any, error) {
 			return q.InsertMessage(ctx, dbgen.InsertMessageParams{ChannelID: other, AuthorID: id, BodyMd: "Bonjour"})
 		}, id},
-		{"LockMessage", "FOR UPDATE", []any{other, id}, []any{id}, func(q *dbgen.Queries) (any, error) { return q.LockMessage(ctx, id) },
-			dbgen.LockMessageRow{ChannelID: other, AuthorID: id}},
+		{"LockMessage", "FOR UPDATE", []any{other, id, true}, []any{id}, func(q *dbgen.Queries) (any, error) { return q.LockMessage(ctx, id) },
+			dbgen.LockMessageRow{ChannelID: other, AuthorID: id, Hidden: true}},
+		{"GetMessageRef", "m.removed_at IS NULL AND m.hidden_at IS NULL", []any{other, id}, []any{id}, func(q *dbgen.Queries) (any, error) { return q.GetMessageRef(ctx, id) },
+			dbgen.GetMessageRefRow{ChannelID: other, AuthorID: id}},
+		{"ReportMessage", "ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING", []any{true, false}, []any{id, other, "spam", "Encore."}, func(q *dbgen.Queries) (any, error) {
+			return q.ReportMessage(ctx, dbgen.ReportMessageParams{MessageID: id, ReporterID: other, Reason: "spam", Comment: "Encore."})
+		}, dbgen.ReportMessageRow{Found: true}},
 		{"MemberUsername", "SELECT username", []any{"bob"}, []any{id}, func(q *dbgen.Queries) (any, error) { return q.MemberUsername(ctx, id) }, "bob"},
 	}
 	boom := errors.New("boom")
@@ -102,8 +107,8 @@ func TestCollabQueries(t *testing.T) {
 			rows, err := q.ListChannels(ctx, dbgen.ListChannelsParams{ProjectID: id, SignedIn: true, InTeam: false})
 			return len(rows), err
 		}},
-		{"ListMessages", "m.removed_at IS NULL", []any{id, other, id, "bob", "Bob", "Bonjour", ts, "member"}, []any{true, other, id, ts, id, int32(31)}, func(q *dbgen.Queries) (int, error) {
-			rows, err := q.ListMessages(ctx, dbgen.ListMessagesParams{InTeam: true, ChannelID: other, OnlyID: id, AfterCreated: ts, AfterID: id, RowLimit: 31})
+		{"ListMessages", "m.hidden_at IS NULL OR m.author_id = $3::uuid", []any{id, other, id, "bob", "Bob", "Bonjour", ts, true, "member"}, []any{true, other, id, id, ts, id, int32(31)}, func(q *dbgen.Queries) (int, error) {
+			rows, err := q.ListMessages(ctx, dbgen.ListMessagesParams{InTeam: true, ChannelID: other, ViewerID: id, OnlyID: id, AfterCreated: ts, AfterID: id, RowLimit: 31})
 			return len(rows), err
 		}},
 		{"ListMembers", "m.listed OR", []any{other, id, "bob", "Bob", "member", true, ts, "Docs", int32(1)}, []any{[]pgtype.UUID{other}, true, true, id, int32(4)}, func(q *dbgen.Queries) (int, error) {

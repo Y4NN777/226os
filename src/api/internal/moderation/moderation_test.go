@@ -2,6 +2,8 @@ package moderation
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -27,5 +29,35 @@ func (allowLimiter) Hit(context.Context, string, string, int, time.Duration) (bo
 func TestNewHandlerBuildsTheModule(t *testing.T) {
 	if NewHandler(fakeDB{}, allowLimiter{}, nil) == nil {
 		t.Fatal("nil handler")
+	}
+}
+
+// The limit on the kept texts is a promise: the job starts without any switch and stops when asked.
+func TestStartForgettingStops(t *testing.T) {
+	StartForgetting(t.Context(), fakeDB{}, slog.New(slog.DiscardHandler))()
+}
+
+type countingStore struct {
+	calls int
+	stop  context.CancelFunc
+}
+
+func (s *countingStore) ForgetTexts(context.Context, time.Time) (int64, error) {
+	s.calls++
+	if s.calls == 2 {
+		s.stop()
+		return 3, nil
+	}
+	return 0, errors.New("db down")
+}
+
+// A failure does not end the job: it tries again at the next tick.
+func TestForgetKeepsTrying(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	store := &countingStore{stop: cancel}
+	forget(ctx, store, time.Millisecond, time.Now, slog.New(slog.DiscardHandler))
+	if store.calls != 2 {
+		t.Fatalf("%d calls", store.calls)
 	}
 }

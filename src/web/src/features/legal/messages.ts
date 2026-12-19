@@ -44,6 +44,8 @@ export const fr = {
   'legal.privacy.keep.profile':
     'Ce que vous ajoutez au profil\u00A0: pays, langues, compétences, présentation, liens.',
   'legal.privacy.keep.progress': 'Votre avancée dans les formations.',
+  'legal.privacy.keep.reports':
+    'Vos signalements, et une copie du texte signalé\u00A0: 90 jours au plus, 30 jours après la décision.',
   'legal.privacy.keep.logs':
     'Des journaux techniques du serveur\u00A0: adresse IP, navigateur, page demandée.',
   'legal.privacy.public': 'Ce qui est public',
@@ -141,6 +143,8 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.keep.profile':
     'What you add to your profile: country, languages, skills, introduction, links.',
   'legal.privacy.keep.progress': 'Your progress in the courses.',
+  'legal.privacy.keep.reports':
+    'Your reports, and a copy of the reported text: 90 days at most, 30 days after the decision.',
   'legal.privacy.keep.logs': 'Technical server logs: IP address, browser, page requested.',
   'legal.privacy.public': 'What is public',
   'legal.privacy.public.default':
