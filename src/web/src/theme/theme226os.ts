@@ -1,6 +1,20 @@
 import { defineTheme } from '@astryxdesign/core/theme';
 import { defineSyntaxTheme } from '@astryxdesign/core/theme/syntax';
 
+/**
+ * The seven colour pairs of the content pills (mockup `.gen`): one per family of content, the same
+ * everywhere. Green means people are wanted; red is not in the list, it only means danger.
+ */
+export const kindTones = [
+  'need',
+  'question',
+  'announcement',
+  'discussion',
+  'article',
+  'resource',
+  'project',
+] as const;
+
 type Token = string | [light: string, dark: string];
 
 // Graphite & Lime (DESIGN.md section 2) mapped onto Astryx semantic token slots.
@@ -47,6 +61,21 @@ export const tokens: Record<string, Token> = {
   // The two green ribbons of the mark; the first one takes the text colour.
   '--color-brand-middle': ['#4D721D', '#86B843'],
   '--color-brand-base': ['#A9DC55', '#A9DC55'],
+  // Content pills (mockup `.g-*`), each a fill and its text: 4.5:1 or more, tested.
+  '--color-kind-need': ['#DCF2E2', '#1B3A27'],
+  '--color-kind-need-text': ['#1F6236', '#8FE0A5'],
+  '--color-kind-question': ['#E0EAFB', '#1D2F4D'],
+  '--color-kind-question-text': ['#1F4FA8', '#A5CAFF'],
+  '--color-kind-announcement': ['#FCE9C8', '#42310F'],
+  '--color-kind-announcement-text': ['#80490A', '#F6CB7C'],
+  '--color-kind-discussion': ['#E9E4FB', '#2F2858'],
+  '--color-kind-discussion-text': ['#4C3AA6', '#C8BCFF'],
+  '--color-kind-article': ['#F7E0EE', '#43203A'],
+  '--color-kind-article-text': ['#86306A', '#F5B3DC'],
+  '--color-kind-resource': ['#D7F0EC', '#12403A'],
+  '--color-kind-resource-text': ['#125F55', '#8CE0D2'],
+  '--color-kind-project': ['#DCEFBB', '#33461A'],
+  '--color-kind-project-text': ['#3C5B14', '#CDEE8F'],
   // Control heights (tokens.css: finer with a mouse, 44px and up with a finger). Astryx reads
   // these for buttons, inputs, selectors and tabs, so one change sets every page.
   '--size-element-sm': 'var(--control-sm)',
@@ -56,6 +85,7 @@ export const tokens: Record<string, Token> = {
   '--font-family-heading': 'var(--font-product)',
   '--font-family-code': 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace',
   // Product shape tokens map directly to the matching Astryx slots.
+  '--radius-element': 'var(--radius-field)',
   '--radius-container': 'var(--radius-card)',
   '--radius-page': 'var(--radius-media)',
   '--radius-full': 'var(--radius-button)',

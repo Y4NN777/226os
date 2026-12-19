@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core/theme';
-import { codeColors, theme226os, tokens } from './theme226os';
+import { codeColors, kindTones, theme226os, tokens } from './theme226os';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => {
@@ -57,6 +57,28 @@ describe('Graphite & Lime theme tokens', () => {
     const [bgLight, bgDark] = pair(bg);
     expect(contrast(fgLight, bgLight)).toBeGreaterThanOrEqual(min);
     expect(contrast(fgDark, bgDark)).toBeGreaterThanOrEqual(min);
+  });
+
+  it.each(kindTones)('writes the %s content pill at 4.5:1 or more in light and dark', (tone) => {
+    const [fgLight, fgDark] = pair(`--color-kind-${tone}-text`);
+    const [bgLight, bgDark] = pair(`--color-kind-${tone}`);
+    expect(contrast(fgLight, bgLight)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(fgDark, bgDark)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('emits the product tokens Astryx has no slot for, in both modes', () => {
+    render(<Theme theme={theme226os}>content</Theme>);
+    const css = [...document.querySelectorAll('style')].map((el) => el.textContent).join('\n');
+    expect(css).toContain('--color-brand-middle: light-dark(#4D721D, #86B843)');
+    expect(css).toContain('--color-kind-need: light-dark(#DCF2E2, #1B3A27)');
+  });
+
+  it('takes its round shapes from the approved mockup', () => {
+    const css = readFileSync('src/styles/tokens.css', 'utf8');
+    expect(css).toMatch(/--radius-card: 20px;/);
+    expect(css).toMatch(/--radius-field: 13px;/);
+    expect(css).toMatch(/--radius-media: 28px;/);
+    expect(css).toMatch(/--radius-button: 9999px;/);
   });
 
   it('sets the Astryx body size to 16px (core default is 14px)', () => {

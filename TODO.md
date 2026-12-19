@@ -628,6 +628,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
 - [x] The verification and reset e-mails name Open Stack in their subject. Tests: `identity/service/maillink_test.go`.
 - [x] Every message says Open Stack; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
+- [x] Base look: round cards and fields, quiet outline, no line under the top bar, outlined tags, one coloured pill per content type (`components/ContentPill.tsx`), contrast AA in light and dark. Tests: `theme/theme226os.test.tsx`, `components/ContentPill.test.tsx`.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 
