@@ -1,8 +1,8 @@
 # Tiseo P0 PostgreSQL Schema and Migration Design
 
-**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00012`, and `00013` since 2026-11-13 (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 P0 tables (names, constraints, indexes); the only differences were the 3 P1 tables below (no migration) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
+**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00026` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
 **Target engine:** **PostgreSQL 18** with native `uuidv7()`. **Tooling:** goose forward-only SQL migrations under root `db/migrations/`, sqlc queries under `db/queries/`, `pgx` v5.
-**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00013` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 13), and `TestUpgradeFromVersion10KeepsExistingRows` applies `00011` to `00013` on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries exist for identity, platform, rate limits, reference data, discover, search, learn, build, solve and moderation (`db/queries/`).
+**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00026` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 26), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
 
 References to other documents cite section names or IDs, not line numbers.
 
@@ -34,6 +34,9 @@ PostgreSQL remains the source of truth and initial search engine (BASE-005). Tab
 | `contribution_needs` | Status `closed` (no removal column) | Needs are closed, not deleted; moderators hide the parent project. |
 | `applications` | Soft: status `withdrawn`; never hard-deleted by users. A withdrawn row is reused when the applicant re-applies. | Preserves the unique `(user_id, contribution_need_id)` rule and the owner's audit trail. |
 | `votes` | Hard delete (user retracts vote), score adjusted in the same transaction. | A vote has no independent meaning; `DELETE /votes` exists. |
+| `setups`, `setup_files` | Hard delete by the author and by the erasure; a moderator hide is soft (`status='removed'`). | It describes a person (ADR-0023). |
+| `shared_readings` | Hard delete by the author; soft when a moderator hides it. At the erasure the published ones stay without a name. | ADR-0020. |
+| `channel_messages` | The author's removal empties the text and sets `removed_at`; a moderator hide sets `hidden_at`. | ADR-0017, ADR-0021. |
 | `content_relations` | Soft: `status='hidden'` (moderator removal, audited; restore sets `active`). | Moderation reversibility. |
 | `sessions`, `email_verifications`, `password_resets`, `idempotency_keys`, `rate_limit_buckets` | Hard delete by expiry job. | Secrets/operational data; minimal retention. |
 | join tables (`question_tags`, `user_skills`, `need_skills`, ...) | Hard delete (row is the relation). | |
@@ -124,18 +127,21 @@ erDiagram
     content_relations { uuid id PK "typed src/tgt FKs" }
 ```
 
-### 2.1 Table inventory (authoritative, 41 tables: 38 in the P0 bootstrap, 3 deferred to P1)
+### 2.1 Table inventory (authoritative, 52 tables: 50 in the migrations, 2 deferred to P1)
 
 | Domain | Tables | Count | P1 (deferred) |
 |---|---|---|---|
 | Reference / taxonomy | `countries`, `tags`, `learn_topics` | 3 | - |
-| Identity | `users`, `user_credentials`, `profiles`, `user_skills`, `sessions`, `email_verifications`, `password_resets`, `rate_limit_buckets` | 8 | - |
+| Identity | `users`, `user_credentials`, `profiles`, `user_skills`, `sessions`, `email_verifications`, `password_resets`, `rate_limit_buckets`, `username_reservations` (`00018`) | 9 | - |
+| Connect | `github_developers`, `github_developer_optouts` (`00014`), `setups`, `setup_files` (`00025`) | 4 | - |
 | Solve | `questions`, `answers`, `votes`, `question_tags`, `question_sources`, `answer_sources` | 6 | - |
 | Discover | `resource_categories`, `providers`, `resources`, `resource_countries`, `resource_sdk_languages`, `resource_sources`, `resource_tags`, `error_reports`, `resource_reviews` | 9 | `resource_reviews` |
-| Build | `projects`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `applications` | 6 | - |
-| Learn | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons`, `learn_progress` | 5 | `learn_progress` |
+| Build | `projects`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `applications`, `project_members`, `project_channels`, `channel_messages` (`00015`) | 9 | - |
+| Learn | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons`, `learn_progress`, `industry_links`, `industry_sources` (`00020`), `shared_readings` (`00021`) | 8 | `learn_progress` |
 | Cross-cutting | `content_relations`, `content_reports`, `audit_log`, `idempotency_keys` | 4 | none |
-| **Total** | | **41** | **3** |
+| **Total** | | **52** | **2** |
+
+One view, `bylines` (`00017`), gives the signature of a text: it shows no name for an account that is closing or deleted.
 
 ### 2.2 Why `content_relations` is not polymorphic
 
@@ -194,9 +200,9 @@ Semantics (`ROADMAP.md` section 10, C14):
 - `portfolio_url text NULL` and `portfolio_visibility` (`db/migrations/00016_profile_portfolio.sql`, owner request of 2026-12-19; private by default since `00019`): the link of the member's portfolio and its audience, with the rule and the default of `github_username`. `profiles_portfolio_url_ck` refuses anything but an `https://` address of at most 300 characters without a space; the API also requires a domain name and refuses an IP address, `localhost` and a user name. The server never opens the link, and neither search nor the directory reads it.
 - Author bylines on published content keep showing the username and display name whatever `profile_visibility` says; deleted accounts still show "membre supprimé" (1.1).
 - People directory (E5): a profile is listed for a caller only if the user is `active`, `profile_visibility` allows that caller, `open_to_collab = true` and `open_to_collab_visibility` allows that caller. Demo seed accounts (`provenance = 'demo'`) are listed only in `local-dev` (`include_demo`, set from `APP_ENV`). Listed fields and filters use only fields visible to the caller. Email is never selected.
-- Not decided: how suspended users are treated by `GET /profiles/{username}`.
+- A suspended, closing or deleted account answers the same 404 as an unknown username.
 
-Once this migration merges, decision 8 in section 10 ("only `projects` and profile fields carry visibility") also covers this profile-level column.
+Decision 8 in section 10 also covers this profile-level column.
 
 **`user_skills`** - user skills/technologies as tags (feeds the skills-based home feed and project needs matching). Join row: CASCADE from either side.
 
@@ -330,6 +336,12 @@ DDL: see `db/migrations/00007_build.sql`.
 
 Transitions are guarded in the service with `UPDATE applications SET status = $new ... WHERE id = $1 AND status = $expected` (zero rows = conflict `409`): `pending -> accepted | declined | withdrawn`; `withdrawn -> pending` (the applicant re-applies: the row is reused and reopened, `withdrawn_at` cleared and the message replaced; allowed **only** when the previous application was withdrawn by the applicant); `accepted` and `declined` are terminal, so there is **no re-apply after a decline**. An applicant whose application is `accepted` is the project's "collaborator" (a relationship, not a role). A transition trigger is deliberately not used (decided, section 10 item 13). "Applicant is not the project owner" and "need is open" are service rules inside the creating transaction.
 
+**Team and channels** (`00015`, ADR-0017) - `project_members` (one row per person and project, `listed` is the member's own choice), `project_channels` (`audience` `public`, `members` or `team`; one announcements and one discussion channel per project, one per need) and `channel_messages` (the text is emptied when its author removes it; `hidden_at` since `00023`).
+
+**Covers** (`00026`) - `cover_variant` (0 to 999) and `cover_family` (closed list) on `projects`, `learn_articles` and `setups`, both empty without a choice, a family never without a variant (`projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck`). The page weaves the cloth; no image is stored.
+
+**How a member works** (`00025`, ADR-0023) - `setups` (title, summary, professions, tools, steps, lesson, source, address of a public repository that is never opened) and `setup_files` (one row per text file, its kind computed from its path). Read exactly when the profile of the author is. Limits of 10 setups per member, 300 files, 200 kB a file and 2 MB in all are service rules.
+
 ### 3.6 Learn (`00008`, progress in a P1 migration)
 
 Table names follow ADR-0005 point 7 (`learn_articles`, `training_series`, `training_lessons`, `learn_progress`). Enforces: public read and authenticated publish; publishing needs a verified email (`SPEC US-LEARN-001`), mandatory original language (`SPEC US-LEARN-001`), validated level/language (`SPEC US-LEARN-001`), searchable articles (`SPEC US-LEARN-001`).
@@ -364,6 +376,8 @@ CREATE TABLE learn_progress (
 CREATE INDEX learn_progress_lesson_idx ON learn_progress (lesson_id, user_id);
 ```
 
+**« À suivre »** (`00020`, `00021`, ADR-0020) - `industry_links` holds a title, an address, the key of its source and a date, for 90 days; `industry_sources` the last try and the validators of each feed; `shared_readings` a page that a member recommends in their own words, one row per address.
+
 ### 3.7 Cross-cutting relations and moderation (`00009`)
 
 **`content_relations`** - typed links between question, resource, project and article, with real FKs (rationale in 2.2). The accepted matrix is question-resource, question-project, resource-project and article-question/resource/project; the table stores each pair in one canonical orientation (the pair CHECK below), and `created_by` must be the **author (or owner) of the item the creator was editing**, who may link **only to published public targets**; the item's author is the only member who creates a relation, and **moderators can remove it** (`status = 'hidden'`, audited). Enforces: allowed source/target types and no dangling links (`SPEC section 5`); "no pending/private target exposure" is the read rule plus the creating transaction.
@@ -374,48 +388,9 @@ Canonical orientation means a question's relations to a resource are stored once
 
 **`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message, a shared reading or, since `00025`, a setup. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
 
-```sql
-CREATE TABLE content_reports with one row per reporter and item (content_reports_once_uq); content_reports_open_idx for the queue, content_reports_target_idx to close the reports of an item, content_reports_author_idx, content_reports_handled_by_idx and content_reports_texts_idx for the erasure and the removal of old texts. channel_messages.hidden_at: hidden by a moderator. audit_log_target_type_ck also accepts message.
--- Lock risk: a new table; its foreign keys take a short SHARE ROW EXCLUSIVE lock on users. ACCESS EXCLUSIVE on channel_messages for a nullable column without default (no rewrite), and on audit_log while its wider check reads the existing rows, small at P0.
--- Data volume: at most 10 rows per member and per hour.
--- Transaction: single transaction (goose default).
--- Compatibility window: additive. The previous image does not read hidden_at: after a rollback a message hidden by a moderator would show again.
--- Restore plan: forward-only. Restore the pre-migration pg_dump -Fc backup or redeploy the previous image by digest.
--- Owner: Y4NN777
--- Design: docs/decisions/0021-reporting-member-content.md. Forward-only: no Down section.
--- +goose Up
-CREATE TABLE content_reports (
-  id          uuid PRIMARY KEY DEFAULT uuidv7(),
-  target_type text        NOT NULL,
-  target_id   uuid        NOT NULL,                  -- no foreign key: a member may delete a reading that was reported
-  author_id   uuid        NOT NULL,                  -- who wrote the item; for the erasure, never shown
-  reporter_id uuid        NOT NULL,                  -- never shown to anybody
-  reason      text        NOT NULL,
-  comment     text,                                  -- the reporter's sentence; removed with the copy
-  quote       text,                                  -- the item as it was when reported; removed after a while
-  status      text        NOT NULL DEFAULT 'open',   -- upheld: the item was hidden
-  handled_by  uuid,
-  handled_at  timestamptz,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT content_reports_author_fk FOREIGN KEY (author_id) REFERENCES users (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_reporter_fk FOREIGN KEY (reporter_id) REFERENCES users (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_handled_by_fk FOREIGN KEY (handled_by) REFERENCES users (id) ON DELETE RESTRICT,
-  CONSTRAINT content_reports_once_uq UNIQUE (reporter_id, target_type, target_id),
-  CONSTRAINT content_reports_own_ck CHECK (reporter_id <> author_id),
-  CONSTRAINT content_reports_target_type_ck CHECK (target_type IN ('message','reading')),
-  CONSTRAINT content_reports_reason_ck CHECK (reason IN ('spam','harassment','private_data','dangerous','other')),
-  CONSTRAINT content_reports_comment_ck CHECK (char_length(comment) BETWEEN 1 AND 500),
-  CONSTRAINT content_reports_quote_ck CHECK (char_length(quote) <= 4000),
-  CONSTRAINT content_reports_status_ck CHECK (status IN ('open','upheld','dismissed')),
-  CONSTRAINT content_reports_handled_ck CHECK ((status = 'open') = (handled_at IS NULL) AND (handled_at IS NULL) = (handled_by IS NULL))
-);
-CREATE INDEX content_reports_open_idx ON content_reports (created_at, id) WHERE status = 'open';
-CREATE INDEX content_reports_target_idx ON content_reports (target_type, target_id);
-CREATE INDEX content_reports_author_idx ON content_reports (author_id);
-CREATE INDEX content_reports_handled_by_idx ON content_reports (handled_by) WHERE handled_by IS NOT NULL;
-CREATE INDEX content_reports_texts_idx ON content_reports (created_at) WHERE quote IS NOT NULL OR comment IS NOT NULL;
-```
-Reporter identity is visible only to moderators (reporter privacy).
+DDL: see `db/migrations/00023_content_reports.sql`; `00025_setups.sql` widens `content_reports_target_type_ck` to `setup`.
+
+The reporter is never shown to anybody, moderators included (ADR-0021).
 
 ### 3.8 Platform support (`00004`)
 
@@ -441,7 +416,7 @@ GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER B
 
 ### 3.10 FK self-check
 
-- The 2026-11-12 diff against `db/migrations/` found the 38 P0 tables, constraint names and indexes identical to the former DDL; the three P1 tables below are the only ones without a migration.
+- The 2026-11-12 diff against `db/migrations/` found the 38 tables of that day, constraint names and indexes identical to the former DDL; `learn_progress` and `resource_reviews` are the only tables without a migration.
 - Circular references (`questions` <-> `answers`, `resources` <-> `resource_sources`, `tags` -> `users`) are broken with nullable columns plus `ALTER TABLE ... ADD CONSTRAINT` in the same migration file; neither needs `DEFERRABLE`.
 - Every FK column has an index (leading column of a PK/UNIQUE or an explicit index). Review the FK-index list again once EXPLAIN evidence is captured.
 
@@ -463,6 +438,10 @@ GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER B
 | Application unique per user + need; no duplicate on second click | UNIQUE | `applications_user_need_uq` | `SPEC US-BUILD-001`, `SPEC section 5` |
 | Content relation: allowed types, no dangling links | typed FKs + CHECKs | `content_relations_pair_ck`, `content_relations_source_ck`, `content_relations_target_ck`, `content_relations_uq` | `SPEC section 5` |
 | Article/series original language recorded; level valid | NOT NULL + CHECK | `learn_articles_language_ck`, `learn_articles_level_ck` | `SPEC US-LEARN-001` |
+| One report per person and item; nobody reports their own | UNIQUE, CHECK | `content_reports_once_uq`, `content_reports_own_ck` | ADR-0021 |
+| A closing account has an erasure date, and only then | CHECK | `users_closing_ck` | ADR-0019 |
+| One shared reading per address | UNIQUE | `shared_readings_url_uq` | ADR-0020 |
+| A cover is a known cloth and family | CHECK | `projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck` | `00026` |
 | One progress row per user + lesson | PK | `learn_progress_pk` | PRD 5.9 (P1), ADR-0005 |
 | Lesson order unique per series | deferrable UNIQUE | `training_lessons_position_uq` | ADR-0005 point 7 |
 | Single-use hashed tokens | UNIQUE hash + `consumed_at` guard | `*_token_uq` | `G0 register (archived)`, `AUTHORIZATION_MATRIX` |
@@ -472,7 +451,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 
 ## 5. Initial migration plan
 
-**ADR-0005 is accepted and P0 implementation is authorized (ADR-0001). Files `00001` to `00010` below exist in `db/migrations/` since B0 bootstrap (PR #24) and are immutable. `00011` and `00012` are the E2 and C14b files. The row marked PLANNED is not written yet.** Tool: goose, plain SQL, forward-only: no `-- +goose Down` section; CI rejects one. Sequential names `NNNNN_<slug>.sql` per ADR-0005 point 3. Every file begins with the header required by the migration policy (6.1): purpose, tables/indexes, lock risk, volume, transaction behaviour, compatibility window, restore plan, owner (`Y4NN777` under ADR-0002; `mibienpanjoe` for `00011` and `00012`).
+**ADR-0005 is accepted and P0 implementation is authorized (ADR-0001). Files `00001` to `00010` below exist in `db/migrations/` since B0 bootstrap (PR #24) and are immutable. `00011` to `00026` followed. Only the row marked Deferred is not written yet.** Tool: goose, plain SQL, forward-only: no `-- +goose Down` section; CI rejects one. Sequential names `NNNNN_<slug>.sql` per ADR-0005 point 3. Every file begins with the header required by the migration policy (6.1): purpose, tables/indexes, lock risk, volume, transaction behaviour, compatibility window, restore plan, owner (`Y4NN777` under ADR-0002; `mibienpanjoe` for `00011` and `00012`).
 
 | File | Contents | Lock / impact notes |
 |---|---|---|
@@ -490,6 +469,8 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00011_taxonomy_ai_topics` | 5 `learn_topics`, 3 `resource_categories`, 4 relabels (3.1, 3.4); no deletions | `INSERT`/`UPDATE` on small reference tables. Not in `00002` (immutable). |
 | `00012_profile_visibility` | `profiles.profile_visibility` with its named CHECK (3.2) | Constant-default `ADD COLUMN` (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECK scans `profiles`, small at P0. Separate file from E2; not in `00003`. |
 | `00013_error_report_source` | `error_reports.source_id` with a composite FK to `resource_sources (id, resource_id)` (S2 error reports, PR #96) | Lock notes in the migration header. Correction (issue #117 note, 2026-11-14): adding the foreign key takes the SHARE ROW EXCLUSIVE lock on **both** tables, `error_reports` and the referenced `resource_sources`, not only on `error_reports` as the header says; both locks are short (the new column is NULL everywhere, so validation is trivial). The merged migration stays unchanged (immutable). |
+| `00014_github_developers` | `github_developers` (daily snapshot of public committers.top data, per country) and `github_developer_optouts`; `profiles_github_lower_idx` (ADR-0016) | Two new tables; `CREATE INDEX` on `profiles` blocks its writes for milliseconds, small at P0. |
+| `00015_project_channels` | `project_members`, `project_channels`, `channel_messages` (ADR-0017) | New tables, and a backfill: two channels per project, one per need, one member per accepted application. |
 | `00016_profile_portfolio` | `profiles.portfolio_url`, `profiles.portfolio_visibility` with their named CHECKs (3.2) | Nullable column and constant default (no rewrite, short `ACCESS EXCLUSIVE` lock); the CHECKs scan `profiles`, small at P0. |
 | `00017_account_closing` | `users.erase_after`, the `closing` status, `users_closing_ck`, `users_erase_after_idx`, view `bylines` (ADR-0019) | `ACCESS EXCLUSIVE` on `users` for two checks that scan it, small at P0. No row is written. |
 | `00018_username_reservations` | `username_reservations` (ADR-0019): keyed hash of the username of an erased account and its end date, one year | New table, no foreign key. |
@@ -502,7 +483,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00025_setups` | `setups` and `setup_files` (ADR-0023), and `content_reports_target_type_ck` and `audit_log_target_type_ck` accept `setup` | Two new tables; `ACCESS EXCLUSIVE` on `content_reports` and `audit_log` while their checks read the rows, small at P0. The erasure deletes the rows. |
 | `00026_covers` | `cover_variant` and `cover_family` on `projects`, `learn_articles` and `setups`: the cloth the author chose, both empty without a choice | `ACCESS EXCLUSIVE` on the three tables while `projects_cover_ck`, `learn_articles_cover_ck` and `setups_cover_ck` read the rows, small at P0. No row is written. The families are the closed list of `CoverFamily` in the contract. |
 
-Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
+Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
 Cross-file rules: foreign keys to populated tables are added `NOT VALID` then `VALIDATE CONSTRAINT`; destructive changes (drop column/table, type narrowing) follow expand/contract with a backup/restore plan and a human-approved ADR (`AGENTS.md`, `AGENTS.md`); each migration is exercised on a fresh database and on upgrade-from-previous in CI; releases run a dry run and verify a backup first (`docs/SHIP.md`); an application rollback never undoes a data migration (`docs/SHIP.md`).
 
@@ -513,8 +494,8 @@ Migration headers document purpose, tables/indexes, lock risk, data volume, tran
 **IMPLEMENTED (PR #215, 2026-11-15):** `db/seeds/` holds the demo fixtures (contract in `db/seeds/README.md`) and `make seed` runs them; the rules below are the accepted design they follow. Owner decision 2026-11-15: seeds run in `local-dev` and `staging-test`, never in `production-live` (ROADMAP section 14).
 
 - Seeds live in `db/seeds/`, **separate from migrations**, as deterministic SQL with **fixed UUIDs** (no `now()` or random values; timestamps are literal) so two runs on an empty database produce identical rows. Reference data (countries, topics, categories) is a migration, not a seed.
-- Everything seeded is **fictional and clearly marked**: every root row carries `provenance = 'demo'` (`users`, `tags`, `providers`, `resources`, `questions`, `answers`, `projects`, `learn_articles`, `training_series`); demo accounts use the reserved `@demo.226os.invalid` email domain and `demo-` usernames; URLs point only to `example.org`; the UI shows a demo badge for `provenance = 'demo'`. No real person, company, provider endorsement, contribution, price/quota/benchmark or verification is implied. A demo resource may be `verified` only against a visibly fictional `example.org` source; demo data must never be presented as real activity or reputation.
-- Seeds run only in `local-dev` and `staging-test` (ADR-0005 point 17). They never run automatically, and never in `production-live`: the seed command refuses unless the environment name allows it, and a CI/release check asserts `SELECT count(*) FROM <root tables> WHERE provenance = 'demo'` is `0` against a production-live database (and that no `@demo.226os.invalid` account exists). Seeds are `provenance = 'demo'` and run only in `local-dev` and `staging-test`. A demo account in production is not part of `db/seeds/` and would need its own explicit owner decision.
+- Everything seeded is **fictional and clearly marked**: every root row carries `provenance = 'demo'` (`users`, `tags`, `providers`, `resources`, `questions`, `answers`, `projects`, `learn_articles`, `training_series`); demo accounts use the reserved `@demo.tiseo.invalid` email domain and `demo-` usernames; URLs point only to `example.org`; the UI shows a demo badge for `provenance = 'demo'`. No real person, company, provider endorsement, contribution, price/quota/benchmark or verification is implied. A demo resource may be `verified` only against a visibly fictional `example.org` source; demo data must never be presented as real activity or reputation.
+- Seeds run only in `local-dev` and `staging-test` (ADR-0005 point 17). They never run automatically, and never in `production-live`: the seed command refuses unless the environment name allows it, and a CI/release check asserts `SELECT count(*) FROM <root tables> WHERE provenance = 'demo'` is `0` against a production-live database (and that no `@demo.tiseo.invalid` account exists). Seeds are `provenance = 'demo'` and run only in `local-dev` and `staging-test`. A demo account in production is not part of `db/seeds/` and would need its own explicit owner decision.
 - The prototype data in `prototypes/html/assets/data/*.js` (fictional people, 9 countries, categories, questions, resources, projects, the AI series) is a UX/shape reference for fixtures only; it is not imported as-is and never presented as real.
 - Purging demo data is a dev-only script deleting in reverse dependency order (all content FKs are `RESTRICT`); it is not a migration.
 - Seed ownership: the owner (`Y4NN777`, ADR-0002) curates and reviews demo content.
@@ -571,7 +552,7 @@ Dynamic `ORDER BY` is never built from user input; sort options map to a fixed a
 | 5 | Search scope | Questions, resources, projects and Learn articles; SPEC and CONTRACTS amended |
 | 6 | `session_events` | Dropped: `sessions.revoked_reason` plus `audit_log` |
 | 7 | Tags | Free-form, lowercase slug of at most 32 characters, max 5 per item, moderators merge/rename (P1 operation) |
-| 8 | Visibility columns | Only `projects` (public/private) and profile fields carry visibility; every other entity is public iff `status = 'published'` |
+| 8 | Visibility columns | `projects` (public/private), profiles and their fields, and project channels (`audience`, ADR-0017) carry visibility; a setup follows the profile of its author (ADR-0023, proposed); every other entity is public iff `status = 'published'` |
 | 9 | Profile defaults | Public for name and username; private for skills, country, bio, GitHub, portfolio and languages since `00019` (2026-12-19, public before); email never public |
 | 10 | Projects without GitHub URL and private URL uniqueness | Only `stage = 'idea'` may omit the URL; the URL uniqueness is across non-removed projects (the existence oracle for private projects is accepted at P0 and revisited in the post-P0 review) |
 | 11 | Votes | Up and down; self-vote forbidden (403 `SELF_VOTE_FORBIDDEN`) |
@@ -586,8 +567,8 @@ Dynamic `ORDER BY` is never built from user input; sort options map to a fixed a
 | 20 | `questions_id_author_uq` | Dropped |
 | 21 | db location | Root `db/` (DEV.md fixed) |
 | 22 | Erasure | Credentials, sessions and profile personal data deleted within 30 days; authored public content kept as "membre supprimé" |
-| 23 | Moderator scope | Global `moderator` role limited to hide/restore and error-report resolution; no per-domain scopes |
+| 23 | Moderator scope | Global `moderator` role limited to hide/restore, error-report resolution and decisions on reported items (ADR-0021); no per-domain scopes |
 
 ## 11. Approval record
 
-ADR-0005 is ACCEPTED (2026-11-11, `Y4NN777`). The items above, the table notes in section 3 and the migration plan in section 5 are the approved design. Migrations `00001` to `00012` run on a fresh PostgreSQL 18 database in the pgtest integration suite, and the upgrade from version 10 is `TestUpgradeFromVersion10KeepsExistingRows` (see the header). The relevance dataset and EXPLAIN evidence, and the restore drill, remain G6 and G7 evidence that is NOT RUN as of 2026-11-12.
+ADR-0005 is ACCEPTED (2026-11-11, `Y4NN777`). The items above, the table notes in section 3 and the migration plan in section 5 are the approved design. Migrations `00001` to `00026` run on a fresh PostgreSQL 18 database in the pgtest integration suite, and the upgrade from version 10 is `TestUpgradeFromVersion10KeepsExistingRows` (see the header). The relevance dataset and EXPLAIN evidence, and the restore drill, remain G6 and G7 evidence.
