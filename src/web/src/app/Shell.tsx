@@ -21,10 +21,9 @@ import {
   SideNavRenderContext,
   SideNavSection,
 } from '@astryxdesign/core/SideNav';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { TopNav } from '@astryxdesign/core/TopNav';
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Outlet, useRouterState } from '@tanstack/react-router';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Brand } from '../components/Brand';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
@@ -36,14 +35,13 @@ import {
   PanelLeftIcon,
   MoonIcon,
   PlusIcon,
-  SearchIcon,
   SettingsIcon,
   SunIcon,
   UserIcon,
   UserPlusIcon,
-  XIcon,
 } from '../components/icons';
 import { LandingLayout } from '../features/landing/LandingChrome';
+import { QuickSearch } from '../features/search/QuickSearch';
 import { useI18n } from '../i18n/I18nProvider';
 import { locales, type Locale } from '../i18n/messages';
 import { useResolvedTheme, useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
@@ -63,115 +61,10 @@ import { useSession, useSignOut } from './session';
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
 const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
-/** Site-wide search: submitting goes to the search page with the query (`/recherche?q=`). */
-function HeaderSearch({
-  onSubmit,
-  onEscape,
-}: { onSubmit?: () => void; onEscape?: () => void } = {}) {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const [value, setValue] = useState('');
-  return (
-    <form
-      role="search"
-      aria-label={t('shell.search')}
-      className="shell-search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const q = value.trim();
-        onSubmit?.();
-        void navigate({ to: '/recherche', search: q ? { q } : {} });
-      }}
-    >
-      <TextInput
-        type="search"
-        label={t('shell.search')}
-        isLabelHidden
-        placeholder={t('shell.search')}
-        startIcon={SearchIcon}
-        value={value}
-        onChange={setValue}
-        htmlName="q"
-        enterKeyHint="search"
-        autoComplete="off"
-        width="100%"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && onEscape) {
-            event.preventDefault();
-            onEscape();
-          }
-        }}
-      />
-    </form>
-  );
-}
-
-/** The full search field stays in the desktop top bar. */
-function DesktopSearch() {
+/** The site search, once: centred on a desktop, beside the account on a phone. */
+function SearchSlot({ on }: { on: 'desktop' | 'phone' }) {
   const { isMobile } = useAppShellMobile();
-  return isMobile ? null : <HeaderSearch />;
-}
-
-/**
- * On a phone, one icon opens a search overlay in the single-row header. Escape closes it and
- * returns focus to the icon, matching the landing header's compact rhythm without hiding search.
- */
-function MobileHeaderSearch() {
-  const { t } = useI18n();
-  const { isMobile } = useAppShellMobile();
-  const [isOpen, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      panel.current?.querySelector<HTMLInputElement>('input')?.focus();
-    }
-  }, [isOpen]);
-
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => {
-      trigger.current?.focus();
-    });
-  };
-
-  if (!isMobile) return null;
-  return (
-    <span className="shell-mobile-search">
-      <IconButton
-        ref={trigger}
-        variant="ghost"
-        label={t('shell.search')}
-        icon={<Icon icon={SearchIcon} size="md" />}
-        aria-hidden={isOpen || undefined}
-        aria-expanded={isOpen}
-        aria-controls="shell-mobile-search-panel"
-        tabIndex={isOpen ? -1 : undefined}
-        onClick={() => {
-          setOpen(true);
-        }}
-      />
-      {isOpen ? (
-        <div ref={panel} id="shell-mobile-search-panel" className="shell-mobile-search-panel">
-          <HeaderSearch
-            onSubmit={() => {
-              setOpen(false);
-            }}
-            onEscape={close}
-          />
-          <IconButton
-            variant="ghost"
-            label={t('shell.search.close')}
-            icon={<Icon icon={XIcon} size="md" />}
-            aria-expanded="true"
-            aria-controls="shell-mobile-search-panel"
-            onClick={close}
-          />
-        </div>
-      ) : null}
-    </span>
-  );
+  return isMobile === (on === 'phone') ? <QuickSearch /> : null;
 }
 
 function ThemeToggle() {
@@ -640,10 +533,10 @@ export function Shell() {
             label={t('nav.top')}
             className="shell-topnav"
             heading={<Brand />}
-            centerContent={<DesktopSearch />}
+            centerContent={<SearchSlot on="desktop" />}
             endContent={
               <span className="shell-actions">
-                <MobileHeaderSearch />
+                <SearchSlot on="phone" />
                 <ThemeToggle />
                 <AccountArea onSignOut={onSignOut} />
                 <AskButton />

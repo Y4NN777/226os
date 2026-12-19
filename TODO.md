@@ -569,6 +569,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] `TagField`: tags and skills with suggestions, in the question, article and project need forms.
 - [x] Country, languages and skills chosen by name in the profile checklist and the Connect filters.
 - [x] `MarkdownField`: one editor for questions, answers and articles, with marks, a faithful preview and pasted code put in a block.
+- [x] `QuickSearch`: Ctrl K (or "/") opens pages, actions and the first results; it replaces the header field and the phone overlay.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

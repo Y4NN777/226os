@@ -50,18 +50,6 @@
     min-width: calc(var(--shell-sidebar-width) - var(--shell-gutter) - 4px);
   }
 }
-.shell-search {
-  width: 460px;
-  max-width: 100%;
-}
-@media (min-width: 768px) and (max-width: 1099px) {
-  .shell-topnav .shell-search {
-    width: 260px;
-  }
-}
-.shell-search .astryx-text-input {
-  min-height: var(--size-element-md);
-}
 .shell-actions,
 .shell-auth {
   display: flex;
@@ -339,26 +327,6 @@
   .shell-sign-up {
     min-height: var(--size-element-md);
     padding-inline: var(--sp-3);
-  }
-  .shell-mobile-search {
-    display: inline-flex;
-  }
-  /* Open search replaces the row without changing its height. */
-  .shell-mobile-search-panel {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    box-sizing: border-box;
-    padding: var(--sp-2) var(--shell-gutter);
-    background: var(--color-background-surface);
-  }
-  .shell-mobile-search-panel .shell-search {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
   }
   .shell-drawer-preferences {
     padding: var(--sp-2) var(--sp-3);

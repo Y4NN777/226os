@@ -126,3 +126,106 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* ---------- Site search: the top bar button and the Ctrl K palette ---------- */
+.quick-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  width: 460px;
+  max-width: 100%;
+  min-height: var(--control-md);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--color-border-emphasized);
+  border-radius: var(--radius-button);
+  background: var(--color-background-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+}
+.quick-trigger:hover {
+  border-color: color-mix(in srgb, var(--color-text-primary) 35%, var(--color-border-emphasized));
+}
+.quick-trigger:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
+}
+.quick-trigger svg,
+.quick-item svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.quick-trigger-text {
+  flex: 1;
+}
+.quick-trigger kbd {
+  padding: 2px var(--sp-2);
+  border-radius: 6px;
+  background: var(--color-background-muted);
+  font-family: var(--font-family-code);
+  font-size: 0.75rem;
+}
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.quick-item svg {
+  color: var(--color-text-secondary);
+}
+.quick-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .quick-trigger {
+    width: 260px;
+  }
+}
+/* Phone: the icon alone, next to the account. */
+@media (max-width: 767px) {
+  .quick-trigger {
+    justify-content: center;
+    width: var(--control-md);
+    margin-inline-start: auto;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--color-text-primary);
+  }
+  .quick-trigger-text,
+  .quick-trigger kbd {
+    display: none;
+  }
+}
+/* No keyboard, no shortcut to teach. */
+@media (pointer: coarse) {
+  .quick-trigger kbd {
+    display: none;
+  }
+}
+
+/* Anchored at the top, so the dialog does not move when the results change its height. */
+.quick-palette {
+  margin-block: 12dvh auto;
+}
+/* The only field of a modal, focused from the start: the caret is enough. */
+.quick-palette input:focus-visible {
+  outline: none;
+}
+@media (max-width: 767px) {
+  .quick-palette {
+    margin-block-start: var(--sp-4);
+  }
+}
+@media (pointer: coarse) {
+  .quick-palette .astryx-command-palette-footer {
+    display: none;
+  }
+}

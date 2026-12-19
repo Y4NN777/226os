@@ -59,8 +59,8 @@ describe('Shell', () => {
     const header = topBar();
     expect(within(header).getByRole('link', { name: '226os' })).toBeInTheDocument();
     expect(within(header).getByRole('button', { name: 'Rechercher sur le site' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
+      'aria-haspopup',
+      'dialog',
     );
     expect(within(header).getByRole('link', { name: 'Créer un compte' })).toHaveAttribute(
       'href',
@@ -68,47 +68,6 @@ describe('Shell', () => {
     );
     expect(within(header).queryByRole('link', { name: 'Se connecter' })).not.toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: 'Préférences' })).not.toBeInTheDocument();
-    expect(within(header).queryByRole('searchbox')).not.toBeInTheDocument();
-  });
-
-  it('opens the phone search, closes it on Escape and returns focus to its trigger', async () => {
-    setLanguages(['fr-FR']);
-    mockApi();
-    stubPhone();
-    await renderApp('/parametres');
-    await screen.findByRole('navigation', { name: 'Barre du site' });
-    const header = topBar();
-    const trigger = within(header).getByRole('button', { name: 'Rechercher sur le site' });
-    const user = userEvent.setup({ delay: null });
-    await user.click(trigger);
-    const input = within(header).getByRole('searchbox', { name: 'Rechercher sur le site' });
-    expect(input).toHaveFocus();
-    await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(within(header).queryByRole('searchbox')).not.toBeInTheDocument();
-    });
-    await waitFor(() => {
-      expect(trigger).toHaveFocus();
-    });
-  });
-
-  it('submits the phone search from its overlay', async () => {
-    setLanguages(['fr-FR']);
-    mockApi();
-    stubPhone();
-    const { router } = await renderApp('/parametres');
-    await screen.findByRole('navigation', { name: 'Barre du site' });
-    const header = topBar();
-    const user = userEvent.setup({ delay: null });
-    await user.click(within(header).getByRole('button', { name: 'Rechercher sur le site' }));
-    await user.type(
-      within(header).getByRole('searchbox', { name: 'Rechercher sur le site' }),
-      ' webhook {Enter}',
-    );
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/recherche');
-    });
-    expect(router.state.location.search).toEqual({ q: 'webhook' });
     expect(within(header).queryByRole('searchbox')).not.toBeInTheDocument();
   });
 
@@ -382,38 +341,15 @@ describe('Shell', () => {
   it('links Discover as a live pillar and offers search from the top bar', async () => {
     setLanguages(['fr-FR']);
     mockApi();
-    const { router } = await renderApp('/parametres');
+    await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
     expect(within(primaryNav()).getByRole('link', { name: 'Découvrir' })).toHaveAttribute(
       'href',
       '/discover',
     );
-    // The top bar holds the search field itself (prototype shell), not a link to the page.
-    const search = screen.getByRole('search', { name: 'Rechercher sur le site' });
-    await userEvent
-      .setup({ delay: null })
-      .type(
-        within(search).getByRole('searchbox', { name: 'Rechercher sur le site' }),
-        ' webhook {Enter}',
-      );
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/recherche');
-    });
-    expect(router.state.location.search).toEqual({ q: 'webhook' });
-  });
-
-  it('opens the search page without a query when the top bar field is empty', async () => {
-    setLanguages(['fr-FR']);
-    mockApi();
-    const { router } = await renderApp('/parametres');
-    await screen.findByRole('link', { name: 'Se connecter' });
-    await userEvent
-      .setup({ delay: null })
-      .type(screen.getByRole('searchbox', { name: 'Rechercher sur le site' }), '{Enter}');
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/recherche');
-    });
-    expect(router.state.location.search).toEqual({});
+    expect(
+      within(topBar()).getByRole('button', { name: 'Rechercher sur le site' }),
+    ).toBeInTheDocument();
   });
 
   it('shows the 226os logo as the link home', async () => {
