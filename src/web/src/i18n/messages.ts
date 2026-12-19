@@ -1,5 +1,6 @@
 import * as assistant from '../features/assistant/messages';
 import * as build from '../features/build/messages';
+import * as collab from '../features/collab/messages';
 import * as connect from '../features/connect/messages';
 import * as discover from '../features/discover/messages';
 import * as home from '../features/home/messages';
@@ -290,6 +291,7 @@ const fr = {
   ...solve.fr,
   ...assistant.fr,
   ...build.fr,
+  ...collab.fr,
   ...profile.fr,
   ...connect.fr,
 };
@@ -306,8 +308,8 @@ const en: Record<MessageKey, string> = {
   ...home.en,
   ...solve.en,
   ...assistant.en,
-  ...assistant.en,
   ...build.en,
+  ...collab.en,
   ...profile.en,
   ...connect.en,
 };
@@ -326,6 +328,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   solve.fr,
   assistant.fr,
   build.fr,
+  collab.fr,
   profile.fr,
   connect.fr,
 ];
