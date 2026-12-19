@@ -19,6 +19,7 @@ import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
+import { supportMail } from '../../components/support';
 import { TagField, toSlug } from '../../components/TagField';
 import { languageOptions, tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -190,16 +191,19 @@ function ExternalFooter({ generatedAt }: { generatedAt: string }) {
     month: 'long',
     year: 'numeric',
   }).format(new Date(generatedAt));
+  // ADR-0016 point 6: a private mail, never a public issue. Null while the mailbox is not open.
+  const removal = supportMail('Retrait de l’annuaire Connect');
   return (
     <Text as="p" type="supporting">
       <span>{t('connect.external.footer', { date })}</span> ·{' '}
-      <Link href={OPT_OUT_URL}>{t('connect.external.optout')}</Link>
+      {removal ? (
+        <Link href={removal}>{t('connect.external.optout')}</Link>
+      ) : (
+        <span>{t('connect.external.optout.closed')}</span>
+      )}
     </Text>
   );
 }
-
-/** Opt-out requests (ADR-0016 point 6) go privately to support, never to a public issue. */
-const OPT_OUT_URL = `mailto:support@226os.tech?subject=${encodeURIComponent('Retrait de l’annuaire Connect')}`;
 
 /**
  * `connect`: the people directory, filtered by the URL. Members open to collaboration come first; public

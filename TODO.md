@@ -670,7 +670,9 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] One way to write a person in the team, the landing, the account menu and the welcome; a deleted account has no way to be removed from a team. Tests: `collab/Team.test.tsx`.
 - [x] The assistant prompt and the `mailcheck` mail name Open Stack. Tests: `assistant/domain/domain_test.go`, `app/mailcheck_test.go`.
 - [x] One helper writes a person on every page, projects and home included; a test refuses a second rule. Tests: `components/oneName.test.ts`.
-- [ ] `support@226os.tech` receives nothing (no MX record on 2026-12-19): Connect still offers it to ask for a removal (ADR-0016).
+- [x] The team's mailbox is declared once and shown nowhere until it works (`components/support.ts`). Tests: `support.test.ts`, `ConnectPage.github.test.tsx`.
+- [x] « Vos données » reads whether deletion is open and asks for the password only then. Tests: `YourData.test.tsx`.
+- [ ] Owner: open `support@226os.tech` (no MX record on 2026-12-19), then set `works` to true. Until then nobody can ask to be removed from Connect (ADR-0016).
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 

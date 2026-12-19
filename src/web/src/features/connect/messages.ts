@@ -35,6 +35,7 @@ export const fr = {
   'connect.external.join': 'C’est vous\u00A0? Rejoignez Open Stack',
   'connect.external.footer': 'Source\u00A0: committers.top · généré le {date}',
   'connect.external.optout': 'Demander le retrait',
+  'connect.external.optout.closed': 'Le retrait ne peut pas encore être demandé depuis le site.',
 } as const;
 
 /** English messages; the type forces the same keys as `fr`. */
@@ -72,4 +73,5 @@ export const en: Record<keyof typeof fr, string> = {
   'connect.external.join': 'Is this you? Join Open Stack',
   'connect.external.footer': 'Source: committers.top · generated on {date}',
   'connect.external.optout': 'Ask to be removed',
+  'connect.external.optout.closed': 'Removal cannot be asked for from the site yet.',
 };

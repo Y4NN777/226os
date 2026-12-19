@@ -58,13 +58,11 @@ describe('ConnectPage GitHub developers', () => {
     expect(
       screen.getByText(/^Source\s: committers\.top · généré le 14 novembre 2026$/),
     ).toBeVisible();
-    // A private channel: a mail to support, never a public issue.
-    const optout = screen.getByRole('link', { name: /^Demander le retrait/ });
-    expect(optout).toHaveAttribute(
-      'href',
-      'mailto:support@226os.tech?subject=Retrait%20de%20l%E2%80%99annuaire%20Connect',
-    );
-    expect(optout).not.toHaveAttribute('target');
+    // Nobody receives the mail of the site yet: no link that leads nowhere.
+    expect(
+      screen.getByText('Le retrait ne peut pas encore être demandé depuis le site.'),
+    ).toBeVisible();
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
     // Members keep their own list, first.
     expect(screen.getByRole('list', { name: 'Membres' })).toContainElement(
       screen.getByRole('link', { name: 'Awa Traoré' }),
