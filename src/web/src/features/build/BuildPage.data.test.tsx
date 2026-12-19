@@ -32,7 +32,7 @@ describe('BuildPage stage and country', () => {
     mockApi({
       'GET /projects': () => page([project({ stage: 'active', country_code: 'BF' }), second]),
     });
-    await renderApp('/build');
+    await renderApp('/build?view=list');
     const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
     const scope = within(row as HTMLElement);
     expect(scope.getByText('Actif')).toBeVisible();
@@ -49,7 +49,7 @@ describe('BuildPage stage and country', () => {
   it('names the stage in English', async () => {
     setLanguages(['en-US']);
     mockApi({ 'GET /projects': () => page([project({ stage: 'maintained' })]) });
-    await renderApp('/build');
+    await renderApp('/build?view=list');
     const row = (await screen.findByRole('link', { name: 'kora-sdk' })).closest('li');
     expect(within(row as HTMLElement).getByText('Maintenance')).toBeVisible();
   });

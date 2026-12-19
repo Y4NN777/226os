@@ -197,37 +197,272 @@
   }
 }
 
-/* Repository preview (GitHub social image, 2:1). Fixed box so nothing shifts while it loads; the
-   monogram tile replaces it when there is no preview or it fails. */
-.build-thumb {
-  flex: none;
+/* Covers: the woven cloth of a project, in a fixed box. */
+.build-cover {
+  position: relative;
   display: block;
-  width: 96px;
-  height: 48px;
-  object-fit: cover;
-  border-radius: var(--radius-media);
-  background: var(--color-background-muted);
+  overflow: hidden;
+  aspect-ratio: 2;
 }
-.build-thumb-lg {
+.build-cover svg {
+  display: block;
   width: 100%;
-  max-width: 320px;
-  height: auto;
-  aspect-ratio: 2 / 1;
-  border-radius: var(--radius-media);
+  height: 100%;
+}
+.build-cover b {
+  position: absolute;
+  left: 5%;
+  bottom: 9%;
+  max-width: 88%;
+  overflow: hidden;
+  padding: 0.35em 0.8em;
+  border-radius: var(--radius-button);
+  background: var(--color-night-canvas);
+  color: var(--color-night-text);
+  font-size: 0.8125rem;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.build-cover-mini {
+  flex: none;
+  width: 84px;
+  border-radius: 8px;
+}
+.build-cover-page {
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+}
+.build-cover-page b {
+  font-size: 1.125rem;
 }
 
-/* Card view: the preview takes the card's width at 2:1; without one, the tile sits in the same box. */
-.build-thumb-card {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2 / 1;
-  border-radius: var(--radius-media);
+/* Project cards: the same card as the public home page. */
+.build-grid-frame {
+  container-type: inline-size;
 }
-.build-thumb-fallback {
+.build-grid {
   display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  border-radius: var(--radius-card);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 560px) {
+  .build-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 960px) {
+  .build-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.build-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--color-background-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.build-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 15px;
+}
+.build-card h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.build-card h3 a {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+/* The title link covers the card, so the whole card opens the project. */
+.build-card h3 a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+.build-card h3 a:focus-visible {
+  outline: 0;
+}
+.build-card:has(h3 a:focus-visible) {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 3px;
+}
+.build-card p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.build-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.build-people {
+  display: inline-flex;
+  align-items: center;
+}
+.build-people > * + * {
+  margin-inline-start: -7px;
+}
+.build-people > [aria-hidden='true']:not(.ui-avatar-wrap) {
+  margin-inline-start: 4px;
+}
+.build-seeks {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 6px;
+  border-radius: var(--radius-button);
+  background: var(--color-success-muted);
+  color: var(--color-on-success-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.build-seeks svg {
+  width: 14px;
+  height: 14px;
+}
+.build-card-foot > .build-seeks,
+.build-card-foot > .build-seeks-none {
+  margin-inline-start: auto;
+}
+.build-seeks-none {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* Technologies of the page, one at a time. */
+.build-techs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.build-techs button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  cursor: pointer;
+}
+.build-techs button[aria-pressed='true'] {
   background: var(--color-background-muted);
+}
+.build-techs button:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .build-techs button {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .build-card {
+    transition:
+      transform var(--duration-base) var(--ease-reveal),
+      box-shadow var(--duration-base) var(--ease-reveal);
+  }
+  .build-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 1px var(--color-border),
+      0 18px 34px -22px rgb(0 0 0 / 0.45);
+  }
+  .build-card .build-cover svg {
+    transition: transform 600ms var(--ease-reveal);
+  }
+  .build-card:hover .build-cover svg {
+    transform: scale(1.035);
+  }
+}
+
+/* Project page: the cover beside the title on a wide page, above it on a phone. */
+.build-project > .ui-page-header .ui-page-header-id {
+  display: grid;
+  gap: 22px;
+  align-items: center;
+}
+.build-project > .ui-page-header .ui-page-header-media {
+  display: block;
+}
+.build-project > .ui-page-header .ui-page-header-subtitle {
+  max-width: 48ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+@container (min-width: 760px) {
+  .build-project > .ui-page-header .ui-page-header-id {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+.build-project-facts {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+/* The pages of a project, as pills: the current one sits on a whole surface. */
+.build-tabs {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.build-tabs a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-md);
+  padding: 0 15px;
+  border-radius: var(--radius-button);
+  color: var(--color-text-secondary);
+  font-weight: 550;
+  text-decoration: none;
+}
+.build-tabs a:hover,
+.build-tabs a[aria-current] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+}
+.build-tabs-count {
+  margin-inline-start: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.build-tabs a:focus-visible {
+  outline-offset: -2px;
 }

@@ -551,6 +551,40 @@ function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => vo
   );
 }
 
+/** How many open needs the presentation of a project shows before it links to the others. */
+const SUMMARY = 4;
+
+/** The first open needs, on the presentation of a project. Nothing at all when it is not looking for anybody. */
+export function OpenNeeds({
+  projectId,
+  viewer,
+}: {
+  projectId: string;
+  viewer: 'owner' | 'member' | 'anonymous';
+}) {
+  const { t } = useI18n();
+  const needs = useNeeds(projectId);
+  const open = (needs.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    (need) => need.status === 'open',
+  );
+  if (open.length === 0) return null;
+  return (
+    <Section
+      id="besoins"
+      title={t('project.seeks.title')}
+      titleId="project-needs-heading"
+      actions={<Link href={`/build/${projectId}?tab=needs`}>{t('project.seeks.all')}</Link>}
+    >
+      {viewer === 'anonymous' ? <SignInHint projectId={projectId} /> : null}
+      <ul className="build-needs">
+        {open.slice(0, SUMMARY).map((need) => (
+          <NeedItem key={need.id} need={need} projectId={projectId} viewer={viewer} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
 /**
  * The contribution needs of a project. Everyone reads them; a member can apply with a message, the owner can add
  * needs, and an anonymous visitor is told an account is needed. The viewer role only decides what is shown: the
@@ -614,6 +648,11 @@ export function Needs({
             <NeedItem key={need.id} need={need} projectId={projectId} viewer={viewer} />
           ))}
         </ul>
+      ) : null}
+      {viewer !== 'owner' && anyOpen ? (
+        <Text as="p" type="supporting">
+          {t('project.needs.channel')}
+        </Text>
       ) : null}
       {needs.hasNextPage ? (
         <HStack hAlign="center">

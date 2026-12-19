@@ -33,7 +33,7 @@ describe('a contribution need', () => {
   it('shows its level, its time and its skills by name', async () => {
     setLanguages(['fr-FR']);
     mockApi(routes);
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     const item = await row();
     expect(item.getByText('2 à 5 h par semaine')).toBeVisible();
     expect(item.getByText('Intermédiaire')).toBeVisible();
@@ -47,7 +47,7 @@ describe('a contribution need', () => {
       [`GET ${base}/contribution-needs`]: () =>
         page([need({ level: null, time_commitment: null })]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     const item = await row();
     expect(item.queryByText(/par semaine/)).not.toBeInTheDocument();
     expect(item.queryByText(/Débutant|Intermédiaire|Confirmé/)).not.toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('a contribution need', () => {
       },
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'C’est trouvé' }));
     expect(await screen.findByText('Besoin pourvu. Vous pouvez le rouvrir.')).toBeVisible();
     expect(await screen.findByText('Pourvu')).toBeVisible();
@@ -86,7 +86,7 @@ describe('a contribution need', () => {
       [`PATCH /contribution-needs/${needId}`]: () => problemResponse(403, 'FORBIDDEN'),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'C’est trouvé' }));
     expect(await screen.findByText('Action non autorisée.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'C’est trouvé' })).toBeVisible();
@@ -106,7 +106,7 @@ describe('a contribution need', () => {
           need(),
         ]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     expect(await screen.findByRole('button', { name: 'Proposer mon aide' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'C’est trouvé' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rouvrir' })).not.toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('a contribution need', () => {
       [`POST ${base}/contribution-needs`]: () => jsonResponse(need(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'Ajouter un besoin' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comparer deux modèles');
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'Sur le même corpus.');

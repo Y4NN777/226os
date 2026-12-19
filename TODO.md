@@ -618,7 +618,11 @@ Look
 
 Projects
 - [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
-- [ ] Project page: presentation, needs, channels, team, activity.
+- [x] Projects page: grid of four, woven covers, purpose, people, country, green badge, filters by name, country, skill and technology in the address.
+- [x] Project page: cover, presentation, needs, channels and team.
+- [ ] Project page: activity.
+- [ ] Import of GitHub projects from the account of their author.
+- [ ] « On cherche quelqu’un » across all projects: needs an operation that lists open needs of every project.
 - [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
 - [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
