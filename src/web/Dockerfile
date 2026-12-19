@@ -14,14 +14,13 @@ COPY src/web src/web
 COPY api api
 RUN pnpm --filter web build
 
-# nginxinc/nginx-unprivileged:stable-alpine (nginx 1.30.6, alpine 3.24.2, uid 101, no root at runtime).
-# Digest re-resolved 2026-11-12: upstream had not republished (same digest), and no variant was clean
-# (stable-alpine-slim and mainline-alpine-slim still had 3 fixable HIGH findings). The base therefore
-# carries fixable HIGH/CRITICAL OS-package CVEs (brotli, curl, expat, libxslt, musl, zlib), fixed by the
-# `apk upgrade` layer below. Trade-off: that layer pulls the then-current alpine packages at build time, so
-# two builds of the same commit can differ until upstream republishes the base; the final image is
-# recorded by digest at build, and image-scan.sh gates it. Drop the layer when the base is clean.
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS web
+# nginx:stable-alpine-slim (nginx 1.30.9, alpine 3.24.4, uid 101). Replaces nginxinc/nginx-unprivileged on
+# 2026-12-19: that image was not republished after 1.30.6, whose 2 HIGH and 4 CRITICAL CVEs `apk upgrade` cannot
+# fix because it pins the nginx package. Nothing here needs root: nginx.conf keeps the pid and the temp files in
+# /tmp, listens on 8080, and USER is set below. The slim variant also leaves out the modules we do not load.
+# `apk upgrade` takes the Alpine fixes published after the digest. Trade-off: two builds of the same commit can
+# differ; the final image is recorded by digest at build, and image-scan.sh gates it.
+FROM nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS web
 USER root
 RUN apk upgrade --no-cache
 ARG VCS_REF=unknown

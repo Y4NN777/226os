@@ -1,6 +1,6 @@
 module github.com/Y4NN777/226os
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/getkin/kin-openapi v0.149.0

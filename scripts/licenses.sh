@@ -10,7 +10,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.4}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"
 out="${REPORTS_DIR:-reports}/licenses"
 mkdir -p "$out"
 
