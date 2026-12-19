@@ -1195,7 +1195,7 @@ export interface components {
             portfolio_url: string | null;
             bio: string | null;
             open_to_collab: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
@@ -1221,7 +1221,7 @@ export interface components {
             portfolio_url?: string | null;
             bio?: string | null;
             open_to_collab?: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility?: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];

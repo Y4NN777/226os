@@ -1074,7 +1074,7 @@ type MyProfile struct {
 	Country          *CountryCode    `json:"country"`
 	DisplayName      string          `json:"display_name"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
@@ -1213,7 +1213,7 @@ type ProfileUpdate struct {
 	Country     *CountryCode `json:"country,omitempty"`
 	DisplayName *string      `json:"display_name,omitempty"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility *struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`

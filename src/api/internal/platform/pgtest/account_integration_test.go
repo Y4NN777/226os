@@ -316,9 +316,9 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO users (id, email, email_verified_at, role, status, erase_after) VALUES
 		('` + who + `', 'zzmark@example.org', now(), 'moderator', 'closing', now()), ('` + other + `', 'other@example.org', now(), 'member', 'active', NULL)`)
 	exec(`INSERT INTO user_credentials (user_id, password_hash) VALUES ('` + who + `', '$argon2id$zzmark')`)
-	exec(`INSERT INTO profiles (user_id, username, display_name, intent, country_code, languages, github_username, portfolio_url, bio, bio_language, open_to_collab) VALUES
-		('` + who + `', 'zzmark-name', 'ZZMARK Name', 'help', 'BF', '{fr}', 'ZZmark-gh', 'https://zzmark.example.org', 'zzmark bio', 'fr', true),
-		('` + other + `', 'other', 'Other', NULL, NULL, '{}', NULL, NULL, NULL, NULL, false)`)
+	exec(`INSERT INTO profiles (user_id, username, display_name, intent, country_code, languages, github_username, portfolio_url, bio, bio_language, open_to_collab, github_visibility) VALUES
+		('` + who + `', 'zzmark-name', 'ZZMARK Name', 'help', 'BF', '{fr}', 'ZZmark-gh', 'https://zzmark.example.org', 'zzmark bio', 'fr', true, 'public'),
+		('` + other + `', 'other', 'Other', NULL, NULL, '{}', NULL, NULL, NULL, NULL, false, 'private')`)
 	exec(`INSERT INTO sessions (user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at, ip_prefix, user_agent_summary) VALUES
 		('` + who + `', ` + strings.ReplaceAll(hash, "%", "0a") + `, ` + strings.ReplaceAll(hash, "%", "0b") + `, now() + interval '1 hour', now() + interval '1 day', '192.0.2.0/24', 'zzmark browser')`)
 	exec(`INSERT INTO email_verifications (user_id, email, token_hash, expires_at) VALUES ('` + who + `', 'zzmark@example.org', ` + strings.ReplaceAll(hash, "%", "0c") + `, now() + interval '1 hour')`)

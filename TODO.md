@@ -631,6 +631,7 @@ Projects
 
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
+- [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
 - [x] A person without an account is shown by login only, in the API and in the import (ADR-0018, proposed).
 - [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019, proposed). Off until `ACCOUNT_DELETION=true`.
 - [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
