@@ -657,6 +657,9 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Privacy page: the download and the deletion as they behave, where the deletion is open and where it is not. Tests: `LegalPages.test.tsx`.
 - [x] The current tab is a soft pill, without an underline; the top bar stays on one row from 1024 px. Tests: `theme/theme226os.test.tsx`.
 
+Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
+- [x] A page that crashes says so in plain words inside the frame, with a retry that asks the server again and a way home; a part that cannot load after a deployment offers a reload, never by itself. Tests: `app/errors.test.tsx`.
+
 ## S15 — The name Open Stack (owner request 2026-12-19)
 
 - Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `docs/platform/open-stack-name`
