@@ -1,4 +1,4 @@
-// Command aicheck verifies the AI provider configuration with real calls (owner checks V1, V2, V4):
+// Command aicheck verifies the AI provider configuration with real calls (provider checks V1, V2 and V4):
 //
 //	aicheck models         list the models whose name contains "gemma"
 //	aicheck ping [fr|en]   one fixed harmless prompt per language
