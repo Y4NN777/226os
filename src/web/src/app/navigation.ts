@@ -21,8 +21,11 @@ export interface NavItem {
 /** A live navigation entry: one with a route. */
 export type LiveNavItem = NavItem & { to: string };
 
-/** Whether `to` is the current area: the home only on `/`, any other area on its subpaths too. */
+/** Whether `to` is the current area: the home only on `/`, any other area on its subpaths too.
+ * A question belongs to « Résoudre » and a profile to Connect, whatever their own address. */
 export function isCurrent(pathname: string, to: string) {
+  if (to === '/solve' && pathname.startsWith('/questions/')) return true;
+  if (to === '/connect' && pathname.startsWith('/profils/')) return true;
   return to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
 }
 

@@ -26,6 +26,7 @@ import { githubProfileUrl } from './github';
 import { portfolioLink } from './portfolio';
 import { PrivateFields } from './PrivateFields';
 import { isProfileMissing, useProfile, type PublicProfile } from './queries';
+import { SetupsOfMember } from '../setups/placements';
 import './profile.css';
 
 /**
@@ -219,6 +220,7 @@ export function ProfilePage() {
           {query.data.bio ? null : (
             <NoPresentation name={personName(query.data).name} isOwn={isOwn} />
           )}
+          <SetupsOfMember username={username} isOwn={isOwn} />
           <Activity username={username} />
         </div>
         <aside className="ui-columns-aside">

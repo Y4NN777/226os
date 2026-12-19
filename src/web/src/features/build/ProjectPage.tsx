@@ -34,6 +34,7 @@ import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
 import { Applications } from './Applications';
+import { SetupsOfProject } from '../setups/placements';
 import './build.css';
 import { Needs, OpenNeeds } from './Needs';
 import { DateText, stageKey } from './present';
@@ -467,6 +468,7 @@ export function ProjectPage() {
           <aside className="ui-columns-aside">
             <About project={project} />
             <Related links={project.related} />
+            <SetupsOfProject githubUrl={project.github_url} />
           </aside>
         </div>
       ) : null}

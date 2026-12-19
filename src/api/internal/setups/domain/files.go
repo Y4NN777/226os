@@ -81,7 +81,7 @@ func PrivateName(path string) bool { return private.MatchString(path) }
 const space = `[\s\v\p{Z}\x{feff}]*`
 
 // secret is the pattern the browser also uses.
-var secret = regexp.MustCompile(`(?i)sk-[\w-]{16,}|gh[pousr]_\w{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[abp]-[\w-]{10,}|` +
+var secret = regexp.MustCompile(`(?i)\bsk-[\w-]{16,}|gh[pousr]_\w{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[abp]-[\w-]{10,}|` +
 	`(?:api[_-]?key|token|secret|password)["']?` + space + `[:=]` + space + `["']?[\w-]{16,}`)
 
 // LooksSecret reports whether a text seems to hold a key, a token or a password.

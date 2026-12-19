@@ -644,6 +644,11 @@ Projects
 - [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
 - [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
+- [x] A way of working, reading in the browser: a folder or a zip gives its text files, with what stays out and why; a hostile zip is refused. Tests: `setups/readImport.test.ts`.
+- [x] A way of working, its page: steps, files as inert text with copy, source, « Reprendre », report or removal. Tests: `setups/SetupPage.test.tsx`.
+- [x] « Ma façon de travailler »: link, folder, zip or text, what is kept and set aside before publishing, secrets pointed out while typing, the draft kept after a failure. Tests: `setups/WriteSetupPage.test.tsx`, `setups/validate.test.ts`.
+- [x] « Comment ils travaillent » in Connect, three at most, only an invitation when there is none. Tests: `setups/LatestSetups.test.tsx`.
+- [ ] A way of working on the profile and on the project: `SetupsOfMember` and `SetupsOfProject` are ready (`setups/placements.test.tsx`), to be placed in their pages.
 
 Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.

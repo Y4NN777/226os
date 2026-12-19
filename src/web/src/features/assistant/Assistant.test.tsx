@@ -7,9 +7,23 @@ import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 
 type AssistantAnswer = components['schemas']['AssistantAnswer'];
 
+// Djéli is offered above results only, so the search finds one.
 const SEARCH = {
   query: 'momo',
-  groups: { resources: { items: [], has_more: false } },
+  groups: {
+    projects: {
+      items: [
+        {
+          type: 'projects',
+          id: '7a1c2a34-0000-4000-8000-0000000000d1',
+          title: 'Passerelle de paiement',
+          snippet: 'Un projet ouvert.',
+          lang: 'fr',
+        },
+      ],
+      has_more: false,
+    },
+  },
 };
 
 const answered: AssistantAnswer = {
@@ -57,7 +71,7 @@ function member(extra: Record<string, () => Response> = {}) {
 
 /** Opens the panel from the search page, with the query ready to send. */
 async function openDock(
-  label: string | RegExp = /^Demander\u00A0: «\u00A0momo/,
+  label: string | RegExp = /^Demander à Djéli\u00A0: «\u00A0momo/,
   name: string | RegExp = /^Djéli, /,
 ) {
   const user = userEvent.setup({ delay: null });
@@ -154,13 +168,20 @@ describe('Assistant', () => {
   it.each([
     [
       'fr-FR',
-      /^Demander\u00A0: «/,
+      /^Demander à Djéli\u00A0: «/,
       'Envoyer',
       '2 novembre 2026',
       'Publié le 2 novembre 2026',
       'Non daté',
     ],
-    ['en-US', /^Ask: “momo/, 'Send', '2 November 2026', 'Published 2 November 2026', 'Undated'],
+    [
+      'en-US',
+      /^Ask Djéli: “momo/,
+      'Send',
+      '2 November 2026',
+      'Published 2 November 2026',
+      'Undated',
+    ],
   ])(
     'dates each source in %s, or says it has no date',
     async (lang, opener, go, day, line, none) => {
@@ -382,7 +403,7 @@ describe('Assistant', () => {
     await dock.findByRole('textbox', { name: 'Votre message' });
     await user.keyboard('{Escape}');
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Demander\u00A0: «/ })).toHaveFocus();
+      expect(screen.getByRole('button', { name: /^Demander à Djéli\u00A0: «/ })).toHaveFocus();
     });
   });
 

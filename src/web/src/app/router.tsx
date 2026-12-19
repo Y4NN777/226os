@@ -42,6 +42,8 @@ import { PrivacyPage, TermsPage } from '../features/legal/LegalText';
 import { HelpPage } from '../features/help/HelpPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { NotFound } from '../features/NotFound';
+import { SetupPage } from '../features/setups/SetupPage';
+import { WriteSetupPage } from '../features/setups/WriteSetupPage';
 import { validateSearchSearch } from '../features/search/routeSearch';
 import { SearchPage } from '../features/search/SearchPage';
 import { validateSolveSearch } from '../features/solve/routeSearch';
@@ -63,6 +65,8 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/apprendre/ou-s-informer') return 'sources.title';
   if (pathname === '/apprendre/a-suivre') return 'industry.title';
   if (pathname === '/apprendre' || pathname.startsWith('/apprendre/')) return 'learn.title';
+  if (pathname === '/connect/partager') return 'setups.write.title';
+  if (pathname.startsWith('/connect/facons/')) return 'setups.profile.title';
   if (pathname === '/connect') return 'connect.title';
   if (pathname === '/recherche') return 'search.title';
   if (pathname === '/solve' || pathname.startsWith('/questions/')) return 'solve.title';
@@ -193,6 +197,16 @@ const connectRoute = createRoute({
   component: ConnectPage,
   validateSearch: validateConnectSearch,
 });
+const writeSetupRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/connect/partager',
+  component: WriteSetupPage,
+});
+const setupRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/connect/facons/$setupId',
+  component: SetupPage,
+});
 const searchRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/recherche',
@@ -309,6 +323,8 @@ const routeTree = rootRoute.addChildren([
     seriesRoute,
     legacySeriesRoute,
     connectRoute,
+    writeSetupRoute,
+    setupRoute,
     searchRoute,
     solveRoute,
     questionRoute,

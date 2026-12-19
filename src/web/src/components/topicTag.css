@@ -7,7 +7,7 @@
   padding: 0;
   list-style: none;
 }
-/* A logo and a dot do not share a baseline: align the boxes instead. */
+/* A logo has no baseline: align the boxes instead. */
 .topic-list > li {
   display: flex;
 }
@@ -37,12 +37,4 @@
   flex: none;
   width: 15px;
   height: 15px;
-}
-.topic-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  /* Lighter on a dark surface, where the family colours are too deep to be seen. */
-  background: light-dark(var(--topic), color-mix(in srgb, var(--topic), #fff 42%));
 }

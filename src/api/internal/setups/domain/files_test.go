@@ -101,6 +101,7 @@ func TestLooksSecret(t *testing.T) {
 		"secret = ${MY_LONG_VARIABLE_NAME_1}": false,
 		"token: short":                        false,
 		"sk-short":                            false,
+		"task-coordination-strategies":        false,
 		"-----BEGIN PUBLIC KEY-----":          false,
 		"Never commit a password or a token.": false,
 	} {

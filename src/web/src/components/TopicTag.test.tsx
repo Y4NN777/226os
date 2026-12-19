@@ -47,15 +47,13 @@ describe('TopicTag', () => {
     const logo = container.querySelector('svg');
     expect(logo).toHaveAttribute('aria-hidden', 'true');
     expect(logo?.querySelector('path')).toHaveAttribute('d', TECH_LOGOS.typescript.path);
-    expect(container.querySelector('.topic-dot')).toBeNull();
   });
 
-  it('shows the dot of its family, not a logo, for a subject', () => {
+  it('carries the colour of its family and no mark for a subject', () => {
     setLanguages(['en-US']);
     const { container } = renderWithProviders(<TopicTag id="securite" />);
     expect(screen.getByText('Security')).toBeInTheDocument();
     expect(container.querySelector('svg')).toBeNull();
-    expect(container.querySelector('.topic-dot')).toHaveAttribute('aria-hidden', 'true');
     expect(
       container.querySelector<HTMLElement>('.topic-tag')?.style.getPropertyValue('--topic'),
     ).toBe('#b23a2c');
@@ -74,7 +72,7 @@ describe('TopicTag', () => {
     setLanguages(['fr-FR']);
     const { container } = renderWithProviders(<TopicTag id="kalimba-x" />);
     expect(screen.getByText('kalimba-x')).toBeInTheDocument();
-    expect(container.querySelector('svg, .topic-dot')).toBeNull();
+    expect(container.querySelector('svg')).toBeNull();
     expect(container.querySelector('.topic-tag')).not.toHaveAttribute('style');
   });
 

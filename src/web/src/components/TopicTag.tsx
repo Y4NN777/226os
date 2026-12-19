@@ -26,8 +26,8 @@ export function TopicLogo({ name }: { name: TechLogo }) {
 }
 
 /**
- * A tag, skill or technology by its readable name: the official logo of a technology, or the dot
- * of the subject's family. An identifier nobody described is shown as written, with neither.
+ * A tag, skill or technology by its readable name: the official logo of a technology when it has
+ * one, and an outline in the colour of the subject's family. An identifier nobody described is shown as written.
  */
 export function TopicTag({ id, href }: { id: string; href?: string }) {
   const { locale } = useI18n();
@@ -37,11 +37,7 @@ export function TopicTag({ id, href }: { id: string; href?: string }) {
     : {};
   const content = (
     <>
-      {topic?.logo ? (
-        <TopicLogo name={topic.logo} />
-      ) : topic ? (
-        <span className="topic-dot" aria-hidden="true" />
-      ) : null}
+      {topic?.logo ? <TopicLogo name={topic.logo} /> : null}
       {topicLabel(id, locale)}
     </>
   );
