@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
 import { callsTo, memberAccount, memberSession, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { selectOption } from '../../test/select';
+import { fillTags } from '../../test/tags';
 
 type PublicProfile = components['schemas']['PublicProfile'];
 type MyProfile = components['schemas']['MyProfile'];
@@ -284,7 +286,7 @@ describe('ProfilePage completion checklist', () => {
     );
     expect(within(card).getAllByRole('listitem')).toHaveLength(3);
     expect(within(card).getByText(/Qui vous êtes, en quelques lignes/)).toBeVisible();
-    expect(within(card).queryByRole('textbox', { name: /Compétences/ })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('combobox', { name: /Compétences/ })).not.toBeInTheDocument();
   });
 
   it('offers the Connect directory opt-in in the own-profile checklist', async () => {
@@ -348,7 +350,7 @@ describe('ProfilePage completion checklist', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp('/profils/awa');
     const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await user.type(within(card).getByRole('textbox', { name: /Pays/ }), 'bf');
+    await selectOption(within(card).getByRole('button', { name: /^Pays/ }), 'Burkina Faso');
     await user.click(within(card).getByRole('button', { name: 'Enregistrer Pays' }));
     await waitFor(() => {
       expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(1);
@@ -356,6 +358,36 @@ describe('ProfilePage completion checklist', () => {
     expect(await callsTo(fetchMock, 'PATCH /me/profile')[0]?.clone().json()).toEqual({
       country: 'BF',
     });
+  });
+
+  it('saves languages chosen by name as codes, and skills as tags', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = member({
+      ...profileRoutes,
+      'GET /me': () =>
+        jsonResponse({ account: memberAccount, profile: myProfile(['languages', 'skills']) }),
+      'PATCH /me/profile': () => jsonResponse(myProfile(['languages', 'skills'])),
+    });
+    const user = userEvent.setup({ delay: null });
+    await renderApp('/profils/awa');
+    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
+    await fillTags(
+      within(card).getByRole('combobox', { name: /Langues parlées/ }),
+      'français, moore',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Enregistrer Langues parlées' }));
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(1);
+    });
+    await fillTags(within(card).getByRole('combobox', { name: /Compétences/ }), 'Go, Mobile Money');
+    await user.click(within(card).getByRole('button', { name: 'Enregistrer Compétences' }));
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(2);
+    });
+    const bodies = await Promise.all(
+      callsTo(fetchMock, 'PATCH /me/profile').map((request) => request.clone().json()),
+    );
+    expect(bodies).toEqual([{ languages: ['fr', 'mos'] }, { skills: ['go', 'mobile-money'] }]);
   });
 
   it('refuses a malformed value locally and shows server violations on the field', async () => {
@@ -373,9 +405,9 @@ describe('ProfilePage completion checklist', () => {
     await renderApp('/profils/awa');
     const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
 
-    await user.type(within(card).getByRole('textbox', { name: /Langues parlées/ }), 'francais');
+    await fillTags(within(card).getByRole('combobox', { name: /Langues parlées/ }), 'klingon');
     await user.click(within(card).getByRole('button', { name: 'Enregistrer Langues parlées' }));
-    expect(await within(card).findByText(/Codes de 2 ou 3 lettres/)).toBeVisible();
+    expect(await within(card).findByText(/Choisissez de 1 à 10 langues/)).toBeVisible();
     expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(0);
 
     await user.type(within(card).getByRole('textbox', { name: /Identifiant GitHub/ }), 'awa-dev');

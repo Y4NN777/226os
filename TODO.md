@@ -559,6 +559,19 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 
 ---
 
+## S11 — Interface foundations (owner request 2026-12-18)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `feature/platform/ui-foundations` · Contract: none (no API change)
+- Goal: one shared set of controls for every page, before the pages themselves are reworked.
+
+- [x] Control heights, field states and neutral surfaces (DESIGN.md section 4).
+  - 2026-12-19 (`Y4NN777`): heights from tokens (40px with a mouse, 44px with a finger), the green halo removed from fields, secondary surfaces back in the palette.
+- [x] Code blocks on the night surface with the brand syntax colors (DESIGN.md section 2.2).
+- [x] `TagField`: tags and skills with suggestions, in the question, article and project need forms.
+- [x] Country, languages and skills chosen by name in the profile checklist and the Connect filters.
+- [x] `MarkdownField`: one editor for questions, answers and articles, with marks, a faithful preview and pasted code put in a block.
+- [x] `QuickSearch`: Ctrl K (or "/") opens pages, actions and the first results; it replaces the header field and the phone overlay.
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).

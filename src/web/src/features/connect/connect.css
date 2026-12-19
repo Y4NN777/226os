@@ -8,6 +8,11 @@
   border-radius: var(--radius-card);
 }
 
+.connect-skill {
+  flex: 0 1 14rem;
+  min-width: 10rem;
+}
+
 .connect-results .ui-section,
 .connect-spaces .ui-section {
   gap: var(--sp-4);
@@ -43,6 +48,22 @@
 
 .connect-spaces-panel li > div:first-child {
   min-height: var(--sp-7);
+}
+
+/* Phone: two filters a row, so the first person shows without scrolling. */
+@media (max-width: 767px) {
+  .connect-filter-panel > :first-child > * {
+    flex: 1 1 calc(50% - var(--sp-3));
+    min-width: 0;
+  }
+  .connect-filter-panel .astryx-selector {
+    width: 100%;
+  }
+  .connect-filter-panel
+    > :first-child
+    > :is(.astryx-segmented-control, :has(.astryx-segmented-control)) {
+    flex-basis: 100%;
+  }
 }
 
 @media (min-width: 768px) {

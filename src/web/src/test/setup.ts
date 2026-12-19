@@ -14,6 +14,10 @@ await Promise.all([import('../app/App'), import('../app/router')]);
 beforeEach(() => {
   // jsdom does not implement scrolling; the router restores scroll on navigation.
   vi.stubGlobal('scrollTo', vi.fn());
+  // jsdom has no popover API; Astryx closes a suggestion list through it.
+  if (!('hidePopover' in HTMLElement.prototype)) {
+    Object.defineProperty(HTMLElement.prototype, 'hidePopover', { value: () => undefined });
+  }
   // jsdom has no matchMedia; Astryx and the "system" theme mode read it.
   vi.stubGlobal(
     'matchMedia',

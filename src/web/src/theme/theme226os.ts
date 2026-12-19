@@ -1,4 +1,5 @@
 import { defineTheme } from '@astryxdesign/core/theme';
+import { defineSyntaxTheme } from '@astryxdesign/core/theme/syntax';
 
 type Token = string | [light: string, dark: string];
 
@@ -12,8 +13,13 @@ export const tokens: Record<string, Token> = {
   '--color-text-primary': ['#1D2420', '#F4F7EF'],
   '--color-text-secondary': ['#576454', '#C1CCB9'],
   '--color-border': ['#DCE3D6', '#43503C'],
-  // Input, select and textarea outlines: the strong border (3:1 or more on every surface).
-  '--color-border-emphasized': ['#6F7C6B', '#7E8E75'],
+  // Input, select and textarea outlines: 3:1 or more on the body and card surfaces.
+  '--color-border-emphasized': ['#828E7E', '#7E8E75'],
+  // Secondary surfaces, hovers and the dialog scrim: the Astryx defaults are a blue grey.
+  '--color-neutral': ['#E6ECDF', '#2C3926'],
+  '--color-overlay': ['#0B0F0C80', '#0B0F0CB3'],
+  '--color-overlay-hover': ['#2B440E0D', '#F4F7EF0F'],
+  '--color-overlay-pressed': ['#2B440E1A', '#F4F7EF1F'],
   '--color-accent': ['#4D721D', '#BDE874'],
   '--color-on-accent': ['#FFFFFF', '#16220E'],
   '--color-text-accent': ['#4D721D', '#BDE874'],
@@ -38,11 +44,11 @@ export const tokens: Record<string, Token> = {
   '--color-icon-warning': ['#8A540D', '#F3C46F'],
   '--color-icon-error': ['#B42318', '#FFB0A8'],
   '--color-skeleton': ['#E3EADC', '#2C3926'],
-  // Control heights (prototype tokens.css: --target 44, .btn-sm 36, .search-field-lg 52). Astryx
-  // reads these for buttons, inputs, selectors and tabs, so one change sets every page.
-  '--size-element-sm': '36px',
-  '--size-element-md': '44px',
-  '--size-element-lg': '52px',
+  // Control heights (tokens.css: finer with a mouse, 44px and up with a finger). Astryx reads
+  // these for buttons, inputs, selectors and tabs, so one change sets every page.
+  '--size-element-sm': 'var(--control-sm)',
+  '--size-element-md': 'var(--control-md)',
+  '--size-element-lg': 'var(--control-lg)',
   '--font-family-body': 'var(--font-product)',
   '--font-family-heading': 'var(--font-product)',
   '--font-family-code': 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace',
@@ -52,8 +58,27 @@ export const tokens: Record<string, Token> = {
   '--radius-full': 'var(--radius-button)',
 };
 
+// Code keeps one dark surface in both modes (DESIGN.md 2.2), so a block reads the same everywhere.
+export const codeColors = {
+  keyword: '#BDE874',
+  string: '#F3C46F',
+  comment: '#9AA893',
+  number: '#FFB0A8',
+  function: '#9CC4FF',
+  type: '#8CDEA0',
+  variable: '#F4F7EF',
+  operator: '#C1CCB9',
+  constant: '#FFB0A8',
+  tag: '#BDE874',
+  attribute: '#9CC4FF',
+  property: '#9CC4FF',
+  punctuation: '#C1CCB9',
+  background: '#0B0F0C',
+} as const;
+
 export const theme226os = defineTheme({
   name: '226os',
+  syntax: defineSyntaxTheme({ name: '226os-code', tokens: codeColors }),
   // DESIGN.md: 16px body text (Astryx core default is 14px). ratio 1.2 is the documented default.
   typography: { scale: { base: 16, ratio: 1.2 } },
   tokens,

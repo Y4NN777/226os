@@ -3,15 +3,12 @@ import { Button } from '@astryxdesign/core/Button';
 import { Divider } from '@astryxdesign/core/Divider';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
-import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import { countryOptions } from '../../components/countries';
 import { EmptyState } from '../../components/EmptyState';
@@ -22,13 +19,16 @@ import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
+import { TagField, toSlug } from '../../components/TagField';
+import { languageOptions, tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { GithubDevRow } from './GithubDevRow';
 import { PersonRow } from './PersonRow';
 import { useProfileDirectory } from './queries';
-import { languageTag, skillTag, validateConnectSearch, type ConnectSearch } from './routeSearch';
+import { validateConnectSearch, type ConnectSearch } from './routeSearch';
 import './connect.css';
 
+/** Every choice applies at once, so the bar has no submit button. */
 function Filters({
   search,
   seenCountries,
@@ -38,91 +38,82 @@ function Filters({
 }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  const [language, setLanguage] = useState(search.language ?? '');
-  const [skill, setSkill] = useState(search.skill ?? '');
   const active = Object.keys(search).length > 0;
   const go = (next: ConnectSearch) => {
     void navigate({ to: '/connect', search: next });
   };
-  const country = search.country;
+  /** The current filters with `name` set to `value`, or without it. */
+  const choose = <K extends keyof ConnectSearch>(name: K, value: ConnectSearch[K] | null) => {
+    const next: ConnectSearch = { ...search };
+    if (value) next[name] = value;
+    else Reflect.deleteProperty(next, name);
+    go(next);
+  };
+  const { country, language, skill } = search;
   return (
-    <form
-      className="connect-filters"
+    <div
+      role="group"
       aria-label={t('connect.filters.label')}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const next: ConnectSearch = {
-          ...(country ? { country } : {}),
-          ...(search.source ? { source: search.source } : {}),
-        };
-        const lang = languageTag(language);
-        const tag = skillTag(skill);
-        if (lang) next.language = lang;
-        if (tag) next.skill = tag;
-        go(next);
-      }}
+      className="ui-panel ui-filter-bar connect-filter-panel"
     >
-      {/* The prototype's filter bar: one borderless panel holding the three filters. */}
-      <div className="ui-panel ui-filter-bar connect-filter-panel">
-        <HStack gap={3} vAlign="end" wrap="wrap">
-          <Selector
-            label={t('connect.country.label')}
-            placeholder={t('connect.country.placeholder')}
-            hasClear
-            options={countryOptions([...seenCountries, ...(country ? [country] : [])], locale)}
-            value={country ?? null}
-            onChange={(value) => {
-              const next: ConnectSearch = { ...search };
-              if (value) next.country = value;
-              else delete next.country;
-              go(next);
-            }}
-          />
-          <TextInput
-            label={t('connect.language.label')}
-            placeholder={t('connect.language.placeholder')}
-            value={language}
-            onChange={setLanguage}
-            autoCapitalize="none"
-            hasAutoCorrect={false}
-            hasSpellCheck={false}
-          />
-          <TextInput
+      <HStack gap={3} vAlign="end" wrap="wrap">
+        <Selector
+          label={t('connect.country.label')}
+          placeholder={t('connect.country.placeholder')}
+          hasClear
+          hasSearch
+          options={countryOptions([...seenCountries, ...(country ? [country] : [])], locale)}
+          value={country ?? null}
+          onChange={(value) => {
+            choose('country', value);
+          }}
+        />
+        <Selector
+          label={t('connect.language.label')}
+          placeholder={t('connect.language.placeholder')}
+          hasClear
+          hasSearch
+          options={languageOptions(locale, language ? [language] : [])}
+          value={language ?? null}
+          onChange={(value) => {
+            choose('language', value);
+          }}
+        />
+        <div className="connect-skill">
+          <TagField
             label={t('connect.skill.label')}
             placeholder={t('connect.skill.placeholder')}
-            value={skill}
-            onChange={setSkill}
-            autoCapitalize="none"
-            hasAutoCorrect={false}
-            hasSpellCheck={false}
-          />
-          <SegmentedControl
-            label={t('connect.source.label')}
-            value={search.source ?? 'all'}
-            onChange={(value) => {
-              const next: ConnectSearch = { ...search };
-              if (value === 'members' || value === 'github') next.source = value;
-              else delete next.source;
-              go(next);
+            options={tagOptions}
+            normalize={toSlug}
+            max={1}
+            value={skill ? [skill] : []}
+            onChange={([value]) => {
+              choose('skill', value ?? null);
             }}
-          >
-            <SegmentedControlItem value="all" label={t('connect.source.all')} />
-            <SegmentedControlItem value="members" label={t('connect.source.members')} />
-            <SegmentedControlItem value="github" label={t('connect.source.github')} />
-          </SegmentedControl>
-          <IconButton type="submit" label={t('connect.apply')} icon={<Icon icon="search" />} />
-          {active ? (
-            <Button
-              variant="ghost"
-              label={t('connect.reset')}
-              onClick={() => {
-                go({});
-              }}
-            />
-          ) : null}
-        </HStack>
-      </div>
-    </form>
+          />
+        </div>
+        <SegmentedControl
+          label={t('connect.source.label')}
+          value={search.source ?? 'all'}
+          onChange={(value) => {
+            choose('source', value === 'members' || value === 'github' ? value : null);
+          }}
+        >
+          <SegmentedControlItem value="all" label={t('connect.source.all')} />
+          <SegmentedControlItem value="members" label={t('connect.source.members')} />
+          <SegmentedControlItem value="github" label={t('connect.source.github')} />
+        </SegmentedControl>
+        {active ? (
+          <Button
+            variant="ghost"
+            label={t('connect.reset')}
+            onClick={() => {
+              go({});
+            }}
+          />
+        ) : null}
+      </HStack>
+    </div>
   );
 }
 
@@ -280,11 +271,7 @@ export function ConnectPage() {
         breadcrumbs={[{ label: t('nav.home'), href: '/' }, { label: t('connect.title') }]}
         lead={t('connect.lede')}
       />
-      <Filters
-        key={`${search.country ?? ''}|${search.language ?? ''}|${search.skill ?? ''}|${search.source ?? ''}`}
-        search={search}
-        seenCountries={seenCountries}
-      />
+      <Filters search={search} seenCountries={seenCountries} />
       <div className="connect-results">
         {showMembers ? (
           <Section title={t('connect.results.label')}>

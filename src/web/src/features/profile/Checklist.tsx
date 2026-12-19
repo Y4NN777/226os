@@ -4,6 +4,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { RadioList, RadioListItem } from '@astryxdesign/core/RadioList';
+import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -11,17 +12,29 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
+import { countryOptions } from '../../components/countries';
 import { Section } from '../../components/Section';
+import { TagField, toSlug } from '../../components/TagField';
+import { languageOptions, tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FailureNotice } from '../identity/notices';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
 import { useMe } from '../settings/useMe';
 import { useSaveProfileField } from './queries';
-import { bodyOf, checkItem, checklistItems, intents, type ChecklistItem } from './validate';
+import {
+  bodyOf,
+  checkItem,
+  checklistItems,
+  intents,
+  MAX_LANGUAGES,
+  MAX_SKILLS,
+  parseList,
+  type ChecklistItem,
+} from './validate';
 
 function ItemForm({ item, username }: { item: ChecklistItem; username: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const save = useSaveProfileField(username);
   const [serverInvalid, setServerInvalid] = useState(false);
   const [failure, setFailure] = useState<{ n: number; error: unknown } | null>(null);
@@ -124,6 +137,44 @@ function ItemForm({ item, username }: { item: ChecklistItem; username: string })
                     value={field.state.value}
                     htmlName={field.name}
                     onChange={change}
+                    {...status}
+                  />
+                  {submit}
+                </HStack>
+              );
+            }
+            if (item === 'country') {
+              return (
+                <HStack gap={2} vAlign="end">
+                  <Selector
+                    label={label}
+                    placeholder={t('profile.item.country.placeholder')}
+                    hasSearch
+                    width="100%"
+                    options={countryOptions([], locale)}
+                    value={field.state.value}
+                    onChange={change}
+                    {...status}
+                  />
+                  {submit}
+                </HStack>
+              );
+            }
+            if (item === 'languages' || item === 'skills') {
+              const isLanguages = item === 'languages';
+              return (
+                <HStack gap={2} vAlign="end">
+                  <TagField
+                    label={label}
+                    description={t(`profile.item.${item}.hint`)}
+                    options={isLanguages ? languageOptions(locale) : tagOptions}
+                    isClosed={isLanguages}
+                    normalize={toSlug}
+                    max={isLanguages ? MAX_LANGUAGES : MAX_SKILLS}
+                    value={parseList(field.state.value)}
+                    onChange={(next) => {
+                      change(next.join(', '));
+                    }}
                     {...status}
                   />
                   {submit}

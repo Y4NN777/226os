@@ -33,8 +33,11 @@ const COUNTRY_RE = /^[A-Z]{2}$/;
 const LANGUAGE_RE = /^[a-z]{2,3}$/;
 const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const BIO_MAX = 500;
+export const MAX_LANGUAGES = 10;
+export const MAX_SKILLS = 30;
 
-function list(value: string): string[] {
+/** "Go, react" becomes ["go", "react"]: lowercase, trimmed, no duplicates. */
+export function parseList(value: string): string[] {
   return [
     ...new Set(
       value
@@ -58,19 +61,23 @@ const rules: Record<Exclude<ChecklistItem, 'intent' | 'open_to_collab'>, Rule> =
   },
   languages: {
     check: (value) => {
-      const codes = list(value);
-      const ok = codes.length >= 1 && codes.length <= 10 && codes.every((c) => LANGUAGE_RE.test(c));
+      const codes = parseList(value);
+      const ok =
+        codes.length >= 1 &&
+        codes.length <= MAX_LANGUAGES &&
+        codes.every((c) => LANGUAGE_RE.test(c));
       return ok ? undefined : 'profile.err.languages';
     },
-    body: (value) => ({ languages: list(value) }),
+    body: (value) => ({ languages: parseList(value) }),
   },
   skills: {
     check: (value) => {
-      const tags = list(value);
-      const ok = tags.length >= 1 && tags.length <= 30 && tags.every((tag) => TAG_RE.test(tag));
+      const tags = parseList(value);
+      const ok =
+        tags.length >= 1 && tags.length <= MAX_SKILLS && tags.every((tag) => TAG_RE.test(tag));
       return ok ? undefined : 'profile.err.skills';
     },
-    body: (value) => ({ skills: list(value) }),
+    body: (value) => ({ skills: parseList(value) }),
   },
   github: {
     check: (value) => (GITHUB_RE.test(value.trim()) ? undefined : 'profile.err.github'),

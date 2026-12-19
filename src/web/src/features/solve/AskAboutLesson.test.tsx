@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { fillTags } from '../../test/tags';
 import { article, articleId, series, seriesId } from '../learn/testFixtures';
 import { member, page, question } from './testFixtures';
 
@@ -16,7 +17,7 @@ const lessonRoutes = {
 async function publish(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question de cours');
   await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
-  await user.type(screen.getByRole('textbox', { name: /Étiquettes/ }), 'go');
+  await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
   await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 }
 
