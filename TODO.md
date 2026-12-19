@@ -636,6 +636,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Sign-up: the pseudonym is enough, the shown name is optional. Tests: `SignUpPage.test.tsx`.
 - [x] Settings, « Comment on vous voit »: the pseudonym alone or a name beside it, with the byline previewed. Tests: `SettingsPage.test.tsx`.
 - [x] `LegalFooterItems` and `useConsentDecided`, ready for the landing footer and Djéli's welcome. Tests: `LegalLinks.test.tsx`.
+- [x] Settings, « Liens »: the GitHub login with its audience, removable, and the warning that it can reveal a real name. Tests: `ProfileLinks.test.tsx`.
 - [ ] Account export and account deletion: not in the contract, so the privacy page does not promise them.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)

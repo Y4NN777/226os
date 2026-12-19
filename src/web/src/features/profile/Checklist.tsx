@@ -85,6 +85,11 @@ function ItemForm({ item, username }: { item: ChecklistItem; username: string })
         <Text as="p" type="supporting">
           {t(`profile.item.${item}.value`)}
         </Text>
+        {item === 'github' ? (
+          <Text as="p" type="supporting">
+            {t('profile.links.warning')}
+          </Text>
+        ) : null}
         <form.Field name="value" validators={{ onSubmit: ({ value }) => checkItem(item, value) }}>
           {(field) => {
             const key =
