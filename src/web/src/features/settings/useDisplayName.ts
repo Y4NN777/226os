@@ -1,4 +1,4 @@
-/** Same bounds as the contract and the server: 1 to 80 characters after trimming (owner decision on #146). */
+/** Same bounds as the contract and the server: 1 to 80 characters after trimming. */
 export const DISPLAY_NAME_MAX_LENGTH = 80;
 
 /** Message keys for a rejected display name. */

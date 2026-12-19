@@ -20,6 +20,7 @@ type VerificationStatus = components['schemas']['VerificationStatus'];
  * List/ListRow, StatusBadge, TagList, CountryCode, Meta and Avatar. Only contract fields.
  */
 
+/** Formats a timestamp as a medium date in UTC, so server and browser agree on the day. */
 export function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     dateStyle: 'medium',

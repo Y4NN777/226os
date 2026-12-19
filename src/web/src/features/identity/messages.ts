@@ -1,5 +1,6 @@
 // identity catalogue, merged by src/i18n/messages.ts. Keys start with 'identity.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
+/** French messages: the source catalogue, whose keys define `MessageKey`. */
 export const fr = {
   'identity.field.email': 'Adresse e-mail',
   'identity.field.password': 'Mot de passe',
@@ -94,6 +95,7 @@ export const fr = {
   'identity.welcome.profile.text': 'Ce que les autres voient de vous',
 } as const;
 
+/** English messages; the type forces the same keys as `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'identity.field.email': 'Email address',
   'identity.field.password': 'Password',

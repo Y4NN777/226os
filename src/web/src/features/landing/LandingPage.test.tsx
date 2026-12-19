@@ -509,7 +509,7 @@ describe('sections', () => {
     const sources = images.map((image) => image.getAttribute('src'));
     expect(new Set(sources).size).toBe(sources.length);
     expect(sources).not.toContain('/landing/portrait-7.jpg');
-    // The big banner and the coffee cup are gone.
+    // No big banner and no coffee-cup scene picture.
     expect(sources.join(' ')).not.toMatch(/scene-desk|scene-collaborate/);
     expect(container.querySelector('figcaption')).toBeNull();
   });

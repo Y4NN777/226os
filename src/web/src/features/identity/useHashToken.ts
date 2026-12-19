@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
+/** The `token` parameter of the URL fragment, or null. */
 function readToken(): string | null {
   return new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token');
 }
 
+/** Removes the fragment without adding a history entry. */
 function clearHash(): void {
   window.history.replaceState(
     window.history.state,

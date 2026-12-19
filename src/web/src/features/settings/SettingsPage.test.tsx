@@ -67,7 +67,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(0);
   });
 
-  // Owner decision 2026-11-14 (#146): the client follows the contract and the server, a 1-character name is valid.
+  // The client follows the contract and the server: a 1-character name is valid.
   it('accepts a one-character name, as the contract does', async () => {
     setLanguages(['en-US']);
     const fetchMock = member();

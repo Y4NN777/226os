@@ -14,6 +14,7 @@ import { useOwnedProjects } from '../build/queries';
 import { QuestionRow } from '../solve/QuestionRow';
 import { useMemberQuestions } from '../solve/queries';
 
+/** Tab order of the activity card. */
 const tabs = ['questions', 'answers', 'projects'] as const;
 type TabName = (typeof tabs)[number];
 
@@ -29,6 +30,7 @@ interface Feed<T> {
   data: { pages: { items: T[]; total: number }[] } | undefined;
 }
 
+/** One tab's list with loading, error, empty and « load more » states. */
 function Panel<T extends { id: string }>({
   name,
   feed,

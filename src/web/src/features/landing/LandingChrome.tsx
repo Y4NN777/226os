@@ -14,6 +14,7 @@ import { useResolvedTheme, useThemePreference } from '../../theme/ThemeProvider'
 import { useLandingActivity } from './useLandingData';
 import './landing.css';
 
+/** Each language named in itself, as the language menu shows it. */
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
 const REPOSITORY = 'https://github.com/Y4NN777/226os';
 
@@ -21,6 +22,7 @@ interface Section {
   id: string;
   label: MessageKey;
 }
+/** The in-page anchors of the header, in page order. */
 const sections: readonly Section[] = [
   { id: 'espaces', label: 'landing.nav.spaces' },
   { id: 'avantages', label: 'landing.nav.why' },
