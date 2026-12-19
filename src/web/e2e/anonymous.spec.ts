@@ -5,7 +5,7 @@ test.describe('Anonymous visitor', () => {
   test('the landing page loads with its title and its own pillar links', async ({ page }) => {
     // The landing carries no side navigation: only its own « Voir … » links are checked.
     await page.goto('/');
-    await expect(page).toHaveTitle(/226os/);
+    await expect(page).toHaveTitle(/Open Stack/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     for (const name of [
       'Voir les articles',

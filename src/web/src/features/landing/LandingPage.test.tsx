@@ -204,10 +204,10 @@ describe('hero', () => {
     setLanguages(['fr-FR']);
     const { main, router } = await open();
     const hero = within(main.getByRole('region', { name: h1Fr }));
-    const form = hero.getByRole('search', { name: 'Rechercher sur 226os' });
+    const form = hero.getByRole('search', { name: 'Rechercher sur Open Stack' });
     expect(form).toHaveAttribute('action', '/recherche');
     expect(form).toHaveAttribute('method', 'get');
-    const input = within(form).getByRole('searchbox', { name: 'Rechercher sur 226os' });
+    const input = within(form).getByRole('searchbox', { name: 'Rechercher sur Open Stack' });
     expect(input).toHaveAttribute('name', 'q');
     expect(input).toHaveAttribute('placeholder', 'Une API, une question, un développeur…');
     const user = userEvent.setup({ delay: null });
@@ -252,7 +252,10 @@ describe('landing header and footer', () => {
     setLanguages(['fr-FR']);
     await open();
     const banner = within(screen.getByRole('banner'));
-    expect(banner.getByRole('link', { name: 'Accueil 226os' })).toHaveAttribute('href', '#accueil');
+    expect(banner.getByRole('link', { name: 'Accueil Open Stack' })).toHaveAttribute(
+      'href',
+      '#accueil',
+    );
     const nav = within(await banner.findByRole('navigation', { name: 'Sections de la page' }));
     expect(nav.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Espaces', '#espaces'],
@@ -355,7 +358,7 @@ describe('landing header and footer', () => {
     );
     expect(project.getByRole('link', { name: /Contribuer/ })).toBeInTheDocument();
     expect(project.getByRole('link', { name: /Licence Apache 2\.0/ })).toBeInTheDocument();
-    expect(footer.getByText('© 2026 226os')).toBeInTheDocument();
+    expect(footer.getByText('© 2026 Open Stack')).toBeInTheDocument();
     const text = screen.getByRole('contentinfo').textContent;
     expect(text).not.toMatch(/@|localhost|https?:\/\/|v\d+\.\d+|docker|traefik/i);
     for (const link of screen.getByRole('contentinfo').querySelectorAll('a')) {
@@ -837,7 +840,7 @@ describe('talents: public GitHub ranking', () => {
       'href',
       '/connect?source=github',
     );
-    expect(region.getByRole('link', { name: 'C’est vous ? Rejoignez 226os' })).toHaveAttribute(
+    expect(region.getByRole('link', { name: 'C’est vous ? Rejoignez Open Stack' })).toHaveAttribute(
       'href',
       '/inscription',
     );
@@ -909,7 +912,7 @@ describe('one language per page', () => {
         name: 'Projects move faster together',
       }),
     ).toBeInTheDocument();
-    expect(main.getByRole('search', { name: 'Search 226os' })).toBeInTheDocument();
+    expect(main.getByRole('search', { name: 'Search Open Stack' })).toBeInTheDocument();
     const quick = within(main.getByRole('navigation', { name: 'Go straight to a space' }));
     expect(quick.getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Discover',
@@ -925,7 +928,7 @@ describe('one language per page', () => {
     expect(talentsRegion.getByText('No. 1 · Côte d’Ivoire')).toBeInTheDocument();
     expect(talentsRegion.getByRole('link', { name: 'See the full ranking' })).toBeInTheDocument();
     expect(
-      talentsRegion.getByRole('link', { name: 'Is this you? Join 226os' }),
+      talentsRegion.getByRole('link', { name: 'Is this you? Join Open Stack' }),
     ).toBeInTheDocument();
     expect(
       talentsRegion.getByText('Source: committers.top · public GitHub data'),

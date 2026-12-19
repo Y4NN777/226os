@@ -44,7 +44,7 @@ describe('ConnectPage GitHub developers', () => {
       'Profil GitHub public · n°\u00A03 au Burkina Faso (committers.top)',
     );
     expect(
-      within(row).getByRole('link', { name: /^C’est vous\s\? Rejoignez 226os$/ }),
+      within(row).getByRole('link', { name: /^C’est vous\s\? Rejoignez Open Stack$/ }),
     ).toHaveAttribute('href', '/inscription');
     // French typography: non-breaking spaces after n° and before ? and :.
     expect(row.textContent).toContain('n°\u00A03');
@@ -81,7 +81,7 @@ describe('ConnectPage GitHub developers', () => {
     expect(
       within(row).getByText('Public GitHub profile · No. 3 in Burkina Faso (committers.top)'),
     ).toBeVisible();
-    expect(within(row).getByRole('link', { name: 'Is this you? Join 226os' })).toBeVisible();
+    expect(within(row).getByRole('link', { name: 'Is this you? Join Open Stack' })).toBeVisible();
     expect(
       screen.getByText('Source: committers.top · generated on November 14, 2026'),
     ).toBeVisible();

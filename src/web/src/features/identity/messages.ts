@@ -24,7 +24,7 @@ export const fr = {
   'identity.back.signIn': 'Retour à la connexion',
 
   'identity.signIn.title': 'Connexion',
-  'identity.signIn.heading': 'Connexion à 226os',
+  'identity.signIn.heading': 'Connexion à Open Stack',
   'identity.signIn.submit': 'Se connecter',
   'identity.signIn.forgot': 'Mot de passe oublié\u00A0?',
   'identity.signIn.noAccount': 'Pas encore de compte\u00A0?',
@@ -85,7 +85,7 @@ export const fr = {
   'identity.reset.invalid.retry': 'Demander un nouveau code',
 
   'identity.welcome.title': 'Bienvenue, {name}',
-  'identity.welcome.anonymous.title': 'Bienvenue sur 226os',
+  'identity.welcome.anonymous.title': 'Bienvenue sur Open Stack',
   'identity.welcome.anonymous.body': 'Connectez-vous pour participer.',
   'identity.welcome.learn': 'Apprendre',
   'identity.welcome.connect': 'Connect',
@@ -119,7 +119,7 @@ export const en: Record<keyof typeof fr, string> = {
   'identity.back.signIn': 'Back to sign in',
 
   'identity.signIn.title': 'Sign in',
-  'identity.signIn.heading': 'Sign in to 226os',
+  'identity.signIn.heading': 'Sign in to Open Stack',
   'identity.signIn.submit': 'Sign in',
   'identity.signIn.forgot': 'Forgot your password?',
   'identity.signIn.noAccount': 'No account yet?',
@@ -179,7 +179,7 @@ export const en: Record<keyof typeof fr, string> = {
   'identity.reset.invalid.retry': 'Request a new code',
 
   'identity.welcome.title': 'Welcome, {name}',
-  'identity.welcome.anonymous.title': 'Welcome to 226os',
+  'identity.welcome.anonymous.title': 'Welcome to Open Stack',
   'identity.welcome.anonymous.body': 'Sign in to take part.',
   'identity.welcome.learn': 'Learn',
   'identity.welcome.connect': 'Connect',

@@ -32,7 +32,7 @@ export const fr = {
   'connect.source.github': 'GitHub',
   'connect.external.title': 'Développeurs GitHub',
   'connect.external.label': 'Profil GitHub public · n°\u00A0{rank} {place} (committers.top)',
-  'connect.external.join': 'C’est vous\u00A0? Rejoignez 226os',
+  'connect.external.join': 'C’est vous\u00A0? Rejoignez Open Stack',
   'connect.external.footer': 'Source\u00A0: committers.top · généré le {date}',
   'connect.external.optout': 'Demander le retrait',
 } as const;
@@ -69,7 +69,7 @@ export const en: Record<keyof typeof fr, string> = {
   'connect.source.github': 'GitHub',
   'connect.external.title': 'GitHub developers',
   'connect.external.label': 'Public GitHub profile · No. {rank} {place} (committers.top)',
-  'connect.external.join': 'Is this you? Join 226os',
+  'connect.external.join': 'Is this you? Join Open Stack',
   'connect.external.footer': 'Source: committers.top · generated on {date}',
   'connect.external.optout': 'Ask to be removed',
 };

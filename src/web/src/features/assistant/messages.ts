@@ -11,7 +11,7 @@ export const fr = {
   'assistant.ask.hint': 'Une réponse courte, avec ses sources',
   'assistant.ask.draft': 'Rien n’est publié',
   'assistant.intro':
-    'Collez une erreur ou posez une question. La réponse cite les contenus de 226os.',
+    'Collez une erreur ou posez une question. La réponse cite les contenus de Open Stack.',
   'assistant.field': 'Votre message',
   'assistant.placeholder': 'Question, erreur ou code',
   'assistant.send': 'Envoyer',
@@ -22,7 +22,7 @@ export const fr = {
   'assistant.notice':
     'Votre question est envoyée à Google (AI Studio) avec des contenus publics, rien d’autre.',
   'assistant.tooShort': '3 caractères minimum.',
-  'assistant.loading': 'Recherche dans 226os et rédaction…',
+  'assistant.loading': 'Recherche dans Open Stack et rédaction…',
   'assistant.verify': 'Comment vérifier',
   'assistant.sources': 'Sources',
   'assistant.published': 'Publié le {date}',
@@ -48,7 +48,7 @@ export const en: Record<keyof typeof fr, string> = {
   'assistant.ask.q': 'Ask: “{q}”',
   'assistant.ask.hint': 'A short answer, with its sources',
   'assistant.ask.draft': 'Nothing is published',
-  'assistant.intro': 'Paste an error or ask a question. The answer cites 226os content.',
+  'assistant.intro': 'Paste an error or ask a question. The answer cites Open Stack content.',
   'assistant.field': 'Your message',
   'assistant.placeholder': 'Question, error or code',
   'assistant.send': 'Send',
@@ -59,7 +59,7 @@ export const en: Record<keyof typeof fr, string> = {
   'assistant.notice':
     'Your question is sent to Google (AI Studio) with public content, nothing else.',
   'assistant.tooShort': 'At least 3 characters.',
-  'assistant.loading': 'Searching 226os and writing…',
+  'assistant.loading': 'Searching Open Stack and writing…',
   'assistant.verify': 'How to verify',
   'assistant.sources': 'Sources',
   'assistant.published': 'Published {date}',

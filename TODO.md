@@ -626,6 +626,7 @@ Around
 
 Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
+- [x] Every message says Open Stack; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 

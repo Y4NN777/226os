@@ -8,7 +8,7 @@ export const fr = {
   'landing.hero.em': 'à plusieurs',
   'landing.lede':
     'Trouvez une API de paiement mobile ou de SMS, posez votre question avec votre code, repérez les développeurs de votre pays et publiez votre projet open source.',
-  'landing.search.label': 'Rechercher sur 226os',
+  'landing.search.label': 'Rechercher sur Open Stack',
   'landing.search.placeholder': 'Une API, une question, un développeur…',
   'landing.search.submit': 'Rechercher',
   'landing.quick.label': 'Accès direct aux espaces',
@@ -18,7 +18,7 @@ export const fr = {
   'landing.talents.rank': 'n° {rank} · {country}',
   'landing.talents.contributions': '{count} contributions',
   'landing.talents.all': 'Voir tout le classement',
-  'landing.talents.join': 'C’est vous ? Rejoignez 226os',
+  'landing.talents.join': 'C’est vous ? Rejoignez Open Stack',
   'landing.talents.source': 'Source : committers.top · données publiques GitHub',
   'landing.cta.signup': 'Créer un compte',
 
@@ -74,7 +74,7 @@ export const fr = {
   'landing.nav.spaces': 'Espaces',
   'landing.nav.activity': 'Activité',
   'landing.nav.join': 'Rejoindre',
-  'landing.nav.home': 'Accueil 226os',
+  'landing.nav.home': 'Accueil Open Stack',
   'landing.nav.language': 'Changer de langue',
   'landing.nav.themeLight': 'Thème clair',
   'landing.nav.themeDark': 'Thème sombre',
@@ -90,7 +90,7 @@ export const fr = {
   'landing.footer.source': 'Code source',
   'landing.footer.contribute': 'Contribuer',
   'landing.footer.licence': 'Licence Apache 2.0',
-  'landing.footer.copyright': '© 2026 226os',
+  'landing.footer.copyright': '© 2026 Open Stack',
   'landing.footer.language': 'Langue',
 } as const;
 
@@ -101,7 +101,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.hero.em': 'together',
   'landing.lede':
     'Find a mobile money or SMS API, ask your question with your code, spot the developers in your country and publish your open source project.',
-  'landing.search.label': 'Search 226os',
+  'landing.search.label': 'Search Open Stack',
   'landing.search.placeholder': 'An API, a question, a developer…',
   'landing.search.submit': 'Search',
   'landing.quick.label': 'Go straight to a space',
@@ -111,7 +111,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.talents.rank': 'No. {rank} · {country}',
   'landing.talents.contributions': '{count} contributions',
   'landing.talents.all': 'See the full ranking',
-  'landing.talents.join': 'Is this you? Join 226os',
+  'landing.talents.join': 'Is this you? Join Open Stack',
   'landing.talents.source': 'Source: committers.top · public GitHub data',
   'landing.cta.signup': 'Create an account',
 
@@ -167,7 +167,7 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.nav.spaces': 'Spaces',
   'landing.nav.activity': 'Activity',
   'landing.nav.join': 'Join',
-  'landing.nav.home': '226os home',
+  'landing.nav.home': 'Open Stack home',
   'landing.nav.language': 'Change language',
   'landing.nav.themeLight': 'Light theme',
   'landing.nav.themeDark': 'Dark theme',
@@ -183,6 +183,6 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.footer.source': 'Source code',
   'landing.footer.contribute': 'Contribute',
   'landing.footer.licence': 'Apache 2.0 licence',
-  'landing.footer.copyright': '© 2026 226os',
+  'landing.footer.copyright': '© 2026 Open Stack',
   'landing.footer.language': 'Language',
 };

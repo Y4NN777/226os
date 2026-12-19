@@ -391,7 +391,7 @@ describe('SolvePage ask flow', () => {
         jsonResponse({ query: 'q', groups: { questions: { items: [hit], has_more: false } } }),
     });
     const view = await renderApp('/solve?title=Signature%20du%20webhook');
-    const near = within(await screen.findByRole('complementary', { name: 'Déjà sur 226os' }));
+    const near = within(await screen.findByRole('complementary', { name: 'Déjà sur Open Stack' }));
     expect(near.getByRole('link', { name: 'Signature refusée' })).toHaveAttribute(
       'href',
       `/questions/${questionId}`,
@@ -407,7 +407,7 @@ describe('SolvePage ask flow', () => {
     });
     await renderApp('/solve?title=Signature%20du%20webhook');
     await screen.findByRole('textbox', { name: 'Titre' });
-    expect(screen.queryByRole('complementary', { name: 'Déjà sur 226os' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Déjà sur Open Stack' })).toBeNull();
   });
 
   it('keeps the same Idempotency-Key on a retry, and renews it once the content changes', async () => {
