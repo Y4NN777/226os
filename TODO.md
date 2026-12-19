@@ -594,7 +594,7 @@ Server (this branch)
 - [x] The access rule in one place (`collab/domain`), tested as a matrix.
 - [x] Channels and messages: list, open, change audience, archive, write, take back.
 - [x] Team: joined by an accepted application, chosen visibility, leave, remove.
-- [x] Reporting a message, server side: a moderator reads only what was reported, hides it or dismisses the report (ADR-0021, proposed). Tests: `pgtest/content_reports_integration_test.go`, `moderation/**`, `collab/**`.
+- [x] Reporting a message, server side: a moderator reads only what was reported, hides it or dismisses the report (ADR-0021). Tests: `pgtest/content_reports_integration_test.go`, `moderation/**`, `collab/**`.
 
 Web (`feature/build/channels-page`)
 - [x] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before more people can read. Tests: `collab/Channels.test.tsx`.
