@@ -608,6 +608,8 @@ Look
 - [ ] Round shapes and tokens, weave by subject, official technology logos, content-type pills.
 - [ ] The assistant named 226, with the ribbons of the logo.
 - [x] Djéli, the face of the agent: normal, thinking, doubt, and a small form. Tests: `components/Djeli.test.tsx`.
+- [x] Djéli's panel: round button, one question and three examples, « Je cherche », no visible scrollbar, focus back to the button. Tests: `assistant/Assistant.test.tsx`.
+- [x] Weave drawn from a name and its subjects. Tests: `landing/weave.test.tsx`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects
