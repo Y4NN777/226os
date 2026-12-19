@@ -138,8 +138,12 @@ const core = {
   'settings.visibility.failed': 'Impossible d’enregistrer la visibilité',
   'settings.visibility.soon': 'Bientôt disponible.',
   'settings.visibility.signIn': 'Connectez-vous pour choisir qui voit votre profil',
+  'settings.fields.title': 'Chaque information',
+  'settings.fields.hint':
+    'Sur un nouveau compte, tout est privé jusqu’à votre choix. Un compte plus ancien garde ses réglages.',
   'settings.directory.label': 'Visible dans l’annuaire',
-  'settings.directory.description': 'Selon la visibilité de votre profil.',
+  'settings.directory.description':
+    'Selon la visibilité de votre profil. Ce qui est privé n’y figure pas.',
   'settings.directory.failed': 'Impossible d’enregistrer ce choix.',
   'settings.seen.label': 'Comment on vous voit',
   'settings.seen.hint': 'Un vrai nom n’est jamais nécessaire.',
@@ -291,8 +295,12 @@ const coreEn: Record<keyof typeof core, string> = {
   'settings.visibility.failed': 'Could not save visibility',
   'settings.visibility.soon': 'Coming soon.',
   'settings.visibility.signIn': 'Sign in to choose who sees your profile',
+  'settings.fields.title': 'Each detail',
+  'settings.fields.hint':
+    'On a new account, everything is private until you choose. An older account keeps its settings.',
   'settings.directory.label': 'Visible in the directory',
-  'settings.directory.description': 'Depends on your profile visibility.',
+  'settings.directory.description':
+    'Depends on your profile visibility. What is private does not show there.',
   'settings.directory.failed': 'Could not save this choice.',
   'settings.seen.label': 'How people see you',
   'settings.seen.hint': 'A real name is never needed.',

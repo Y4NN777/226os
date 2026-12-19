@@ -672,6 +672,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] One helper writes a person on every page, projects and home included; a test refuses a second rule. Tests: `components/oneName.test.ts`.
 - [x] The team's mailbox is declared once and shown nowhere until it works (`components/support.ts`). Tests: `support.test.ts`, `ConnectPage.github.test.tsx`.
 - [x] « Vos données » reads whether deletion is open and asks for the password only then. Tests: `YourData.test.tsx`.
+- [x] Settings: who sees the country, languages, skills and presentation, each on its own; the welcome and one's own profile name what nobody else sees. Tests: `FieldAudiences.test.tsx`.
 - [ ] Owner: open `support@226os.tech` (no MX record on 2026-12-19), then set `works` to true. Until then nobody can ask to be removed from Connect (ADR-0016).
 
 ## S15 — The name Open Stack (owner request 2026-12-19)

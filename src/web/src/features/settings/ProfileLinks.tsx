@@ -7,7 +7,6 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
-import type { components } from '../../api/schema';
 import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
@@ -18,12 +17,8 @@ import { violationsByName } from '../identity/violations';
 import { portfolioProblem } from '../profile/portfolio';
 import { useSaveProfileField, type MyProfile, type ProfileUpdate } from '../profile/queries';
 import { checkItem } from '../profile/validate';
+import { audiences, type Audience } from './audiences';
 import { useMe } from './useMe';
-
-type Audience = components['schemas']['FieldVisibility'];
-
-/** Audiences, most open first; the same words as the visibility of the whole profile. */
-const audiences = ['public', 'members', 'private'] as const satisfies readonly Audience[];
 
 /** What differs from one link to the other. */
 interface LinkKind {
@@ -72,7 +67,7 @@ function LinkForm({ kind, profile }: { kind: LinkKind; profile: MyProfile }) {
   const mutation = useSaveProfileField(profile.username);
   const stored = profile[kind.field];
   const [value, setValue] = useState(stored ?? '');
-  const [audience, setAudience] = useState<Audience>(kind.audience(profile) ?? 'public');
+  const [audience, setAudience] = useState<Audience>(kind.audience(profile) ?? 'private');
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const label = t(kind.label);
 

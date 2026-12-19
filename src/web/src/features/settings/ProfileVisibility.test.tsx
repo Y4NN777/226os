@@ -33,6 +33,11 @@ function privacySection() {
   return within(screen.getByRole('region', { name: 'Confidentialité' }));
 }
 
+/** The choice about the whole profile; each field has its own under it. */
+function profileChoice() {
+  return within(privacySection().getByRole('radiogroup', { name: /Qui peut voir votre profil/ }));
+}
+
 describe('Profile visibility setting (parametres)', () => {
   it('invites an anonymous visitor to sign in, coming back here after', async () => {
     setLanguages(['fr-FR']);
@@ -78,11 +83,11 @@ describe('Profile visibility setting (parametres)', () => {
       },
     });
     await renderApp('/parametres');
-    await screen.findByRole('region', { name: 'Confidentialité' });
-    expect(await privacySection().findByRole('radio', { name: /Public/ })).toBeChecked();
+    await screen.findByRole('radiogroup', { name: /Qui peut voir votre profil/ });
+    expect(await profileChoice().findByRole('radio', { name: /Public/ })).toBeChecked();
     await userEvent
       .setup({ delay: null })
-      .click(privacySection().getByRole('radio', { name: /Membres/ }));
+      .click(profileChoice().getByRole('radio', { name: /Membres/ }));
     await userEvent
       .setup({ delay: null })
       .click(privacySection().getByRole('button', { name: 'Enregistrer' }));
@@ -121,17 +126,17 @@ describe('Profile visibility setting (parametres)', () => {
       'PATCH /me/profile': () => problemResponse(429, 'RATE_LIMITED', { retryAfter: 20 }),
     });
     await renderApp('/parametres');
-    await screen.findByRole('region', { name: 'Confidentialité' });
+    await screen.findByRole('radiogroup', { name: /Qui peut voir votre profil/ });
     await userEvent
       .setup({ delay: null })
-      .click(await privacySection().findByRole('radio', { name: /Privé/ }));
+      .click(await profileChoice().findByRole('radio', { name: /Privé/ }));
     await userEvent
       .setup({ delay: null })
       .click(privacySection().getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => {
       expect(screen.getByText(/Réessayez dans 20/)).toBeVisible();
     });
-    expect(privacySection().getByRole('radio', { name: /Privé/ })).toBeChecked();
+    expect(profileChoice().getByRole('radio', { name: /Privé/ })).toBeChecked();
   });
 });
 

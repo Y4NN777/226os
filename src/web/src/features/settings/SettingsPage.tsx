@@ -17,6 +17,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { isLocale, locales } from '../../i18n/messages';
 import { useThemePreference, type ThemeMode } from '../../theme/ThemeProvider';
 import { DisplayName } from './DisplayName';
+import { FieldAudiences } from './FieldAudiences';
 import { ProfileLinks } from './ProfileLinks';
 import { ProfileVisibility } from './ProfileVisibility';
 import { YourData } from './YourData';
@@ -160,7 +161,10 @@ export function SettingsPage() {
             <Preferences />
           </SettingsSection>
           <SettingsSection id="confidentialite" sectionKey="privacy">
-            <ProfileVisibility />
+            <VStack gap={6}>
+              <ProfileVisibility />
+              <FieldAudiences />
+            </VStack>
           </SettingsSection>
           <SettingsSection id="donnees" sectionKey="data">
             <YourData />

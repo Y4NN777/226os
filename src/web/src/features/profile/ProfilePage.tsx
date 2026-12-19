@@ -33,6 +33,7 @@ import { Activity } from './Activity';
 import { Checklist } from './Checklist';
 import { githubProfileUrl } from './github';
 import { portfolioLink } from './portfolio';
+import { PrivateFields } from './PrivateFields';
 import { isProfileMissing, useProfile, type PublicProfile } from './queries';
 import './profile.css';
 
@@ -148,6 +149,7 @@ function PrivacyNote() {
         <MetaItem icon={LockIcon}>{t('profile.privacy')}</MetaItem>
         <Link href="/parametres#confidentialite">{t('profile.privacy.link')}</Link>
       </Meta>
+      <PrivateFields />
     </div>
   );
 }

@@ -85,6 +85,7 @@ export function PrivacyPage() {
           lines: [
             'legal.privacy.public.pseudonym',
             'legal.privacy.public.default',
+            'legal.privacy.public.fields',
             'legal.privacy.public.email',
             'legal.privacy.public.directory',
           ],

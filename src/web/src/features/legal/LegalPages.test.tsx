@@ -66,8 +66,24 @@ describe('the legal pages', () => {
   });
 
   it.each([
-    ['fr-FR', /14 jours/, /Membre supprimé/, /sauvegardes/, /pas encore ouverte/, /fichier JSON/],
-    ['en-US', /14 days/, /Deleted member/, /backups/, /not open yet/, /JSON file/],
+    [
+      'fr-FR',
+      /visibles que par vous, jusqu’à votre choix/,
+      /14 jours/,
+      /Membre supprimé/,
+      /sauvegardes/,
+      /pas encore ouverte/,
+      /fichier JSON/,
+    ],
+    [
+      'en-US',
+      /visible to you only, until you choose/,
+      /14 days/,
+      /Deleted member/,
+      /backups/,
+      /not open yet/,
+      /JSON file/,
+    ],
   ])(
     'states the download and the deletion as they behave, open or not (%s)',
     async (language, ...facts) => {

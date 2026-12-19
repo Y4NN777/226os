@@ -134,3 +134,19 @@
 .settings-password {
   width: min(100%, 360px);
 }
+
+/* One field per row: its name, then who sees it. The control goes under the name on a phone. */
+.settings-audiences {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-audience {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}

@@ -57,7 +57,7 @@ describe('the links of the profile', () => {
   });
 
   it('says that a public GitHub profile can reveal a real name, next to its audience', async () => {
-    const { links } = await open();
+    const { links } = await open({ field_visibility: { github: 'public' } });
     const github = within(links.getByRole('group', { name: 'GitHub' }));
     expect(links.getByText(/peut révéler votre vrai nom/)).toBeVisible();
     expect(github.getByRole('radiogroup', { name: 'Qui voit ce lien' })).toBeInTheDocument();
