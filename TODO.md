@@ -594,9 +594,9 @@ Server (this branch)
 - [x] Team: joined by an accepted application, chosen visibility, leave, remove.
 - [ ] Reporting a message, with a moderator reading only what was reported.
 
-Web (next branch)
-- [ ] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before a channel becomes public.
-- [ ] « Équipe » tab: people, « Apparaître dans l'équipe », leave, remove.
+Web (`feature/build/channels-page`)
+- [x] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before more people can read. Tests: `collab/Channels.test.tsx`.
+- [x] « Équipe » tab: people, « Apparaître dans l'équipe », leave, remove. Tests: `collab/Team.test.tsx`.
 - [ ] Requests received: accept opens the channel of the need; the need can be closed at the same time.
 
 ## S14 — The validated mockup in the site (owner request 2026-12-19)
