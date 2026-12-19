@@ -618,6 +618,7 @@ Look
 - [x] « À suivre », automatic part, server side: openly licensed feeds only, off until `INDUSTRY_FEED=true` (ADR-0020, proposed). Tests: `industry/**`, `pgtest/industry_integration_test.go`.
 - [x] Page « À suivre »: themes that have a link, licence on every line, calm when empty; a section for the home. Tests: `industry/IndustryPage.test.tsx`, `industry/order.test.ts`.
 - [x] « Lectures partagées », server side: a verified member recommends a page in their own words, the server never opens it (ADR-0020 part B). Tests: `readings/**`, `pgtest/readings_integration_test.go`.
+- [x] « Lectures partagées », pages: recommend a page, see who recommends it and where it leads, take back one's own; a visitor and an unverified member are told what to do. Tests: `readings/Readings.test.tsx`.
 - [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 

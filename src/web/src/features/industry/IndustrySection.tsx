@@ -17,7 +17,7 @@ export function IndustrySection() {
       title={t('industry.title')}
       actions={<Link href="/apprendre/a-suivre">{t('industry.all')}</Link>}
     >
-      <IndustryList links={links.slice(0, SHOWN)} headingLevel={3} />
+      <IndustryList links={links.slice(0, SHOWN)} />
     </Section>
   );
 }

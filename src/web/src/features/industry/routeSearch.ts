@@ -18,10 +18,12 @@ export const industryThemes = [
 /** The theme kept in the address, so a choice can be shared and the back button works. */
 export interface IndustrySearch {
   theme?: IndustryTheme;
+  /** Opens the form that shares a reading. */
+  partager?: 'oui';
 }
 
-/** Keeps a known theme; anything else in the address is dropped. */
+/** Keeps a known theme and the open form; anything else in the address is dropped. */
 export function validateIndustrySearch(raw: Record<string, unknown>): IndustrySearch {
   const theme = industryThemes.find((known) => known === raw.theme);
-  return theme ? { theme } : {};
+  return { ...(theme ? { theme } : {}), ...(raw.partager === 'oui' ? { partager: 'oui' } : {}) };
 }

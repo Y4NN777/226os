@@ -9,6 +9,10 @@ import { validateIndustrySearch } from './routeSearch';
 import { industryLink } from './testFixtures';
 
 const path = 'GET /learn/industry-links';
+/** Nobody has shared anything: the shared readings have their own tests. */
+const noReading = {
+  'GET /learn/readings': () => jsonResponse({ items: [], next_cursor: null }),
+};
 const page = (
   items: unknown[],
   themes: string[] = ['africa', 'data'],
@@ -17,7 +21,7 @@ const page = (
 
 async function open(routes: Parameters<typeof mockApi>[0], address = '/apprendre/a-suivre') {
   setLanguages(['fr-FR']);
-  const fetchMock = mockApi(routes);
+  const fetchMock = mockApi({ ...noReading, ...routes });
   const view = await renderApp(address);
   await screen.findByRole('heading', { level: 1, name: 'À suivre' });
   return { ...view, fetchMock, user: userEvent.setup({ delay: null }) };
@@ -34,7 +38,7 @@ describe('« À suivre »', () => {
     expect(title).toHaveAttribute('href', 'https://blog.example/1');
     expect(title).toHaveAttribute('target', '_blank');
     expect(title).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(within(row).getByRole('heading', { level: 2 })).toHaveAttribute('lang', 'en');
+    expect(within(row).getByRole('heading', { level: 3 })).toHaveAttribute('lang', 'en');
     expect(row).toHaveTextContent('Un blog');
     expect(row).toHaveTextContent('Données');
     expect(row.querySelector('time')).toHaveAttribute('datetime', '2026-12-18T09:00:00Z');
