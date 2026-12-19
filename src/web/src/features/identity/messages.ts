@@ -32,6 +32,15 @@ export const fr = {
   'identity.signIn.bad.title': 'Connexion impossible',
   'identity.signIn.bad.body': 'E-mail ou mot de passe incorrect.',
 
+  'identity.closing.title': 'Votre compte va être supprimé',
+  'identity.closing.body':
+    'Vous l’avez demandé. Il n’est plus visible, et rien n’est encore effacé. Vous pouvez le garder.',
+  'identity.closing.keep': 'Garder mon compte',
+  'identity.closing.leave': 'Laisser supprimer',
+  'identity.closing.gone.title': 'Le compte n’a pas pu être gardé',
+  'identity.closing.gone.body':
+    'Il est peut-être déjà effacé, ou déjà gardé. Connectez-vous pour le savoir.',
+
   'identity.signUp.title': 'Créer un compte',
   'identity.signUp.name.label': 'Nom affiché',
   'identity.signUp.name.description': 'Un vrai nom n’est jamais nécessaire.',
@@ -127,6 +136,14 @@ export const en: Record<keyof typeof fr, string> = {
   'identity.signIn.signUp': 'Create an account',
   'identity.signIn.bad.title': 'Cannot sign in',
   'identity.signIn.bad.body': 'Incorrect email or password.',
+
+  'identity.closing.title': 'Your account is about to be deleted',
+  'identity.closing.body':
+    'You asked for it. It is hidden, and nothing is erased yet. You can keep it.',
+  'identity.closing.keep': 'Keep my account',
+  'identity.closing.leave': 'Let it be deleted',
+  'identity.closing.gone.title': 'The account could not be kept',
+  'identity.closing.gone.body': 'It may already be erased, or already kept. Sign in to find out.',
 
   'identity.signUp.title': 'Create an account',
   'identity.signUp.name.label': 'Display name',

@@ -100,6 +100,7 @@ function Deletion({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const remove = useMutation({
+    gcTime: 0, // the finished request, and the password in it, is dropped at once
     mutationFn: () => api.call(() => api.client.POST('/me/deletion', { body: { password } })),
     onSuccess: async ({ erase_after }) => {
       onClosed(erase_after);
