@@ -2,7 +2,9 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 
+/** A post published elsewhere: its title, address, source and licence, never its text. */
 export type IndustryLink = components['schemas']['IndustryLink'];
+/** What a link or a reading is about. The contract owns the list; a theme may have nothing to show. */
 export type IndustryTheme = components['schemas']['IndustryTheme'];
 
 /** Retries a network failure once; API answers (4xx, 5xx) are final. */

@@ -6,9 +6,12 @@ export const professions = [
   'architecture',
   'africa',
 ] as readonly Profession[];
+/** What a source is listed under. The last two are not trades, so nobody can choose them on the home. */
 export type Profession = TradeId | 'architecture' | 'africa';
 
+/** The languages the list covers, in the order of the filter. */
 export const sourceLangs = ['fr', 'en'] as const;
+/** The main language of a site, not every language it is translated into. */
 export type SourceLang = (typeof sourceLangs)[number];
 
 /** A place worth knowing: a plain link to its home page. Nothing is read from it (ADR-0020, part C). */

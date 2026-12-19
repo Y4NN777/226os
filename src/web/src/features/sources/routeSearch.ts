@@ -1,5 +1,6 @@
 import { professions, sourceLangs, type Profession, type SourceLang } from './sources';
 
+/** Where the list of sources lives; `sourcesHref` adds the filters. */
 export const SOURCES_PATH = '/apprendre/ou-s-informer';
 
 /** The filters kept in the address, so a choice can be shared and the back button works. */

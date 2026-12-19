@@ -3,7 +3,9 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useIdempotencyKey } from '../learn/idempotency';
 
+/** A page a member recommends in their own words. The server never opened it, so nothing here vouches for it. */
 export type SharedReading = components['schemas']['SharedReading'];
+/** What a member types to recommend a page. The server cleans the address and checks every length again. */
 export type ReadingDraft = components['schemas']['SharedReadingCreate'];
 type Theme = components['schemas']['IndustryTheme'];
 
