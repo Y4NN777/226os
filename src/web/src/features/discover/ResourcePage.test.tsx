@@ -62,6 +62,11 @@ describe('ResourcePage', () => {
     routes();
     await renderApp(`/discover/${id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Wave Pay' })).toBeInTheDocument();
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
+    expect(within(trail).getByRole('link', { name: 'Découvrir' })).toHaveAttribute(
+      'href',
+      '/discover',
+    );
     expect(screen.getByText('Encaissement mobile money.')).toBeInTheDocument();
     const facts = screen.getByRole('region', { name: 'Repères' });
     expect(within(facts).getByText('Sénégal, Côte d’Ivoire')).toBeInTheDocument();

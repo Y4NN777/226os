@@ -12,6 +12,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
+import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -249,10 +250,12 @@ function Related({ links }: { links: Resource['related'] }) {
 }
 
 function Detail({ resource }: { resource: Resource }) {
+  const { t } = useI18n();
   const [isReportOpen, setReportOpen] = useState(false);
   const [isReportSent, setReportSent] = useState(false);
   return (
     <div className="ui-page discover-page">
+      <Trail steps={[{ label: t('discover.title'), href: '/discover' }]} />
       <Header resource={resource} />
       <div className="discover-columns">
         <div>

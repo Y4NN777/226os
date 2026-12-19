@@ -34,7 +34,7 @@ Elle est née au Burkina Faso, s'ouvre à l'Afrique de l'Ouest, puis à tout le 
 | **Résoudre** | Décrire un problème, comparer les réponses, marquer celle qui a débloqué la situation. |
 | **Découvrir** | Trouver des API, SDK et outils africains, avec leurs pays, leurs sources et leur date de mise à jour. |
 | **Apprendre** | Lire et publier des articles pour comprendre, mettre en œuvre ou expérimenter. |
-| **Connect** | Trouver des développeurs par pays, langue et compétence. |
+| **Connect** | Trouver des développeurs par pays, langue et compétence, et voir comment ils travaillent : agents, skills, règles et étapes. |
 
 Une seule recherche couvre les projets, les questions, le catalogue et les articles.
 

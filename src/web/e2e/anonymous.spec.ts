@@ -76,7 +76,9 @@ test.describe('Anonymous visitor', () => {
 
   test('Apprendre lists articles and an article opens', async ({ page }) => {
     await page.goto('/apprendre');
-    await expect(page.getByRole('heading', { level: 1, name: 'Apprendre' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Développer à l’ère des agents' }),
+    ).toBeVisible();
     // Articles, then the series: one list (learn.browse.label).
     const all = page.getByRole('region', { name: 'Articles', exact: true });
     await expect(all.getByRole('listitem').first()).toBeVisible();
@@ -86,7 +88,7 @@ test.describe('Anonymous visitor', () => {
   test('the site search returns results', async ({ page }) => {
     await page.goto('/recherche');
     await page.getByRole('searchbox', { name: 'Votre recherche' }).fill('webhook');
-    await page.getByRole('button', { name: 'Rechercher', exact: true }).click();
+    // The results follow what is typed: there is no button to press.
     // At least one result group, and not the empty state.
     await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: /Aucun résultat/ })).toHaveCount(0);

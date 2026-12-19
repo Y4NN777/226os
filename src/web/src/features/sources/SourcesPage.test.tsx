@@ -82,7 +82,7 @@ describe('« Où s’informer »', () => {
   });
 
   it.each([
-    ['/apprendre', 'Apprendre'],
+    ['/apprendre', 'Développer à l’ère des agents'],
     ['/apprendre/a-suivre', 'À suivre'],
   ])('is linked from %s', async (from, title) => {
     setLanguages(['fr-FR']);

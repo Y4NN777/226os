@@ -24,7 +24,8 @@ test.describe('Signed-in member', () => {
     await page
       .getByRole('textbox', { name: 'Détail' })
       .fill(`Question créée par le test de bout en bout ${stamp}. Elle peut être ignorée.`);
-    await page.getByRole('textbox', { name: 'Étiquettes', exact: true }).fill('api');
+    // A comma keeps the tag.
+    await page.getByRole('combobox', { name: 'Étiquettes' }).pressSequentially('api,');
     await page.getByRole('button', { name: 'Publier la question' }).click();
 
     // The question has its own page with the title as heading.
