@@ -45,10 +45,13 @@ async function open(stored: Partial<MyProfile> = {}, fail?: () => Response) {
       return jsonResponse(current);
     },
   });
-  await renderApp('/parametres');
-  const region = await screen.findByRole('region', { name: /^(Liens|Links)$/ });
-  await within(region).findAllByRole('textbox');
-  return { links: within(region), sent, fetchMock, user: userEvent.setup({ delay: null }) };
+  await renderApp('/parametres#profil');
+  const region = await screen.findByRole('region', { name: /^(Profil public|Public profile)$/ });
+  const user = userEvent.setup({ delay: null });
+  for (const name of [/: GitHub$/, /: Portfolio$/]) {
+    await user.click(await within(region).findByRole('button', { name }));
+  }
+  return { links: within(region), sent, fetchMock, user };
 }
 
 describe('the links of the profile', () => {
@@ -59,7 +62,7 @@ describe('the links of the profile', () => {
   it('says that a public GitHub profile can reveal a real name, next to its audience', async () => {
     const { links } = await open({ field_visibility: { github: 'public' } });
     const github = within(links.getByRole('group', { name: 'GitHub' }));
-    expect(links.getByText(/peut révéler votre vrai nom/)).toBeVisible();
+    expect(links.getAllByText(/peut révéler votre vrai nom/)[0]).toBeVisible();
     expect(github.getByRole('radiogroup', { name: 'Qui voit ce lien' })).toBeInTheDocument();
     expect(github.getByRole('radio', { name: 'Public' })).toBeChecked();
     expect(github.queryByRole('button', { name: 'Retirer GitHub' })).toBeNull();
@@ -126,7 +129,7 @@ describe('the links of the profile', () => {
 
   it('saves the portfolio with its audience, next to GitHub', async () => {
     const { links, sent, user } = await open();
-    expect(links.getByText(/GitHub public ou un portfolio/)).toBeVisible();
+    expect(links.getAllByText(/GitHub public ou un portfolio/)[0]).toBeVisible();
     const portfolio = within(links.getByRole('group', { name: 'Portfolio' }));
     const input = portfolio.getByRole('textbox');
     expect(input).toHaveAttribute('placeholder', 'https://votre-site.dev');

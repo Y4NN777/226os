@@ -1,24 +1,21 @@
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
-import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
-import { LoadingState } from '../../components/LoadingState';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { errorStatus } from '../identity/validation';
 import { violationsByName } from '../identity/violations';
 import { portfolioProblem } from '../profile/portfolio';
 import { useSaveProfileField, type MyProfile, type ProfileUpdate } from '../profile/queries';
-import { checkItem } from '../profile/validate';
+import { checkGithub } from '../profile/validate';
 import { audiences, type Audience } from './audiences';
-import { useMe } from './useMe';
+import { SettingRow } from './SettingRow';
 
 /** What differs from one link to the other. */
 interface LinkKind {
@@ -26,6 +23,8 @@ interface LinkKind {
   field: 'github' | 'portfolio_url';
   label: MessageKey;
   hint: MessageKey;
+  /** What else the link does, said before the form. */
+  effect?: MessageKey;
   placeholder: MessageKey;
   audience: (profile: MyProfile) => Audience | undefined;
   /** The message of the first problem with a trimmed value, or undefined. */
@@ -40,9 +39,10 @@ const github: LinkKind = {
   field: 'github',
   label: 'profile.github',
   hint: 'profile.item.github.hint',
+  effect: 'profile.item.github.value',
   placeholder: 'profile.github.placeholder',
   audience: (profile) => profile.field_visibility.github,
-  check: (value) => checkItem('github', value),
+  check: checkGithub,
   refused: () => 'profile.err.github',
   save: (value, audience) => ({ github: value, field_visibility: { github: audience } }),
   remove: { github: null },
@@ -171,28 +171,31 @@ function LinkForm({ kind, profile }: { kind: LinkKind; profile: MyProfile }) {
   );
 }
 
-/** « Liens »: where else the member can be found. Each link has its own audience. */
-export function ProfileLinks() {
+/** The links of « Profil public »: where else the member can be found, each with its own audience. */
+export function ProfileLinks({ profile }: { profile: MyProfile }) {
   const { t } = useI18n();
-  const session = useSession();
-  const me = useMe();
-  if (session.isPending) return null;
-  if (session.data?.authenticated !== true) {
+  return [github, portfolio].map((kind) => {
+    const stored = profile[kind.field];
+    const audience = kind.audience(profile) ?? 'private';
     return (
-      <Link href="/connexion?next=%2Fparametres" isStandalone>
-        {t('profile.links.signIn')}
-      </Link>
+      <SettingRow
+        key={kind.field}
+        label={t(kind.label)}
+        value={
+          stored ? `${stored} · ${t(`settings.visibility.${audience}`)}` : t('profile.item.none')
+        }
+        action={t(stored ? 'settings.row.edit' : 'settings.row.add')}
+      >
+        {() => (
+          <VStack gap={3}>
+            <Text as="p" type="supporting">
+              {t('profile.links.warning')}
+              {kind.effect ? ` ${t(kind.effect)}` : null}
+            </Text>
+            <LinkForm kind={kind} profile={profile} />
+          </VStack>
+        )}
+      </SettingRow>
     );
-  }
-  if (me.isPending) return <LoadingState />;
-  if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
-  return (
-    <VStack gap={5}>
-      <Text as="p" type="supporting">
-        {t('profile.links.warning')}
-      </Text>
-      <LinkForm kind={github} profile={me.data.profile} />
-      <LinkForm kind={portfolio} profile={me.data.profile} />
-    </VStack>
-  );
+  });
 }

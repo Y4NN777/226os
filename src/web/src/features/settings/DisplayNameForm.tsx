@@ -49,11 +49,9 @@ type Me = components['schemas']['Me'];
  * session caches take the server's answer, so the header shows it without a reload.
  */
 export function DisplayNameForm({
-  initialName,
-  username,
+  profile: { display_name: initialName, username },
 }: {
-  initialName: string;
-  username: string;
+  profile: components['schemas']['MyProfile'];
 }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();

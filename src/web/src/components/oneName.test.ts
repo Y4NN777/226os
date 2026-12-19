@@ -15,7 +15,6 @@ describe('the way a person is written', () => {
     const allowed = [
       'components/personName.ts',
       'features/identity/SignUpPage.tsx',
-      'features/settings/DisplayName.tsx',
       'features/settings/DisplayNameForm.tsx',
       'features/settings/useDisplayName.ts',
     ];

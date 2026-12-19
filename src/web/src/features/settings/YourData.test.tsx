@@ -61,11 +61,16 @@ async function open(routes: Routes = {}, language = 'fr-FR') {
         }
       : {}),
   });
-  await renderApp('/parametres');
-  const region = within(await screen.findByRole('region', { name: /^(Vos données|Your data)$/ }));
+  await renderApp('/parametres#donnees');
+  const region = within(await screen.findByRole('region', { name: /^(Données|Data)$/ }));
   await region.findByRole('button', { name: /^(Télécharger|Download)/ });
-  if (!routes['GET /me']) await region.findByLabelText(/^(Mot de passe|Password)$/);
-  return { region, fetchMock, user: userEvent.setup({ delay: null }) };
+  const user = userEvent.setup({ delay: null });
+  if (!routes['GET /me']) {
+    // The form waits behind its row.
+    await user.click(await region.findByRole('button', { name: /^(Supprimer|Delete)\s?: / }));
+    await region.findByLabelText(/^(Mot de passe|Password)$/);
+  }
+  return { region, fetchMock, user };
 }
 
 /** What the browser is asked to save. jsdom has no object URLs. */
@@ -95,7 +100,7 @@ describe('downloading one’s data', () => {
     const saved = stubDownload();
     const { region, user } = await open({ [EXPORT]: () => jsonResponse(data()) });
     expect(region.getByText(/votre compte, votre profil et ce que vous avez écrit/)).toBeVisible();
-    await user.click(region.getByRole('button', { name: 'Télécharger mes données' }));
+    await user.click(region.getByRole('button', { name: 'Télécharger' }));
     expect(await region.findByText(/Fichier enregistré/)).toBeInTheDocument();
     expect(saved).toHaveLength(1);
     expect(saved[0]?.name).toMatch(/^open-stack-\d{4}-\d{2}-\d{2}\.json$/);
@@ -106,7 +111,7 @@ describe('downloading one’s data', () => {
   it('says when the file is not complete', async () => {
     stubDownload();
     const { region, user } = await open({ [EXPORT]: () => jsonResponse(data(false)) });
-    await user.click(region.getByRole('button', { name: 'Télécharger mes données' }));
+    await user.click(region.getByRole('button', { name: 'Télécharger' }));
     expect(await region.findByText(/n’est pas complet/)).toBeInTheDocument();
   });
 
@@ -115,7 +120,7 @@ describe('downloading one’s data', () => {
     const { region, user } = await open({
       [EXPORT]: () => problemResponse(429, 'RATE_LIMITED', { retryAfter: 2400 }),
     });
-    await user.click(region.getByRole('button', { name: 'Télécharger mes données' }));
+    await user.click(region.getByRole('button', { name: 'Télécharger' }));
     expect(await region.findByText(/Trois téléchargements par heure/)).toBeVisible();
     expect(saved).toHaveLength(0);
   });
@@ -125,7 +130,7 @@ describe('downloading one’s data', () => {
     const { region, user } = await open({
       [EXPORT]: () => problemResponse(500, 'INTERNAL_ERROR'),
     });
-    await user.click(region.getByRole('button', { name: 'Télécharger mes données' }));
+    await user.click(region.getByRole('button', { name: 'Télécharger' }));
     expect(await region.findByText('Une erreur est survenue. Réessayez.')).toBeVisible();
   });
 });
@@ -138,12 +143,10 @@ describe('deleting one’s account', () => {
   it('comes after the download and says plainly what happens', async () => {
     const { region } = await open();
     const buttons = region.getAllByRole('button').map((button) => button.textContent);
-    expect(buttons.indexOf('Télécharger mes données')).toBeLessThan(
-      buttons.indexOf('Supprimer mon compte'),
-    );
+    expect(buttons.indexOf('Télécharger')).toBeLessThan(buttons.indexOf('Supprimer'));
     for (const words of [
       /Tout de suite/,
-      /14 jours/,
+      /Pendant 14 jours/,
       /Membre supprimé/,
       /l’adresse de son dépôt/,
       /Passez-le d’abord en privé/,
@@ -229,7 +232,7 @@ describe('deleting one’s account', () => {
     expect(region.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
     expect(callsTo(fetchMock, DELETE)).toHaveLength(0);
     // The download does not depend on it.
-    expect(region.getByRole('button', { name: 'Télécharger mes données' })).toBeEnabled();
+    expect(region.getByRole('button', { name: 'Télécharger' })).toBeEnabled();
   });
 
   it('explains when that state cannot be read, and asks for no password', async () => {
@@ -255,8 +258,8 @@ describe('deleting one’s account', () => {
 
   it('asks an anonymous visitor to sign in', async () => {
     mockApi();
-    await renderApp('/parametres');
-    const region = within(await screen.findByRole('region', { name: 'Vos données' }));
+    await renderApp('/parametres#donnees');
+    const region = within(await screen.findByRole('region', { name: 'Données' }));
     expect(await region.findByRole('link', { name: /^Connectez-vous/ })).toHaveAttribute(
       'href',
       '/connexion?next=%2Fparametres',

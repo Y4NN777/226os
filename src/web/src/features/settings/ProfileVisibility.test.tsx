@@ -42,7 +42,7 @@ describe('Profile visibility setting (parametres)', () => {
   it('invites an anonymous visitor to sign in, coming back here after', async () => {
     setLanguages(['fr-FR']);
     mockApi();
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     const link = await screen.findByRole('link', {
       name: 'Connectez-vous pour choisir qui voit votre profil',
     });
@@ -52,7 +52,7 @@ describe('Profile visibility setting (parametres)', () => {
   it('is shown but disabled, with a clear label, while profiles are not live', async () => {
     setLanguages(['fr-FR']);
     member({ 'GET /me': () => new Response(null, { status: 501 }) });
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     expect(await screen.findByText('Bientôt disponible.')).toBeInTheDocument();
     const group = screen.getByRole('radiogroup', { name: /Qui peut voir votre profil/ });
     for (const radio of within(group).getAllByRole('radio')) {
@@ -64,7 +64,7 @@ describe('Profile visibility setting (parametres)', () => {
   it('says that what is published stays signed, by the pseudonym or the chosen name', async () => {
     setLanguages(['en-US']);
     member({ 'GET /me': () => jsonResponse({ account: memberAccount, profile }) });
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     expect(
       await screen.findByText(
         /what you publish stays signed, with your username or the name you chose/i,
@@ -82,7 +82,7 @@ describe('Profile visibility setting (parametres)', () => {
         return jsonResponse({ ...profile, profile_visibility: 'members' });
       },
     });
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     await screen.findByRole('radiogroup', { name: /Qui peut voir votre profil/ });
     expect(await profileChoice().findByRole('radio', { name: /Public/ })).toBeChecked();
     await userEvent
@@ -112,7 +112,7 @@ describe('Profile visibility setting (parametres)', () => {
         return jsonResponse(profile);
       },
     });
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     const optIn = await screen.findByRole('checkbox', { name: 'Visible dans l’annuaire' });
     await userEvent.click(optIn);
     expect(saved).toEqual({ open_to_collab: true });
@@ -125,7 +125,7 @@ describe('Profile visibility setting (parametres)', () => {
       'GET /me': () => jsonResponse({ account: memberAccount, profile }),
       'PATCH /me/profile': () => problemResponse(429, 'RATE_LIMITED', { retryAfter: 20 }),
     });
-    await renderApp('/parametres');
+    await renderApp('/parametres#confidentialite');
     await screen.findByRole('radiogroup', { name: /Qui peut voir votre profil/ });
     await userEvent
       .setup({ delay: null })

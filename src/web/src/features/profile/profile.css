@@ -1,102 +1,97 @@
+/* A profile: the cloth, the person over it, what they do, the facts at the side. */
 .profile-page {
-  gap: var(--sp-6);
-  font-family: var(--font-product);
-}
-
-.profile-page-state {
-  max-width: var(--content-max);
-}
-
-.profile-page-state .ui-state,
-.profile-page-state .ui-skeleton-list {
-  border-radius: var(--radius-card);
-}
-
-.profile-hero {
-  padding: var(--sp-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-}
-
-.profile-hero .ui-page-header,
-.profile-hero .ui-page-header-text {
-  gap: var(--sp-3);
-}
-
-.profile-hero .ui-page-header-row {
-  gap: var(--sp-4);
-}
-
-.profile-bio {
-  max-width: 70ch;
-  margin: 0;
-  line-height: 1.6;
-}
-
-.profile-privacy-note {
-  padding-inline: var(--sp-1);
-}
-
-.profile-checklist .ui-panel {
   gap: var(--sp-5);
-  padding: var(--sp-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
 }
-
-.profile-checklist-progress {
-  width: min(100%, calc(var(--sp-9) + var(--sp-9)));
-}
-
-.profile-checklist ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.profile-checklist li + li {
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--color-border);
-}
-
-.profile-activity {
-  display: grid;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-
-.profile-activity [role='tabpanel'] {
-  min-width: 0;
-}
-
-.profile-activity :where(.ui-list, .ui-skeleton-list) {
+.profile-banner {
+  display: block;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  height: 118px;
+  border-radius: 24px;
 }
-
-.profile-activity .ui-row {
-  gap: var(--sp-3);
-  padding: var(--sp-4);
+.profile-banner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-
-.profile-activity .ui-state {
+.profile-id {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-2) 20px;
+  align-items: start;
+  margin: -30px 24px 0;
+}
+/* The initials overlap the cloth, with a ring of the page colour around them. */
+.profile-photo {
+  display: inline-grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--color-background-body);
+  background: var(--color-background-body);
+}
+.profile-who {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding-top: 42px;
+}
+.profile-who h1 {
+  margin: 0;
+  font-size: clamp(1.5625rem, 1.3rem + 1vw, 1.875rem);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.profile-id > :last-child:not(.profile-who) {
+  margin-top: 44px;
+}
+.profile-bio {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.profile-open,
+.profile-open * {
+  color: var(--color-text-success);
+  font-weight: 600;
+}
+/* Nothing written yet: one card, without a box inside the box. */
+.profile-page .ui-panel > .ui-state {
+  padding: var(--sp-5);
+  background: none;
+}
+.profile-note,
+.profile-note p,
+.profile-note a,
+.profile-note a * {
+  font-size: 0.875rem;
+}
+.profile-note {
+  display: grid;
   gap: var(--sp-2);
-  padding: var(--sp-7) var(--sp-5);
-  border-radius: var(--radius-card);
+  margin: 0;
+  color: var(--color-text-secondary);
 }
-
-@media (min-width: 768px) {
-  .profile-page {
-    gap: var(--sp-7);
+.profile-note p {
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .profile-banner {
+    height: 84px;
+    border-radius: 20px;
   }
-
-  .profile-hero {
-    padding: var(--sp-6);
+  .profile-id {
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: -28px 8px 0;
   }
-
-  .profile-activity .ui-row {
-    gap: var(--sp-4);
-    padding: var(--sp-4) var(--sp-5);
+  .profile-who {
+    padding-top: 36px;
+  }
+  .profile-id > :last-child:not(.profile-who) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: var(--sp-2);
   }
 }

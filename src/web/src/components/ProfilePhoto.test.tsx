@@ -31,7 +31,7 @@ describe('ProfilePhoto', () => {
     ['sm', 24],
     ['md', 36],
     ['lg', 48],
-    ['xl', 72],
+    ['xl', 96],
   ] as const)('maps size %s to %i px', (size, px) => {
     const { container } = renderWithProviders(
       <ProfilePhoto name="Awa Traoré" github="awa-dev" size={size} />,

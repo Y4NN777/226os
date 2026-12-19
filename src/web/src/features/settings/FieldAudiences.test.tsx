@@ -61,7 +61,10 @@ async function open(path: string, me: MyProfile, language = 'fr-FR', patch?: () 
 
 describe('who sees each field', () => {
   it('shows the stored audience and saves a new one at once', async () => {
-    const sent = await open('/parametres', profile({ ...closed, skills: 'public' }));
+    const sent = await open(
+      '/parametres#confidentialite',
+      profile({ ...closed, skills: 'public' }),
+    );
     const country = within(await screen.findByRole('radiogroup', { name: 'Pays' }));
     expect(country.getByRole('radio', { name: 'Privé' })).toBeChecked();
     const skills = within(screen.getByRole('radiogroup', { name: 'Compétences' }));
@@ -76,7 +79,7 @@ describe('who sees each field', () => {
   });
 
   it('goes back to the stored audience when saving fails, and says so', async () => {
-    await open('/parametres', profile(), 'fr-FR', () =>
+    await open('/parametres#confidentialite', profile(), 'fr-FR', () =>
       problemResponse(429, 'RATE_LIMITED', { retryAfter: 20 }),
     );
     const country = within(await screen.findByRole('radiogroup', { name: 'Pays' }));

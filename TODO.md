@@ -682,6 +682,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] The round button of Djéli moves away from a control it would cover. Tests: `assistant/freeSpot.test.ts`.
 - [x] Home: sections without icons, « Montrer votre projet » on the woven cloth, « À suivre » with the theme of each link, rows with their subjects. Tests: `home/HomePage.test.tsx`, `industry/IndustryPage.test.tsx`.
 - [x] Projects: one row of filters, the count of countries and open requests, each technology with its count; two cards a row at 1280 px, four from 1440. One project: licence, country and repository under the title. Tests: `build/**`.
+- [x] Settings by section, each value with its own « Modifier »; the profile shows the person over a cloth of their own, and holds no form. Tests: `SettingsPage.test.tsx`, `ProfileFields.test.tsx`, `ProfilePage.test.tsx`, `ProfilePage.activity.test.tsx`.
 - [x] « Vos données » reads whether deletion is open and asks for the password only then. Tests: `YourData.test.tsx`.
 - [x] Settings: who sees the country, languages, skills and presentation, each on its own; the welcome and one's own profile name what nobody else sees. Tests: `FieldAudiences.test.tsx`.
 - [x] Home: the cloth beside the problem follows the chosen trade; Djéli's head replaces every generic sparkle. Tests: `HomePage.test.tsx`, `oneName.test.ts`.

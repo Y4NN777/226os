@@ -1,6 +1,5 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Link } from '@astryxdesign/core/Link';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -17,6 +16,7 @@ import { FocusRegion } from '../identity/notices';
 import { PasswordField } from '../identity/PasswordField';
 import { checkPasswordPresent } from '../identity/validation';
 import { violationsByName } from '../identity/violations';
+import { SettingRow, SettingRows } from './SettingRow';
 import { useMe } from './useMe';
 
 type AccountExport = components['schemas']['AccountExport'];
@@ -51,33 +51,39 @@ function Download() {
     },
   });
   return (
-    <VStack gap={3} hAlign="start">
-      <Heading level={3}>{t('data.export.title')}</Heading>
-      <Text as="p">{t('data.export.text')}</Text>
-      <Button
-        label={t('data.export.action')}
-        variant="secondary"
-        isLoading={download.isPending}
-        onClick={() => {
-          download.mutate();
-        }}
-      />
-      <div role="status">
-        {download.isSuccess ? <Text as="p">{t('data.export.done')}</Text> : null}
-        {download.data === false ? (
-          <Text as="p">
-            {t('data.export.partial')} <TeamLink />
-          </Text>
-        ) : null}
-      </div>
-      {download.isError ? (
-        hasCode(download.error, 'RATE_LIMITED') ? (
-          <Text as="p">{t('data.export.limit')}</Text>
-        ) : (
-          <ErrorState error={download.error} />
-        )
-      ) : null}
-    </VStack>
+    <SettingRow
+      label={t('data.export.title')}
+      value={t('data.export.text')}
+      control={
+        <Button
+          label={t('data.export.action')}
+          variant="secondary"
+          isLoading={download.isPending}
+          onClick={() => {
+            download.mutate();
+          }}
+        />
+      }
+      note={
+        <>
+          <div role="status">
+            {download.isSuccess ? <Text as="p">{t('data.export.done')}</Text> : null}
+            {download.data === false ? (
+              <Text as="p">
+                {t('data.export.partial')} <TeamLink />
+              </Text>
+            ) : null}
+          </div>
+          {download.isError ? (
+            hasCode(download.error, 'RATE_LIMITED') ? (
+              <Text as="p">{t('data.export.limit')}</Text>
+            ) : (
+              <ErrorState error={download.error} />
+            )
+          ) : null}
+        </>
+      }
+    />
   );
 }
 
@@ -90,8 +96,8 @@ const consequences = [
   'data.delete.backups',
 ] as const satisfies readonly MessageKey[];
 
-/** Deletion is switched off on this server. `isRefused`: the person had just asked for it. */
-function DeletionClosed({ isRefused = false }: { isRefused?: boolean }) {
+/** Deletion was switched off while the person was asking. */
+function DeletionClosed() {
   const { t } = useI18n();
   return (
     <Banner
@@ -99,8 +105,7 @@ function DeletionClosed({ isRefused = false }: { isRefused?: boolean }) {
       title={t('data.delete.off')}
       description={
         <>
-          {isRefused ? `${t('data.delete.off.text')} ` : null}
-          <TeamLink />
+          {t('data.delete.off.text')} <TeamLink />
         </>
       }
       collapsible={false}
@@ -110,10 +115,38 @@ function DeletionClosed({ isRefused = false }: { isRefused?: boolean }) {
 
 /** The deletion as the server has it: the password is asked only where it is open. */
 function DeletionSection({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
+  const { t } = useI18n();
   const me = useMe();
-  if (me.isPending) return <LoadingState />;
-  if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
-  return me.data.account_deletion_open ? <Deletion onClosed={onClosed} /> : <DeletionClosed />;
+  if (me.isPending)
+    return (
+      <li>
+        <LoadingState rows={1} />
+      </li>
+    );
+  if (me.isError)
+    return (
+      <li>
+        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      </li>
+    );
+  if (!me.data.account_deletion_open) {
+    return (
+      <SettingRow
+        label={t('data.delete.title')}
+        value={t('data.delete.off')}
+        control={<TeamLink />}
+      />
+    );
+  }
+  return (
+    <SettingRow
+      label={t('data.delete.title')}
+      value={t('data.delete.hint')}
+      action={t('data.delete.open')}
+    >
+      {() => <Deletion onClosed={onClosed} />}
+    </SettingRow>
+  );
 }
 
 /**
@@ -144,7 +177,7 @@ function Deletion({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
   if (hasCode(remove.error, 'SERVICE_UNAVAILABLE')) {
     return (
       <FocusRegion role="alert">
-        <DeletionClosed isRefused />
+        <DeletionClosed />
       </FocusRegion>
     );
   }
@@ -160,7 +193,6 @@ function Deletion({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
       }}
     >
       <VStack gap={3} hAlign="start">
-        <Heading level={3}>{t('data.delete.title')}</Heading>
         <ul className="settings-consequences">
           {consequences.map((key) => (
             <li key={key}>{t(key)}</li>
@@ -225,9 +257,9 @@ export function YourData() {
     );
   }
   return (
-    <VStack gap={6}>
+    <SettingRows>
       <Download />
       <DeletionSection onClosed={setEraseAfter} />
-    </VStack>
+    </SettingRows>
   );
 }
