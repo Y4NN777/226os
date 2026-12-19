@@ -48,7 +48,7 @@ func TestMailCheckSendsOneMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`^226os mail check (\S+)$`).FindStringSubmatch(msg.Header.Get("Subject"))
+	m := regexp.MustCompile(`^Open Stack mail check (\S+)$`).FindStringSubmatch(msg.Header.Get("Subject"))
 	if m == nil {
 		t.Fatalf("Subject = %q", msg.Header.Get("Subject"))
 	}
@@ -59,7 +59,7 @@ func TestMailCheckSendsOneMessage(t *testing.T) {
 	if _, err := body.ReadFrom(quotedprintable.NewReader(msg.Body)); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(body.String(), "local-dev") || !strings.Contains(strings.ToLower(body.String()), "test") {
+	if !strings.Contains(body.String(), "local-dev") || !strings.Contains(body.String(), "test message from Open Stack") {
 		t.Fatalf("body = %q", body.String())
 	}
 }
