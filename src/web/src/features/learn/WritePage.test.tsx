@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
@@ -251,10 +251,17 @@ describe('ecrire page', () => {
     await fillIn(screen.getByRole('textbox', { name: /^Résumé/ }), 'Un résumé court.');
     await selectSegment(screen.getByRole('radio', { name: 'Tutoriel' }));
     await selectSegment(screen.getByRole('radio', { name: 'Avancé' }));
-    await userEvent.setup({ delay: null }).click(screen.getByRole('combobox', { name: /Sujet/ }));
+    // The closed list of the tags also has « Agents IA »: jsdom does not hide a closed popover.
+    expect(screen.getByRole('combobox', { name: /^Étiquettes/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    const topic = screen.getByRole('combobox', { name: /Sujet/ });
+    await userEvent.setup({ delay: null }).click(topic);
+    const list = document.getElementById(topic.getAttribute('aria-controls') ?? '');
     await userEvent
       .setup({ delay: null })
-      .click(await screen.findByRole('option', { name: 'Agents IA' }));
+      .click(await within(list as HTMLElement).findByRole('option', { name: 'Agents IA' }));
     await publish();
     await screen.findByRole('heading', { name: 'Article publié' });
 
@@ -287,12 +294,13 @@ describe('ecrire page', () => {
     ).toBeVisible();
     await fillIn(screen.getByRole('textbox', { name: /^Title/ }), 'Verify a signed webhook');
     await fillIn(screen.getByRole('textbox', { name: /^Content/ }), 'Compute the HMAC.');
-    await fillTags(screen.getByRole('combobox', { name: /^Tags/ }), 'go');
+    await fillTags(screen.getByRole('combobox', { name: /^Tags/ }), 'Security');
+    expect(screen.getByText('Security')).toBeVisible();
     await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Publish' }));
     await screen.findByRole('heading', { name: 'Article published' });
 
     const [request] = callsTo(fetchMock, 'POST /learn/articles');
-    expect(await bodyOf(request as Request)).toMatchObject({ lang: 'en' });
+    expect(await bodyOf(request as Request)).toMatchObject({ lang: 'en', tags: ['securite'] });
   });
 
   it('lays the form out as the prototype: breadcrumb, tips beside it, a way back', async () => {
