@@ -114,21 +114,34 @@ UPDATE channel_messages SET removed_at = now(), removed_by = sqlc.arg('actor_id'
 WHERE id = sqlc.arg('message_id')::uuid;
 
 -- name: ListMembers :many
--- The owner first. A member who chose not to be listed is returned to the team only.
-SELECT x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role, x.listed::boolean AS listed,
-       x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title
+-- The one rule of who is seen in a team (ADR-0017), for the members operation and for the faces on a project card. The
+-- owner first. A member who chose not to be listed is returned to the team only, one who is leaving to nobody. With
+-- open_profiles_only, a member is also left out when the caller may not open their profile. At most per_project rows
+-- for each project; visible_members counts every member the caller may see, never the others.
+SELECT x.project_id::uuid AS project_id, x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role,
+       x.listed::boolean AS listed, x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title,
+       x.visible_members::int AS visible_members
 FROM (
-  SELECT p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
-  FROM projects p WHERE p.id = sqlc.arg('project_id')::uuid
-  UNION ALL
-  SELECT m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
-  FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
-       LEFT JOIN contribution_needs n ON n.id = m.need_id
-  WHERE m.project_id = sqlc.arg('project_id')::uuid AND (m.listed OR sqlc.arg('in_team')::boolean)
+  SELECT y.*, row_number() OVER (PARTITION BY y.project_id ORDER BY (y.role = 'owner') DESC, y.joined_at, y.user_id) AS n,
+         count(*) FILTER (WHERE y.role = 'member') OVER (PARTITION BY y.project_id) AS visible_members
+  FROM (
+    SELECT p.id AS project_id, p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
+    FROM projects p WHERE p.id = ANY (sqlc.arg('project_ids')::uuid[])
+    UNION ALL
+    SELECT m.project_id, m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
+    FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
+         JOIN profiles mp ON mp.user_id = m.user_id
+         LEFT JOIN contribution_needs n ON n.id = m.need_id
+    WHERE m.project_id = ANY (sqlc.arg('project_ids')::uuid[]) AND (m.listed OR sqlc.arg('in_team')::boolean)
+      AND (NOT sqlc.arg('open_profiles_only')::boolean OR mp.profile_visibility = 'public'
+           OR (mp.profile_visibility = 'members' AND sqlc.narg('viewer_id')::uuid IS NOT NULL)
+           OR m.user_id = sqlc.narg('viewer_id')::uuid)
+  ) y
 ) x
 JOIN bylines pr ON pr.user_id = x.user_id
-ORDER BY (x.role = 'owner') DESC, x.joined_at, x.user_id
-LIMIT 200;
+WHERE x.n <= sqlc.arg('per_project')::int
+ORDER BY x.project_id, x.n
+LIMIT 204; -- one project of 200 people, or a page of 51 cards of 4
 
 -- name: JoinProject :exec
 -- Called in the transaction that accepts an application. Someone accepted again keeps their choice.

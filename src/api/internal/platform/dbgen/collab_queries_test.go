@@ -106,8 +106,8 @@ func TestCollabQueries(t *testing.T) {
 			rows, err := q.ListMessages(ctx, dbgen.ListMessagesParams{InTeam: true, ChannelID: other, OnlyID: id, AfterCreated: ts, AfterID: id, RowLimit: 31})
 			return len(rows), err
 		}},
-		{"ListMembers", "m.listed OR", []any{id, "bob", "Bob", "member", true, ts, "Docs"}, []any{id, true}, func(q *dbgen.Queries) (int, error) {
-			rows, err := q.ListMembers(ctx, dbgen.ListMembersParams{ProjectID: id, InTeam: true})
+		{"ListMembers", "m.listed OR", []any{other, id, "bob", "Bob", "member", true, ts, "Docs", int32(1)}, []any{[]pgtype.UUID{other}, true, true, id, int32(4)}, func(q *dbgen.Queries) (int, error) {
+			rows, err := q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: []pgtype.UUID{other}, InTeam: true, OpenProfilesOnly: true, ViewerID: id, PerProject: 4})
 			return len(rows), err
 		}},
 	}

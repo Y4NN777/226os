@@ -1268,8 +1268,17 @@ type Project struct {
 	// Stage Maturity of a project (projects_stage_ck). A project with a GitHub repository may take any stage.
 	//
 	// Examples: prototype
-	Stage        ProjectStage `json:"stage"`
-	Technologies []TagSlug    `json:"technologies"`
+	Stage ProjectStage `json:"stage"`
+
+	// Summary What the project is for, in one sentence.
+	Summary *string `json:"summary,omitempty"`
+
+	// Team The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+	Team *[]AuthorRef `json:"team,omitempty"`
+
+	// TeamCount How many members the rule of team lets this caller see. It never hints at the others.
+	TeamCount    *int      `json:"team_count,omitempty"`
+	Technologies []TagSlug `json:"technologies"`
 
 	// UpdatedAt RFC 3339, UTC (suffix Z).
 	//

@@ -1505,10 +1505,16 @@ export interface components {
             /** Format: uri */
             github_url: string;
             description: string;
+            /** @description What the project is for, in one sentence. */
+            summary?: string;
             lang: components["schemas"]["Lang"];
             technologies: components["schemas"]["TagSlug"][];
             visibility: components["schemas"]["ProjectVisibility"];
             owner: components["schemas"]["AuthorRef"];
+            /** @description The first members of the team, without the owner, who chose to be listed and whose profile the caller may open. */
+            team?: components["schemas"]["AuthorRef"][];
+            /** @description How many members the rule of team lets this caller see. It never hints at the others. */
+            team_count?: number;
             open_needs_count: number;
             stage: components["schemas"]["ProjectStage"];
             /** @description SPDX license identifier; null when not declared. */

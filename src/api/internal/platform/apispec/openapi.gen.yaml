@@ -5167,6 +5167,11 @@ components:
           type: string
           minLength: 0
           maxLength: 1000
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: What the project is for, in one sentence.
         lang:
           $ref: '#/components/schemas/Lang'
         technologies:
@@ -5178,6 +5183,16 @@ components:
           $ref: '#/components/schemas/ProjectVisibility'
         owner:
           $ref: '#/components/schemas/AuthorRef'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorRef'
+          maxItems: 3
+          description: The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+        team_count:
+          type: integer
+          minimum: 0
+          description: How many members the rule of team lets this caller see. It never hints at the others.
         open_needs_count:
           type: integer
           minimum: 0
