@@ -5,7 +5,7 @@ import { SideNav } from '@astryxdesign/core/SideNav';
 import { HammerIcon, HelpIcon } from '../components/icons';
 import { callsTo, memberAccount, memberSession, mockApi, problemResponse } from '../test/api';
 import { jsonResponse, renderApp, renderWithProviders, setLanguages } from '../test/render';
-import { NavSections } from './Shell';
+import { NavEntries } from './Shell';
 import { railQuery } from './navigation';
 
 function primaryNav() {
@@ -81,7 +81,7 @@ describe('Shell', () => {
     expect(screen.queryByRole('button', { name: 'Ouvrir la navigation' })).not.toBeInTheDocument();
     const toggle = within(bottomBar()).getByRole('button', { name: 'Plus' });
     // Closed: the drawer-only links are not laid out in the page under the content.
-    expect(screen.queryByRole('link', { name: 'Construire' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Connect' })).not.toBeInTheDocument();
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     // The drawer is a modal dialog in the accessibility tree, not only a native top-layer one.
@@ -90,7 +90,7 @@ describe('Shell', () => {
     expect(toggle).toHaveAttribute('aria-controls', drawer.id);
     // As in the prototype, the drawer slides in from the left, whatever side the toggle is on.
     expect(drawer).toHaveAttribute('data-side', 'start');
-    for (const name of ['Résoudre', 'Connect', 'Construire']) {
+    for (const name of ['Résoudre', 'Connect', 'Projets']) {
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument();
     }
   });
@@ -105,7 +105,7 @@ describe('Shell', () => {
     const user = userEvent.setup({ delay: null });
     await user.click(toggle);
     const drawer = screen.getByRole('dialog', { name: 'Navigation', hidden: true });
-    await user.click(within(drawer).getByRole('link', { name: 'Construire', hidden: true }));
+    await user.click(within(drawer).getByRole('link', { name: 'Projets', hidden: true }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/build');
     });
@@ -130,7 +130,7 @@ describe('Shell', () => {
     });
   });
 
-  it('shows the phone bottom bar: Accueil, Apprendre, Résoudre, Découvrir and Plus', async () => {
+  it('shows the phone bottom bar: Accueil, Projets, Résoudre, Découvrir and Plus', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     stubPhone();
@@ -139,7 +139,7 @@ describe('Shell', () => {
     const links = within(bottomBar()).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Accueil', '/'],
-      ['Apprendre', '/apprendre'],
+      ['Projets', '/build'],
       ['Résoudre', '/solve'],
       ['Découvrir', '/discover'],
     ]);
@@ -307,18 +307,20 @@ describe('Shell', () => {
     expect(screen.queryByRole('button', { name: /Compte/ })).not.toBeInTheDocument();
   });
 
-  it('lists Apprendre and Connect before the other pillars, all in one navigation', async () => {
+  it('lists Projets first after the home, then the other areas, in one flat list', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    const pillars = ['Apprendre', 'Connect', 'Résoudre', 'Découvrir', 'Construire'];
-    const inDocumentOrder = within(nav)
-      .getAllByText(new RegExp(`^(${pillars.join('|')})$`))
-      .map((el) => el.textContent);
-    const order = pillars.map((name) => inDocumentOrder.indexOf(name));
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Accueil', '/'],
+      ['Projets', '/build'],
+      ['Résoudre', '/solve'],
+      ['Découvrir', '/discover'],
+      ['Apprendre', '/apprendre'],
+      ['Connect', '/connect'],
+    ]);
   });
 
   it('links every pillar, Connect included, and shows no area as coming soon', async () => {
@@ -391,11 +393,11 @@ describe('Shell', () => {
     const links = within(primaryNav()).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual([
       'Accueil',
-      'Apprendre',
-      'Connect',
+      'Projets',
       'Résoudre',
       'Découvrir',
-      'Construire',
+      'Apprendre',
+      'Connect',
     ]);
     for (const link of links) {
       const icon = link.querySelector('svg');
@@ -534,28 +536,23 @@ describe('Shell', () => {
   });
 });
 
-describe('NavSections', () => {
+describe('NavEntries', () => {
   it('shows an area that is not built yet as « Bientôt », never as a dead link', () => {
     setLanguages(['fr-FR']);
     renderWithProviders(
       <SideNav aria-label="Navigation principale">
-        <NavSections
+        <NavEntries
           pathname="/"
-          sections={[
-            {
-              title: 'nav.section.pillars',
-              items: [
-                { label: 'nav.solve', icon: HelpIcon, to: '/solve' },
-                { label: 'nav.build', icon: HammerIcon },
-              ],
-            },
+          items={[
+            { label: 'nav.solve', icon: HelpIcon, to: '/solve' },
+            { label: 'nav.build', icon: HammerIcon },
           ]}
         />
       </SideNav>,
     );
     expect(screen.getByRole('link', { name: 'Résoudre' })).toHaveAttribute('href', '/solve');
-    expect(screen.queryByRole('link', { name: /Construire/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Construire')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Projets/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Projets')).toBeInTheDocument();
     expect(screen.getByText('Bientôt')).toBeInTheDocument();
   });
 });
@@ -587,17 +584,15 @@ describe('Tablet rail', () => {
     const links = within(nav).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Accueil', '/'],
-      ['Apprendre', '/apprendre'],
-      ['Connect', '/connect'],
+      ['Projets', '/build'],
       ['Résoudre', '/solve'],
       ['Découvrir', '/discover'],
-      ['Construire', '/build'],
+      ['Apprendre', '/apprendre'],
+      ['Connect', '/connect'],
     ]);
     for (const link of links) {
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     }
-    // The rail has no group titles: it is a single list of areas.
-    expect(within(nav).queryByText('Progresser')).not.toBeInTheDocument();
   });
 
   it('marks only the current area with aria-current="page"', async () => {
@@ -622,7 +617,7 @@ describe('Tablet rail', () => {
     expect(screen.queryByRole('navigation', { name: 'Navigation rapide' })).not.toBeInTheDocument();
   });
 
-  it('keeps the full sidebar with its group titles above 1023px', async () => {
+  it('keeps the full sidebar above 1023px', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');

@@ -50,13 +50,11 @@ import { locales, type Locale } from '../i18n/messages';
 import { useResolvedTheme, useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
 import {
   bottomNavItems,
-  homeItem,
   isCurrent,
-  navSections,
+  navItems,
   projectLinks,
   railQuery,
   type NavItem,
-  type NavSection,
 } from './navigation';
 import { readStorage, writeStorage } from './storage';
 import { useSession, useSignOut } from './session';
@@ -258,25 +256,15 @@ function NavEntry({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-/** The grouped navigation items; the sidebar and the phone drawer both render it. */
-export function NavSections({
-  sections,
-  pathname,
-}: {
-  sections: readonly NavSection[];
-  pathname: string;
-}) {
+/** The areas as one untitled list; the sidebar and the phone drawer both render it. */
+export function NavEntries({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
   const { t } = useI18n();
   return (
-    <>
-      {sections.map((section) => (
-        <SideNavSection key={section.title} title={t(section.title)}>
-          {section.items.map((item) => (
-            <NavEntry key={item.label} item={item} pathname={pathname} />
-          ))}
-        </SideNavSection>
+    <SideNavSection title={t('nav.label')} isHeaderHidden>
+      {items.map((item) => (
+        <NavEntry key={item.label} item={item} pathname={pathname} />
       ))}
-    </>
+    </SideNavSection>
   );
 }
 
@@ -302,7 +290,7 @@ function RailNav({ pathname }: { pathname: string }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t('nav.label')} className="shell-rail">
-      {[homeItem, ...navSections.flatMap((section) => section.items)].map((item) => {
+      {navItems.map((item) => {
         const Glyph = item.icon;
         const label = <span>{t(item.label)}</span>;
         if (!item.to) {
@@ -367,16 +355,9 @@ function PrimaryNav({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isRail = useIsRail();
   if (isRail && !isDrawer) return <RailNav pathname={pathname} />;
-  const sections = (
-    <>
-      <SideNavSection title={t(homeItem.label)} isHeaderHidden>
-        <NavEntry item={homeItem} pathname={pathname} />
-      </SideNavSection>
-      <NavSections sections={navSections} pathname={pathname} />
-    </>
-  );
+  const entries = <NavEntries items={navItems} pathname={pathname} />;
   if (isDrawer) {
-    return <SideNavRenderContext value="drawer-content">{sections}</SideNavRenderContext>;
+    return <SideNavRenderContext value="drawer-content">{entries}</SideNavRenderContext>;
   }
   return (
     <SideNav
@@ -392,7 +373,7 @@ function PrimaryNav({
         </SideNavCollapseButton>
       }
     >
-      {sections}
+      {entries}
     </SideNav>
   );
 }
@@ -435,7 +416,7 @@ function DrawerAccount({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * Phone bottom bar (prototype `.bottom-nav`): Accueil, Apprendre, Résoudre, Découvrir, then
+ * Phone bottom bar (prototype `.bottom-nav`): Accueil, Projets, Résoudre, Découvrir, then
  * « Plus », which opens the drawer with the rest. Only below the shell's phone breakpoint.
  */
 function BottomNav() {
