@@ -190,7 +190,7 @@ rr
 [ "$(res ex1 result)" = invalid ] && ok "repro-run: a missing reproducer is REPRO_INVALID" || ko "missing ($out)"
 place "$tmp/repro.go"
 
-# S4: a panic prints `--- FAIL: Test` too; it is not an assertion failure (D2).
+# A panic prints `--- FAIL: Test` too; it is not an assertion failure (D2).
 script '2|{"Action":"run","Test":"TestReproEx1"}\n{"Action":"output","Test":"TestReproEx1","Output":"--- FAIL: TestReproEx1 (0.00s)\u000a"}\n{"Action":"output","Test":"TestReproEx1","Output":"panic: runtime error: invalid memory address or nil pointer dereference [recovered]\u000a"}\n{"Action":"fail","Test":"TestReproEx1"}\n{"Action":"fail"}'
 rr
 [ "$(res ex1 result)" = invalid ] && ok "repro-run: a Go test that panics is REPRO_INVALID, not red" || ko "go panic ($out $(cat "$tmp/st/result.json"))"
@@ -210,7 +210,7 @@ script '1|{"testResults":[{"status":"failed","assertionResults":[{"status":"fail
 run repro-run PLAN="$WPLAN" LOCKS="$WLOCKS" WORKTREE="$wt" FINDINGS="web1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
 [ "$(res web1 result)" = invalid ] && ok "repro-run: a web reproducer that throws a plain Error worded like an assertion is REPRO_INVALID" || ko "web plain error ($out)"
 
-# Review S1: red only from the runner's structured result, never from text the reproducer prints.
+# Red only from the runner's structured result, never from text the reproducer prints.
 script '1|{"testResults":[{"status":"failed","assertionResults":[{"status":"failed","failureMessages":["Error: boom AssertionError"]}]}]}'
 run repro-run PLAN="$WPLAN" LOCKS="$WLOCKS" WORKTREE="$wt" FINDINGS="web1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
 [ "$(res web1 result)" = invalid ] && ok "repro-run: a web reproducer that only prints AssertionError and throws a plain Error is REPRO_INVALID" || ko "S1 web forged ($out $(cat "$tmp/st/result.json"))"
@@ -228,7 +228,7 @@ run repro-run PLAN="$WPLAN" LOCKS="$XWLOCKS" WORKTREE="$wt" FINDINGS="web1" RESU
 place "$tmp/repro.go"
 printf 'import { it, expect } from "vitest";\nit("r", () => { expect(1).toBe(2); });\n' >"$wt/src/web/src/features/x/__repro__/web1.test.ts"
 
-# The static targets exist on the head (review S4: a missing target is invalid).
+# The static targets exist on the head (a missing target is invalid).
 : >"$wt/src/api/internal/solve/h.go"; mkdir -p "$wt/src/web/src"; : >"$wt/src/web/src/a.ts"
 # ---- the static oracle, before the fix: the rule must fire on the head, filtered to its rule and file ----
 SPLAN='[{"id":"st1","class":"static","rule":"gosec:G104","file":"src/api/internal/solve/h.go"}]'
@@ -241,7 +241,7 @@ run repro-run PLAN="$SPLAN" WORKTREE="$wt" FINDINGS="st1" RESULT_FILE="$tmp/st/r
 script '0|'
 run repro-run PLAN='[{"id":"e1","class":"static","rule":"eslint:no-eval","file":"src/web/src/a.ts"}]' WORKTREE="$wt" FINDINGS="e1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
 [ "$(res e1 result)" = silent ] && grep -q 'eslint' "$tmp/st/runner.log" && ok "static oracle: an eslint rule that never fires is silent (owner answer (c): the oracle rejects it)" || ko "eslint silent ($out)"
-# S1: eslint must print one line per message (path, line and rule together), or a firing rule reads as silent.
+# eslint must print one line per message (path, line and rule together), or a firing rule reads as silent.
 EPLAN='[{"id":"e1","class":"static","rule":"eslint:no-eval","file":"src/web/src/a.ts"}]'
 script "1|$wt/src/web/src/a.ts:1:1: eval can be harmful. [Error/no-eval]\n\n1 problem"
 run repro-run PLAN="$EPLAN" WORKTREE="$wt" FINDINGS="e1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
@@ -252,7 +252,7 @@ run repro-run PLAN="$EPLAN" WORKTREE="$wt" FINDINGS="e1" RESULT_FILE="$tmp/st/re
 script "1|$wt/src/web/src/a.ts:1:1: x [Error/no-eval-extra]"
 run repro-run PLAN="$EPLAN" WORKTREE="$wt" FINDINGS="e1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
 [ "$(res e1 result)" = silent ] && ok "static oracle: an eslint rule whose id only contains the planned id is silent" || ko "eslint prefix ($out)"
-# S2: semgrep is read from its JSON report, never from stdout; a run without a usable report is invalid.
+# semgrep is read from its JSON report, never from stdout; a run without a usable report is invalid.
 cat >"$tmp/bin/semfake" <<'EOF'
 #!/bin/sh
 mkdir -p reports/semgrep
@@ -275,7 +275,7 @@ SEMJSON='{"results":[],"errors":[{"message":"x"}],"paths":{"scanned":[]}}' SEMRC
 script '3|level=error msg="Running error: context loading failed"'
 run repro-run PLAN="$SPLAN" WORKTREE="$wt" FINDINGS="st1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun
 [ "$(res st1 result)" = invalid ] && [ -z "$(output fix_ids)" ] && ok "static oracle: a tool that cannot run is invalid (never fires by default)" || ko "static invalid ($out)"
-# #338 review (repro-transient-permanent-owner-route): a repro-invalid route (a model outage, a timeout) holds for its
+# A repro-invalid route (a model outage, a timeout) holds for its
 # head only; a new head retries. not-reproducible (green, silent) stays permanent. The head survives a state round trip.
 lr="$(python3 -I - "$root/scripts/review-autofix.py" <<'PY'
 import importlib.util, sys
@@ -288,7 +288,7 @@ print(",".join(same), ",".join(new))
 PY
 )" || true
 [ "$lr" = "x1,x2 x2" ] && ok "repro-invalid holds on its head only (a new head retries); not-reproducible stays; an old route with no head expires" || ko "live routes ($lr)"
-# #338 review (repro-regex-trailing-newline): Python and the bash check of the fix job accept the same D2 paths.
+# Python and the bash check of the fix job accept the same D2 paths.
 rp="$(python3 -I - "$root/scripts/review-autofix.py" <<'PY' || true
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("ra", sys.argv[1]); ra = importlib.util.module_from_spec(spec); spec.loader.exec_module(ra)
@@ -297,7 +297,7 @@ print(ra.is_repro_path("src/api/x/zz_repro_a1_test.go"), ra.is_repro_path("src/a
 PY
 )"
 [ "$rp" = "True False False False" ] && ok "D2 paths: no trailing newline, ASCII only (same as the bash check)" || ko "repro path regex ($rp)"
-# Round 4 F4: the file is matched as a whole path token, never as a substring of a sibling file.
+# The file is matched as a whole path token, never as a substring of a sibling file.
 pf="$(python3 -I - "$root/scripts/review-autofix.py" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("ra", sys.argv[1]); ra = importlib.util.module_from_spec(spec); spec.loader.exec_module(ra)
@@ -310,7 +310,7 @@ print(f("eslint:no-eval", "src/web/src/a.ts", 1, "/w/src/web/src/a.tsx:3:1: eval
 PY
 )"
 [ "$pf" = "silent fires silent fires silent" ] && ok "static oracle: the file matches as a whole path (a.ts is not a.tsx, b.go is not b.go.orig or ab.go)" || ko "static path token ($pf)"
-# Review S4: a tool error, or a target file that no longer exists, is invalid, never silent.
+# A tool error, or a target file that no longer exists, is invalid, never silent.
 script '1|src/api/internal/solve/h.go:3:2: undefined: Nope (typecheck)'
 run repro-run PLAN="$SPLAN" WORKTREE="$wt" FINDINGS="st1" RESULT_FILE="$tmp/st/result.json" REPRO_RUNNER=fakerun ORACLE=after
 [ "$(res st1 result)" = invalid ] && ok "static oracle: golangci-lint reporting a typecheck error is invalid, not silent" || ko "S4 typecheck ($out $(cat "$tmp/st/result.json"))"
@@ -403,7 +403,7 @@ for name, job in jobs.items():
             assert __import__("re").match(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$", u), (name, u)
 PY
 then ok "workflow: repro (read-only token, model token only, scrub, Opus, 40 turns, 20 min, no commit tool) and repro-check (contents read, no secret, locks before pull request code) sit between decide and fix; fix and publish read the locks; actions pinned"; else ko "workflow repro jobs"; fi
-# S3: repro-check runs pull request code (make setup) under the same user as its trusted script, so its fix_ids output
+# repro-check runs pull request code (make setup) under the same user as its trusted script, so its fix_ids output
 # may be forged; the fix job takes only those ids that are also decided ids, in a step before any pull request code.
 if python3 -I - "$wf" <<'PY'
 import sys, yaml
@@ -422,7 +422,7 @@ for s in steps:
                 assert s.get("id") == "ids", (s.get("name"), k)
 PY
 then ok "workflow: the fix job intersects repro-check's fix_ids with the decided ids, before any pull request code, and reads only that"; else ko "workflow fix ids subset"; fi
-# Review S3: the commit step of the fix job copies only D2 paths: a lock naming any other path stops the job.
+# The commit step of the fix job copies only D2 paths: a lock naming any other path stops the job.
 cs="$tmp/commitstep"; mkdir -p "$cs/rt/repro-in/src/api" "$cs/wt/src/api"
 python3 -I -c 'import sys, yaml; f=yaml.safe_load(open(sys.argv[1]))["jobs"]["fix"]; print(next(s for s in f["steps"] if s.get("name","").startswith("Commit the reproducers"))["run"])' "$wf" >"$cs/step.sh"
 echo evil >"$cs/rt/repro-in/src/api/main.go"; echo good >"$cs/wt/src/api/main.go"
@@ -436,7 +436,7 @@ if [ -f "$cmd" ] && grep -q 'zz_repro_<id>_test.go' "$cmd" && grep -q '__repro__
   ok "review-repro.md: one test per finding at the D2 path, nothing else touched, nothing committed, untrusted data"
 else ko "review-repro.md"; fi
 
-# Review S1: make setup runs pull request code as the same user as the trusted script copied into $RUNNER_TEMP/bin. The
+# make setup runs pull request code as the same user as the trusted script copied into $RUNNER_TEMP/bin. The
 # repro-check run step and the oracle run step must refuse a copy that changed after the lock or extract step.
 stepjob() { python3 -I -c 'import sys, yaml; j=yaml.safe_load(open(sys.argv[1]))["jobs"][sys.argv[2]]; print(next(s for s in j["steps"] if s.get("name","").startswith(sys.argv[3]))["run"])' "$wf" "$1" "$2"; }
 s1="$tmp/s1"; mkdir -p "$s1/wt/scripts" "$s1/rt"
@@ -472,7 +472,7 @@ cp "$s1/evil.py" "$s1/rt/bin/review-autofix.py"
 if [ "$ext_rc" = 0 ] && [ -n "$obin_sha" ] && [ "$orun_rc" -ne 0 ] && ! grep -q 'fix_ids=anything' "$s1/orun.out" && [ ! -e "$s1/rt/oracle-result.json" ] && grep -q 'BIN_SHA.*steps.extract.outputs.bin_sha' "$wf"; then
   ok "workflow: the oracle job refuses a trusted script replaced after the extract step, no oracle result written"
 else ko "S1 oracle script integrity (extract $ext_rc sha '$obin_sha' run $orun_rc)"; fi
-# Review S2: the reproducer's test run never inherits the runner's file commands (GITHUB_OUTPUT, GITHUB_ENV, GITHUB_PATH).
+# The reproducer's test run never inherits the runner's file commands (GITHUB_OUTPUT, GITHUB_ENV, GITHUB_PATH).
 s2out="$(cd "$root/scripts" && GITHUB_OUTPUT=/x GITHUB_ENV=/y GITHUB_PATH=/z KEEP=k python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("ra", "review-autofix.py"); m = importlib.util.module_from_spec(spec)

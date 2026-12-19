@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RED/GREEN evidence for scripts/check-authz-routes.sh (B1 route gate).
+# RED/GREEN evidence for scripts/check-authz-routes.sh (the route gate).
 # The gate requires every route mounted by httpx.NewRouter to be in exactly one of
 #   scripts/public-routes.txt, scripts/unimplemented-routes.txt, scripts/authz-tests.txt
 # (a test name there must exist), and no router/handler/route may be built outside httpx.NewRouter.
@@ -136,7 +136,7 @@ d="$(newlists unmounted)"
 echo 'GET /api/v1/nowhere' >>"$d/unimplemented-routes.txt"
 expect_red "an unimplemented entry that is not mounted" 'GET /api/v1/nowhere' 'not' -- --lists-dir "$d"
 
-# RED: scan bypass attempts the first version let through (skeptic review).
+# RED: scan bypass attempts an earlier version of the scan let through.
 scan_case() { # NAME NEEDLE FILE_RELATIVE_PATH <<<CONTENT
   local dir="$tmp/scan-$1"
   mkdir -p "$dir/$(dirname "$3")"

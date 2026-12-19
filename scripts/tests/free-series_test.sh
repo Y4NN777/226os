@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RED/GREEN evidence for scripts/content/run-free-series.sh (S4 content script, B5/H19): the gate refuses without
+# RED/GREEN evidence for scripts/content/run-free-series.sh (S4 content script): the gate refuses without
 # a valid owner username, an explicit confirmation and backup evidence outside local-dev, and never reaches docker
 # when it refuses. A fake `docker` records argv and stdin, so no database is needed. The SQL itself is proven on
 # real PostgreSQL by TestFreeSeriesContentScript (pgtest).

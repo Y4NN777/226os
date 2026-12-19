@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Tests for `scripts/findings.py settle <pr>`, notes closed after triage (owner, 2026-11-15): for an item of a NOTES
+# Tests for `scripts/findings.py settle <pr>`, notes closed after triage: for an item of a NOTES
 # issue, a NOT A DEFECT or DECIDED verdict that cites an ADR (docs/decisions/NNNN-*.md at the tip of develop, first Status line ACCEPTED, text naming the note's file as a
 # whole path AND the note's own ledger id as a whole token; checked by the script, never by the model) ticks the box; a path:line citation must exist but never counts, and the issue closes as not planned once every box is settled. Without a verifiable reference it stays a comment
-# (rule H5 of #187). A FINDING is never closed by those verdicts: a human does.
+# (never a model verdict alone). A FINDING is never closed by those verdicts: a human does.
 # Usage: scripts/tests/findings-settle-notes_test.sh
 set -euo pipefail
 
@@ -243,8 +243,8 @@ PY
 )"
 [ "$seg" = "False False False False False False True" ] && ok "the path mention does not supply the id; only a backticked id mention does" || ko "segment ids ($seg)"
 
-# The id counts only when the ADR writes it as code, `id`: a plain word that happens to equal the id (owner, 2026-11-15:
-# a passing mention is not a decision) never counts.
+# The id counts only when the ADR writes it as code, `id`: a plain word that happens to equal the id (a passing
+# mention is not a decision) never counts.
 plain="$(PATH="$tmp/bin:$PATH" ST="$tmp/st" python3 -I - "$root/scripts" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
