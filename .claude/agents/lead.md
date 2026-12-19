@@ -44,7 +44,7 @@ The CADEV delivery order does not delete any long-term product scope. Architectu
 Follow [`docs/GIT_WORKFLOW.md`](../../docs/GIT_WORKFLOW.md) for every repository change:
 
 - Work only on `feature/<domain>/<name>`, `fix/<domain>/<name>`, `hotfix/<domain>/<name>`, `refactor/<domain>/<name>`, `test/<domain>/<name>`, `docs/<domain>/<name>`, or `chore/<domain>/<name>` branches.
-- Target `develop` by pull request for normal work. The agent/orchestrator may merge low-risk, green PRs into `develop` when no second maintainer exists; `develop` is the staging/preview environment.
+- Target `develop` by pull request for normal work. A person merges it when the required checks are green, never the agent (ADR-0022); `develop` is the staging/preview environment.
 - Promote `develop` to `main` by production pull request after the required gates and human approval.
 - Do not push directly to `develop` or `main`; do not force-push shared branches; preserve the tested commit SHA through promotion. A protected PR merge into `develop` is allowed after required checks; it is not a direct push.
 - Treat `.github/workflows/branch-policy.yml` as the minimum automated branch-target check. No deployment workflow exists yet; G5 and G6 are NOT IMPLEMENTED and G7 is NOT RUN.

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/close-merged-issues.py with a stateful fake `gh`: a pull request merged into develop closes the
 # issues its BODY names with a closing keyword (GitHub only does it on the default branch), with one comment, once.
-# Pull requests, other repositories, closed issues and `review-batch` issues are left alone; a `needs-owner` issue gets a
-# comment and stays open.
+# Pull requests, other repositories and closed issues are left alone; a `needs-owner` issue gets a comment and stays open.
 # Usage: scripts/tests/close-merged-issues_test.sh
 set -euo pipefail
 
@@ -60,19 +59,18 @@ chmod +x "$tmp/bin/gh"
 
 # setup BODY [BASE] [HEAD_REPO] [MERGED_AT]
 setup() {
-  python3 -I - "$tmp/st" "$1" "${2:-develop}" "${3:-o/r}" "${4:-2026-11-14T12:00:00Z}" "${5:-fix/solve/x}" <<'EOF'
+  python3 -I - "$tmp/st" "$1" "${2:-develop}" "${3:-o/r}" "${4:-2026-11-14T12:00:00Z}" <<'EOF'
 import json, os, sys
-st, body, base, head_repo, merged, head_ref = sys.argv[1:7]
+st, body, base, head_repo, merged = sys.argv[1:6]
 def issue(n, state="open", labels=(), pr=False):
     x = {"number": n, "state": state, "state_reason": None, "labels": [{"name": l} for l in labels],
          "comments": [{"user": {"login": "dev"}, "body": "a human comment"}]}
     if pr: x["pull_request"] = {"url": "x"}
     return x
-issues = [issue(n) for n in (1, 2, 3, 4, 5, 6, 7, 8, 9)] + [issue(10, pr=True), issue(11, "closed"),
-          issue(12, labels=("review-batch",)), issue(13, labels=("needs-owner",))]
+issues = [issue(n) for n in (1, 2, 3, 4, 5, 6, 7, 8, 9)] + [issue(10, pr=True), issue(11, "closed"), issue(13, labels=("needs-owner",))]
 json.dump(issues, open(os.path.join(st, "issues.json"), "w"))
 json.dump({"number": 170, "merged_at": None if merged == "none" else merged, "merge_commit_sha": "abcdef1234567890abcdef1234567890abcdef12",
-           "base": {"ref": base}, "head": {"ref": head_ref, "repo": {"full_name": head_repo}}, "body": body},
+           "base": {"ref": base}, "head": {"ref": "fix/solve/x", "repo": {"full_name": head_repo}}, "body": body},
           open(os.path.join(st, "pr.json"), "w"))
 EOF
   : >"$tmp/st/log"
@@ -86,7 +84,7 @@ last_comment() { python3 -I -c 'import json,sys; x=[i for i in json.load(open(sy
 
 setup "Closes #1, fixes #2 and Resolved #3.
 close #4; FIX #5 / fixed: #6 / resolves #7 / resolve #8 / closed #9
-Also fixes #10 (a pull request), closes #11 (closed), closes #12 (batch), fixes #13 (owner).
+Also fixes #10 (a pull request), closes #11 (closed), fixes #13 (owner).
 See #14 and fixes other/repo#15 and fixes #404."
 run
 [ "$rc" -eq 0 ] && ok "runs (rc=0)" || ko "rc=$rc ($out)"
@@ -96,7 +94,6 @@ for n in 1 2 3 4 5 6 7 8 9; do [ "$(state "$n")" = "closed completed 1" ] || { a
 last_comment 1 | grep -q 'Fixed in #170 (merged into develop, abcdef1)' && ok "the comment names the pull request and the short merge sha" || ko "comment ($(last_comment 1))"
 [ "$(state 10)" = "open None 0" ] && ok "a pull request number is ignored" || ko "pr ($(state 10))"
 [ "$(state 11)" = "closed None 0" ] && ok "an already closed issue is untouched" || ko "closed ($(state 11))"
-[ "$(state 12)" = "open None 0" ] && ok "a review-batch issue is left to the settle step" || ko "batch ($(state 12))"
 [ "$(state 13)" = "open None 1" ] && last_comment 13 | grep -qi 'needs-owner' && ok "a needs-owner issue gets a comment and stays open" || ko "needs-owner ($(state 13))"
 ! grep -q 'issues/14\|issues/15\|issues/404' "$tmp/st/log" && ok "a plain reference, another repository and a missing issue are not written" || ko "others ($(cat "$tmp/st/log"))"
 ! grep -q 'PATCH .*/comments' "$tmp/st/log" && ok "no comment is ever edited" || ko "comment edit"
@@ -116,12 +113,26 @@ setup "fixes #1" develop o/r none
 run
 [ ! -s "$tmp/st/log" ] && ok "a closed, unmerged pull request closes nothing" || ko "unmerged ($(cat "$tmp/st/log"))"
 
-setup "| #1 | #1 | FIXED | fixes #2 |" develop o/r 2026-11-14T12:00:00Z fix/review/batch-2026-11-14
-run
-[ "$rc" -eq 0 ] && [ ! -s "$tmp/st/log" ] && ok "a batch fix pull request closes nothing here (its sources are settled by findings.py settle)" || ko "batch pr ($(cat "$tmp/st/log"))"
-
 setup "fixes #1"
 FAKE_GH_FAIL=1 run
 [ "$rc" -ne 0 ] && grep -q 'FAILED' <<<"$out" && ok "a GitHub error is FAILED (exit 1)" || ko "gh failure (rc=$rc $out)"
+
+# Static checks of the workflow that runs the script.
+wf="$root/.github/workflows/close-merged-issues.yml"
+wfcheck() {
+  if python3 -I - "$wf" "$1" <<'PY'
+import sys, yaml
+with open(sys.argv[1], encoding="utf-8") as fh:
+    w = yaml.safe_load(fh)
+on = w.get(True, w.get("on"))
+(job,) = w["jobs"].values()
+runs = [s["run"] for s in job["steps"] if "run" in s]
+sys.exit(0 if eval(sys.argv[2]) else 1)
+PY
+  then ok "$2"; else ko "$2"; fi
+}
+wfcheck 'on == {"pull_request": {"types": ["closed"], "branches": ["develop"]}} and "merged == true" in job["if"]' "the workflow runs on a merge into develop"
+wfcheck 'len(runs) == 1 and "scripts/close-merged-issues.py" in runs[0] and "${{" not in runs[0]' "its only command is the tested script, values through env"
+wfcheck 'job["steps"][0]["with"]["ref"] == "${{ github.event.pull_request.base.ref }}" and job["permissions"] == {"contents": "read", "issues": "write", "pull-requests": "read"}' "it runs the base branch copy with issues: write only"
 
 finish

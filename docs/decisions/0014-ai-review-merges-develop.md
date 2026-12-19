@@ -1,6 +1,6 @@
 # ADR-0014 — The AI review pipeline merges into `develop`; the owner steps in on CRITICAL, sensitive and pipeline changes
 
-- **Status:** ACCEPTED (owner `Y4NN777`, 2026-11-15)
+- **Status:** SUPERSEDED by [ADR-0022](0022-no-ai-in-repository-automations.md) (2026-12-19); was ACCEPTED (owner `Y4NN777`, 2026-11-15)
 - **Date:** 2026-11-15
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** who must review a pull request into `develop` before it merges. Amends the review rule of [ADR-0008](0008-team-work-areas-and-ownership.md) (the "Reviews" paragraph of decision 2 and the last sentence of decision 5) for pull requests into `develop` only. The promotion `develop` to `main`, the owner decisions of ADR-0008 decision 3 and the work areas are not changed.
