@@ -9,6 +9,11 @@
 .connect-skill {
   flex-basis: 12rem;
 }
+/* A link inside a sentence keeps the size of the sentence. */
+.connect-results p a,
+.connect-results p a * {
+  font-size: inherit;
+}
 /* The field has no option to hide its label: it stays for a screen reader, the placeholder is on screen. */
 .connect-skill label {
   position: absolute;

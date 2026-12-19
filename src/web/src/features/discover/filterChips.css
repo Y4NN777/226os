@@ -4,6 +4,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
+  /* A page grid must not grow to the width of the chips: on a phone they scroll inside. */
+  min-width: 0;
 }
 .filter-bar > .filter-chips {
   flex: 1 1 16rem;
