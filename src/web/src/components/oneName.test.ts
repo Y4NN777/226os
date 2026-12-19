@@ -28,3 +28,10 @@ describe('the way a person is written', () => {
     expect(second.map(({ file }) => file)).toEqual([]);
   });
 });
+
+describe('the face of Djéli', () => {
+  it('is the same everywhere: no generic sparkle stands for her', () => {
+    const generic = sources.filter(({ text }) => /sparkle/i.test(text));
+    expect(generic.map(({ file }) => file)).toEqual([]);
+  });
+});

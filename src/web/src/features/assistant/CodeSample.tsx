@@ -1,7 +1,6 @@
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
-import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { SparklesIcon } from '../../components/icons';
+import { Djeli } from '../../components/Djeli';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from './AssistantProvider';
 
@@ -21,7 +20,7 @@ export function CodeSample({ code, language }: { code: string; language?: string
           size="sm"
           variant="ghost"
           label={t('assistant.explain')}
-          icon={<Icon icon={SparklesIcon} size="sm" />}
+          icon={<Djeli size="mini" />}
           onClick={() => {
             open(`${t('assistant.explain')}\n\n${code}`);
           }}

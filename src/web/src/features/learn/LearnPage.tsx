@@ -24,7 +24,7 @@ import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { formatDate } from '../discover/present';
-import { ArrowRightIcon, BookIcon, EditIcon, HelpIcon, SparklesIcon } from './icons';
+import { ArrowRightIcon, BookIcon, EditIcon, HelpIcon } from './icons';
 import './learn.css';
 import { formatMinutes, isSingular, ItemRow, KindBadge, KindThumb, LangCode } from './present';
 import {
@@ -250,7 +250,6 @@ function FeaturedSeries({ series }: { series: SeriesSummary }) {
     >
       <div className="learn-feature-main">
         <p className="learn-kicker">
-          <Icon icon={SparklesIcon} size="sm" />
           <span>{t('learn.feature.kicker', { name: author.name })}</span>
         </p>
         <h2 className="learn-feature-title" id={titleId} lang={series.lang}>

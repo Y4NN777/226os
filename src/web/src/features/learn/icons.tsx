@@ -40,9 +40,6 @@ export const FileTextIcon = stroke(
 );
 export const CodeIcon = stroke(<path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />);
 export const EditIcon = stroke(<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />);
-export const SparklesIcon = stroke(
-  <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />,
-);
 export const LinkIcon = stroke(
   <>
     <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />

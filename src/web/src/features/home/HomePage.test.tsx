@@ -140,6 +140,24 @@ describe('HomePage', () => {
     ]);
   });
 
+  it('weaves a cloth beside the problem, in the colours of the chosen trade, and shows Djéli', async () => {
+    setLanguages(['fr-FR']);
+    signedIn(() => jsonResponse(page));
+    await renderApp('/');
+    const hero = await screen.findByRole('region', { name: /^Bonjour Awa Traoré/ });
+    const fills = () =>
+      [...hero.querySelectorAll('.feed-weave rect')].map((band) => band.getAttribute('fill'));
+    const before = fills();
+    expect(before.length).toBeGreaterThan(5);
+    expect(hero.querySelector('.feed-weave')?.closest('[aria-hidden="true"]')).not.toBeNull();
+    await userEvent
+      .setup({ delay: null })
+      .click(within(hero).getByRole('button', { name: 'Blockchain' }));
+    expect(fills()).not.toEqual(before);
+    const ask = within(hero).getByRole('button', { name: 'Demander à Djéli' });
+    expect(ask.querySelector('svg.dj')).not.toBeNull();
+  });
+
   it('greets in English too', async () => {
     setLanguages(['en-US']);
     signedIn(() => jsonResponse(page));

@@ -138,6 +138,7 @@
 /* ---------- Code ---------- */
 /* Code sits on the night surface in both modes: its header, label and copy button follow. */
 .astryx-code-block {
+  --dj-behind: var(--color-night-canvas);
   --color-text-primary: var(--color-night-text);
   --color-text-secondary: var(--color-night-text-secondary);
   --color-icon-primary: var(--color-night-text);

@@ -6,6 +6,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { useNavigate } from '@tanstack/react-router';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
+import { Djeli } from '../../components/Djeli';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import {
@@ -14,7 +15,6 @@ import {
   HammerIcon,
   HelpIcon,
   SearchIcon,
-  SparklesIcon,
   UserIcon,
   UsersIcon,
   type SvgIcon,
@@ -25,6 +25,7 @@ import { personName } from '../../components/personName';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from '../assistant/AssistantProvider';
 import { ProjectGrid } from '../build/ProjectCard';
+import { Weave } from '../landing/weave';
 import { inCountry } from '../connect/place';
 import {
   useHomeArticles,
@@ -37,7 +38,7 @@ import {
   useQuestionsToHelp,
 } from './queries';
 import { ArticleRow, OwnProjectRow, QuestionRow, ResourceRow } from './rows';
-import { byTrade, examplesFor, trades, useTrade, type TradeId } from './trades';
+import { byTrade, examplesFor, subjectsOfTrade, trades, useTrade, type TradeId } from './trades';
 import './home.css';
 
 /** The search text is cut to this many characters (code points) before it is sent to the search page. */
@@ -131,6 +132,9 @@ function Composer({
   };
   return (
     <section className="feed-hero" aria-labelledby={headingId}>
+      <span className="feed-weave" aria-hidden="true">
+        <Weave name="Open Stack" subjects={subjectsOfTrade(trade)} width={360} height={420} />
+      </span>
       <h1 id={headingId}>{t('feed.hello', { name })}</h1>
       <div className="feed-trades" role="group" aria-label={t('feed.trade.label')}>
         {trades.map(({ id, label }) => (
@@ -180,7 +184,7 @@ function Composer({
             type="submit"
             variant="primary"
             label={t('assistant.ask')}
-            icon={<Icon icon={SparklesIcon} />}
+            icon={<Djeli size="mini" />}
           />
         </div>
       </form>
