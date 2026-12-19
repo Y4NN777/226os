@@ -1,0 +1,56 @@
+# After a merge into develop: close the issues the pull request names.
+#
+# Job `close` (a pull request of this repository merged into develop), scripts from the BASE branch after the merge,
+# GITHUB_TOKEN with issues: write only (issue edits need not trigger other workflows): scripts/close-merged-issues.py
+# closes as completed, with one comment, the issues the pull request BODY names with a closing keyword (closes, fixes,
+# resolves... #N); `needs-owner` issues get a comment and stay open. It reads no commit and no comment, is idempotent and
+# mentions nobody. Not a required check.
+name: Close merged issues
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: close-merged-issues-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  close:
+    name: Close named issues
+    if: >-
+      github.event.pull_request.merged == true
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - name: Checkout the base branch (scripts, after the merge)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Close the issues the pull request names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f scripts/close-merged-issues.py ]; then
+            echo "close-merged: NOT RUN (the script is not on the base branch)"
+            exit 0
+          fi
+          python3 -I scripts/close-merged-issues.py | tee -a "$GITHUB_STEP_SUMMARY"

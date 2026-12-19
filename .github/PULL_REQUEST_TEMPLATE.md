@@ -8,7 +8,7 @@ What changes and why (one slice per PR):
 
 ## Review focus
 
-One or two `file:line` places where a human should read first (the AI review quotes them as untrusted text):
+One or two `file:line` places where a reader should look first:
 
 ## Allowed paths
 
@@ -34,7 +34,7 @@ Exact commands run, with `PASS` / `FAIL` / `NOT RUN` and the target commit SHA:
 
 - [ ] RED test written and named above, then GREEN.
 - [ ] `TODO.md` updated in this PR.
-- [ ] Reviewer requested per ADR-0008 (name):
+- [ ] Reviewer, when a human review is required (`CONTRIBUTING.md`) or wanted (name, or "none"):
 - [ ] Co-workers or helpers named (or "none"):
 - [ ] No `Co-authored-by` or other AI author trailer; AI assistance recorded as one file in `docs/ai-usage/` if relevant (never by editing `AI_USAGE.md`).
 - [ ] No secret, key or real email added.

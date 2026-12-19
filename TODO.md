@@ -49,6 +49,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 
 - [x] **H4 (DONE 2026-11-12):** `quality` is now a required status check on `develop` and `main`, next to "Validate branch promotion" (strict). Open sub-item: a review rule for `main` once the team pushes (with enforce-admins on, one required approval would block owner promotions until a teammate reviews).
   - 2026-11-15 (`Y4NN777`): observed with `gh api`: `develop` requires `Validate branch promotion`, `quality` and `Review gate`; strict up-to-date checks are **off**.
+- 2026-12-19 (`Y4NN777`, ADR-0022): the AI review is removed. The "AI review" and "Review gate" lines below are history; their open boxes are no longer tasks.
 - [x] **AI review in CI (optional, owner):** `.github/workflows/code-review.yml` is added but OFF. To enable: run `claude setup-token`, store the result as the secret `CLAUDE_CODE_OAUTH_TOKEN`, set the variable `CODE_REVIEW_ENABLED=true` (check Anthropic's terms for a subscription token in shared CI first). Locally, everyone with Claude Code can run `/delegate-review`; `make review` needs an LLM provider.
   - 2026-11-15 (`Y4NN777`, repository settings read with `gh`): ON. `CODE_REVIEW_ENABLED=true`.
 - [ ] **Review gate (owner):** `.github/workflows/code-review.yml` job `gate` (check "Review gate") and `scripts/review-gate.py`; sensitive paths in `.github/sensitive-paths.txt`. After it is on `develop`: (1) add "Review gate" as a required check on `develop`, (2) watch it in `report` mode (variable `CODE_REVIEW_GATE`, default) over the next PRs, (3) switch to `enforce` once false alarms are known to be rare (before the Sat 14 Nov 18:00 freeze at the latest), `off` is the kill switch. Override a CRITICAL with the label `owner-override`.
@@ -707,6 +708,19 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - Owner: `Y4NN777` · Status: REVIEW · Branch: `docs/platform/code-comments`
 
 - [x] Go, TypeScript, SQL and scripts follow the written standard of their language. Comments only: no behaviour changes.
+
+## S17 — No AI in the repository's automations (owner decision 2026-12-19, ADR-0022)
+
+- Owner: `Y4NN777` · Status: REVIEW · Branch: `chore/platform/remove-ai-review`
+
+- [x] The AI review targets leave the Makefile; `ai-usage` and `ai-usage-check` stay (`mk/60-ai-usage.mk`).
+- [x] The workflows that call a model or only serve it are removed, with their scripts, tests, path lists and commands. `review-gate.yml` reports the required check "Review gate" and says that no review is done (`required-check_test.sh`).
+- [x] Closing the issues a merged pull request names stays, alone, in `close-merged-issues.yml` (was `review-merged.yml`).
+- [x] `.claude`: the agent and the skill of the review pipeline are removed; the development helpers stay.
+- [x] ADR-0022 records the decision; ADR-0014 and ADR-0015 are superseded, ADR-0013 in part.
+- [x] The documents no longer tell anybody to wait for an AI review.
+- [ ] Owner, in the GitHub settings: remove "Review gate" from the required checks of `develop`, then delete `review-gate.yml` and `required-check_test.sh`.
+- [ ] Owner, in the GitHub settings: delete the secrets, variables and labels that only served the pipeline. Keep `REVIEW_AGENT_TOKEN` and the `review-agent` environment (back-merge).
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

@@ -8,7 +8,7 @@
 #   mk/30-security.mk  security (G4 checks) and licenses
 #   mk/40-quality.mk   quality, quality-full, test-e2e, perf
 #   mk/50-ops.mk       build, up-/down-<profile>, smoke, migrate-*, seed, db-reset
-#   mk/60-review.mk    advisory AI review, findings register, AI-use records (none of them a gate)
+#   mk/60-ai-usage.mk  AI-use records (not a gate)
 #
 # Fail-closed rules (checked by scripts/tests/make_test.sh): a missing tool or an unimplemented target exits
 # non-zero with NOT IMPLEMENTED / NOT RUN; no ignored-error shortcuts; no `-` prefixed recipe lines; nothing prints

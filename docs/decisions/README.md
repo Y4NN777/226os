@@ -1,6 +1,6 @@
 # Open Stack Architecture Decision Registry
 
-**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0017 are accepted since; ADR-0018 to ADR-0020 are proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`.
+**Status:** G0 is closed (2026-11-11): every G0 decision is `ACCEPTED` (approver `Y4NN777`), and P0 implementation is authorized under ADR-0001 to ADR-0010; ADR-0011 to ADR-0017 and ADR-0022 are accepted since; ADR-0018 to ADR-0020 are proposed. ADR-0008 to ADR-0011 are dated 2026-11-12, ADR-0012 and ADR-0013 2026-11-14, ADR-0014 to ADR-0016 2026-11-15, ADR-0017 2026-12-19. Gates are evidence, not decisions: G1 to G4 run in CI through `make quality`; G5 and G6 are `NOT IMPLEMENTED` as targets and G7 is `NOT RUN`.
 
 The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit/G0_DECISIONS.md); each row points to the ADR that records it.
 
@@ -20,14 +20,15 @@ The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit
 | [0010](0010-ci-parallel-gate-groups.md) | CI runs the quality gates as parallel groups (amends the single-job CI of ADR-0006) | ACCEPTED | 2026-11-12 |
 | [0011](0011-ai-assistant-provider.md) | AI assistant provider (Google AI Studio, Gemma 4) | ACCEPTED | 2026-11-12 |
 | [0012](0012-ai-assistant-integration.md) | AI assistant integration (grounded answers, limits, fallback, golden set) | ACCEPTED | 2026-11-14 |
-| [0013](0013-default-branch-develop.md) | Default branch `develop`: pipeline trust anchor (stages 3 to 5 run from `develop`) | ACCEPTED | 2026-11-14 |
-| [0014](0014-ai-review-merges-develop.md) | The AI review pipeline merges into `develop`; the owner steps in on CRITICAL, sensitive and pipeline changes (amends the review rule of ADR-0008) | ACCEPTED | 2026-11-15 |
-| [0015](0015-autofix-by-proof.md) | Auto-fix by proof: a finding becomes a test, a fix is accepted on facts, a human merges it (amends ADR-0014 for auto-fix commits) | ACCEPTED | 2026-11-15 |
+| [0013](0013-default-branch-develop.md) | Default branch `develop`: pipeline trust anchor (stages 3 to 5 run from `develop`) (partly superseded by ADR-0022) | ACCEPTED | 2026-11-14 |
+| [0014](0014-ai-review-merges-develop.md) | The AI review pipeline merges into `develop`; the owner steps in on CRITICAL, sensitive and pipeline changes (amends the review rule of ADR-0008) | SUPERSEDED by ADR-0022 | 2026-11-15 |
+| [0015](0015-autofix-by-proof.md) | Auto-fix by proof: a finding becomes a test, a fix is accepted on facts, a human merges it (amends ADR-0014 for auto-fix commits) | SUPERSEDED by ADR-0022 | 2026-11-15 |
 | [0016](0016-connect-github-developers.md) | The Connect directory also lists public GitHub developers ranked by committers.top, as labelled external entries; member opt-in unchanged | ACCEPTED | 2026-11-15 |
 | [0017](0017-project-teams-channels-audiences.md) | A project has a team and channels; every channel has an audience the owner chooses and the server enforces; a member chooses to be listed | ACCEPTED | 2026-12-19 |
 | [0018](0018-no-real-name-without-an-account.md) | A person without an account is shown by login only: the real name is neither stored nor returned (amends ADR-0016) | PROPOSED | 2026-12-19 |
 | [0019](0019-account-deletion-and-data-download.md) | A member deletes their account (14 days to cancel, then a final erasure by a job that is off by default) and downloads their data | PROPOSED | 2026-12-19 |
 | [0020](0020-industry-feed.md) | « À suivre »: automatic links from openly licensed feeds only (off by default), links shared by members, and a curated list of places to read | PROPOSED | 2026-12-19 |
+| [0022](0022-no-ai-in-repository-automations.md) | No AI in the repository's automations; a person merges into `develop` when the deterministic checks are green (supersedes ADR-0014 and ADR-0015, and part of ADR-0013) | ACCEPTED | 2026-12-19 |
 
 ## Accepted baseline
 

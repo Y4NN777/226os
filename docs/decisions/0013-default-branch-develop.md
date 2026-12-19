@@ -1,6 +1,6 @@
 # ADR-0013 — Default branch `develop`: pipeline trust anchor
 
-- **Status:** ACCEPTED (owner `Y4NN777`, 2026-11-14)
+- **Status:** ACCEPTED (owner `Y4NN777`, 2026-11-14); decision 3 and stages 3 to 5 superseded by [ADR-0022](0022-no-ai-in-repository-automations.md) (2026-12-19)
 - **Date:** 2026-11-14
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** which branch is the GitHub default branch, and what that means for the AI review pipeline (stages 3 to 5) and for who may change it. The promotion `develop` to `main` is not changed.

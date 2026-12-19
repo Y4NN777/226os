@@ -1,6 +1,6 @@
 # ADR-0015: auto-fix by proof. A finding becomes a test, a fix is accepted on facts, a human merges it
 
-- **Status:** ACCEPTED (owner `Y4NN777`, 2026-11-15)
+- **Status:** SUPERSEDED by [ADR-0022](0022-no-ai-in-repository-automations.md) (2026-12-19); was ACCEPTED (owner `Y4NN777`, 2026-11-15)
 - **Date:** 2026-11-15
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** stage 3 (auto-fix on a pull request) and stage 5 (batch) of the review pipeline, and how a finding is marked fixed. Amends [ADR-0014](0014-ai-review-merges-develop.md) on one point: a pull request whose only change is an auto-fix commit no longer merges without a human review.
