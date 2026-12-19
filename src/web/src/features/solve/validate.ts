@@ -14,6 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Only the kinds the API accepts as question links (QuestionLinkRef). */
 export const linkTypes = ['resource', 'project', 'article'] as const;
+/** One of the link kinds above. */
 export type LinkType = (typeof linkTypes)[number];
 
 const length = (value: string) => Array.from(value).length;

@@ -18,6 +18,7 @@ import {
   type VoteTarget,
 } from './queries';
 
+/** What `useVote` needs to know about the question or answer being voted on. */
 export interface VoteSubject {
   target: VoteTarget;
   id: string;
@@ -64,6 +65,7 @@ export function useVote({ target, id, score, viewerVote, questionId }: VoteSubje
   };
 }
 
+/** The state and actions `useVote` returns, passed to `VoteColumn` and `VoteError`. */
 export type Vote = ReturnType<typeof useVote>;
 
 /**

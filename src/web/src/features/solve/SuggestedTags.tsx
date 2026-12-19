@@ -4,6 +4,7 @@ import { tagOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { MAX_TAGS } from './validate';
 
+/* At most this many suggestions are shown at once. */
 const MAX_SUGGESTIONS = 4;
 
 /** Words that name a tag without spelling it. */
@@ -36,6 +37,7 @@ export function suggestTags(text: string, chosen: readonly string[]): string[] {
     .slice(0, MAX_SUGGESTIONS);
 }
 
+/** Offers up to four tags the draft text seems to name, as add buttons; nothing when the tag limit is reached. */
 export function SuggestedTags({
   text,
   chosen,
