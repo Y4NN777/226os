@@ -2,11 +2,13 @@ import * as assistant from '../features/assistant/messages';
 import * as build from '../features/build/messages';
 import * as collab from '../features/collab/messages';
 import * as connect from '../features/connect/messages';
+import * as consent from '../features/consent/messages';
 import * as discover from '../features/discover/messages';
 import * as home from '../features/home/messages';
 import * as identity from '../features/identity/messages';
 import * as landing from '../features/landing/messages';
 import * as learn from '../features/learn/messages';
+import * as legal from '../features/legal/messages';
 import * as profile from '../features/profile/messages';
 import * as search from '../features/search/messages';
 import * as solve from '../features/solve/messages';
@@ -324,6 +326,8 @@ const fr = {
   ...collab.fr,
   ...profile.fr,
   ...connect.fr,
+  ...consent.fr,
+  ...legal.fr,
 };
 
 /** Every key of the French catalogue; French is the source, English must have the same keys. */
@@ -343,6 +347,8 @@ const en: Record<MessageKey, string> = {
   ...collab.en,
   ...profile.en,
   ...connect.en,
+  ...consent.en,
+  ...legal.en,
 };
 
 /** Messages per locale; a missing English key falls back to French in `translate`. */
@@ -363,6 +369,8 @@ export const frenchParts: readonly Record<string, string>[] = [
   collab.fr,
   profile.fr,
   connect.fr,
+  consent.fr,
+  legal.fr,
 ];
 
 /** The merged catalogues, consumed by `translate`. */

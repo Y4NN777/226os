@@ -259,14 +259,21 @@ describe('Shell', () => {
       'https://github.com/Y4NN777/226os/blob/main/CONTRIBUTING.md',
     );
     // Like every external link of the app: a new tab, said in the link text, no opener.
-    for (const link of within(footer).getAllByRole('link')) {
+    for (const link of within(footer).getAllByRole('link', { name: /^(Licence|Contribuer)/ })) {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link.getAttribute('rel')).toMatch(/noopener/);
       expect(link.getAttribute('rel')).toMatch(/noreferrer/);
       expect(link).toHaveTextContent(/nouvel onglet/);
     }
-    // No code of conduct or privacy page exists yet: the prototype's links to them are left out.
-    expect(within(footer).queryByRole('link', { name: /conduite|Confidentialité/ })).toBeNull();
+    for (const [name, href] of [
+      ['Confidentialité', '/confidentialite'],
+      ['Conditions', '/conditions'],
+      ['Cookies', '/cookies'],
+    ] as const) {
+      expect(within(footer).getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    // No code of conduct or help page exists yet: no link to them.
+    expect(within(footer).queryByRole('link', { name: /conduite|Aide/ })).toBeNull();
   });
 
   it('names the settings page « Paramètres » in the menu and the document title', async () => {

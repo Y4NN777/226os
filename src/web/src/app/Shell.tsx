@@ -43,6 +43,7 @@ import {
 import { AssistantButton } from '../features/assistant/AskAssistant';
 import { AssistantProvider, useAssistant } from '../features/assistant/AssistantProvider';
 import { LandingLayout } from '../features/landing/LandingChrome';
+import { LegalLinks } from '../features/legal/LegalLinks';
 import { QuickSearch } from '../features/search/QuickSearch';
 import { useI18n } from '../i18n/I18nProvider';
 import { locales, type Locale } from '../i18n/messages';
@@ -472,7 +473,7 @@ function BottomNav() {
   );
 }
 
-/** « Open Stack » and links to the project documents that exist (prototype `.app-footer`). */
+/** « Open Stack », the project documents that exist, the legal pages and the cookie choice. */
 function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
   const { t } = useI18n();
   const className = ['shell-footer', isCollapsed && 'shell-footer-collapsed']
@@ -489,6 +490,7 @@ function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
             </Link>
           </li>
         ))}
+        <LegalLinks />
       </ul>
     </footer>
   );

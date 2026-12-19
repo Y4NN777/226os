@@ -1,0 +1,41 @@
+export const fr = {
+  'consent.title': 'Vos données, votre choix',
+  'consent.text':
+    'Seuls les cookies de connexion sont nécessaires. Le reste est facultatif, et désactivé.',
+  'consent.more': 'En savoir plus',
+  'consent.refuse': 'Tout refuser',
+  'consent.accept': 'Tout accepter',
+  'consent.choose': 'Choisir',
+  'consent.saved': 'Choix enregistré',
+  'consent.dialog.title': 'Choisir les cookies',
+  'consent.necessary': 'Nécessaires',
+  'consent.necessary.hint': 'Connexion et sécurité des formulaires',
+  'consent.necessary.state': 'Toujours actifs',
+  'consent.audience': 'Mesure d’audience',
+  'consent.audience.hint': 'Compter les pages vues, sans vous identifier',
+  'consent.feed': 'Fil à votre goût',
+  'consent.feed.hint': 'Retenir les thèmes que vous ouvrez pour trier «\u00A0À suivre\u00A0»',
+  'consent.cancel': 'Annuler',
+  'consent.save': 'Enregistrer mon choix',
+} as const;
+
+/** English messages; the type forces the same keys as `fr`. */
+export const en: Record<keyof typeof fr, string> = {
+  'consent.title': 'Your data, your choice',
+  'consent.text': 'Only the sign-in cookies are necessary. The rest is optional, and off.',
+  'consent.more': 'Learn more',
+  'consent.refuse': 'Refuse all',
+  'consent.accept': 'Accept all',
+  'consent.choose': 'Choose',
+  'consent.saved': 'Choice saved',
+  'consent.dialog.title': 'Choose cookies',
+  'consent.necessary': 'Necessary',
+  'consent.necessary.hint': 'Sign-in and form security',
+  'consent.necessary.state': 'Always on',
+  'consent.audience': 'Audience measurement',
+  'consent.audience.hint': 'Count page views, without identifying you',
+  'consent.feed': 'A feed to your taste',
+  'consent.feed.hint': 'Remember the topics you open, to sort “Up next”',
+  'consent.cancel': 'Cancel',
+  'consent.save': 'Save my choice',
+};

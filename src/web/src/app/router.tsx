@@ -16,6 +16,7 @@ import { ProjectPage } from '../features/build/ProjectPage';
 import { validateBuildSearch, validateProjectSearch } from '../features/build/routeSearch';
 import { ConnectPage } from '../features/connect/ConnectPage';
 import { validateConnectSearch } from '../features/connect/routeSearch';
+import { ConsentLayer } from '../features/consent/ConsentLayer';
 import { DiscoverPage } from '../features/discover/DiscoverPage';
 import { ResourcePage } from '../features/discover/ResourcePage';
 import { validateDiscoverSearch } from '../features/discover/routeSearch';
@@ -76,6 +77,7 @@ function Root() {
     <LinkProvider component={RouterAnchor}>
       <RouteTitle />
       <Outlet />
+      <ConsentLayer />
     </LinkProvider>
   );
 }

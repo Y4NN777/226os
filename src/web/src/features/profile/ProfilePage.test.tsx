@@ -103,7 +103,7 @@ describe('ProfilePage view', () => {
       '/parametres',
     );
     expect(screen.getByText('Votre e-mail n’est jamais public.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Régler ma confidentialité' })).toHaveAttribute(
       'href',
       '/parametres#confidentialite',
     );
@@ -118,7 +118,7 @@ describe('ProfilePage view', () => {
     await renderApp('/profils/awa');
     expect(await screen.findByRole('link', { name: 'Edit profile' })).toBeVisible();
     expect(screen.getByText('Member since November 2026')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Privacy settings' })).toBeVisible();
   });
 
   it('renders no GitHub link for a malformed github value', async () => {

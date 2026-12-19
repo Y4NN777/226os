@@ -15,7 +15,7 @@ export const fr = {
   'profile.github': 'GitHub',
   'profile.edit': 'Modifier le profil',
   'profile.privacy': 'Votre e-mail n’est jamais public.',
-  'profile.privacy.link': 'Confidentialité',
+  'profile.privacy.link': 'Régler ma confidentialité',
   // The settings page (/parametres) sections; settings has no catalogue of its own yet.
   'profile.settings.nav': 'Sections des paramètres',
   'profile.settings.profile': 'Profil',
@@ -83,7 +83,7 @@ export const en: Record<keyof typeof fr, string> = {
   'profile.github': 'GitHub',
   'profile.edit': 'Edit profile',
   'profile.privacy': 'Your email is never public.',
-  'profile.privacy.link': 'Privacy',
+  'profile.privacy.link': 'Privacy settings',
   'profile.settings.nav': 'Settings sections',
   'profile.settings.profile': 'Profile',
   'profile.settings.preferences': 'Preferences',

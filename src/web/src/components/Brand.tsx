@@ -34,7 +34,7 @@ export function BrandLogo() {
   return (
     <>
       <BrandMark />
-      <b className="brand-name">{t('app.name')}</b>
+      <span className="brand-name">{t('app.name')}</span>
     </>
   );
 }
