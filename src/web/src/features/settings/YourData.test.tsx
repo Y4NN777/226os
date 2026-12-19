@@ -15,6 +15,22 @@ import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 
 type AccountExport = components['schemas']['AccountExport'];
 
+const profile: components['schemas']['MyProfile'] = {
+  username: 'awa',
+  display_name: 'awa',
+  intent: null,
+  skills: [],
+  country: null,
+  languages: [],
+  github: null,
+  portfolio_url: null,
+  bio: null,
+  open_to_collab: false,
+  field_visibility: {},
+  profile_visibility: 'public',
+  checklist_missing: [],
+};
+
 const EXPORT = 'GET /me/export';
 const DELETE = 'POST /me/deletion';
 
@@ -31,6 +47,7 @@ async function open(routes: Routes = {}, language = 'fr-FR') {
   let closed = false;
   const fetchMock = mockApi({
     'GET /auth/session': () => jsonResponse(closed ? anonymousSession : memberSession),
+    'GET /me': () => jsonResponse({ account: memberAccount, profile, account_deletion_open: true }),
     ...routes,
     ...(routes[DELETE]
       ? {
@@ -47,6 +64,7 @@ async function open(routes: Routes = {}, language = 'fr-FR') {
   await renderApp('/parametres');
   const region = within(await screen.findByRole('region', { name: /^(Vos données|Your data)$/ }));
   await region.findByRole('button', { name: /^(Télécharger|Download)/ });
+  if (!routes['GET /me']) await region.findByLabelText(/^(Mot de passe|Password)$/);
   return { region, fetchMock, user: userEvent.setup({ delay: null }) };
 }
 
@@ -195,6 +213,29 @@ describe('deleting one’s account', () => {
       '/aide',
     );
     expect(region.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
+  });
+
+  it('asks for no password where the server says that deletion is not open', async () => {
+    const { region, fetchMock } = await open({
+      'GET /me': () =>
+        jsonResponse({ account: memberAccount, profile, account_deletion_open: false }),
+    });
+    expect(await region.findByText(/n’est pas encore ouverte/)).toBeVisible();
+    expect(region.getByRole('link', { name: 'Comment joindre l’équipe' })).toHaveAttribute(
+      'href',
+      '/aide',
+    );
+    expect(region.queryByLabelText('Mot de passe')).toBeNull();
+    expect(region.queryByRole('button', { name: 'Supprimer mon compte' })).toBeNull();
+    expect(callsTo(fetchMock, DELETE)).toHaveLength(0);
+    // The download does not depend on it.
+    expect(region.getByRole('button', { name: 'Télécharger mes données' })).toBeEnabled();
+  });
+
+  it('explains when that state cannot be read, and asks for no password', async () => {
+    const { region } = await open({ 'GET /me': () => problemResponse(500, 'INTERNAL_ERROR') });
+    expect(await region.findByText('Une erreur est survenue. Réessayez.')).toBeVisible();
+    expect(region.queryByLabelText('Mot de passe')).toBeNull();
   });
 
   it('explains the limit of tries', async () => {

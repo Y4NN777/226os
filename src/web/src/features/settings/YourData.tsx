@@ -10,12 +10,14 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { forgetSession, useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
+import { LoadingState } from '../../components/LoadingState';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FocusRegion } from '../identity/notices';
 import { PasswordField } from '../identity/PasswordField';
 import { checkPasswordPresent } from '../identity/validation';
 import { violationsByName } from '../identity/violations';
+import { useMe } from './useMe';
 
 type AccountExport = components['schemas']['AccountExport'];
 
@@ -88,10 +90,35 @@ const consequences = [
   'data.delete.backups',
 ] as const satisfies readonly MessageKey[];
 
+/** Deletion is switched off on this server. `isRefused`: the person had just asked for it. */
+function DeletionClosed({ isRefused = false }: { isRefused?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <Banner
+      status="info"
+      title={t('data.delete.off')}
+      description={
+        <>
+          {isRefused ? `${t('data.delete.off.text')} ` : null}
+          <TeamLink />
+        </>
+      }
+      collapsible={false}
+    />
+  );
+}
+
+/** The deletion as the server has it: the password is asked only where it is open. */
+function DeletionSection({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
+  const me = useMe();
+  if (me.isPending) return <LoadingState />;
+  if (me.isError) return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
+  return me.data.account_deletion_open ? <Deletion onClosed={onClosed} /> : <DeletionClosed />;
+}
+
 /**
  * The deletion of the account (ADR-0019). The password stays in this component's memory, for this
- * one request. The server answers 503 where deletion is switched off: the form then gives way to
- * the truth, and to the team.
+ * one request. A 503 means it was switched off in the meantime: the form gives way to the truth.
  */
 function Deletion({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
   const { t } = useI18n();
@@ -113,19 +140,11 @@ function Deletion({ onClosed }: { onClosed: (eraseAfter: string) => void }) {
     },
   });
 
+  // The state said open, and the server has changed its mind since.
   if (hasCode(remove.error, 'SERVICE_UNAVAILABLE')) {
     return (
       <FocusRegion role="alert">
-        <Banner
-          status="warning"
-          title={t('data.delete.off')}
-          description={
-            <>
-              {t('data.delete.off.text')} <TeamLink />
-            </>
-          }
-          collapsible={false}
-        />
+        <DeletionClosed isRefused />
       </FocusRegion>
     );
   }
@@ -208,7 +227,7 @@ export function YourData() {
   return (
     <VStack gap={6}>
       <Download />
-      <Deletion onClosed={setEraseAfter} />
+      <DeletionSection onClosed={setEraseAfter} />
     </VStack>
   );
 }
