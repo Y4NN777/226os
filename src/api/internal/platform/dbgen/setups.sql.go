@@ -88,7 +88,7 @@ func (q *Queries) InsertSetup(ctx context.Context, arg InsertSetupParams) (pgtyp
 }
 
 const listSetupFiles = `-- name: ListSetupFiles :many
-SELECT path, kind, content FROM setup_files WHERE setup_id = $1 ORDER BY position
+SELECT path, kind, content FROM setup_files WHERE setup_id = $1 ORDER BY position LIMIT 300
 `
 
 type ListSetupFilesRow struct {

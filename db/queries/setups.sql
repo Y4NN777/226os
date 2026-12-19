@@ -29,7 +29,7 @@ LIMIT sqlc.arg('row_limit');
 
 -- name: ListSetupFiles :many
 -- Only for a setup that ListSetups has just given to the same caller.
-SELECT path, kind, content FROM setup_files WHERE setup_id = $1 ORDER BY position;
+SELECT path, kind, content FROM setup_files WHERE setup_id = $1 ORDER BY position LIMIT 300;
 
 -- name: InsertSetup :one
 -- The setup and its files in one statement. No row when the member already has max_setups, hidden ones included.

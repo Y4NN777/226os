@@ -290,8 +290,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 24 {
-		t.Fatalf("head version = %d, %v; want 24", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 25 {
+		t.Fatalf("head version = %d, %v; want 25", v, err)
 	}
 
 	var visibility string
@@ -372,8 +372,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 26 {
-		t.Errorf("found %d uuid id columns, want 26", n)
+	if n != 27 {
+		t.Errorf("found %d uuid id columns, want 27", n)
 	}
 
 	var version int
@@ -413,7 +413,7 @@ func TestGeneratedColumnsAreStored(t *testing.T) {
 	want := []string{
 		"answers.search_document", "content_relations.source_id", "content_relations.target_id",
 		"learn_articles.search_document", "projects.search_document", "questions.search_document",
-		"resources.search_document", "votes.target_id",
+		"resources.search_document", "setups.repository", "votes.target_id",
 	}
 	if len(got) != len(want) {
 		t.Errorf("generated columns = %v, want exactly %v", got, want)
