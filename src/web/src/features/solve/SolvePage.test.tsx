@@ -531,8 +531,8 @@ describe('SolvePage and the assistant', () => {
     await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Signature refusée');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Le HMAC change.');
-    await user.click(screen.getByRole('button', { name: /^Demander à l’assistant/ }));
-    const dock = within(await screen.findByRole('complementary', { name: 'Assistant' }));
+    await user.click(screen.getByRole('button', { name: /^Demander à Djéli(?!,)/ }));
+    const dock = within(await screen.findByRole('complementary', { name: 'Djéli, l’agent' }));
     expect(await dock.findByRole('textbox', { name: 'Votre message' })).toHaveValue(
       'Signature refusée\n\nLe HMAC change.',
     );

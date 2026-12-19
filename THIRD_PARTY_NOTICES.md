@@ -68,6 +68,34 @@ Tags and digests are those pinned in the files. The licence column is the licenc
 
 - Fonts: system font stack only (`DESIGN.md`); no remote font is loaded and none is bundled.
 - Icons: the prototype uses its own CSS sprite; no third-party icon set is declared.
+- Technology marks (`src/web/src/components/techLogos.ts`): ten vector paths copied unmodified from [Simple Icons](https://github.com/simple-icons/simple-icons) 16.41.0, compared with the upstream files on 2026-12-19. The collection is CC0-1.0, which requires no notice; it does not cover trademarks.
+  - Git: Git Logo by [Jason Long](https://git-scm.com/community/logos), CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), unmodified.
+  - The others (Docker, Go, Linux, Model Context Protocol, OpenAPI, PostgreSQL, Python, React, TypeScript) have no separate licence recorded in the Simple Icons data file.
+  - These marks belong to their owners. They are shown beside the name of the technology only to identify it, and imply no endorsement.
+  - Left out: GNU Bash, because its sources disagree (MIT in the Simple Icons data, Free Art License in the logo repository).
+- AGENTS.md mark (same file, entry `agentsmd`): redrawn as three strokes measured on `public/favicon-light.png` of [agentsmd/agents.md](https://github.com/agentsmd/agents.md) at commit d001185d792eb6402a58e4cbef1c228b309ec25d, which publishes it as a picture only. MIT, licence file read on 2026-12-19:
+
+  > MIT License
+  >
+  > Copyright (c) 2025 OpenAI
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy
+  > of this software and associated documentation files (the "Software"), to deal
+  > in the Software without restriction, including without limitation the rights
+  > to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  > copies of the Software, and to permit persons to whom the Software is
+  > furnished to do so, subject to the following conditions:
+  >
+  > The above copyright notice and this permission notice shall be included in all
+  > copies or substantial portions of the Software.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  > IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  > FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  > AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  > SOFTWARE.
 
 ## Brand assets
 
