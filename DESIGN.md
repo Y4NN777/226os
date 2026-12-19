@@ -87,6 +87,7 @@ These are **226os target values** to map onto Astryx token slots. They are not a
 - Focus ring must be evident for keyboard users even on green buttons.
 - Never rely on green/orange alone to indicate state; include label, icon or shape.
 - Gradients are optional and restricted to limited promotional or onboarding areas—not data tables, code samples or forms.
+- Code blocks use the night canvas in light and dark mode, with the syntax colors of `codeColors` (`src/web/src/theme/theme226os.ts`), each at 4.5:1 or more.
 - The night canvas belongs to the public header, hero, closing band and footer. In the signed-in app it is reserved for an intentional immersive region, not ordinary cards, forms, tables or every page header.
 - Night surfaces use the dedicated night text, line, focus and accent tokens. They do not depend on the visitor's light/dark preference; the sections between them continue to use semantic Astryx theme tokens.
 - Never infer country identity solely from color or flags.

@@ -1,4 +1,5 @@
 import { defineTheme } from '@astryxdesign/core/theme';
+import { defineSyntaxTheme } from '@astryxdesign/core/theme/syntax';
 
 type Token = string | [light: string, dark: string];
 
@@ -54,8 +55,27 @@ export const tokens: Record<string, Token> = {
   '--radius-full': 'var(--radius-button)',
 };
 
+// Code keeps one dark surface in both modes (DESIGN.md 2.2), so a block reads the same everywhere.
+export const codeColors = {
+  keyword: '#BDE874',
+  string: '#F3C46F',
+  comment: '#9AA893',
+  number: '#FFB0A8',
+  function: '#9CC4FF',
+  type: '#8CDEA0',
+  variable: '#F4F7EF',
+  operator: '#C1CCB9',
+  constant: '#FFB0A8',
+  tag: '#BDE874',
+  attribute: '#9CC4FF',
+  property: '#9CC4FF',
+  punctuation: '#C1CCB9',
+  background: '#0B0F0C',
+} as const;
+
 export const theme226os = defineTheme({
   name: '226os',
+  syntax: defineSyntaxTheme({ name: '226os-code', tokens: codeColors }),
   // DESIGN.md: 16px body text (Astryx core default is 14px). ratio 1.2 is the documented default.
   typography: { scale: { base: 16, ratio: 1.2 } },
   tokens,

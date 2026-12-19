@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { Theme } from '@astryxdesign/core/theme';
-import { theme226os, tokens } from './theme226os';
+import { codeColors, theme226os, tokens } from './theme226os';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => {
@@ -84,6 +84,14 @@ describe('Graphite & Lime theme tokens', () => {
       expect(contrast(dark, surfaceDark)).toBeGreaterThanOrEqual(3);
     },
   );
+
+  it('reads code on the night surface at 4.5:1 or more, in both modes', () => {
+    const { background, ...colors } = codeColors;
+    expect(background).toBe('#0B0F0C');
+    for (const [name, color] of Object.entries(colors)) {
+      expect(contrast(color, background), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it('uses the self-hosted product font for body and headings', () => {
     expect(tokens['--font-family-body']).toBe('var(--font-product)');

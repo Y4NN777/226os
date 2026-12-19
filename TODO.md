@@ -565,6 +565,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 
 - [x] Control heights, field states and neutral surfaces (DESIGN.md section 4).
   - 2026-12-19 (`Y4NN777`): heights from tokens (40px with a mouse, 44px with a finger), the green halo removed from fields, secondary surfaces back in the palette.
+- [x] Code blocks on the night surface with the brand syntax colors (DESIGN.md section 2.2).
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

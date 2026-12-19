@@ -92,6 +92,21 @@
   box-shadow: var(--shadow-low);
 }
 
+/* ---------- Code ---------- */
+/* Code sits on the night surface in both modes: its header, label and copy button follow. */
+.astryx-code-block {
+  --color-text-primary: var(--color-night-text);
+  --color-text-secondary: var(--color-night-text-secondary);
+  --color-icon-primary: var(--color-night-text);
+  --color-icon-secondary: var(--color-night-text-secondary);
+  --color-border: var(--color-night-hairline);
+  --color-neutral: var(--color-night-hairline);
+  --focus-outline-color: var(--color-night-focus);
+  border-color: transparent;
+  border-radius: var(--radius-card);
+  color: var(--color-night-text);
+}
+
 /* ---------- Page header ---------- */
 .ui-page-header {
   display: grid;
