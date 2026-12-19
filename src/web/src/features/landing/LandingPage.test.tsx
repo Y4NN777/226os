@@ -445,7 +445,7 @@ describe('sections', () => {
     expect(why.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Vérifiable',
       'Vos réalités',
-      'Deux langues',
+      'Un pseudo suffit',
       'Travail visible',
     ]);
     expect(why.getByText(/Langues locales, données rares/)).toBeInTheDocument();
@@ -552,10 +552,9 @@ describe('people', () => {
     expect(first).toHaveTextContent('Python');
     expect(first).toHaveTextContent('Data science');
     expect(first).toHaveTextContent('Projet 2, Projet 1');
-    expect(people.getByRole('link', { name: 'Awa Traoré' })).toHaveAttribute(
-      'href',
-      '/profils/awa',
-    );
+    // By pseudonym only: this page is read by everybody.
+    expect(first).not.toHaveTextContent('Traoré');
+    expect(people.getByRole('link', { name: 'awa' })).toHaveAttribute('href', '/profils/awa');
     // A hidden country is not even mentioned as hidden.
     expect(second?.textContent).not.toMatch(/pays/i);
   });

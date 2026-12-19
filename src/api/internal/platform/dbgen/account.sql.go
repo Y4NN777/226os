@@ -107,6 +107,8 @@ WITH target AS (
   FROM target t WHERE x.user_id = t.id
 ), reports AS (
   UPDATE error_reports x SET message = NULL FROM target t WHERE x.reporter_id = t.id
+), hidden_readings AS (
+  DELETE FROM shared_readings x USING target t WHERE x.member_id = t.id AND x.status = 'removed'
 ), unpublished AS (
   UPDATE learn_articles x SET title = '-', summary = NULL, body_md = '-', status = 'removed',
     removed_at = $1::timestamptz, updated_at = $1::timestamptz
@@ -220,6 +222,10 @@ FROM (
   UNION ALL
   SELECT 'message', m.id, m.created_at, jsonb_build_object('channel_id', m.channel_id, 'body', m.body_md)
   FROM channel_messages m WHERE m.author_id = $1::uuid AND m.body_md IS NOT NULL
+  UNION ALL
+  SELECT 'reading', s.id, s.created_at, jsonb_build_object('url', s.url, 'title', s.title, 'reason', s.reason, 'lang', s.language,
+         'theme', s.theme, 'status', s.status)
+  FROM shared_readings s WHERE s.member_id = $1::uuid
   UNION ALL
   SELECT 'error_report', r.id, r.created_at, jsonb_build_object('resource_id', r.resource_id, 'reason', r.kind, 'message', r.message, 'status', r.status)
   FROM error_reports r WHERE r.reporter_id = $1::uuid

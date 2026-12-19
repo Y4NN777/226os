@@ -136,6 +136,8 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_TIMEOUT: ${AI_TIMEOUT:-}
+      # « À suivre » (ADR-0020, optional): off unless INDUSTRY_FEED=true; the API then reads a fixed list of public feeds.
+      INDUSTRY_FEED: ${INDUSTRY_FEED:-}
       # Optional GitHub API token for project registration (a secret, from the profile's env file); empty keeps the unauthenticated quota.
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     networks: [edge, backend]

@@ -69,7 +69,7 @@ describe('ProfilePage view', () => {
     expect(screen.getByText('@awa')).toBeVisible();
     expect(screen.getByText('Je construis des outils de paiement.')).toBeVisible();
     expect(screen.getByText('Burkina Faso')).toBeVisible();
-    expect(screen.getByText('react')).toBeVisible();
+    expect(screen.getByText('React')).toBeVisible();
     expect(screen.getByText('Ouvert aux collaborations')).toBeVisible();
     expect(screen.getByRole('link', { name: /awa-dev/ })).toHaveAttribute(
       'href',
@@ -422,7 +422,10 @@ describe('ProfilePage completion checklist', () => {
     await waitFor(() => {
       expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(1);
     });
-    await fillTags(within(card).getByRole('combobox', { name: /Compétences/ }), 'Go, Mobile Money');
+    await fillTags(
+      within(card).getByRole('combobox', { name: /Compétences/ }),
+      'Go, Mobile Money, Agents IA',
+    );
     await user.click(within(card).getByRole('button', { name: 'Enregistrer Compétences' }));
     await waitFor(() => {
       expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(2);
@@ -430,7 +433,10 @@ describe('ProfilePage completion checklist', () => {
     const bodies = await Promise.all(
       callsTo(fetchMock, 'PATCH /me/profile').map((request) => request.clone().json()),
     );
-    expect(bodies).toEqual([{ languages: ['fr', 'mos'] }, { skills: ['go', 'mobile-money'] }]);
+    expect(bodies).toEqual([
+      { languages: ['fr', 'mos'] },
+      { skills: ['go', 'mobile-money', 'agents'] },
+    ]);
   });
 
   it('refuses a malformed value locally and shows server violations on the field', async () => {

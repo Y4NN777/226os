@@ -24,7 +24,7 @@ import { Meta, MetaItem } from '../../components/Meta';
 import { personName } from '../../components/personName';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { languageName } from '../discover/present';
 import { USERNAME_RE } from '../identity/validation';
@@ -109,7 +109,7 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
           </Text>
         ) : null}
         {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
-        {profile.skills && profile.skills.length > 0 ? <TagList tags={profile.skills} /> : null}
+        {profile.skills && profile.skills.length > 0 ? <TopicList ids={profile.skills} /> : null}
         {profile.open_to_collab || githubUrl || portfolio ? (
           <Meta>
             {profile.open_to_collab ? (

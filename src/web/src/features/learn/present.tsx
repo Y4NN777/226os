@@ -25,32 +25,6 @@ const kindIcon: Record<LearnKind, SvgIcon> = {
   series: BookIcon,
 };
 
-/** Tags as a plain list of chips, as lists show them. */
-export function TagList({ tags }: { tags: readonly string[] }) {
-  return (
-    <HStack as="ul" gap={1} wrap="wrap">
-      {tags.map((tag) => (
-        <li key={tag}>
-          <Badge variant="blue" label={tag} />
-        </li>
-      ))}
-    </HStack>
-  );
-}
-
-/** Tags as the prototype shows them under a lesson: small monospace chips. */
-export function CodeTags({ tags, label }: { tags: readonly string[]; label: string }) {
-  return (
-    <ul className="learn-tags" aria-label={label}>
-      {tags.map((tag) => (
-        <li key={tag} className="learn-tag">
-          {tag}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Display name only, as in lists. */
 export function Byline({ author }: { author: Author }) {
   const { t } = useI18n();

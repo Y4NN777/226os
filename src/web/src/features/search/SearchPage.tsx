@@ -1,7 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Link } from '@astryxdesign/core/Link';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -13,6 +12,7 @@ import { SearchIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { AskAssistant } from '../assistant/AskAssistant';
 import { searchGroups } from './hits';
@@ -74,15 +74,7 @@ function Start() {
         {t('search.start.title')}
       </Heading>
       <p>{t('search.start.body')}</p>
-      <ul className="srch-topics" aria-label={t('search.topics')}>
-        {topics.map((topic) => (
-          <li key={topic}>
-            <Link href={`/recherche?q=${topic}`} className="srch-topic">
-              {topic}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <TopicList ids={topics} label={t('search.topics')} hrefFor={(id) => `/recherche?q=${id}`} />
     </section>
   );
 }

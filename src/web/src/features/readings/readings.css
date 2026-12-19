@@ -1,0 +1,41 @@
+.readings-form {
+  display: grid;
+  gap: var(--sp-4);
+  margin-block-end: var(--sp-6);
+  padding: var(--sp-5);
+  border-radius: 20px;
+  background: var(--color-background-surface);
+}
+.readings-form-row {
+  display: grid;
+  gap: var(--sp-4);
+}
+@media (min-width: 768px) {
+  .readings-form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.readings-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* The domain name is what tells where a link goes: never shortened. */
+.readings-host {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.readings-reason {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.readings-more {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--sp-5);
+}
+.readings-status {
+  margin-block: 0 var(--sp-4);
+}

@@ -33,8 +33,9 @@ export const fr = {
   'landing.why.local.title': 'Vos réalités',
   'landing.why.local.text':
     'Langues locales, données rares, connexions lentes\u00A0: des sujets centraux.',
-  'landing.why.lang.title': 'Deux langues',
-  'landing.why.lang.text': 'Publiez en français ou en anglais, tel quel.',
+  'landing.why.pseudonym.title': 'Un pseudo suffit',
+  'landing.why.pseudonym.text':
+    'Votre vrai nom n’est jamais demandé. Vous choisissez qui voit quoi.',
   'landing.why.profile.title': 'Travail visible',
   'landing.why.profile.text': 'Un profil qui montre ce que vous savez faire.',
 
@@ -110,8 +111,8 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.why.verified.text': 'Accepted answers, cited sources, check dates.',
   'landing.why.local.title': 'Your reality',
   'landing.why.local.text': 'Local languages, scarce data, slow connections: core topics.',
-  'landing.why.lang.title': 'Two languages',
-  'landing.why.lang.text': 'Post in French or English, kept as written.',
+  'landing.why.pseudonym.title': 'A pseudonym is enough',
+  'landing.why.pseudonym.text': 'Your real name is never asked. You choose who sees what.',
   'landing.why.profile.title': 'Visible work',
   'landing.why.profile.text': 'A profile that shows what you can do.',
 

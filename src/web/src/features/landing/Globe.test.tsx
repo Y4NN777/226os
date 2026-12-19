@@ -66,7 +66,9 @@ describe('the card that travels around the map', () => {
     await waitFor(() => {
       expect(card()).toHaveTextContent('Projet 1');
     });
-    expect(card()).toHaveTextContent('Burkina Faso · Awa Traoré');
+    // By pseudonym only: this page is read by everybody.
+    expect(card()).toHaveTextContent('Burkina Faso · awa');
+    expect(card()).not.toHaveTextContent('Traoré');
     expect(card()).toHaveAttribute('href', `/build/${project(1, null).id}`);
     tick();
     // Project 2 names no country: it is nowhere on the map.

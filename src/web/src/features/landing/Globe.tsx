@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countryName } from '../../components/CountryCode';
 import { RouterAnchor } from '../../components/RouterAnchor';
+import { byPseudonym } from '../../components/personName';
 import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { ARCS, CITIES } from './globeData';
@@ -78,7 +79,7 @@ function useTilt(drawing: React.RefObject<SVGSVGElement | null>) {
 
 /** The owner's name as text: the whole card is already a link. */
 function OwnerName({ owner }: { owner: Project['owner'] }) {
-  return usePerson(owner).name;
+  return usePerson(byPseudonym(owner)).name;
 }
 
 /**

@@ -198,25 +198,6 @@
   line-height: 1.6;
 }
 
-.learn-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.learn-tag {
-  display: inline-flex;
-  padding: 0 var(--sp-2);
-  border-radius: var(--radius-card);
-  background: var(--color-background-muted);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-code);
-  font-size: var(--font-size-xs);
-  line-height: 1.6;
-}
-
 .learn-section-title {
   display: flex;
   align-items: center;

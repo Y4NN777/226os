@@ -67,6 +67,13 @@ UPDATE content_relations SET status = 'hidden' WHERE id = $1;
 -- name: RestoreModerationRelation :exec
 UPDATE content_relations SET status = 'active' WHERE id = $1;
 
+-- name: LockModerationReading :one
+SELECT status FROM shared_readings WHERE id = $1 FOR UPDATE;
+-- name: HideModerationReading :exec
+UPDATE shared_readings SET status = 'removed', removed_at = now() WHERE id = $1;
+-- name: RestoreModerationReading :exec
+UPDATE shared_readings SET status = 'published', removed_at = NULL WHERE id = $1;
+
 -- name: LockModerationErrorReport :one
 SELECT id, resource_id, kind, status, created_at FROM error_reports WHERE id = $1 FOR UPDATE;
 

@@ -9,12 +9,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
 import { SuggestedTags } from './SuggestedTags';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -121,7 +121,8 @@ export function QuestionForm({
   /** Rendered under the title with the current draft: what may already solve the problem. */
   solutions?: (draft: { title: string; body: string }) => ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const subjects = useMemo(() => topicOptions(locale), [locale]);
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
@@ -257,7 +258,7 @@ export function QuestionForm({
                   <TagField
                     label={t('solve.form.tags')}
                     description={t('solve.form.tags.hint')}
-                    options={tagOptions}
+                    options={subjects}
                     normalize={toSlug}
                     max={MAX_TAGS}
                     value={parseTags(field.state.value)}

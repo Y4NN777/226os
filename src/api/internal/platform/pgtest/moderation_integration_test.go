@@ -87,6 +87,7 @@ func TestModerationRepositoryTransitionsEveryTargetAndAudits(t *testing.T) {
 		{"resource", rKal, "resources", "removed", "published"},
 		{"project", prAlice, "projects", "removed", "published"},
 		{"article", arAlice, "learn_articles", "removed", "published"},
+		{"reading", shAlice, "shared_readings", "removed", "published"},
 		{"relation", crOne, "content_relations", "hidden", "active"},
 	}
 	for _, tc := range tests {
