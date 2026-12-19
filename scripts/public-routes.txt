@@ -32,3 +32,6 @@ GET /api/v1/projects/{projectId}/contribution-needs   # listContributionNeeds: f
 GET /api/v1/questions   # listQuestions: published questions only, anonymous (US-SOLVE-001); a removed question is never listed
 GET /api/v1/questions/{questionId}   # getQuestion: published question or 404 (unknown and removed are the same body); sends the ETag
 GET /api/v1/questions/{questionId}/answers   # listAnswers: answers of a published question or 404; accepted first, then score
+GET /api/v1/projects/{projectId}/channels   # listProjectChannels: only the channels the caller may read (ADR-0017); private project 404 to all but the owner
+GET /api/v1/channels/{channelId}/messages   # listChannelMessages: follows the channel's audience; what the caller may not read is 404
+GET /api/v1/projects/{projectId}/members   # listProjectMembers: the team; a member who chose not to be listed is returned to the team only

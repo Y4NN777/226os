@@ -14,6 +14,7 @@ import (
 
 	"github.com/Y4NN777/226os/src/api/internal/build"
 	"github.com/Y4NN777/226os/src/api/internal/build/github"
+	"github.com/Y4NN777/226os/src/api/internal/collab"
 	"github.com/Y4NN777/226os/src/api/internal/discover"
 	"github.com/Y4NN777/226os/src/api/internal/identity/committers"
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
@@ -109,6 +110,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithLearn(learn.NewHandler(pool, codec, limiter, logger)),
 		WithModeration(moderation.NewHandler(pool, limiter, logger)),
 		WithBuild(build.NewHandler(pool, github.New(cfg.GitHubToken, logger), codec, limiter, logger)),
+		WithCollab(collab.NewHandler(pool, codec, limiter, logger)),
 		WithAssistant(newAssistantHandler(cfg.AI, pool, limiter, logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)

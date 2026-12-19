@@ -5,6 +5,7 @@ import (
 
 	assistanttransport "github.com/Y4NN777/226os/src/api/internal/assistant/transport"
 	buildtransport "github.com/Y4NN777/226os/src/api/internal/build/transport"
+	collabtransport "github.com/Y4NN777/226os/src/api/internal/collab/transport"
 	"github.com/Y4NN777/226os/src/api/internal/discover/transport"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
 	learntransport "github.com/Y4NN777/226os/src/api/internal/learn/transport"
@@ -31,6 +32,7 @@ type Server struct {
 	build      *buildtransport.Handler
 	assistant  *assistanttransport.Handler
 	solve      *solvetransport.Handler
+	collab     *collabtransport.Handler
 }
 
 // Option configures NewServer.
@@ -67,6 +69,9 @@ func WithAssistant(h *assistanttransport.Handler) Option { return func(s *Server
 
 // WithSolve sets the S3 question and answer operations. Without it those routes stay 501.
 func WithSolve(h *solvetransport.Handler) Option { return func(s *Server) { s.solve = h } }
+
+// WithCollab sets the project team and channel operations (ADR-0017). Without it those routes stay 501.
+func WithCollab(h *collabtransport.Handler) Option { return func(s *Server) { s.collab = h } }
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -493,4 +498,85 @@ func (s *Server) ResolveErrorReport(w http.ResponseWriter, r *http.Request, repo
 		return
 	}
 	s.moderation.ResolveErrorReport(w, r, reportID)
+}
+
+// ListProjectChannels delegates to the collaboration handler.
+func (s *Server) ListProjectChannels(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId) {
+	if s.collab == nil {
+		s.Unimplemented.ListProjectChannels(w, r, projectID)
+		return
+	}
+	s.collab.ListProjectChannels(w, r, projectID)
+}
+
+// CreateProjectChannel delegates to the collaboration handler.
+func (s *Server) CreateProjectChannel(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId) {
+	if s.collab == nil {
+		s.Unimplemented.CreateProjectChannel(w, r, projectID)
+		return
+	}
+	s.collab.CreateProjectChannel(w, r, projectID)
+}
+
+// UpdateChannel delegates to the collaboration handler.
+func (s *Server) UpdateChannel(w http.ResponseWriter, r *http.Request, channelID apigen.ChannelId) {
+	if s.collab == nil {
+		s.Unimplemented.UpdateChannel(w, r, channelID)
+		return
+	}
+	s.collab.UpdateChannel(w, r, channelID)
+}
+
+// ListChannelMessages delegates to the collaboration handler.
+func (s *Server) ListChannelMessages(w http.ResponseWriter, r *http.Request, channelID apigen.ChannelId, params apigen.ListChannelMessagesParams) {
+	if s.collab == nil {
+		s.Unimplemented.ListChannelMessages(w, r, channelID, params)
+		return
+	}
+	s.collab.ListChannelMessages(w, r, channelID, params)
+}
+
+// CreateChannelMessage delegates to the collaboration handler.
+func (s *Server) CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelID apigen.ChannelId, params apigen.CreateChannelMessageParams) {
+	if s.collab == nil {
+		s.Unimplemented.CreateChannelMessage(w, r, channelID, params)
+		return
+	}
+	s.collab.CreateChannelMessage(w, r, channelID, params)
+}
+
+// RemoveChannelMessage delegates to the collaboration handler.
+func (s *Server) RemoveChannelMessage(w http.ResponseWriter, r *http.Request, messageID apigen.MessageId) {
+	if s.collab == nil {
+		s.Unimplemented.RemoveChannelMessage(w, r, messageID)
+		return
+	}
+	s.collab.RemoveChannelMessage(w, r, messageID)
+}
+
+// ListProjectMembers delegates to the collaboration handler.
+func (s *Server) ListProjectMembers(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId) {
+	if s.collab == nil {
+		s.Unimplemented.ListProjectMembers(w, r, projectID)
+		return
+	}
+	s.collab.ListProjectMembers(w, r, projectID)
+}
+
+// UpdateMyMembership delegates to the collaboration handler.
+func (s *Server) UpdateMyMembership(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId) {
+	if s.collab == nil {
+		s.Unimplemented.UpdateMyMembership(w, r, projectID)
+		return
+	}
+	s.collab.UpdateMyMembership(w, r, projectID)
+}
+
+// RemoveProjectMember delegates to the collaboration handler.
+func (s *Server) RemoveProjectMember(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId, username apigen.Username) {
+	if s.collab == nil {
+		s.Unimplemented.RemoveProjectMember(w, r, projectID, username)
+		return
+	}
+	s.collab.RemoveProjectMember(w, r, projectID, username)
 }
