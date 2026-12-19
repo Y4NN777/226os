@@ -148,11 +148,9 @@ describe('ConnectPage filters', () => {
   it('picks a country and puts it in the route search', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
-    const user = userEvent.setup();
     const { router } = await renderApp('/connect');
     await screen.findByRole('link', { name: 'Awa Traoré' });
-    await user.click(screen.getByRole('button', { name: /^Pays/ }));
-    await user.click(await screen.findByRole('option', { name: 'Sénégal' }));
+    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Sénégal');
     await waitFor(() => {
       expect(params(callsTo(fetchMock, 'GET /profiles').at(-1)).get('country')).toBe('SN');
     });
