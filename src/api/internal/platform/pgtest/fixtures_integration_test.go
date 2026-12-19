@@ -53,6 +53,8 @@ const (
 	msgBob = idp + "000000000153"
 
 	arAlice = idp + "000000000141"
+	shAlice = idp + "000000000161"
+	suAlice = idp + "000000000162"
 
 	seAlice = idp + "000000000151"
 
@@ -84,7 +86,8 @@ INSERT INTO user_credentials (user_id, password_hash) VALUES
   ('` + uAlice + `', '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$aGFzaGhhc2g');
 INSERT INTO tags (id, slug, label, created_by) VALUES
   ('` + tGo + `', 'go', 'Go', '` + uAlice + `'),
-  ('` + tWebhook + `', 'webhook', 'Webhook', '` + uBob + `');
+  ('` + tWebhook + `', 'webhook', 'Webhook', '` + uBob + `')
+ON CONFLICT (slug) DO UPDATE SET id = EXCLUDED.id, label = EXCLUDED.label, created_by = EXCLUDED.created_by; -- 'go' is in the vocabulary (00022)
 INSERT INTO user_skills (user_id, tag_id) VALUES ('` + uAlice + `', '` + tGo + `');
 INSERT INTO sessions (id, user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at, ip_prefix, user_agent_summary) VALUES
   ('` + sAlice + `', '` + uAlice + `', decode(repeat('ab', 32), 'hex'), decode(repeat('cd', 32), 'hex'),
@@ -98,6 +101,9 @@ INSERT INTO rate_limit_buckets (scope, key_hash, window_start) VALUES
 INSERT INTO github_developers (country_code, login, rank, name, avatar_url, contributions, organizations, generated_at) VALUES
   ('BF', 'fixture-dev', 1, 'Fixture Dev', 'https://avatars.githubusercontent.com/u/1', 10, '{acme}', now());
 INSERT INTO github_developer_optouts (login) VALUES ('fixture-optout');
+INSERT INTO username_reservations (name_hash, expires_at) VALUES (decode(repeat('04', 32), 'hex'), now() + interval '1 year');
+INSERT INTO industry_links (url, title, source, published_at) VALUES ('https://example.org/post', 'Fixture post', 'fixture', now());
+INSERT INTO industry_sources (source, tried_at) VALUES ('fixture', now());
 
 INSERT INTO questions (id, author_id, title, body_md, language, country_code) VALUES
   ('` + qAlice + `', '` + uAlice + `', 'Webhook signature fails', 'HMAC mismatch on retry', 'en', 'BF'),
@@ -141,6 +147,13 @@ INSERT INTO channel_messages (id, channel_id, author_id, body_md) VALUES ('` + m
 
 INSERT INTO learn_articles (id, author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at) VALUES
   ('` + arAlice + `', '` + uAlice + `', 'tutorial', 'Idempotence des webhooks', 'Résumé', 'Corps du tutoriel', 'fr', 'intermediate', 'payments', 'published', now());
+INSERT INTO shared_readings (id, member_id, url, title, reason, language, theme) VALUES
+  ('` + shAlice + `', '` + uAlice + `', 'https://example.org/reading', 'Une lecture', 'Une raison de la lire, assez longue', 'fr', 'data');
+INSERT INTO setups (id, author_id, title, summary, professions, tools, source, file_count, file_bytes) VALUES
+  ('` + suAlice + `', '` + uAlice + `', 'Relire avant de publier', 'Moins d''erreurs en production', '{web}', '{Cursor}', 'files', 1, 5);
+INSERT INTO setup_files (setup_id, position, path, kind, content) VALUES ('` + suAlice + `', 1, 'AGENTS.md', 'rules', 'Relis');
+INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason) VALUES
+  ('message', '` + msgBob + `', '` + uBob + `', '` + uMod + `', 'spam');
 INSERT INTO learn_article_tags (article_id, tag_id) VALUES ('` + arAlice + `', '` + tWebhook + `');
 INSERT INTO training_series (id, author_id, origin, title, summary, language, level, topic_code) VALUES
   ('` + seAlice + `', '` + uAlice + `', 'platform', 'Introduction à l''IA', 'Série gratuite', 'fr', 'beginner', 'ai');

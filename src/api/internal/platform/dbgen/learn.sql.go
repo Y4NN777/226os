@@ -14,7 +14,7 @@ import (
 const countLearnArticles = `-- name: CountLearnArticles :one
 SELECT count(*)::int AS total
 FROM learn_articles a
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.status = 'published'
   AND ($1::text IS NULL OR a.kind = $1)
   AND ($2::text IS NULL OR a.topic_code = $2)
@@ -48,7 +48,7 @@ func (q *Queries) CountLearnArticles(ctx context.Context, arg CountLearnArticles
 const countTrainingSeries = `-- name: CountTrainingSeries :one
 SELECT count(*)::int AS total
 FROM training_series s
-JOIN profiles pr ON pr.user_id = s.author_id
+JOIN bylines pr ON pr.user_id = s.author_id
 WHERE s.status = 'published'
   AND ($1::text IS NULL OR s.topic_code = $1)
   AND ($2::text IS NULL OR s.level = $2)
@@ -93,7 +93,7 @@ SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.body_m
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
              THEN pr.country_code END, '')::text AS author_country
 FROM learn_articles a
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.id = $1::uuid
   AND (a.status = 'published'
        OR (a.status IN ('draft', 'archived') AND a.author_id = $2::uuid))
@@ -150,7 +150,7 @@ SELECT s.id, s.title, s.summary, s.language, s.level, s.published_at,
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
              THEN pr.country_code END, '')::text AS author_country
 FROM training_series s
-JOIN profiles pr ON pr.user_id = s.author_id
+JOIN bylines pr ON pr.user_id = s.author_id
 WHERE s.id = $1 AND s.status = 'published'
 `
 
@@ -404,7 +404,7 @@ SELECT a.id, a.kind, a.title, COALESCE(a.summary, '')::text AS summary, a.langua
        COALESCE(CASE WHEN pr.profile_visibility = 'public' AND pr.country_visibility = 'public'
              THEN pr.country_code END, '')::text AS author_country
 FROM learn_articles a
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.status = 'published'
   AND ($1::text IS NULL OR a.kind = $1)
   AND ($2::text IS NULL OR a.topic_code = $2)
@@ -497,7 +497,7 @@ SELECT s.id, s.title, s.summary, s.language, s.level, s.published_at,
         JOIN learn_articles la ON la.id = l.article_id AND la.status = 'published'
         WHERE l.series_id = s.id AND l.status = 'published') AS lesson_count
 FROM training_series s
-JOIN profiles pr ON pr.user_id = s.author_id
+JOIN bylines pr ON pr.user_id = s.author_id
 WHERE s.status = 'published'
   AND ($1::text IS NULL OR s.topic_code = $1)
   AND ($2::text IS NULL OR s.level = $2)

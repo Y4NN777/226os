@@ -8,6 +8,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { ReactNode } from 'react';
 import type { components } from '../../api/schema';
+import { Djeli } from '../../components/Djeli';
 import { isSafeInternalPath } from '../../components/safePath';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -121,7 +122,10 @@ export function Refusal({ answer, q }: { answer: AssistantAnswer; q: string }) {
       : `/recherche?q=${encodeURIComponent(Array.from(q.trim()).slice(0, 100).join(''))}`;
   return (
     <VStack gap={2} hAlign="start">
-      <Heading level={3}>{t('assistant.nosource.title')}</Heading>
+      <div className="assistant-face">
+        <Djeli state="doubt" />
+        <Heading level={3}>{t('assistant.nosource.title')}</Heading>
+      </div>
       <Text as="p">{t('assistant.nosource.body')}</Text>
       <HStack gap={2} wrap="wrap" vAlign="center">
         <Button label={t('assistant.toQuestion')} href="/solve#ask" variant="primary" />

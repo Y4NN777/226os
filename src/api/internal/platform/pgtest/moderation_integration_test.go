@@ -87,7 +87,10 @@ func TestModerationRepositoryTransitionsEveryTargetAndAudits(t *testing.T) {
 		{"resource", rKal, "resources", "removed", "published"},
 		{"project", prAlice, "projects", "removed", "published"},
 		{"article", arAlice, "learn_articles", "removed", "published"},
+		{"reading", shAlice, "shared_readings", "removed", "published"},
+		{"setup", suAlice, "setups", "removed", "published"},
 		{"relation", crOne, "content_relations", "hidden", "active"},
+		{"message", msgBob, "(SELECT id, CASE WHEN hidden_at IS NULL THEN 'published' ELSE 'removed' END AS status FROM channel_messages) m", "removed", "published"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.kind, func(t *testing.T) {

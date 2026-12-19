@@ -43,21 +43,26 @@ function routes(overrides = {}) {
   };
 }
 
-describe('ProfilePage activity tabs', () => {
-  it('shows Questions, Réponses and Projets with their totals', async () => {
+describe('ProfilePage activity', () => {
+  it('shows the projects, then the answers, then the questions, one under the other', async () => {
     setLanguages(['fr-FR']);
     mockApi(routes());
     await renderApp('/profils/awa');
-    const tabs = await screen.findByRole('tablist', { name: 'Activité' });
-    await waitFor(() => {
-      expect(within(tabs).getByRole('tab', { name: /^Questions\s*7$/ })).toBeVisible();
-    });
-    expect(within(tabs).getByRole('tab', { name: /^Réponses\s*3$/ })).toBeVisible();
-    expect(within(tabs).getByRole('tab', { name: /^Projets\s*2$/ })).toBeVisible();
-    expect(within(tabs).getByRole('tab', { name: /^Questions/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    const projects = await screen.findByRole('region', { name: 'Projets' });
+    const answers = await screen.findByRole('region', { name: 'Réponses' });
+    const questions = await screen.findByRole('region', { name: 'Questions' });
+    expect(within(projects).getByRole('link', { name: 'kora-sdk' })).toHaveAttribute(
+      'href',
+      `/build/${built.id}`,
     );
+    expect(within(answers).getByRole('link', { name: 'Erreur CORS depuis Go' })).toBeVisible();
+    expect(within(questions).getByRole('link', { name: 'Webhook non reçu' })).toBeVisible();
+    expect(
+      projects.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      answers.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('asks for the questions the member wrote, answered and owns, by username', async () => {
@@ -72,22 +77,6 @@ describe('ProfilePage activity tabs', () => {
     expect(questionCalls.some((params) => params.get('answers_by') === 'awa')).toBe(true);
     const projectCalls = callsTo(fetchMock, 'GET /projects');
     expect(new URL(projectCalls[0]?.url ?? 'http://x').searchParams.get('owner')).toBe('awa');
-  });
-
-  it('switches panels: questions asked, questions answered, projects', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(routes());
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    expect(await screen.findByRole('link', { name: 'Webhook non reçu' })).toBeVisible();
-    await user.click(screen.getByRole('tab', { name: /^Réponses/ }));
-    expect(await screen.findByRole('link', { name: 'Erreur CORS depuis Go' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Webhook non reçu' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /^Projets/ }));
-    expect(await screen.findByRole('link', { name: 'kora-sdk' })).toHaveAttribute(
-      'href',
-      `/build/${built.id}`,
-    );
   });
 
   it('loads the next page of a list with its cursor', async () => {
@@ -115,33 +104,23 @@ describe('ProfilePage activity tabs', () => {
     ).toBe(true);
   });
 
-  it('says so when a list is empty', async () => {
+  it('draws no empty box, and no error, for a member without activity or a hidden one', async () => {
     setLanguages(['fr-FR']);
-    mockApi(
-      routes({
-        'GET /questions': () => questionPage([]),
-        'GET /projects': () => projectPage([]),
-      }),
-    );
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    expect(await screen.findByText('Aucune question')).toBeVisible();
-    await user.click(screen.getByRole('tab', { name: /^Réponses/ }));
-    expect(await screen.findByText('Aucune réponse')).toBeVisible();
-    await user.click(screen.getByRole('tab', { name: /^Projets/ }));
-    expect(await screen.findByText('Aucun projet')).toBeVisible();
-  });
-
-  it('shows an empty list, never a 404, for a hidden profile', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(
+    const fetchMock = mockApi(
       routes({
         'GET /questions': () => questionPage([]),
         'GET /projects': () => projectPage([]),
       }),
     );
     await renderApp('/profils/awa');
-    expect(await screen.findByText('Aucune question')).toBeVisible();
+    await screen.findByRole('region', { name: 'Repères' });
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'GET /questions')).toHaveLength(2);
+    });
+    for (const name of ['Projets', 'Réponses', 'Questions']) {
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
   });
 
   it('offers a retry when one list fails, and keeps the others', async () => {
@@ -156,18 +135,16 @@ describe('ProfilePage activity tabs', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp('/profils/awa');
     expect(await screen.findByRole('link', { name: 'Webhook non reçu' })).toBeVisible();
-    await user.click(screen.getByRole('tab', { name: /^Projets/ }));
     await user.click(await screen.findByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByRole('link', { name: 'kora-sdk' })).toBeVisible();
   });
 
-  it('writes the tabs in English', async () => {
+  it('names the sections in English', async () => {
     setLanguages(['en-US']);
     mockApi(routes());
     await renderApp('/profils/awa');
-    const tabs = await screen.findByRole('tablist', { name: 'Activity' });
-    expect(within(tabs).getByRole('tab', { name: /^Answers/ })).toBeVisible();
-    expect(within(tabs).getByRole('tab', { name: /^Projects/ })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Answers' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Projects' })).toBeVisible();
   });
 
   it('asks for no activity when the profile is not found', async () => {

@@ -1,18 +1,11 @@
-import { Link } from '@astryxdesign/core/Link';
-import type { StatusKind } from '../../components/StatusBadge';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
-import type { Project } from './queries';
+import type { Need, Project } from './queries';
 
 /** The message key for the open-needs count: none, one or many. */
 export function needsLabelKey(count: number) {
   if (count === 0) return 'build.needs.none' as const;
   return count === 1 ? ('build.needs.one' as const) : ('build.needs.many' as const);
-}
-
-/** The shared state pill for a project's open needs: open while any is open. */
-export function needsKind(count: number): StatusKind {
-  return count > 0 ? 'open' : 'closed';
 }
 
 const stageKeys = {
@@ -27,9 +20,25 @@ export function stageKey(stage: Project['stage']) {
   return stageKeys[stage];
 }
 
-/** Person link to the public profile; the profile itself decides what the caller may see. */
-export function PersonLink({ username, name }: { username: string; name: string }) {
-  return <Link href={`/profils/${username}`}>{name}</Link>;
+const levelKeys = {
+  beginner: 'project.need.level.beginner',
+  intermediate: 'project.need.level.intermediate',
+  advanced: 'project.need.level.advanced',
+} as const satisfies Record<NonNullable<Need['level']>, MessageKey>;
+
+const timeKeys = {
+  lt2: 'project.need.time.lt2',
+  '2to5': 'project.need.time.2to5',
+} as const satisfies Record<NonNullable<Need['time_commitment']>, MessageKey>;
+
+/** The message key naming the level of a need. */
+export function levelKey(level: NonNullable<Need['level']>) {
+  return levelKeys[level];
+}
+
+/** The message key naming the time a need asks for. */
+export function timeKey(time: NonNullable<Need['time_commitment']>) {
+  return timeKeys[time];
 }
 
 /** Formats an ISO timestamp as a medium date in UTC, so the day never shifts with the visitor's time zone. */

@@ -1,6 +1,5 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
-import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -9,12 +8,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
 import { SuggestedTags } from './SuggestedTags';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -93,7 +92,7 @@ export interface LinkDraft {
 }
 
 /**
- * The question form, for asking (with links) and for editing (title,
+ * The question form, for asking (with links, and help beside it) and for editing (title,
  * body and tags). The page owns the API call; the form owns validation, the 422 field mapping
  * and the failure notice. `failureNotice` lets a page answer a specific failure (412).
  */
@@ -106,7 +105,8 @@ export function QuestionForm({
   failureNotice,
   initialLink,
   isUnchanged,
-  solutions,
+  heading,
+  aside,
 }: {
   mode: 'create' | 'edit';
   initial: QuestionInitial;
@@ -114,14 +114,17 @@ export function QuestionForm({
   onSubmit: (draft: QuestionDraft) => Promise<void>;
   onCancel: () => void;
   failureNotice?: (error: unknown) => ReactNode;
-  /** A link pre-filled by the page that sent the visitor here (E4); shown as a removable chip. */
+  /** A link pre-filled by the page that sent the visitor here; shown as a removable chip. */
   initialLink?: LinkDraft | undefined;
   /** When it says the draft equals the saved question, Save stays disabled (edit only). */
   isUnchanged?: (draft: Pick<QuestionDraft, 'title' | 'body_md' | 'tags'>) => boolean;
-  /** Rendered under the title with the current draft: what may already solve the problem. */
-  solutions?: (draft: { title: string; body: string }) => ReactNode;
+  /** Title of the page, over the fields (asking only). */
+  heading?: ReactNode;
+  /** What helps beside the form, with the current draft (asking only). */
+  aside?: (draft: { title: string; body: string }) => ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const subjects = useMemo(() => topicOptions(locale), [locale]);
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
@@ -202,21 +205,6 @@ export function QuestionForm({
               );
             }}
           </form.Field>
-          {solutions ? (
-            <>
-              <form.Subscribe
-                selector={(state) => ({ title: state.values.title, body: state.values.body })}
-              >
-                {(draft) => solutions(draft)}
-              </form.Subscribe>
-              <div className="solve-stuck">
-                <Heading level={2}>{t('solve.ask.stuck')}</Heading>
-                <Text as="p" type="supporting">
-                  {t('solve.ask.stuck.hint')}
-                </Text>
-              </div>
-            </>
-          ) : null}
           <form.Field
             name="body"
             validators={{
@@ -257,7 +245,8 @@ export function QuestionForm({
                   <TagField
                     label={t('solve.form.tags')}
                     description={t('solve.form.tags.hint')}
-                    options={tagOptions}
+                    placeholder={t('solve.form.tags.placeholder')}
+                    options={subjects}
                     normalize={toSlug}
                     max={MAX_TAGS}
                     value={parseTags(field.state.value)}
@@ -286,8 +275,56 @@ export function QuestionForm({
               );
             }}
           </form.Field>
-          {mode === 'create' ? (
-            <>
+          {mode === 'create' && links.length > 0 ? (
+            <VStack gap={1}>
+              <Text type="label" color="secondary">
+                {t('solve.form.links.label')}
+              </Text>
+              <HStack gap={1} wrap="wrap">
+                {links.map((link) => (
+                  <HStack key={link.id} gap={0.5} vAlign="center">
+                    <Badge variant="neutral" label={t(`solve.link.${link.type}`)} />
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      label={t('solve.form.links.remove', {
+                        name: t(`solve.link.${link.type}`),
+                      })}
+                      icon={<Icon icon="close" />}
+                      onClick={() => {
+                        setLinks((current) => current.filter((item) => item.id !== link.id));
+                      }}
+                    />
+                  </HStack>
+                ))}
+              </HStack>
+              {serverErrors.link ? <Text type="supporting">{t('solve.err.link')}</Text> : null}
+            </VStack>
+          ) : null}
+          <div className="solve-send">
+            <form.Subscribe
+              selector={(state) => ({ submitting: state.isSubmitting, values: state.values })}
+            >
+              {({ submitting: isSubmitting, values }) => (
+                <HStack gap={2}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    label={submitLabel}
+                    isLoading={isSubmitting}
+                    isDisabled={
+                      isUnchanged?.({
+                        title: values.title.trim(),
+                        body_md: values.body.trim(),
+                        tags: parseTags(values.tags),
+                      }) ?? false
+                    }
+                  />
+                  <Button variant="ghost" label={t('solve.form.cancel')} onClick={onCancel} />
+                </HStack>
+              )}
+            </form.Subscribe>
+            {mode === 'create' ? (
               <form.Field name="lang">
                 {(field) => (
                   <SegmentedControl
@@ -302,60 +339,27 @@ export function QuestionForm({
                   </SegmentedControl>
                 )}
               </form.Field>
-              {links.length > 0 ? (
-                <VStack gap={1}>
-                  <Text type="label" color="secondary">
-                    {t('solve.form.links.label')}
-                  </Text>
-                  <HStack gap={1} wrap="wrap">
-                    {links.map((link) => (
-                      <HStack key={link.id} gap={0.5} vAlign="center">
-                        <Badge variant="neutral" label={t(`solve.link.${link.type}`)} />
-                        <IconButton
-                          size="sm"
-                          variant="ghost"
-                          label={t('solve.form.links.remove', {
-                            name: t(`solve.link.${link.type}`),
-                          })}
-                          icon={<Icon icon="close" />}
-                          onClick={() => {
-                            setLinks((current) => current.filter((item) => item.id !== link.id));
-                          }}
-                        />
-                      </HStack>
-                    ))}
-                  </HStack>
-                  {serverErrors.link ? <Text type="supporting">{t('solve.err.link')}</Text> : null}
-                </VStack>
-              ) : null}
-            </>
-          ) : null}
-          <form.Subscribe
-            selector={(state) => ({ submitting: state.isSubmitting, values: state.values })}
-          >
-            {({ submitting: isSubmitting, values }) => (
-              <HStack gap={2}>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  label={submitLabel}
-                  isLoading={isSubmitting}
-                  isDisabled={
-                    isUnchanged?.({
-                      title: values.title.trim(),
-                      body_md: values.body.trim(),
-                      tags: parseTags(values.tags),
-                    }) ?? false
-                  }
-                />
-                <Button variant="ghost" label={t('solve.form.cancel')} onClick={onCancel} />
-              </HStack>
-            )}
-          </form.Subscribe>
+            ) : null}
+          </div>
         </VStack>
       </form>
     </VStack>
   );
 
-  return <div className="ui-panel solve-card">{content}</div>;
+  if (!aside) return <div className="solve-card">{content}</div>;
+  return (
+    <div className="solve-cols is-wide">
+      <div>
+        {heading}
+        {content}
+      </div>
+      <aside className="solve-aside">
+        <form.Subscribe
+          selector={(state) => ({ title: state.values.title, body: state.values.body })}
+        >
+          {(draft) => aside(draft)}
+        </form.Subscribe>
+      </aside>
+    </div>
+  );
 }

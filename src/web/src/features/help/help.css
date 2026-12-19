@@ -1,0 +1,29 @@
+.help-page {
+  max-width: 820px;
+}
+.help-page p {
+  max-width: 68ch;
+  margin: 0;
+}
+.help-links {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+.help-links small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .help-links a {
+    min-height: 44px;
+  }
+}

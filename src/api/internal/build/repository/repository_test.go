@@ -179,7 +179,12 @@ var (
 )
 
 func projectRow(techs []string) []any {
-	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF"}
+	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence"}
+}
+
+// teamRow is one ListMembers row of the project.
+func teamRow(user, name, role string) []any {
+	return []any{uid(projID), uid(user), name, name, role, true, ts(), "", int32(5)}
 }
 
 func TestProjectFactsConstraints(t *testing.T) {
@@ -330,18 +335,19 @@ func TestUpdateProject(t *testing.T) {
 
 func TestGetProject(t *testing.T) {
 	related := rows([]any{uid(projID), "question", uid(qID), "Q", "fr"})
-	p, err := New(db(t, rows(projectRow(nil)), related)).GetProject(t.Context(), projID, userID)
+	p, err := New(db(t, rows(projectRow(nil)), related, rows(teamRow(userID, "alice", "owner"), teamRow(needID, "bob", "member")))).GetProject(t.Context(), projID, userID)
 	want := domain.Project{
 		ID: projID, Name: "Repo", GitHubURL: "https://github.com/o/r", Description: "D", Lang: "fr", Visibility: "public",
 		Technologies: []string{}, Owner: domain.Owner{ID: userID, Username: "alice", DisplayName: "Alice"}, OpenNeeds: 1,
 		Related:     []domain.Related{{Type: "question", ID: qID, Title: "Q", Lang: "fr"}},
 		PublishedAt: ts().Time, CreatedAt: ts().Time, UpdatedAt: ts().Time,
-		Stage: "prototype", License: "MIT", Country: "BF",
+		Stage: "prototype", License: "MIT", Country: "BF", Summary: "One sentence",
+		Team: []domain.Owner{{ID: needID, Username: "bob", DisplayName: "bob"}}, TeamCount: 5,
 	}
 	if err != nil || !reflect.DeepEqual(p, want) {
 		t.Fatalf("got %+v %v", p, err)
 	}
-	p, err = New(db(t, rows(projectRow([]string{"go"})), none)).GetProject(t.Context(), projID, "")
+	p, err = New(db(t, rows(projectRow([]string{"go"})), none, none)).GetProject(t.Context(), projID, "")
 	if err != nil || p.Related == nil || len(p.Related) != 0 || p.Technologies[0] != "go" {
 		t.Fatalf("anonymous %+v %v", p, err)
 	}
@@ -356,6 +362,7 @@ func TestGetProject(t *testing.T) {
 		{name: "missing", f: db(t, none), id: projID, want: domain.ErrNotFound},
 		{name: "query", f: db(t, fail(errDB)), id: projID, want: errDB},
 		{name: "related", f: db(t, rows(projectRow(nil)), fail(errDB)), id: projID, want: errDB},
+		{name: "team", f: db(t, rows(projectRow(nil)), none, fail(errDB)), id: projID, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -370,7 +377,7 @@ func TestGetProject(t *testing.T) {
 
 func TestListProjects(t *testing.T) {
 	at := ts().Time
-	list, err := New(db(t, rows(projectRow(nil)), none)).ListProjects(t.Context(), domain.ProjectQuery{
+	list, err := New(db(t, rows(projectRow(nil)), none, none)).ListProjects(t.Context(), domain.ProjectQuery{
 		ViewerID: userID, Q: "pay", Technology: "go", Skill: "go", OpenNeeds: true, Sort: domain.SortNeeds, AfterNeeds: 2, AfterAt: &at, AfterID: projID, Limit: 21,
 		Stage: "active", Country: "BF", License: "MIT",
 	})
@@ -390,6 +397,7 @@ func TestListProjects(t *testing.T) {
 		{name: "bad cursor id", f: db(t), q: domain.ProjectQuery{AfterID: "x"}},
 		{name: "query", f: db(t, fail(errDB)), want: errDB},
 		{name: "related", f: db(t, rows(projectRow(nil)), fail(errDB)), want: errDB},
+		{name: "team", f: db(t, rows(projectRow(nil)), none, fail(errDB)), want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -431,10 +439,10 @@ func TestProjectAccess(t *testing.T) {
 }
 
 func TestCreateNeed(t *testing.T) {
-	in := domain.NewNeed{ProjectID: projID, CreatedBy: userID, Title: "Backend Go", Description: "D", Lang: "fr", Skills: []string{"go"}}
+	in := domain.NewNeed{ProjectID: projID, CreatedBy: userID, Title: "Backend Go", Description: "D", Lang: "fr", Skills: []string{"go"}, Level: "intermediate", Time: "2to5"}
 	f := db(t, access, rows([]any{uid(needID), "open", ts()}), ok, ok, ok)
 	n, err := New(f).CreateNeed(t.Context(), in, allow)
-	want := domain.Need{ID: needID, ProjectID: projID, Title: "Backend Go", Description: "D", Lang: "fr", Status: "open", Skills: []string{"go"}, CreatedAt: ts().Time}
+	want := domain.Need{ID: needID, ProjectID: projID, Title: "Backend Go", Description: "D", Lang: "fr", Status: "open", Skills: []string{"go"}, CreatedAt: ts().Time, Level: "intermediate", Time: "2to5"}
 	if err != nil || !reflect.DeepEqual(n, want) || !f.committed {
 		t.Fatalf("need %+v %v", n, err)
 	}
@@ -470,12 +478,46 @@ func TestCreateNeed(t *testing.T) {
 	}
 }
 
+func TestSetNeedStatus(t *testing.T) {
+	updated := rows([]any{uid(needID), uid(projID), "T", "D", "fr", "filled", ts(), "beginner", "lt2", []string{"go"}})
+	f := db(t, access, updated)
+	n, err := New(f).SetNeedStatus(t.Context(), needID, "filled", allow)
+	want := domain.Need{ID: needID, ProjectID: projID, Title: "T", Description: "D", Lang: "fr", Status: "filled", Skills: []string{"go"}, CreatedAt: ts().Time, Level: "beginner", Time: "lt2"}
+	if err != nil || !reflect.DeepEqual(n, want) || !f.committed {
+		t.Fatalf("need %+v %v", n, err)
+	}
+	for name, tc := range map[string]struct {
+		f             *fakeDB
+		id            string
+		auth          func(domain.Access) error
+		want          error
+		begin, commit error
+	}{
+		"bad id":  {f: db(t), id: "x", auth: allow},
+		"begin":   {f: db(t), id: needID, auth: allow, begin: errDB, want: errDB},
+		"missing": {f: db(t, none), id: needID, auth: allow, want: domain.ErrNotFound},
+		"lock":    {f: db(t, fail(errDB)), id: needID, auth: allow, want: errDB},
+		"denied":  {f: db(t, access), id: needID, auth: func(domain.Access) error { return errDeny }, want: errDeny},
+		"update":  {f: db(t, access, fail(errDB)), id: needID, auth: allow, want: errDB},
+		"commit":  {f: db(t, access, updated), id: needID, auth: allow, commit: errDB, want: errDB},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.f.t, tc.f.beginErr, tc.f.commitErr = t, tc.begin, tc.commit
+			_, err := New(tc.f).SetNeedStatus(t.Context(), tc.id, "filled", tc.auth)
+			if err == nil || (tc.want != nil && !errors.Is(err, tc.want)) || tc.f.committed {
+				t.Fatalf("err %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestListNeeds(t *testing.T) {
 	at := ts().Time
-	row := []any{uid(needID), uid(projID), "T", "D", "fr", "open", ts(), []string(nil), pgtype.UUID{}, pgtype.Text{}}
-	applied := []any{uid(projID), uid(projID), "T", "D", "fr", "open", ts(), []string{"go"}, uid(needID), pgtype.Text{String: "pending", Valid: true}}
+	row := []any{uid(needID), uid(projID), "T", "D", "fr", "open", ts(), "", "", []string(nil), pgtype.UUID{}, pgtype.Text{}}
+	applied := []any{uid(projID), uid(projID), "T", "D", "fr", "open", ts(), "advanced", "lt2", []string{"go"}, uid(needID), pgtype.Text{String: "pending", Valid: true}}
 	needs, err := New(db(t, rows(row, applied))).ListNeeds(t.Context(), domain.NeedQuery{ProjectID: projID, AfterCreated: &at, AfterID: needID, ViewerID: needID, Limit: 21})
-	if err != nil || len(needs) != 2 || needs[0].Skills == nil || needs[0].ProjectID != projID || needs[0].ViewerApplication != nil {
+	if err != nil || len(needs) != 2 || needs[0].Skills == nil || needs[0].ProjectID != projID || needs[0].ViewerApplication != nil ||
+		needs[0].Level != "" || needs[0].Time != "" || needs[1].Level != "advanced" || needs[1].Time != "lt2" {
 		t.Fatalf("needs %+v %v", needs, err)
 	}
 	if got := needs[1].ViewerApplication; got == nil || got.ID != needID || got.Status != "pending" {

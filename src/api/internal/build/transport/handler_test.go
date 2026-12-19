@@ -41,6 +41,7 @@ type fakeStore struct {
 	patched  []domain.ProjectPatch
 	needs    []domain.Need
 	newNeeds []domain.NewNeed
+	statuses []string // statuses needs were really moved to
 	apps     appFake
 	query    domain.ProjectQuery
 }
@@ -88,6 +89,16 @@ func (f *fakeStore) CreateNeed(_ context.Context, in domain.NewNeed, authorize f
 	return need(), f.err
 }
 
+func (f *fakeStore) SetNeedStatus(_ context.Context, _, status string, authorize func(domain.Access) error) (domain.Need, error) {
+	if err := authorize(f.access); err != nil {
+		return domain.Need{}, err
+	}
+	f.statuses = append(f.statuses, status)
+	n := need()
+	n.Status = status
+	return n, f.err
+}
+
 func (f *fakeStore) ListNeeds(context.Context, domain.NeedQuery) ([]domain.Need, error) {
 	return f.needs, f.err
 }
@@ -124,7 +135,7 @@ func project() domain.Project {
 }
 
 func need() domain.Need {
-	return domain.Need{ID: needID, ProjectID: projID, Title: "Backend Go", Description: "D", Lang: "fr", Status: "open", Skills: []string{"go"}, CreatedAt: when}
+	return domain.Need{ID: needID, ProjectID: projID, Title: "Backend Go", Description: "D", Lang: "fr", Status: "open", Skills: []string{"go"}, CreatedAt: when, Level: "intermediate", Time: "2to5"}
 }
 
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
@@ -224,6 +235,21 @@ func TestAuthzCreateProjectAnonymous(t *testing.T) {
 				t.Fatalf("status %d, created %d; want %d", rec.Code, len(st.created), tc.status)
 			}
 		})
+	}
+}
+
+func TestProjectCardFacts(t *testing.T) {
+	p := project()
+	p.Summary, p.Team, p.TeamCount = "Un outil libre", []domain.Owner{{ID: bobID, Username: "bob", DisplayName: "Bob"}}, 4
+	rec := httptest.NewRecorder()
+	handler(t, &fakeStore{projects: []domain.Project{p}}).GetProject(rec, req(t, subject.Subject{}, http.MethodGet, ""), uuid.MustParse(projID))
+	got := decode[apigen.Project](t, rec)
+	if got.Summary == nil || *got.Summary != "Un outil libre" || got.Team == nil || len(*got.Team) != 1 || (*got.Team)[0].Username != "bob" ||
+		got.TeamCount == nil || *got.TeamCount != 4 {
+		t.Fatalf("%s", rec.Body.String())
+	}
+	if rec.Header().Get("Vary") != "Cookie" || rec.Header().Get("Cache-Control") != "private, no-cache" {
+		t.Fatalf("the team depends on the caller: %v", rec.Header())
 	}
 }
 
@@ -365,12 +391,17 @@ func TestListContributionNeeds(t *testing.T) {
 	if rec.Header().Get("Vary") != "Cookie" || rec.Header().Get("Cache-Control") != "private, no-cache" {
 		t.Fatalf("a viewer-scoped answer: Vary %q, Cache-Control %q", rec.Header().Get("Vary"), rec.Header().Get("Cache-Control"))
 	}
+	if n := page.Items[0]; n.Level == nil || *n.Level != "intermediate" || n.TimeCommitment == nil || *n.TimeCommitment != "2to5" {
+		t.Fatalf("level and time: %s", rec.Body.String())
+	}
 	applied := need()
+	applied.Level, applied.Time = "", "" // published before both were asked
 	applied.ViewerApplication = &domain.ViewerApplication{ID: aliceID, Status: "pending"}
 	st.needs = []domain.Need{applied}
 	rec = httptest.NewRecorder()
 	handler(t, st).ListContributionNeeds(rec, req(t, alice, http.MethodGet, ""), uuid.MustParse(projID), apigen.ListContributionNeedsParams{})
-	if got := decode[apigen.NeedPage](t, rec).Items[0].ViewerApplication; got == nil || got.Id.String() != aliceID || got.Status != "pending" {
+	if got := decode[apigen.NeedPage](t, rec).Items[0].ViewerApplication; got == nil || got.Id.String() != aliceID || got.Status != "pending" ||
+		!strings.Contains(rec.Body.String(), `"level":null`) || !strings.Contains(rec.Body.String(), `"time_commitment":null`) {
 		t.Fatalf("viewer_application = %+v", got)
 	}
 	st.access.Visibility = "private"
@@ -384,10 +415,11 @@ func TestListContributionNeeds(t *testing.T) {
 func TestCreateContributionNeedAnswers201(t *testing.T) {
 	st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "public"}}
 	rec := httptest.NewRecorder()
-	body := `{"title":"Backend Go","description":"Écrire l'API","lang":"fr","skills":["go"]}`
+	body := `{"title":"Backend Go","description":"Écrire l'API","lang":"fr","skills":["go"],"level":"advanced","time_commitment":"lt2"}`
 	handler(t, st).CreateContributionNeed(rec, req(t, alice, http.MethodPost, body), uuid.MustParse(projID), apigen.CreateContributionNeedParams{})
 	if rec.Code != http.StatusCreated || rec.Header().Get("Location") != "/api/v1/projects/"+projID+"/contribution-needs" ||
-		st.newNeeds[0].CreatedBy != aliceID || st.newNeeds[0].Title != "Backend Go" {
+		st.newNeeds[0].CreatedBy != aliceID || st.newNeeds[0].Title != "Backend Go" ||
+		st.newNeeds[0].Level != "advanced" || st.newNeeds[0].Time != "lt2" {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
 	}
 	rec = httptest.NewRecorder()
@@ -424,6 +456,50 @@ func TestAuthzCreateContributionNeedNonOwner(t *testing.T) {
 			handler(t, st).CreateContributionNeed(rec, r, uuid.MustParse(projID), apigen.CreateContributionNeedParams{})
 			if rec.Code != tc.status || len(st.newNeeds) != 0 {
 				t.Fatalf("status %d, created %d; want %d", rec.Code, len(st.newNeeds), tc.status)
+			}
+		})
+	}
+}
+
+func TestUpdateContributionNeedByTheOwner(t *testing.T) {
+	st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: "public"}}
+	for _, status := range []string{"filled", "open"} {
+		rec := httptest.NewRecorder()
+		handler(t, st).UpdateContributionNeed(rec, req(t, alice, http.MethodPatch, `{"status":"`+status+`"}`), uuid.MustParse(needID))
+		if got := decode[apigen.ContributionNeed](t, rec); rec.Code != http.StatusOK || string(got.Status) != status || got.Id.String() != needID {
+			t.Fatalf("%d %s", rec.Code, rec.Body.String())
+		}
+	}
+	rec := httptest.NewRecorder()
+	handler(t, st).UpdateContributionNeed(rec, req(t, alice, http.MethodPatch, `[`), uuid.MustParse(needID))
+	if rec.Code != http.StatusBadRequest || len(st.statuses) != 2 {
+		t.Fatalf("malformed %d, %v", rec.Code, st.statuses)
+	}
+}
+
+// Negative authz for PATCH /api/v1/contribution-needs/{needId} (updateContributionNeed, allow: owner, C1):
+// anonymous 401, non-owner or moderator 403 on a public project and 404 on a private one; nothing changes.
+func TestAuthzUpdateContributionNeedNonOwner(t *testing.T) {
+	moderator := subject.Subject{UserID: bobID, EmailVerified: true, Roles: []string{"moderator"}}
+	for name, tc := range map[string]struct {
+		sub        subject.Subject
+		visibility string
+		status     int
+	}{
+		"anonymous":                      {subject.Subject{}, "public", http.StatusUnauthorized},
+		"non-owner on a public project":  {bob, "public", http.StatusForbidden},
+		"non-owner on a private project": {bob, "private", http.StatusNotFound},
+		"moderator on a public project":  {moderator, "public", http.StatusForbidden},
+		"moderator on a private project": {moderator, "private", http.StatusNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			st := &fakeStore{access: domain.Access{OwnerID: aliceID, Visibility: tc.visibility}}
+			r := httptest.NewRequestWithContext(subject.With(t.Context(), tc.sub), http.MethodPatch, "/api/v1/contribution-needs/"+needID, strings.NewReader(`{"status":"filled"}`))
+			r.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			handler(t, st).UpdateContributionNeed(rec, r, uuid.MustParse(needID))
+			if rec.Code != tc.status || len(st.statuses) != 0 {
+				t.Fatalf("status %d, changes %v; want %d", rec.Code, st.statuses, tc.status)
 			}
 		})
 	}

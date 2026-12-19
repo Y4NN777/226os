@@ -2,7 +2,9 @@ import type { components } from '../../api/schema';
 import { callsTo, type mockApi } from '../../test/api';
 
 /* Test fixtures for the Discover screens: contract-shaped synthetic data and helpers over the API fake. */
+/** A catalogue entry, as the API returns it. */
 export type Resource = components['schemas']['Resource'];
+/** A source of an entry, as the API returns it. */
 export type ResourceSource = components['schemas']['ResourceSource'];
 
 /** Contract-shaped resource; synthetic data only. */
@@ -28,6 +30,7 @@ export function resource(overrides: Partial<Resource> = {}): Resource {
   };
 }
 
+/** Contract-shaped source, official and verified unless overridden. */
 export function source(overrides: Partial<ResourceSource> = {}): ResourceSource {
   return {
     id: '22222222-2222-4222-8222-222222222222',

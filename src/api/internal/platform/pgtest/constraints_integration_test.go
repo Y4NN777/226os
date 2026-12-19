@@ -53,6 +53,10 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "bio without language", stmt: `INSERT INTO profiles (user_id, username, display_name, bio) VALUES ('` + uMod + `', 'mod', 'Mod', 'hi')`, code: checkViol, constraint: "profiles_bio_language_ck"},
 		{name: "bad profile visibility", stmt: `INSERT INTO profiles (user_id, username, display_name, bio_visibility) VALUES ('` + uMod + `', 'mod', 'Mod', 'friends')`, code: checkViol, constraint: "profiles_visibility_ck"},
 		{name: "unknown profile visibility", stmt: `INSERT INTO profiles (user_id, username, display_name, profile_visibility) VALUES ('` + uMod + `', 'mod', 'Mod', 'friends')`, code: checkViol, constraint: "profiles_profile_visibility_ck"},
+		{name: "unknown portfolio visibility", stmt: `UPDATE profiles SET portfolio_visibility = 'friends' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_visibility_ck"},
+		{name: "portfolio over http", stmt: `UPDATE profiles SET portfolio_url = 'http://alice.example.org' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
+		{name: "portfolio with a space", stmt: `UPDATE profiles SET portfolio_url = 'https://alice.example.org/a b' WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
+		{name: "portfolio too long", stmt: `UPDATE profiles SET portfolio_url = 'https://alice.example.org/' || repeat('a', 300) WHERE user_id = '` + uAlice + `'`, code: checkViol, constraint: "profiles_portfolio_url_ck"},
 		{name: "duplicate session token hash", stmt: `INSERT INTO sessions (user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at)
 			VALUES ('` + uBob + `', decode(repeat('ab', 32), 'hex'), decode(repeat('ee', 32), 'hex'), now() + interval '1 hour', now() + interval '1 day')`, code: uniqueViol, constraint: "sessions_token_hash_uq"},
 		{name: "session hash of wrong length", stmt: `INSERT INTO sessions (user_id, token_hash, csrf_token_hash, idle_expires_at, absolute_expires_at)
@@ -68,12 +72,13 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "rate limit hits must be positive", stmt: `INSERT INTO rate_limit_buckets (scope, key_hash, window_start, hits) VALUES ('reset:ip', decode(repeat('06', 32), 'hex'), now(), 0)`, code: checkViol, constraint: "rate_limit_buckets_hits_ck"},
 		{name: "rate limit bucket is unique per window", stmt: `INSERT INTO rate_limit_buckets (scope, key_hash, window_start) VALUES ('signin:ip', decode(repeat('03', 32), 'hex'), date_trunc('minute', now()))`, code: uniqueViol, constraint: "rate_limit_buckets_pk"},
 
+		{name: "unknown article kind", stmt: `UPDATE learn_articles SET kind = 'lesson'`, code: checkViol, constraint: "learn_articles_kind_ck"},
 		// taxonomy
 		{name: "duplicate tag slug", stmt: `INSERT INTO tags (slug, label) VALUES ('go', 'Go again')`, code: uniqueViol, constraint: "tags_slug_uq"},
 		{name: "uppercase tag slug", stmt: `INSERT INTO tags (slug, label) VALUES ('Go', 'Go')`, code: checkViol, constraint: "tags_slug_ck"},
 		{name: "tag slug starting with a dash", stmt: `INSERT INTO tags (slug, label) VALUES ('-go', 'Go')`, code: checkViol, constraint: "tags_slug_ck"},
 		{name: "tag slug over 32 characters", stmt: `INSERT INTO tags (slug, label) VALUES (repeat('a', 33), 'Long')`, code: checkViol, constraint: "tags_slug_ck"},
-		{name: "tag created by unknown user", stmt: `INSERT INTO tags (slug, label, created_by) VALUES ('rust', 'Rust', '` + idp + `0000000000ff')`, code: fkViol, constraint: "tags_created_by_fk"},
+		{name: "tag created by unknown user", stmt: `INSERT INTO tags (slug, label, created_by) VALUES ('nobody', 'Nobody', '` + idp + `0000000000ff')`, code: fkViol, constraint: "tags_created_by_fk"},
 		{name: "country code must be two capitals", stmt: `INSERT INTO countries (code, name_fr, name_en) VALUES ('fra', 'France', 'France')`, code: checkViol, constraint: "countries_code_ck"},
 
 		// solve
@@ -126,6 +131,10 @@ func TestConstraintViolations(t *testing.T) {
 			stmt: `INSERT INTO error_reports (resource_id, reporter_id, kind) VALUES ('` + rKal + `', '` + uBob + `', 'broken_link')`, code: uniqueViol, constraint: "error_reports_open_uq"},
 		{name: "error report resolved without handler", stmt: `UPDATE error_reports SET status = 'resolved' WHERE id = '` + erKal + `'`, code: checkViol, constraint: "error_reports_handled_ck"},
 		{name: "error report on a source of another resource", stmt: `INSERT INTO error_reports (resource_id, reporter_id, kind, source_id) VALUES ('` + rKal + `', '` + uBob + `', 'outdated', '` + rsSahel + `')`, code: fkViol, constraint: "error_reports_source_fk"},
+		{name: "content report on one's own item", stmt: contentReport(uBob, uBob, "spam"), code: checkViol, constraint: "content_reports_own_ck"},
+		{name: "content report reason", stmt: contentReport(uAlice, uBob, "ugly"), code: checkViol, constraint: "content_reports_reason_ck"},
+		{name: "second content report of one person", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: contentReport(uAlice, uBob, "other"), code: uniqueViol, constraint: "content_reports_once_uq"},
+		{name: "content report closed by nobody", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: `UPDATE content_reports SET status = 'dismissed'`, code: checkViol, constraint: "content_reports_handled_ck"},
 		{name: "error report kind", stmt: `UPDATE error_reports SET kind = 'spam' WHERE id = '` + erKal + `'`, code: checkViol, constraint: "error_reports_kind_ck"},
 
 		// build
@@ -254,4 +263,9 @@ func mustExec(t *testing.T, tx pgx.Tx, sql string) {
 	if _, err := tx.Exec(t.Context(), sql); err != nil {
 		t.Fatalf("setup failed: %v\nSQL: %s", err, sql)
 	}
+}
+
+// contentReport is a report by reporter on a message of author (ADR-0021).
+func contentReport(author, reporter, reason string) string {
+	return `INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason) VALUES ('message', '` + msgBob + `', '` + author + `', '` + reporter + `', '` + reason + `')`
 }

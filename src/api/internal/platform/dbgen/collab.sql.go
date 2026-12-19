@@ -108,7 +108,7 @@ const getChannel = `-- name: GetChannel :one
 SELECT c.id, c.project_id, c.kind, COALESCE(c.name, n.title, '')::text AS name, c.need_id,
        COALESCE(n.status, '')::text AS need_status, c.audience, c.created_at, c.archived_at,
        (SELECT max(m.created_at) FROM channel_messages m
-        WHERE m.channel_id = c.id AND m.removed_at IS NULL)::timestamptz AS last_message_at
+        WHERE m.channel_id = c.id AND m.removed_at IS NULL AND m.hidden_at IS NULL)::timestamptz AS last_message_at
 FROM project_channels c
 LEFT JOIN contribution_needs n ON n.id = c.need_id
 WHERE c.id = $1::uuid
@@ -142,6 +142,24 @@ func (q *Queries) GetChannel(ctx context.Context, channelID pgtype.UUID) (GetCha
 		&i.ArchivedAt,
 		&i.LastMessageAt,
 	)
+	return i, err
+}
+
+const getMessageRef = `-- name: GetMessageRef :one
+SELECT m.channel_id, m.author_id FROM channel_messages m
+WHERE m.id = $1::uuid AND m.removed_at IS NULL AND m.hidden_at IS NULL
+`
+
+type GetMessageRefRow struct {
+	ChannelID pgtype.UUID
+	AuthorID  pgtype.UUID
+}
+
+// Where a message is and who wrote it, to decide whether the caller may report it. A hidden one answers no row.
+func (q *Queries) GetMessageRef(ctx context.Context, messageID pgtype.UUID) (GetMessageRefRow, error) {
+	row := q.db.QueryRow(ctx, getMessageRef, messageID)
+	var i GetMessageRefRow
+	err := row.Scan(&i.ChannelID, &i.AuthorID)
 	return i, err
 }
 
@@ -193,6 +211,7 @@ func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) (p
 }
 
 const joinProject = `-- name: JoinProject :exec
+
 INSERT INTO project_members (project_id, user_id, need_id)
 SELECT n.project_id, a.user_id, n.id
 FROM applications a JOIN contribution_needs n ON n.id = a.contribution_need_id
@@ -200,6 +219,7 @@ WHERE a.id = $1::uuid
 ON CONFLICT (project_id, user_id) DO NOTHING
 `
 
+// one project of 200 people, or a page of 51 cards of 4
 // Called in the transaction that accepts an application. Someone accepted again keeps their choice.
 func (q *Queries) JoinProject(ctx context.Context, applicationID pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, joinProject, applicationID)
@@ -210,7 +230,7 @@ const listChannels = `-- name: ListChannels :many
 SELECT c.id, c.project_id, c.kind, COALESCE(c.name, n.title, '')::text AS name, c.need_id,
        COALESCE(n.status, '')::text AS need_status, c.audience, c.created_at, c.archived_at,
        (SELECT max(m.created_at) FROM channel_messages m
-        WHERE m.channel_id = c.id AND m.removed_at IS NULL)::timestamptz AS last_message_at
+        WHERE m.channel_id = c.id AND m.removed_at IS NULL AND m.hidden_at IS NULL)::timestamptz AS last_message_at
 FROM project_channels c
 LEFT JOIN contribution_needs n ON n.id = c.need_id
 WHERE c.project_id = $1::uuid
@@ -274,39 +294,64 @@ func (q *Queries) ListChannels(ctx context.Context, arg ListChannelsParams) ([]L
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role, x.listed::boolean AS listed,
-       x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title
+SELECT x.project_id::uuid AS project_id, x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role,
+       x.listed::boolean AS listed, x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title,
+       x.visible_members::int AS visible_members
 FROM (
-  SELECT p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
-  FROM projects p WHERE p.id = $1::uuid
-  UNION ALL
-  SELECT m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
-  FROM project_members m LEFT JOIN contribution_needs n ON n.id = m.need_id
-  WHERE m.project_id = $1::uuid AND (m.listed OR $2::boolean)
+  SELECT y.project_id, y.user_id, y.role, y.listed, y.joined_at, y.need_title, row_number() OVER (PARTITION BY y.project_id ORDER BY (y.role = 'owner') DESC, y.joined_at, y.user_id) AS n,
+         count(*) FILTER (WHERE y.role = 'member') OVER (PARTITION BY y.project_id) AS visible_members
+  FROM (
+    SELECT p.id AS project_id, p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
+    FROM projects p WHERE p.id = ANY ($1::uuid[])
+    UNION ALL
+    SELECT m.project_id, m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
+    FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
+         JOIN profiles mp ON mp.user_id = m.user_id
+         LEFT JOIN contribution_needs n ON n.id = m.need_id
+    WHERE m.project_id = ANY ($1::uuid[]) AND (m.listed OR $2::boolean)
+      AND (NOT $3::boolean OR mp.profile_visibility = 'public'
+           OR (mp.profile_visibility = 'members' AND $4::uuid IS NOT NULL)
+           OR m.user_id = $4::uuid)
+  ) y
 ) x
-JOIN profiles pr ON pr.user_id = x.user_id
-ORDER BY (x.role = 'owner') DESC, x.joined_at, x.user_id
-LIMIT 200
+JOIN bylines pr ON pr.user_id = x.user_id
+WHERE x.n <= $5::int
+ORDER BY x.project_id, x.n
+LIMIT 204
 `
 
 type ListMembersParams struct {
-	ProjectID pgtype.UUID
-	InTeam    bool
+	ProjectIds       []pgtype.UUID
+	InTeam           bool
+	OpenProfilesOnly bool
+	ViewerID         pgtype.UUID
+	PerProject       int32
 }
 
 type ListMembersRow struct {
-	UserID      pgtype.UUID
-	Username    string
-	DisplayName string
-	Role        string
-	Listed      bool
-	JoinedAt    pgtype.Timestamptz
-	NeedTitle   string
+	ProjectID      pgtype.UUID
+	UserID         pgtype.UUID
+	Username       string
+	DisplayName    string
+	Role           string
+	Listed         bool
+	JoinedAt       pgtype.Timestamptz
+	NeedTitle      string
+	VisibleMembers int32
 }
 
-// The owner first. A member who chose not to be listed is returned to the team only.
+// The one rule of who is seen in a team (ADR-0017), for the members operation and for the faces on a project card. The
+// owner first. A member who chose not to be listed is returned to the team only, one who is leaving to nobody. With
+// open_profiles_only, a member is also left out when the caller may not open their profile. At most per_project rows
+// for each project; visible_members counts every member the caller may see, never the others.
 func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error) {
-	rows, err := q.db.Query(ctx, listMembers, arg.ProjectID, arg.InTeam)
+	rows, err := q.db.Query(ctx, listMembers,
+		arg.ProjectIds,
+		arg.InTeam,
+		arg.OpenProfilesOnly,
+		arg.ViewerID,
+		arg.PerProject,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -315,6 +360,7 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 	for rows.Next() {
 		var i ListMembersRow
 		if err := rows.Scan(
+			&i.ProjectID,
 			&i.UserID,
 			&i.Username,
 			&i.DisplayName,
@@ -322,6 +368,7 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 			&i.Listed,
 			&i.JoinedAt,
 			&i.NeedTitle,
+			&i.VisibleMembers,
 		); err != nil {
 			return nil, err
 		}
@@ -335,25 +382,28 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 
 const listMessages = `-- name: ListMessages :many
 SELECT m.id, m.channel_id, m.author_id, pr.username, pr.display_name, m.body_md::text AS body_md, m.created_at,
+       (m.hidden_at IS NOT NULL)::boolean AS hidden,
        (CASE WHEN m.author_id = p.owner_id THEN 'owner'
              WHEN pm.user_id IS NOT NULL AND (pm.listed OR $1::boolean) THEN 'member'
              ELSE '' END)::text AS author_role
 FROM channel_messages m
 JOIN project_channels c ON c.id = m.channel_id
 JOIN projects p ON p.id = c.project_id
-JOIN profiles pr ON pr.user_id = m.author_id
+JOIN bylines pr ON pr.user_id = m.author_id
 LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = m.author_id
 WHERE m.channel_id = $2::uuid AND m.removed_at IS NULL
-  AND ($3::uuid IS NULL OR m.id = $3::uuid)
-  AND ($4::timestamptz IS NULL
-       OR (m.created_at, m.id) < ($4::timestamptz, $5::uuid))
+  AND (m.hidden_at IS NULL OR m.author_id = $3::uuid)
+  AND ($4::uuid IS NULL OR m.id = $4::uuid)
+  AND ($5::timestamptz IS NULL
+       OR (m.created_at, m.id) < ($5::timestamptz, $6::uuid))
 ORDER BY m.created_at DESC, m.id DESC
-LIMIT $6
+LIMIT $7
 `
 
 type ListMessagesParams struct {
 	InTeam       bool
 	ChannelID    pgtype.UUID
+	ViewerID     pgtype.UUID
 	OnlyID       pgtype.UUID
 	AfterCreated pgtype.Timestamptz
 	AfterID      pgtype.UUID
@@ -368,15 +418,17 @@ type ListMessagesRow struct {
 	DisplayName string
 	BodyMd      string
 	CreatedAt   pgtype.Timestamptz
+	Hidden      bool
 	AuthorRole  string
 }
 
 // Newest first (channel_messages_page_idx). author_role names the team only to the team itself, or when
-// the member chose to be listed.
+// the member chose to be listed. A message hidden by a moderator is returned to its author only, and says so.
 func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]ListMessagesRow, error) {
 	rows, err := q.db.Query(ctx, listMessages,
 		arg.InTeam,
 		arg.ChannelID,
+		arg.ViewerID,
 		arg.OnlyID,
 		arg.AfterCreated,
 		arg.AfterID,
@@ -397,6 +449,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]L
 			&i.DisplayName,
 			&i.BodyMd,
 			&i.CreatedAt,
+			&i.Hidden,
 			&i.AuthorRole,
 		); err != nil {
 			return nil, err
@@ -410,7 +463,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]L
 }
 
 const lockMessage = `-- name: LockMessage :one
-SELECT m.channel_id, m.author_id FROM channel_messages m
+SELECT m.channel_id, m.author_id, (m.hidden_at IS NOT NULL)::boolean AS hidden FROM channel_messages m
 WHERE m.id = $1::uuid AND m.removed_at IS NULL
 FOR UPDATE
 `
@@ -418,12 +471,13 @@ FOR UPDATE
 type LockMessageRow struct {
 	ChannelID pgtype.UUID
 	AuthorID  pgtype.UUID
+	Hidden    bool
 }
 
 func (q *Queries) LockMessage(ctx context.Context, messageID pgtype.UUID) (LockMessageRow, error) {
 	row := q.db.QueryRow(ctx, lockMessage, messageID)
 	var i LockMessageRow
-	err := row.Scan(&i.ChannelID, &i.AuthorID)
+	err := row.Scan(&i.ChannelID, &i.AuthorID, &i.Hidden)
 	return i, err
 }
 
@@ -473,6 +527,46 @@ type RemoveMessageParams struct {
 func (q *Queries) RemoveMessage(ctx context.Context, arg RemoveMessageParams) error {
 	_, err := q.db.Exec(ctx, removeMessage, arg.ActorID, arg.MessageID)
 	return err
+}
+
+const reportMessage = `-- name: ReportMessage :one
+WITH live AS (
+  SELECT m.id, m.author_id, m.body_md FROM channel_messages m
+  WHERE m.id = $1::uuid AND m.removed_at IS NULL AND m.hidden_at IS NULL
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT 'message', l.id, l.author_id, $2::uuid, $3::text, NULLIF($4::text, ''), l.body_md
+  FROM live l
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found, EXISTS (SELECT 1 FROM ins)::boolean AS created
+`
+
+type ReportMessageParams struct {
+	MessageID  pgtype.UUID
+	ReporterID pgtype.UUID
+	Reason     string
+	Comment    string
+}
+
+type ReportMessageRow struct {
+	Found   bool
+	Created bool
+}
+
+// Keeps a copy of the text (ADR-0021). found is false when the message went away meanwhile; found without created means
+// that this person had already reported it.
+func (q *Queries) ReportMessage(ctx context.Context, arg ReportMessageParams) (ReportMessageRow, error) {
+	row := q.db.QueryRow(ctx, reportMessage,
+		arg.MessageID,
+		arg.ReporterID,
+		arg.Reason,
+		arg.Comment,
+	)
+	var i ReportMessageRow
+	err := row.Scan(&i.Found, &i.Created)
+	return i, err
 }
 
 const setMemberListed = `-- name: SetMemberListed :execrows

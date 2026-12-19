@@ -67,6 +67,72 @@ UPDATE content_relations SET status = 'hidden' WHERE id = $1;
 -- name: RestoreModerationRelation :exec
 UPDATE content_relations SET status = 'active' WHERE id = $1;
 
+-- name: LockModerationReading :one
+SELECT status FROM shared_readings WHERE id = $1 FOR UPDATE;
+-- name: HideModerationReading :exec
+UPDATE shared_readings SET status = 'removed', removed_at = now() WHERE id = $1;
+-- name: RestoreModerationReading :exec
+UPDATE shared_readings SET status = 'published', removed_at = NULL WHERE id = $1;
+
+-- name: LockModerationSetup :one
+SELECT status FROM setups WHERE id = $1 FOR UPDATE;
+-- name: HideModerationSetup :exec
+UPDATE setups SET status = 'removed', removed_at = now() WHERE id = $1;
+-- name: RestoreModerationSetup :exec
+UPDATE setups SET status = 'published', removed_at = NULL WHERE id = $1;
+
+-- name: LockModerationMessage :one
+-- removed by its author or by the project owner is neither published nor hidden: a moderator cannot bring it back.
+SELECT (CASE WHEN m.removed_at IS NOT NULL THEN 'gone' WHEN m.hidden_at IS NOT NULL THEN 'removed' ELSE 'published' END)::text AS status
+FROM channel_messages m WHERE m.id = $1 FOR UPDATE;
+-- name: HideModerationMessage :exec
+UPDATE channel_messages SET hidden_at = now() WHERE id = $1;
+-- name: RestoreModerationMessage :exec
+UPDATE channel_messages SET hidden_at = NULL WHERE id = $1;
+
+-- name: ListOpenContentReports :many
+-- The queue (ADR-0021): the items with an open report, oldest first, and up to 20 reports of each. The text is the copy,
+-- or the item itself once the copy is gone. Nothing here names a person, a channel or a project. A moderator never sees
+-- a report about their own item.
+WITH items AS (
+  SELECT c.target_type, c.target_id, min(c.created_at) AS first_at, count(*)::int AS total
+  FROM content_reports c
+  WHERE c.status = 'open' AND c.author_id <> sqlc.arg('moderator_id')::uuid
+  GROUP BY c.target_type, c.target_id
+  ORDER BY first_at, c.target_id
+  LIMIT sqlc.arg('row_limit')
+), numbered AS (
+  SELECT c.id, c.target_type, c.target_id, c.reason, c.comment, c.quote, c.created_at, i.first_at, i.total,
+         row_number() OVER (PARTITION BY c.target_type, c.target_id ORDER BY c.created_at, c.id) AS n
+  FROM items i JOIN content_reports c ON c.target_type = i.target_type AND c.target_id = i.target_id AND c.status = 'open'
+)
+SELECT x.id, x.target_type, x.target_id, x.reason, COALESCE(x.comment, '')::text AS comment, x.created_at, x.total,
+       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url,
+                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), '')::text AS body,
+       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published' THEN 'visible'
+             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed' THEN 'hidden'
+             ELSE 'gone' END)::text AS state
+FROM numbered x
+LEFT JOIN channel_messages m ON x.target_type = 'message' AND m.id = x.target_id
+LEFT JOIN shared_readings s ON x.target_type = 'reading' AND s.id = x.target_id
+LEFT JOIN setups w ON x.target_type = 'setup' AND w.id = x.target_id
+WHERE x.n <= 20
+ORDER BY x.first_at, x.target_id, x.n;
+
+-- name: GetContentReport :one
+SELECT target_type, target_id, author_id, status FROM content_reports WHERE id = $1;
+
+-- name: CloseContentReports :execrows
+-- One decision closes every open report of the item.
+UPDATE content_reports SET status = sqlc.arg('status')::text, handled_by = sqlc.arg('actor_id')::uuid, handled_at = now()
+WHERE target_type = sqlc.arg('target_type')::text AND target_id = sqlc.arg('target_id')::uuid AND status = 'open';
+
+-- name: ForgetReportTexts :execrows
+-- The copy and the reporter's sentence go 90 days after the report, or 30 days after the decision.
+UPDATE content_reports SET quote = NULL, comment = NULL
+WHERE (quote IS NOT NULL OR comment IS NOT NULL)
+  AND (created_at <= sqlc.arg('now')::timestamptz - interval '90 days' OR handled_at <= sqlc.arg('now')::timestamptz - interval '30 days');
+
 -- name: LockModerationErrorReport :one
 SELECT id, resource_id, kind, status, created_at FROM error_reports WHERE id = $1 FOR UPDATE;
 

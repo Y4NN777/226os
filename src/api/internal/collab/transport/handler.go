@@ -12,6 +12,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/collab/domain"
 	"github.com/Y4NN777/226os/src/api/internal/collab/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -117,6 +118,20 @@ func (h *Handler) RemoveChannelMessage(w http.ResponseWriter, r *http.Request, m
 	h.done(w, r, h.svc.RemoveMessage(r.Context(), subject.From(r.Context()), messageID.String()))
 }
 
+// ReportChannelMessage serves POST /channel-messages/{messageId}/reports.
+func (h *Handler) ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageID apigen.MessageId) {
+	var body apigen.ContentReportCreate
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	comment := ""
+	if body.Comment != nil {
+		comment = *body.Comment
+	}
+	h.done(w, r, h.svc.ReportMessage(r.Context(), subject.From(r.Context()), messageID.String(), string(body.Reason), comment))
+}
+
 // ListProjectMembers serves GET /projects/{projectId}/members.
 func (h *Handler) ListProjectMembers(w http.ResponseWriter, r *http.Request, projectID apigen.ProjectId) {
 	members, err := h.svc.ListMembers(r.Context(), subject.From(r.Context()), projectID.String())
@@ -174,6 +189,9 @@ func messageJSON(m domain.Message) apigen.ChannelMessage {
 	out := apigen.ChannelMessage{
 		Id: mustID(m.ID), ChannelId: mustID(m.ChannelID), Body: m.Body, Author: person(m.Author), CreatedAt: m.CreatedAt.UTC(),
 	}
+	if m.Hidden {
+		out.Hidden = &m.Hidden
+	}
 	if m.Role != "" {
 		role := apigen.TeamRole(m.Role)
 		out.AuthorRole = &role
@@ -182,7 +200,7 @@ func messageJSON(m domain.Message) apigen.ChannelMessage {
 }
 
 func person(p domain.Person) apigen.AuthorRef {
-	return apigen.AuthorRef{Id: mustID(p.ID), Username: p.Username, DisplayName: p.DisplayName}
+	return byline.Ref(mustID(p.ID), p.Username, p.DisplayName, "")
 }
 
 func utc(t *time.Time) *time.Time {

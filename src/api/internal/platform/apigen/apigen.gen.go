@@ -57,8 +57,9 @@ const (
 
 // Defines values for ArticleType.
 const (
-	ArticleTypeArticle  ArticleType = "article"
-	ArticleTypeTutorial ArticleType = "tutorial"
+	ArticleTypeArticle    ArticleType = "article"
+	ArticleTypeExperiment ArticleType = "experiment"
+	ArticleTypeTutorial   ArticleType = "tutorial"
 )
 
 // Defines values for AssistantAnswerGeneratedBy.
@@ -96,8 +97,24 @@ const (
 	Need          ChannelKind = "need"
 )
 
+// Defines values for ContentReportDecisionDecision.
+const (
+	Dismiss ContentReportDecisionDecision = "dismiss"
+	Hide    ContentReportDecisionDecision = "hide"
+)
+
+// Defines values for ContentReportReason.
+const (
+	ContentReportReasonDangerous   ContentReportReason = "dangerous"
+	ContentReportReasonHarassment  ContentReportReason = "harassment"
+	ContentReportReasonOther       ContentReportReason = "other"
+	ContentReportReasonPrivateData ContentReportReason = "private_data"
+	ContentReportReasonSpam        ContentReportReason = "spam"
+)
+
 // Defines values for ErrorCode.
 const (
+	ACCOUNTCLOSING        ErrorCode = "ACCOUNT_CLOSING"
 	CSRFFAILED            ErrorCode = "CSRF_FAILED"
 	DUPLICATEAPPLICATION  ErrorCode = "DUPLICATE_APPLICATION"
 	DUPLICATEREVIEW       ErrorCode = "DUPLICATE_REVIEW"
@@ -158,6 +175,24 @@ const (
 	ErrorReportResolutionStatusResolved ErrorReportResolutionStatus = "resolved"
 )
 
+// Defines values for ExportEntryKind.
+const (
+	ExportEntryKindAnswer           ExportEntryKind = "answer"
+	ExportEntryKindApplication      ExportEntryKind = "application"
+	ExportEntryKindArticle          ExportEntryKind = "article"
+	ExportEntryKindContentReport    ExportEntryKind = "content_report"
+	ExportEntryKindContributionNeed ExportEntryKind = "contribution_need"
+	ExportEntryKindErrorReport      ExportEntryKind = "error_report"
+	ExportEntryKindMembership       ExportEntryKind = "membership"
+	ExportEntryKindMessage          ExportEntryKind = "message"
+	ExportEntryKindProject          ExportEntryKind = "project"
+	ExportEntryKindQuestion         ExportEntryKind = "question"
+	ExportEntryKindReading          ExportEntryKind = "reading"
+	ExportEntryKindSeries           ExportEntryKind = "series"
+	ExportEntryKindSetup            ExportEntryKind = "setup"
+	ExportEntryKindVote             ExportEntryKind = "vote"
+)
+
 // Defines values for ExternalDeveloperSource.
 const (
 	CommittersTop ExternalDeveloperSource = "committers.top"
@@ -168,6 +203,21 @@ const (
 	FieldVisibilityMembers FieldVisibility = "members"
 	FieldVisibilityPrivate FieldVisibility = "private"
 	FieldVisibilityPublic  FieldVisibility = "public"
+)
+
+// Defines values for IndustryTheme.
+const (
+	IndustryThemeAfrica         IndustryTheme = "africa"
+	IndustryThemeAi             IndustryTheme = "ai"
+	IndustryThemeBlockchain     IndustryTheme = "blockchain"
+	IndustryThemeData           IndustryTheme = "data"
+	IndustryThemeEmbedded       IndustryTheme = "embedded"
+	IndustryThemeInfrastructure IndustryTheme = "infrastructure"
+	IndustryThemeMobile         IndustryTheme = "mobile"
+	IndustryThemeOpenSource     IndustryTheme = "open-source"
+	IndustryThemeSecurity       IndustryTheme = "security"
+	IndustryThemeTools          IndustryTheme = "tools"
+	IndustryThemeWeb            IndustryTheme = "web"
 )
 
 // Defines values for Intent.
@@ -194,9 +244,9 @@ const (
 
 // Defines values for Level.
 const (
-	Advanced     Level = "advanced"
-	Beginner     Level = "beginner"
-	Intermediate Level = "intermediate"
+	LevelAdvanced     Level = "advanced"
+	LevelBeginner     Level = "beginner"
+	LevelIntermediate Level = "intermediate"
 )
 
 // Defines values for LinkRefType.
@@ -211,10 +261,20 @@ const (
 const (
 	ModerationTargetTypeAnswer   ModerationTargetType = "answer"
 	ModerationTargetTypeArticle  ModerationTargetType = "article"
+	ModerationTargetTypeMessage  ModerationTargetType = "message"
 	ModerationTargetTypeProject  ModerationTargetType = "project"
 	ModerationTargetTypeQuestion ModerationTargetType = "question"
+	ModerationTargetTypeReading  ModerationTargetType = "reading"
 	ModerationTargetTypeRelation ModerationTargetType = "relation"
 	ModerationTargetTypeResource ModerationTargetType = "resource"
+	ModerationTargetTypeSetup    ModerationTargetType = "setup"
+)
+
+// Defines values for NeedLevel.
+const (
+	NeedLevelAdvanced     NeedLevel = "advanced"
+	NeedLevelBeginner     NeedLevel = "beginner"
+	NeedLevelIntermediate NeedLevel = "intermediate"
 )
 
 // Defines values for NeedStatus.
@@ -222,6 +282,24 @@ const (
 	NeedStatusClosed NeedStatus = "closed"
 	NeedStatusFilled NeedStatus = "filled"
 	NeedStatusOpen   NeedStatus = "open"
+)
+
+// Defines values for NeedTime.
+const (
+	Lt2   NeedTime = "lt2"
+	N2to5 NeedTime = "2to5"
+)
+
+// Defines values for Profession.
+const (
+	ProfessionAI             Profession = "ai"
+	ProfessionBlockchain     Profession = "blockchain"
+	ProfessionData           Profession = "data"
+	ProfessionEmbedded       Profession = "embedded"
+	ProfessionInfrastructure Profession = "infrastructure"
+	ProfessionMobile         Profession = "mobile"
+	ProfessionSecurity       Profession = "security"
+	ProfessionWeb            Profession = "web"
 )
 
 // Defines values for ProfileField.
@@ -293,6 +371,20 @@ const (
 	RelatedLinkTypeSeries   RelatedLinkType = "series"
 )
 
+// Defines values for ReportedItemState.
+const (
+	Gone    ReportedItemState = "gone"
+	Hidden  ReportedItemState = "hidden"
+	Visible ReportedItemState = "visible"
+)
+
+// Defines values for ReportedItemTargetType.
+const (
+	ReportedItemTargetTypeMessage ReportedItemTargetType = "message"
+	ReportedItemTargetTypeReading ReportedItemTargetType = "reading"
+	ReportedItemTargetTypeSetup   ReportedItemTargetType = "setup"
+)
+
 // Defines values for ResourceProvenance.
 const (
 	Demo ResourceProvenance = "demo"
@@ -328,6 +420,24 @@ const (
 	SearchGroupProjects  SearchGroup = "projects"
 	SearchGroupQuestions SearchGroup = "questions"
 	SearchGroupResources SearchGroup = "resources"
+)
+
+// Defines values for SetupFileKind.
+const (
+	SetupFileKindAgents   SetupFileKind = "agents"
+	SetupFileKindCommands SetupFileKind = "commands"
+	SetupFileKindHooks    SetupFileKind = "hooks"
+	SetupFileKindMcp      SetupFileKind = "mcp"
+	SetupFileKindOther    SetupFileKind = "other"
+	SetupFileKindRules    SetupFileKind = "rules"
+	SetupFileKindSkills   SetupFileKind = "skills"
+)
+
+// Defines values for SetupSource.
+const (
+	SetupSourceFiles  SetupSource = "files"
+	SetupSourceGithub SetupSource = "github"
+	SetupSourceText   SetupSource = "text"
 )
 
 // Defines values for TeamRole.
@@ -424,8 +534,39 @@ type Account struct {
 // AccountRoles defines model for Account.Roles.
 type AccountRoles string
 
+// AccountDeletion defines model for AccountDeletion.
+type AccountDeletion struct {
+	// EraseAfter RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	EraseAfter Timestamp `json:"erase_after"`
+}
+
+// AccountDeletionRequest defines model for AccountDeletionRequest.
+type AccountDeletionRequest struct {
+	Password *string `json:"password,omitempty"`
+}
+
+// AccountExport defines model for AccountExport.
+type AccountExport struct {
+	Account Account `json:"account"`
+
+	// Complete False when there is more than the list can hold.
+	Complete bool `json:"complete"`
+
+	// Entries Oldest first.
+	Entries []ExportEntry `json:"entries"`
+
+	// ExportedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	ExportedAt Timestamp `json:"exported_at"`
+	Profile    MyProfile `json:"profile"`
+}
+
 // Answer defines model for Answer.
 type Answer struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// BodyMd Markdown source. Raw HTML is neutralised on output; code is never executed.
@@ -479,6 +620,7 @@ type AnswerPage struct {
 
 // Application defines model for Application.
 type Application struct {
+	// Applicant Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Applicant AuthorRef `json:"applicant"`
 
 	// CreatedAt RFC 3339, UTC (suffix Z).
@@ -526,6 +668,7 @@ type ApplicationStatus string
 
 // Article defines model for Article.
 type Article struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 	BodyMd string    `json:"body_md"`
 
@@ -543,7 +686,9 @@ type Article struct {
 	Summary string        `json:"summary"`
 	Tags    []TagSlug     `json:"tags"`
 	Title   string        `json:"title"`
-	Type    ArticleType   `json:"type"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 
 	// UpdatedAt RFC 3339, UTC (suffix Z).
 	//
@@ -569,8 +714,10 @@ type ArticleCreate struct {
 	// Topic Optional learn_topics.code. Omit it when the article has no topic.
 	//
 	// Examples: payments
-	Topic *TopicCode  `json:"topic,omitempty"`
-	Type  ArticleType `json:"type"`
+	Topic *TopicCode `json:"topic,omitempty"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 }
 
 // ArticleCreateStatus Creating as draft needs no verified email; publishing does (403 EMAIL_NOT_VERIFIED).
@@ -594,6 +741,7 @@ type ArticleStatus string
 
 // ArticleSummary defines model for ArticleSummary.
 type ArticleSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -606,14 +754,16 @@ type ArticleSummary struct {
 	// PublishedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
-	PublishedAt Timestamp   `json:"published_at"`
-	Summary     string      `json:"summary"`
-	Tags        []TagSlug   `json:"tags"`
-	Title       string      `json:"title"`
-	Type        ArticleType `json:"type"`
+	PublishedAt Timestamp `json:"published_at"`
+	Summary     string    `json:"summary"`
+	Tags        []TagSlug `json:"tags"`
+	Title       string    `json:"title"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type ArticleType `json:"type"`
 }
 
-// ArticleType defines model for ArticleType.
+// ArticleType What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
 type ArticleType string
 
 // AssistantAnswer The assistant reply. Always labelled AI; it is never stored as an answer and cannot be voted or accepted.
@@ -666,10 +816,13 @@ type AssistantSource struct {
 // AssistantSourceType defines model for AssistantSource.Type.
 type AssistantSourceType string
 
-// AuthorRef defines model for AuthorRef.
+// AuthorRef Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 type AuthorRef struct {
-	Country     *CountryCode `json:"country,omitempty"`
-	DisplayName string       `json:"display_name"`
+	Country *CountryCode `json:"country,omitempty"`
+
+	// Deleted True when the account is closing or deleted; absent otherwise.
+	Deleted     *bool  `json:"deleted,omitempty"`
+	DisplayName string `json:"display_name"`
 
 	// Id Opaque identifier; never an authorization control.
 	Id       Uuid     `json:"id"`
@@ -727,6 +880,7 @@ type ChannelList struct {
 
 // ChannelMessage One message.
 type ChannelMessage struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author     AuthorRef `json:"author"`
 	AuthorRole *TeamRole `json:"author_role"`
 
@@ -740,6 +894,9 @@ type ChannelMessage struct {
 	//
 	// Examples: 2026-11-11T09:30:00Z
 	CreatedAt Timestamp `json:"created_at"`
+
+	// Hidden True when a moderator hid the message; only its author still receives it. Absent otherwise.
+	Hidden *bool `json:"hidden,omitempty"`
 
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
@@ -767,6 +924,32 @@ type ChannelUpdate struct {
 	Name     *string          `json:"name,omitempty"`
 }
 
+// ContentReportCreate defines model for ContentReportCreate.
+type ContentReportCreate struct {
+	// Comment An optional sentence for the moderators.
+	Comment *string             `json:"comment,omitempty"`
+	Reason  ContentReportReason `json:"reason"`
+}
+
+// ContentReportDecision defines model for ContentReportDecision.
+type ContentReportDecision struct {
+	Decision ContentReportDecisionDecision `json:"decision"`
+
+	// Reason Kept in the audit log.
+	Reason string `json:"reason"`
+}
+
+// ContentReportDecisionDecision defines model for ContentReportDecision.Decision.
+type ContentReportDecisionDecision string
+
+// ContentReportQueue defines model for ContentReportQueue.
+type ContentReportQueue struct {
+	Items []ReportedItem `json:"items"`
+}
+
+// ContentReportReason defines model for ContentReportReason.
+type ContentReportReason string
+
 // ContributionNeed defines model for ContributionNeed.
 type ContributionNeed struct {
 	// CreatedAt RFC 3339, UTC (suffix Z).
@@ -781,11 +964,17 @@ type ContributionNeed struct {
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang Lang `json:"lang"`
 
+	// Level Null for a need published before the level was asked.
+	Level *NeedLevel `json:"level"`
+
 	// ProjectId Opaque identifier; never an authorization control.
 	ProjectId Uuid       `json:"project_id"`
 	Skills    []TagSlug  `json:"skills"`
 	Status    NeedStatus `json:"status"`
-	Title     string     `json:"title"`
+
+	// TimeCommitment Null for a need published before the time was asked.
+	TimeCommitment *NeedTime `json:"time_commitment"`
+	Title          string    `json:"title"`
 
 	// ViewerApplication The authenticated caller's own application to this need, or null (no application, or anonymous). Other applicants are never exposed here.
 	ViewerApplication *ViewerApplication `json:"viewer_application"`
@@ -847,6 +1036,24 @@ type ErrorReportResolution struct {
 // ErrorReportResolutionStatus defines model for ErrorReportResolution.Status.
 type ErrorReportResolutionStatus string
 
+// ExportEntry defines model for ExportEntry.
+type ExportEntry struct {
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Data The fields the caller filled in, by name.
+	Data map[string]interface{} `json:"data"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id   Uuid            `json:"id"`
+	Kind ExportEntryKind `json:"kind"`
+}
+
+// ExportEntryKind defines model for ExportEntry.Kind.
+type ExportEntryKind string
+
 // ExternalDeveloper A public GitHub developer ranked by committers.top (ADR-0016). Not an account: only public GitHub data, labelled with its source.
 type ExternalDeveloper struct {
 	AvatarUrl     string `json:"avatar_url"`
@@ -863,7 +1070,9 @@ type ExternalDeveloper struct {
 	GeneratedAt Timestamp `json:"generated_at"`
 
 	// Login GitHub login.
-	Login         string                  `json:"login"`
+	Login string `json:"login"`
+
+	// Name Always the login, kept for older clients. The real name of a person without an account is neither stored nor returned (ADR-0018).
 	Name          string                  `json:"name"`
 	Organizations []string                `json:"organizations"`
 	Rank          int                     `json:"rank"`
@@ -889,6 +1098,52 @@ type GitHubRanking struct {
 	GeneratedAt Timestamp `json:"generated_at"`
 	Rank        int       `json:"rank"`
 }
+
+// IndustryLink defines model for IndustryLink.
+type IndustryLink struct {
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Lang Language of user content (original language preserved, never auto-translated).
+	Lang Lang `json:"lang"`
+
+	// License The permission the source gives, to show beside the link.
+	License struct {
+		Name string `json:"name"`
+		Url  string `json:"url"`
+	} `json:"license"`
+
+	// PublishedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	PublishedAt Timestamp `json:"published_at"`
+
+	// Source Name of the site that published it.
+	Source string `json:"source"`
+
+	// Theme The field a link belongs to.
+	Theme IndustryTheme `json:"theme"`
+
+	// Title Plain text, in the language of the source.
+	Title string `json:"title"`
+
+	// Url Address of the post on the site of its source, without tracking parameters.
+	Url string `json:"url"`
+}
+
+// IndustryLinkPage defines model for IndustryLinkPage.
+type IndustryLinkPage struct {
+	Items []IndustryLink `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+
+	// Themes The themes that have a link now, whatever the filter, in display order.
+	Themes []IndustryTheme `json:"themes"`
+}
+
+// IndustryTheme The field a link belongs to.
+type IndustryTheme string
 
 // Intent Onboarding intent (values from the prototype welcome step plus learn).
 type Intent string
@@ -955,8 +1210,11 @@ type Markdown = string
 
 // Me defines model for Me.
 type Me struct {
-	Account Account   `json:"account"`
-	Profile MyProfile `json:"profile"`
+	Account Account `json:"account"`
+
+	// AccountDeletionOpen Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
+	AccountDeletionOpen bool      `json:"account_deletion_open"`
+	Profile             MyProfile `json:"profile"`
 }
 
 // MembershipUpdate The choice of a member.
@@ -981,18 +1239,22 @@ type MyProfile struct {
 	Country          *CountryCode    `json:"country"`
 	DisplayName      string          `json:"display_name"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility"`
 	Github       *string  `json:"github"`
 	Intent       *Intent  `json:"intent"`
 	Languages    []string `json:"languages"`
 	OpenToCollab bool     `json:"open_to_collab"`
+
+	// PortfolioUrl Link of the member's portfolio; null when not given.
+	PortfolioUrl *string `json:"portfolio_url"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`
@@ -1005,15 +1267,24 @@ type MyProfile struct {
 	Username  Username   `json:"username"`
 }
 
-// NeedCreate defines model for NeedCreate.
+// NeedCreate level and time_commitment go together; one without the other is a 422.
 type NeedCreate struct {
 	Description string `json:"description"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
-	Lang   Lang      `json:"lang"`
-	Skills []TagSlug `json:"skills"`
-	Title  string    `json:"title"`
+	Lang Lang `json:"lang"`
+
+	// Level What the contributor should already know.
+	Level  *NeedLevel `json:"level,omitempty"`
+	Skills []TagSlug  `json:"skills"`
+
+	// TimeCommitment Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+	TimeCommitment *NeedTime `json:"time_commitment,omitempty"`
+	Title          string    `json:"title"`
 }
+
+// NeedLevel What the contributor should already know.
+type NeedLevel string
 
 // NeedPage defines model for NeedPage.
 type NeedPage struct {
@@ -1025,6 +1296,14 @@ type NeedPage struct {
 
 // NeedStatus defines model for NeedStatus.
 type NeedStatus string
+
+// NeedTime Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+type NeedTime string
+
+// NeedUpdate defines model for NeedUpdate.
+type NeedUpdate struct {
+	Status NeedStatus `json:"status"`
+}
 
 // PasswordResetConfirm defines model for PasswordResetConfirm.
 type PasswordResetConfirm struct {
@@ -1065,6 +1344,9 @@ type Problem struct {
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
+// Profession A field of work, the same eight as on the home page.
+type Profession string
+
 // ProfileField defines model for ProfileField.
 type ProfileField string
 
@@ -1099,18 +1381,22 @@ type ProfileUpdate struct {
 	Country     *CountryCode `json:"country,omitempty"`
 	DisplayName *string      `json:"display_name,omitempty"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public.
 	FieldVisibility *struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility,omitempty"`
 	Github       *string   `json:"github,omitempty"`
 	Intent       *Intent   `json:"intent,omitempty"`
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
+
+	// PortfolioUrl An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility *ProfileVisibility `json:"profile_visibility,omitempty"`
@@ -1139,17 +1425,28 @@ type Project struct {
 	Lang Lang `json:"lang"`
 
 	// LicenseSpdx SPDX license identifier; null when not declared.
-	LicenseSpdx    *LicenseSpdx  `json:"license_spdx"`
-	Name           string        `json:"name"`
-	OpenNeedsCount int           `json:"open_needs_count"`
-	Owner          AuthorRef     `json:"owner"`
-	Related        []RelatedLink `json:"related"`
+	LicenseSpdx    *LicenseSpdx `json:"license_spdx"`
+	Name           string       `json:"name"`
+	OpenNeedsCount int          `json:"open_needs_count"`
+
+	// Owner Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Owner   AuthorRef     `json:"owner"`
+	Related []RelatedLink `json:"related"`
 
 	// Stage Maturity of a project (projects_stage_ck). A project with a GitHub repository may take any stage.
 	//
 	// Examples: prototype
-	Stage        ProjectStage `json:"stage"`
-	Technologies []TagSlug    `json:"technologies"`
+	Stage ProjectStage `json:"stage"`
+
+	// Summary What the project is for, in one sentence.
+	Summary *string `json:"summary,omitempty"`
+
+	// Team The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+	Team *[]AuthorRef `json:"team,omitempty"`
+
+	// TeamCount How many members the rule of team lets this caller see. It never hints at the others.
+	TeamCount    *int      `json:"team_count,omitempty"`
+	Technologies []TagSlug `json:"technologies"`
 
 	// UpdatedAt RFC 3339, UTC (suffix Z).
 	//
@@ -1192,7 +1489,9 @@ type ProjectMember struct {
 	JoinedAt Timestamp `json:"joined_at"`
 
 	// Listed Whether the person appears outside the team.
-	Listed bool      `json:"listed"`
+	Listed bool `json:"listed"`
+
+	// Member Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Member AuthorRef `json:"member"`
 
 	// NeedTitle Need the person joined for; empty for the owner.
@@ -1261,6 +1560,9 @@ type PublicProfile struct {
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
 
+	// PortfolioUrl Link of the member's portfolio, omitted when hidden from this caller or not given.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
+
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`
 
@@ -1272,9 +1574,11 @@ type PublicProfile struct {
 
 // Question defines model for Question.
 type Question struct {
-	AcceptedAnswerId *Uuid     `json:"accepted_answer_id"`
-	AnswerCount      int       `json:"answer_count"`
-	Author           AuthorRef `json:"author"`
+	AcceptedAnswerId *Uuid `json:"accepted_answer_id"`
+	AnswerCount      int   `json:"answer_count"`
+
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
 
 	// BodyMd Markdown source. Raw HTML is neutralised on output; code is never executed.
 	BodyMd  Markdown     `json:"body_md"`
@@ -1380,6 +1684,42 @@ type RelatedLink struct {
 // RelatedLinkType defines model for RelatedLink.Type.
 type RelatedLinkType string
 
+// ReportedItem One reported item. It names nobody and gives no way to read more.
+type ReportedItem struct {
+	ReportCount int `json:"report_count"`
+
+	// ReportId Opaque identifier; never an authorization control.
+	ReportId Uuid `json:"report_id"`
+
+	// Reports The first 20 reports of the item.
+	Reports []ReportedReason  `json:"reports"`
+	State   ReportedItemState `json:"state"`
+
+	// TargetId Opaque identifier; never an authorization control.
+	TargetId   Uuid                   `json:"target_id"`
+	TargetType ReportedItemTargetType `json:"target_type"`
+
+	// Text The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is left.
+	Text string `json:"text"`
+}
+
+// ReportedItemState defines model for ReportedItem.State.
+type ReportedItemState string
+
+// ReportedItemTargetType defines model for ReportedItem.TargetType.
+type ReportedItemTargetType string
+
+// ReportedReason defines model for ReportedReason.
+type ReportedReason struct {
+	Comment *string `json:"comment,omitempty"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp           `json:"created_at"`
+	Reason    ContentReportReason `json:"reason"`
+}
+
 // Resource defines model for Resource.
 type Resource struct {
 	Category     Slug          `json:"category"`
@@ -1465,6 +1805,7 @@ type ResourceType string
 
 // Review defines model for Review.
 type Review struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 	Body   string    `json:"body"`
 
@@ -1549,6 +1890,7 @@ type SeriesPage struct {
 
 // SeriesSummary defines model for SeriesSummary.
 type SeriesSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -1569,6 +1911,176 @@ type SessionState struct {
 	CsrfToken     string     `json:"csrf_token"`
 	ExpiresAt     *Timestamp `json:"expires_at,omitempty"`
 	User          *Account   `json:"user"`
+}
+
+// Setup A setup with its steps and files. A text source has its text as one file named AGENTS.md.
+type Setup struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp   `json:"created_at"`
+	FileCount int         `json:"file_count"`
+	Files     []SetupFile `json:"files"`
+
+	// GithubUrl A repository of github.com, or one of its folders. Never opened by the server.
+	GithubUrl *string `json:"github_url"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Lesson What broke, in the words of the member.
+	Lesson *string `json:"lesson"`
+
+	// Pieces How many files of each kind; all zero for a github source, which the server does not read.
+	Pieces      SetupPieces  `json:"pieces"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Steps       []string     `json:"steps"`
+	Summary     string       `json:"summary"`
+	Title       string       `json:"title"`
+	Tools       []string     `json:"tools"`
+}
+
+// SetupCreate defines model for SetupCreate.
+type SetupCreate struct {
+	// Files Required for a files source, refused for another one. 2 000 000 bytes of content in all.
+	Files *[]SetupFileCreate `json:"files,omitempty"`
+
+	// GithubUrl https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source.
+	GithubUrl   *string      `json:"github_url,omitempty"`
+	Lesson      *string      `json:"lesson,omitempty"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Steps       *[]string    `json:"steps,omitempty"`
+
+	// Summary What it changes for the member.
+	Summary string `json:"summary"`
+
+	// Text For a text source only. Required unless there are at least two steps.
+	Text  *string  `json:"text,omitempty"`
+	Title string   `json:"title"`
+	Tools []string `json:"tools"`
+}
+
+// SetupFile defines model for SetupFile.
+type SetupFile struct {
+	// Content Untrusted text, to show as it is.
+	Content string `json:"content"`
+
+	// Kind What a file is for, computed by the server from its path.
+	Kind SetupFileKind `json:"kind"`
+	Path string        `json:"path"`
+}
+
+// SetupFileCreate defines model for SetupFileCreate.
+type SetupFileCreate struct {
+	// Content UTF-8 text, 200 000 bytes at most.
+	Content string `json:"content"`
+
+	// Path Relative, with "/" between its parts, without "." or ".." parts; unique in the setup.
+	Path string `json:"path"`
+}
+
+// SetupFileKind What a file is for, computed by the server from its path.
+type SetupFileKind string
+
+// SetupPage defines model for SetupPage.
+type SetupPage struct {
+	Items []SetupSummary `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// SetupPieces How many files of each kind; all zero for a github source, which the server does not read.
+type SetupPieces struct {
+	Agents   int `json:"agents"`
+	Commands int `json:"commands"`
+	Hooks    int `json:"hooks"`
+	Mcp      int `json:"mcp"`
+	Rules    int `json:"rules"`
+	Skills   int `json:"skills"`
+}
+
+// SetupSource defines model for SetupSource.
+type SetupSource string
+
+// SetupSummary How a member works, as a list shows it.
+type SetupSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// GithubUrl A repository of github.com, or one of its folders. Never opened by the server.
+	GithubUrl *string `json:"github_url"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Pieces How many files of each kind; all zero for a github source, which the server does not read.
+	Pieces      SetupPieces  `json:"pieces"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Summary     string       `json:"summary"`
+	Title       string       `json:"title"`
+	Tools       []string     `json:"tools"`
+}
+
+// SharedReading A page published elsewhere that a member recommends. Title and reason are the member's words.
+type SharedReading struct {
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Host Domain name of the address, to show before anybody follows it.
+	Host string `json:"host"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Lang Language of user content (original language preserved, never auto-translated).
+	Lang   Lang   `json:"lang"`
+	Reason string `json:"reason"`
+
+	// SharedBy Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	SharedBy AuthorRef `json:"shared_by"`
+
+	// Theme The field a link belongs to.
+	Theme IndustryTheme `json:"theme"`
+	Title string        `json:"title"`
+	Url   string        `json:"url"`
+}
+
+// SharedReadingCreate defines model for SharedReadingCreate.
+type SharedReadingCreate struct {
+	// Lang Language of user content (original language preserved, never auto-translated).
+	Lang Lang `json:"lang"`
+
+	// Reason Why it is worth reading, in the member's own words.
+	Reason string `json:"reason"`
+
+	// Theme The field a link belongs to.
+	Theme IndustryTheme `json:"theme"`
+	Title string        `json:"title"`
+
+	// Url https address on a domain name. Tracking parameters are removed; the server never opens it.
+	Url string `json:"url"`
+}
+
+// SharedReadingPage defines model for SharedReadingPage.
+type SharedReadingPage struct {
+	Items []SharedReading `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
 }
 
 // SignInRequest defines model for SignInRequest.
@@ -1620,6 +2132,7 @@ type TopicCode = string
 
 // TrainingSeries defines model for TrainingSeries.
 type TrainingSeries struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -1835,6 +2348,32 @@ type CreateLearnArticleParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// ListIndustryLinksParams defines parameters for ListIndustryLinks.
+type ListIndustryLinksParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	Theme *IndustryTheme `form:"theme,omitempty" json:"theme,omitempty"`
+}
+
+// ListSharedReadingsParams defines parameters for ListSharedReadings.
+type ListSharedReadingsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
+	Theme *IndustryTheme `form:"theme,omitempty" json:"theme,omitempty"`
+}
+
+// ShareReadingParams defines parameters for ShareReading.
+type ShareReadingParams struct {
+	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // ListTrainingSeriesParams defines parameters for ListTrainingSeries.
 type ListTrainingSeriesParams struct {
 	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
@@ -2042,6 +2581,27 @@ type SearchParams struct {
 	Lang *LangFilter `form:"lang,omitempty" json:"lang,omitempty"`
 }
 
+// ListSetupsParams defines parameters for ListSetups.
+type ListSetupsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Author Keep the setups of this username (profile visibility applies; hidden means no match).
+	Author *Username `form:"author,omitempty" json:"author,omitempty"`
+
+	// Repository Keep the setups that name this GitHub repository, as owner/name; case is ignored.
+	Repository *string `form:"repository,omitempty" json:"repository,omitempty"`
+}
+
+// CreateSetupParams defines parameters for CreateSetup.
+type CreateSetupParams struct {
+	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // RetractVoteParams defines parameters for RetractVote.
 type RetractVoteParams struct {
 	TargetType VoteTargetType `form:"target_type" json:"target_type"`
@@ -2053,6 +2613,9 @@ type DecideApplicationJSONRequestBody = ApplicationDecision
 
 // AskAssistantJSONRequestBody defines body for AskAssistant for application/json ContentType.
 type AskAssistantJSONRequestBody = AssistantQuestion
+
+// CancelAccountDeletionJSONRequestBody defines body for CancelAccountDeletion for application/json ContentType.
+type CancelAccountDeletionJSONRequestBody = SignInRequest
 
 // ConfirmPasswordResetJSONRequestBody defines body for ConfirmPasswordReset for application/json ContentType.
 type ConfirmPasswordResetJSONRequestBody = PasswordResetConfirm
@@ -2072,11 +2635,17 @@ type VerifyEmailJSONRequestBody = TokenRequest
 // ResendEmailVerificationJSONRequestBody defines body for ResendEmailVerification for application/json ContentType.
 type ResendEmailVerificationJSONRequestBody = VerificationResendRequest
 
+// ReportChannelMessageJSONRequestBody defines body for ReportChannelMessage for application/json ContentType.
+type ReportChannelMessageJSONRequestBody = ContentReportCreate
+
 // UpdateChannelJSONRequestBody defines body for UpdateChannel for application/json ContentType.
 type UpdateChannelJSONRequestBody = ChannelUpdate
 
 // CreateChannelMessageJSONRequestBody defines body for CreateChannelMessage for application/json ContentType.
 type CreateChannelMessageJSONRequestBody = ChannelMessageCreate
+
+// UpdateContributionNeedJSONRequestBody defines body for UpdateContributionNeed for application/json ContentType.
+type UpdateContributionNeedJSONRequestBody = NeedUpdate
 
 // CreateApplicationJSONRequestBody defines body for CreateApplication for application/json ContentType.
 type CreateApplicationJSONRequestBody = ApplicationCreate
@@ -2084,11 +2653,23 @@ type CreateApplicationJSONRequestBody = ApplicationCreate
 // CreateLearnArticleJSONRequestBody defines body for CreateLearnArticle for application/json ContentType.
 type CreateLearnArticleJSONRequestBody = ArticleCreate
 
+// ShareReadingJSONRequestBody defines body for ShareReading for application/json ContentType.
+type ShareReadingJSONRequestBody = SharedReadingCreate
+
+// ReportSharedReadingJSONRequestBody defines body for ReportSharedReading for application/json ContentType.
+type ReportSharedReadingJSONRequestBody = ContentReportCreate
+
 // PutLessonProgressJSONRequestBody defines body for PutLessonProgress for application/json ContentType.
 type PutLessonProgressJSONRequestBody = LessonProgressUpdate
 
+// RequestAccountDeletionJSONRequestBody defines body for RequestAccountDeletion for application/json ContentType.
+type RequestAccountDeletionJSONRequestBody = AccountDeletionRequest
+
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
+
+// DecideContentReportJSONRequestBody defines body for DecideContentReport for application/json ContentType.
+type DecideContentReportJSONRequestBody = ContentReportDecision
 
 // ResolveErrorReportJSONRequestBody defines body for ResolveErrorReport for application/json ContentType.
 type ResolveErrorReportJSONRequestBody = ErrorReportResolution
@@ -2131,6 +2712,12 @@ type CreateResourceErrorReportJSONRequestBody = ErrorReportCreate
 
 // CreateResourceReviewJSONRequestBody defines body for CreateResourceReview for application/json ContentType.
 type CreateResourceReviewJSONRequestBody = ReviewCreate
+
+// CreateSetupJSONRequestBody defines body for CreateSetup for application/json ContentType.
+type CreateSetupJSONRequestBody = SetupCreate
+
+// ReportSetupJSONRequestBody defines body for ReportSetup for application/json ContentType.
+type ReportSetupJSONRequestBody = ContentReportCreate
 
 // CastVoteJSONRequestBody defines body for CastVote for application/json ContentType.
 type CastVoteJSONRequestBody = VoteRequest
@@ -2309,6 +2896,9 @@ type ServerInterface interface {
 	// GetCsrfToken Obtain a CSRF token
 	// (GET /auth/csrf)
 	GetCsrfToken(w http.ResponseWriter, r *http.Request)
+	// CancelAccountDeletion Keep an account that is closing
+	// (POST /auth/deletion/cancel)
+	CancelAccountDeletion(w http.ResponseWriter, r *http.Request)
 	// ConfirmPasswordReset Set a new password with a reset token
 	// (POST /auth/password-reset/confirm)
 	ConfirmPasswordReset(w http.ResponseWriter, r *http.Request)
@@ -2336,6 +2926,9 @@ type ServerInterface interface {
 	// RemoveChannelMessage Remove a message
 	// (DELETE /channel-messages/{messageId})
 	RemoveChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId)
+	// ReportChannelMessage Report a message to the moderators
+	// (POST /channel-messages/{messageId}/reports)
+	ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId)
 	// UpdateChannel Change the audience, the name or the archive of a channel
 	// (PATCH /channels/{channelId})
 	UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId)
@@ -2345,6 +2938,9 @@ type ServerInterface interface {
 	// CreateChannelMessage Write in a channel
 	// (POST /channels/{channelId}/messages)
 	CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams)
+	// UpdateContributionNeed Close or reopen a contribution need
+	// (PATCH /contribution-needs/{needId})
+	UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId)
 	// CreateApplication Apply to a contribution need
 	// (POST /contribution-needs/{needId}/applications)
 	CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams)
@@ -2357,6 +2953,21 @@ type ServerInterface interface {
 	// GetLearnArticle Read an article or tutorial
 	// (GET /learn/articles/{articleId})
 	GetLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId)
+	// ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
+	// (GET /learn/industry-links)
+	ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams)
+	// ListSharedReadings List the pages members recommend (ADR-0020)
+	// (GET /learn/readings)
+	ListSharedReadings(w http.ResponseWriter, r *http.Request, params ListSharedReadingsParams)
+	// ShareReading Recommend a page published elsewhere
+	// (POST /learn/readings)
+	ShareReading(w http.ResponseWriter, r *http.Request, params ShareReadingParams)
+	// RemoveSharedReading Take back a page one recommended
+	// (DELETE /learn/readings/{readingId})
+	RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid)
+	// ReportSharedReading Report a shared reading to the moderators
+	// (POST /learn/readings/{readingId}/reports)
+	ReportSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid)
 	// ListTrainingSeries List training series (free formations)
 	// (GET /learn/series)
 	ListTrainingSeries(w http.ResponseWriter, r *http.Request, params ListTrainingSeriesParams)
@@ -2372,9 +2983,21 @@ type ServerInterface interface {
 	// GetMe Current account and own profile
 	// (GET /me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// RequestAccountDeletion Ask for the deletion of the own account
+	// (POST /me/deletion)
+	RequestAccountDeletion(w http.ResponseWriter, r *http.Request)
+	// ExportMyData Download what the caller gave and wrote
+	// (GET /me/export)
+	ExportMyData(w http.ResponseWriter, r *http.Request)
 	// UpdateMyProfile Update own profile (JSON Merge Patch)
 	// (PATCH /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
+	// ListContentReports Items with an open report, oldest first
+	// (GET /moderation/content-reports)
+	ListContentReports(w http.ResponseWriter, r *http.Request)
+	// DecideContentReport Hide a reported item or dismiss its reports (audited)
+	// (POST /moderation/content-reports/{reportId}/decision)
+	DecideContentReport(w http.ResponseWriter, r *http.Request, reportId Uuid)
 	// ResolveErrorReport Resolve or reject a resource error report (audited)
 	// (POST /moderation/error-reports/{reportId}/resolve)
 	ResolveErrorReport(w http.ResponseWriter, r *http.Request, reportId Uuid)
@@ -2471,6 +3094,21 @@ type ServerInterface interface {
 	// Search Search across questions, resources, projects and learn
 	// (GET /search)
 	Search(w http.ResponseWriter, r *http.Request, params SearchParams)
+	// ListSetups How members work, newest first (ADR-0023)
+	// (GET /setups)
+	ListSetups(w http.ResponseWriter, r *http.Request, params ListSetupsParams)
+	// CreateSetup Publish how one works
+	// (POST /setups)
+	CreateSetup(w http.ResponseWriter, r *http.Request, params CreateSetupParams)
+	// DeleteSetup Take back a setup one published
+	// (DELETE /setups/{setupId})
+	DeleteSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
+	// GetSetup One setup with its steps and files
+	// (GET /setups/{setupId})
+	GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
+	// ReportSetup Report a setup to the moderators
+	// (POST /setups/{setupId}/reports)
+	ReportSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
 	// RetractVote Retract own vote
 	// (DELETE /votes)
 	RetractVote(w http.ResponseWriter, r *http.Request, params RetractVoteParams)
@@ -2498,6 +3136,12 @@ func (_ Unimplemented) AskAssistant(w http.ResponseWriter, r *http.Request) {
 // GetCsrfToken Obtain a CSRF token
 // (GET /auth/csrf)
 func (_ Unimplemented) GetCsrfToken(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelAccountDeletion Keep an account that is closing
+// (POST /auth/deletion/cancel)
+func (_ Unimplemented) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2555,6 +3199,12 @@ func (_ Unimplemented) RemoveChannelMessage(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReportChannelMessage Report a message to the moderators
+// (POST /channel-messages/{messageId}/reports)
+func (_ Unimplemented) ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageId MessageId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UpdateChannel Change the audience, the name or the archive of a channel
 // (PATCH /channels/{channelId})
 func (_ Unimplemented) UpdateChannel(w http.ResponseWriter, r *http.Request, channelId ChannelId) {
@@ -2570,6 +3220,12 @@ func (_ Unimplemented) ListChannelMessages(w http.ResponseWriter, r *http.Reques
 // CreateChannelMessage Write in a channel
 // (POST /channels/{channelId}/messages)
 func (_ Unimplemented) CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateContributionNeed Close or reopen a contribution need
+// (PATCH /contribution-needs/{needId})
+func (_ Unimplemented) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2594,6 +3250,36 @@ func (_ Unimplemented) CreateLearnArticle(w http.ResponseWriter, r *http.Request
 // GetLearnArticle Read an article or tutorial
 // (GET /learn/articles/{articleId})
 func (_ Unimplemented) GetLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
+// (GET /learn/industry-links)
+func (_ Unimplemented) ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSharedReadings List the pages members recommend (ADR-0020)
+// (GET /learn/readings)
+func (_ Unimplemented) ListSharedReadings(w http.ResponseWriter, r *http.Request, params ListSharedReadingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ShareReading Recommend a page published elsewhere
+// (POST /learn/readings)
+func (_ Unimplemented) ShareReading(w http.ResponseWriter, r *http.Request, params ShareReadingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveSharedReading Take back a page one recommended
+// (DELETE /learn/readings/{readingId})
+func (_ Unimplemented) RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportSharedReading Report a shared reading to the moderators
+// (POST /learn/readings/{readingId}/reports)
+func (_ Unimplemented) ReportSharedReading(w http.ResponseWriter, r *http.Request, readingId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2627,9 +3313,33 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RequestAccountDeletion Ask for the deletion of the own account
+// (POST /me/deletion)
+func (_ Unimplemented) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportMyData Download what the caller gave and wrote
+// (GET /me/export)
+func (_ Unimplemented) ExportMyData(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UpdateMyProfile Update own profile (JSON Merge Patch)
 // (PATCH /me/profile)
 func (_ Unimplemented) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListContentReports Items with an open report, oldest first
+// (GET /moderation/content-reports)
+func (_ Unimplemented) ListContentReports(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DecideContentReport Hide a reported item or dismiss its reports (audited)
+// (POST /moderation/content-reports/{reportId}/decision)
+func (_ Unimplemented) DecideContentReport(w http.ResponseWriter, r *http.Request, reportId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2825,6 +3535,36 @@ func (_ Unimplemented) Search(w http.ResponseWriter, r *http.Request, params Sea
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListSetups How members work, newest first (ADR-0023)
+// (GET /setups)
+func (_ Unimplemented) ListSetups(w http.ResponseWriter, r *http.Request, params ListSetupsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSetup Publish how one works
+// (POST /setups)
+func (_ Unimplemented) CreateSetup(w http.ResponseWriter, r *http.Request, params CreateSetupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSetup Take back a setup one published
+// (DELETE /setups/{setupId})
+func (_ Unimplemented) DeleteSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSetup One setup with its steps and files
+// (GET /setups/{setupId})
+func (_ Unimplemented) GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportSetup Report a setup to the moderators
+// (POST /setups/{setupId}/reports)
+func (_ Unimplemented) ReportSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RetractVote Retract own vote
 // (DELETE /votes)
 func (_ Unimplemented) RetractVote(w http.ResponseWriter, r *http.Request, params RetractVoteParams) {
@@ -2891,6 +3631,20 @@ func (siw *ServerInterfaceWrapper) GetCsrfToken(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCsrfToken(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelAccountDeletion operation middleware
+func (siw *ServerInterfaceWrapper) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelAccountDeletion(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3038,6 +3792,32 @@ func (siw *ServerInterfaceWrapper) RemoveChannelMessage(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ReportChannelMessage operation middleware
+func (siw *ServerInterfaceWrapper) ReportChannelMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "messageId" -------------
+	var messageId MessageId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "messageId", chi.URLParam(r, "messageId"), &messageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "messageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportChannelMessage(w, r, messageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateChannel operation middleware
 func (siw *ServerInterfaceWrapper) UpdateChannel(w http.ResponseWriter, r *http.Request) {
 
@@ -3160,6 +3940,32 @@ func (siw *ServerInterfaceWrapper) CreateChannelMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateChannelMessage(w, r, channelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateContributionNeed operation middleware
+func (siw *ServerInterfaceWrapper) UpdateContributionNeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "needId" -------------
+	var needId NeedId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "needId", chi.URLParam(r, "needId"), &needId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "needId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateContributionNeed(w, r, needId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3397,6 +4203,217 @@ func (siw *ServerInterfaceWrapper) GetLearnArticle(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListIndustryLinks operation middleware
+func (siw *ServerInterfaceWrapper) ListIndustryLinks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListIndustryLinksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "theme" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "theme", r.URL.Query(), &params.Theme, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "theme"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "theme", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListIndustryLinks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSharedReadings operation middleware
+func (siw *ServerInterfaceWrapper) ListSharedReadings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSharedReadingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "theme" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "theme", r.URL.Query(), &params.Theme, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "theme"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "theme", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSharedReadings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShareReading operation middleware
+func (siw *ServerInterfaceWrapper) ShareReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ShareReadingParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShareReading(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveSharedReading operation middleware
+func (siw *ServerInterfaceWrapper) RemoveSharedReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "readingId" -------------
+	var readingId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "readingId", chi.URLParam(r, "readingId"), &readingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveSharedReading(w, r, readingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportSharedReading operation middleware
+func (siw *ServerInterfaceWrapper) ReportSharedReading(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "readingId" -------------
+	var readingId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "readingId", chi.URLParam(r, "readingId"), &readingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportSharedReading(w, r, readingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTrainingSeries operation middleware
 func (siw *ServerInterfaceWrapper) ListTrainingSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -3592,11 +4609,79 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// RequestAccountDeletion operation middleware
+func (siw *ServerInterfaceWrapper) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestAccountDeletion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportMyData operation middleware
+func (siw *ServerInterfaceWrapper) ExportMyData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportMyData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateMyProfile operation middleware
 func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMyProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListContentReports operation middleware
+func (siw *ServerInterfaceWrapper) ListContentReports(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContentReports(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DecideContentReport operation middleware
+func (siw *ServerInterfaceWrapper) DecideContentReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", chi.URLParam(r, "reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DecideContentReport(w, r, reportId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5216,6 +6301,197 @@ func (siw *ServerInterfaceWrapper) Search(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// ListSetups operation middleware
+func (siw *ServerInterfaceWrapper) ListSetups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSetupsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "author" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "author", r.URL.Query(), &params.Author, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "author"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "author", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "repository" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "repository", r.URL.Query(), &params.Repository, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "repository"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "repository", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSetups(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSetup operation middleware
+func (siw *ServerInterfaceWrapper) CreateSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSetupParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSetup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSetup operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportSetup operation middleware
+func (siw *ServerInterfaceWrapper) ReportSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RetractVote operation middleware
 func (siw *ServerInterfaceWrapper) RetractVote(w http.ResponseWriter, r *http.Request) {
 
@@ -5417,7 +6693,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/auth/password-reset/confirm", wrapper.ConfirmPasswordReset)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/deletion/cancel", wrapper.CancelAccountDeletion)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/me/deletion", wrapper.RequestAccountDeletion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/export", wrapper.ExportMyData)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/me/profile", wrapper.UpdateMyProfile)
@@ -5427,6 +6712,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/profiles/{username}", wrapper.GetProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setups", wrapper.ListSetups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setups", wrapper.CreateSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/setups/{setupId}", wrapper.DeleteSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setups/{setupId}", wrapper.GetSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setups/{setupId}/reports", wrapper.ReportSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/questions", wrapper.ListQuestions)
@@ -5495,6 +6795,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/projects/{projectId}/contribution-needs", wrapper.CreateContributionNeed)
 	})
 	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/contribution-needs/{needId}", wrapper.UpdateContributionNeed)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/contribution-needs/{needId}/applications", wrapper.CreateApplication)
 	})
 	r.Group(func(r chi.Router) {
@@ -5522,6 +6825,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Delete(options.BaseURL+"/channel-messages/{messageId}", wrapper.RemoveChannelMessage)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-messages/{messageId}/reports", wrapper.ReportChannelMessage)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
 	})
 	r.Group(func(r chi.Router) {
@@ -5538,6 +6844,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/articles/{articleId}", wrapper.GetLearnArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/learn/industry-links", wrapper.ListIndustryLinks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/learn/readings", wrapper.ListSharedReadings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/learn/readings", wrapper.ShareReading)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/learn/readings/{readingId}", wrapper.RemoveSharedReading)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/learn/readings/{readingId}/reports", wrapper.ReportSharedReading)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/series", wrapper.ListTrainingSeries)
@@ -5565,6 +6886,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/moderation/error-reports/{reportId}/resolve", wrapper.ResolveErrorReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/moderation/content-reports", wrapper.ListContentReports)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/moderation/content-reports/{reportId}/decision", wrapper.DecideContentReport)
 	})
 
 	return r

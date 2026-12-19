@@ -191,9 +191,12 @@ func (r *Repository) GetProject(ctx context.Context, id, viewerID string) (domai
 	if err != nil {
 		return domain.Project{}, err
 	}
-	p := project(dbgen.ListProjectsRow(row))
-	p.Related = orNone(related[p.ID])
-	return p, nil
+	projects := []domain.Project{project(dbgen.ListProjectsRow(row))}
+	projects[0].Related = orNone(related[projects[0].ID])
+	if err := r.addTeams(ctx, projects, []pgtype.UUID{pid}, viewer); err != nil {
+		return domain.Project{}, err
+	}
+	return projects[0], nil
 }
 
 // ListProjects returns published projects that are public or owned by the viewer, newest first.
@@ -230,6 +233,9 @@ func (r *Repository) ListProjects(ctx context.Context, q domain.ProjectQuery) ([
 	for i, row := range rows {
 		out[i] = project(row)
 		out[i].Related = orNone(related[out[i].ID])
+	}
+	if err := r.addTeams(ctx, out, ids, viewer); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -294,6 +300,7 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	}
 	row, err := q.InsertNeed(ctx, dbgen.InsertNeedParams{
 		ProjectID: pid, Title: in.Title, DescriptionMd: in.Description, Language: in.Lang, CreatedBy: by,
+		Level: text(in.Level), TimeCommitment: text(in.Time),
 	})
 	if err != nil {
 		return domain.Need{}, fmt.Errorf("build insert need: %w", err)
@@ -313,6 +320,46 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	return domain.Need{
 		ID: idString(row.ID), ProjectID: in.ProjectID, Title: in.Title, Description: in.Description,
 		Lang: in.Lang, Status: row.Status, Skills: in.Skills, CreatedAt: row.CreatedAt.Time,
+		Level: in.Level, Time: in.Time,
+	}, nil
+}
+
+// SetNeedStatus locks the need, lets authorize decide on its project's owner and visibility, then sets the status in
+// the same transaction. A missing need or a removed project is domain.ErrNotFound; the current status is kept as is.
+func (r *Repository) SetNeedStatus(ctx context.Context, id, status string, authorize func(domain.Access) error) (domain.Need, error) {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	nid, err := requiredID(id)
+	if err != nil {
+		return domain.Need{}, err
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build need status begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := dbgen.New(tx)
+	access, err := q.LockNeedAccess(ctx, nid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Need{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build lock need: %w", err)
+	}
+	if err := authorize(domain.Access{OwnerID: idString(access.OwnerID), Visibility: access.Visibility}); err != nil {
+		return domain.Need{}, err
+	}
+	row, err := q.SetNeedStatus(ctx, dbgen.SetNeedStatusParams{Status: status, NeedID: nid})
+	if err != nil {
+		return domain.Need{}, fmt.Errorf("build need status: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.Need{}, fmt.Errorf("build need status commit: %w", err)
+	}
+	return domain.Need{
+		ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
+		Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
+		Level: row.Level, Time: row.TimeCommitment,
 	}, nil
 }
 
@@ -344,6 +391,7 @@ func (r *Repository) ListNeeds(ctx context.Context, q domain.NeedQuery) ([]domai
 		out[i] = domain.Need{
 			ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
 			Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
+			Level: row.Level, Time: row.TimeCommitment,
 		}
 		if row.ViewerApplicationID.Valid {
 			out[i].ViewerApplication = &domain.ViewerApplication{ID: idString(row.ViewerApplicationID), Status: row.ViewerApplicationStatus.String}
@@ -410,6 +458,34 @@ func addLinks(ctx context.Context, q *dbgen.Queries, project, by pgtype.UUID, li
 	return nil
 }
 
+// cardTeam is the owner and the three members a card shows.
+const cardTeam = 4
+
+// addTeams fills Team and TeamCount of a page of projects with one query: the members operation's own rule, narrowed to
+// the profiles the viewer may open. It never asks as a team member, so a card shows what people outside the team see.
+func (r *Repository) addTeams(ctx context.Context, projects []domain.Project, ids []pgtype.UUID, viewer pgtype.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	rows, err := r.q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: ids, OpenProfilesOnly: true, ViewerID: viewer, PerProject: cardTeam})
+	if err != nil {
+		return fmt.Errorf("build teams: %w", err)
+	}
+	at := make(map[string]int, len(projects))
+	for i, p := range projects {
+		at[p.ID] = i
+	}
+	for _, row := range rows {
+		if row.Role == "owner" {
+			continue
+		}
+		p := &projects[at[idString(row.ProjectID)]]
+		p.Team = append(p.Team, domain.Owner{ID: idString(row.UserID), Username: row.Username, DisplayName: row.DisplayName})
+		p.TeamCount = int(row.VisibleMembers)
+	}
+	return nil
+}
+
 func (r *Repository) related(ctx context.Context, ids []pgtype.UUID) (map[string][]domain.Related, error) {
 	out := map[string][]domain.Related{}
 	if len(ids) == 0 {
@@ -433,7 +509,7 @@ func project(row dbgen.ListProjectsRow) domain.Project {
 		Owner:       domain.Owner{ID: idString(row.OwnerID), Username: row.Username, DisplayName: row.DisplayName},
 		OpenNeeds:   int(row.OpenNeeds),
 		PublishedAt: row.PublishedAt.Time, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
-		Stage: row.Stage, License: row.LicenseSpdx, Country: row.CountryCode,
+		Stage: row.Stage, License: row.LicenseSpdx, Country: row.CountryCode, Summary: row.Summary,
 	}
 }
 

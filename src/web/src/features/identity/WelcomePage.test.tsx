@@ -20,7 +20,7 @@ describe('WelcomePage', () => {
       '/profils/awa',
     );
     // Each choice says what it leads to, outside the link so the link name stays short.
-    expect(screen.getByText('Articles, tutoriels et formations')).toBeVisible();
+    expect(screen.getByText('Des articles écrits par ceux qui font')).toBeVisible();
     expect(screen.getByText('Des développeurs près de chez vous')).toBeVisible();
     expect(screen.getByText('Ce que les autres voient de vous')).toBeVisible();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('WelcomePage', () => {
     mockApi();
     await renderApp('/bienvenue');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bienvenue sur 226os' }),
+      await screen.findByRole('heading', { level: 1, name: 'Bienvenue sur Open Stack' }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',

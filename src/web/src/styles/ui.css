@@ -1,6 +1,5 @@
 /*
- * Shared UI pieces (src/components), after the prototype catalogue
- * (prototypes/html/assets/css/components.css, CONVENTIONS.md section 3). Astryx tokens only.
+ * Shared UI pieces (src/components). Astryx tokens only.
  * Few borders: fills and spacing; one hairline between list rows at most.
  */
 
@@ -9,7 +8,7 @@
  * and colour tokens. Page blocks use --sp-5, rows --sp-3/--sp-4 and panels --sp-5.
  */
 
-/* Field labels (prototype `.label`): 14px, medium, in the text colour, not the muted tone. */
+/* Field labels: 14px, medium, in the text colour, not the muted tone. */
 .astryx-field-label {
   color: var(--color-text-primary);
   font-size: 0.875rem;
@@ -75,6 +74,23 @@
   font-size: 0.875rem;
   border-radius: var(--radius-button);
 }
+/* Tabs: the current one is a soft pill. No underline marks it (DESIGN.md). */
+.astryx-tab-indicator {
+  display: none;
+}
+.astryx-tab-list,
+.astryx-tab-strip {
+  border-bottom: 0;
+  box-shadow: none;
+}
+.astryx-tab {
+  border-radius: var(--radius-button);
+}
+.astryx-tab[aria-selected='true'],
+.astryx-tab[aria-current] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+}
 /* The cards/list toggle is the same control family, not two unrelated bare buttons. */
 .ui-view-toggle.astryx-toggle-button-group {
   min-height: var(--size-element-md);
@@ -121,6 +137,7 @@
 /* ---------- Code ---------- */
 /* Code sits on the night surface in both modes: its header, label and copy button follow. */
 .astryx-code-block {
+  --dj-behind: var(--color-night-canvas);
   --color-text-primary: var(--color-night-text);
   --color-text-secondary: var(--color-night-text-secondary);
   --color-icon-primary: var(--color-night-text);
@@ -159,7 +176,8 @@
 }
 .ui-page-header .ui-page-title {
   margin: 0;
-  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2rem);
+  font-size: clamp(1.5625rem, 1.3rem + 1vw, 1.875rem);
+  font-weight: 680;
   line-height: 1.2;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -250,6 +268,14 @@
   min-width: 0;
   container-type: inline-size;
 }
+/* The way back sits right above what it leads out of. */
+.ui-page > nav:first-child {
+  margin-bottom: calc(var(--sp-4) * -1);
+}
+.ui-facts a,
+.ui-facts a * {
+  font-size: inherit;
+}
 .ui-section {
   display: grid;
   gap: var(--sp-3);
@@ -260,9 +286,10 @@
   padding: var(--sp-5);
   border-radius: var(--radius-card);
   background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
   min-width: 0;
 }
-/* A filter bar (prototype `.filter-bar`): the panel surface, tighter padding. */
+/* A filter bar: the panel surface, tighter padding. */
 .ui-panel.ui-filter-bar {
   padding: var(--sp-3);
 }
@@ -288,7 +315,8 @@
 }
 .ui-section .ui-section-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
+  font-weight: 680;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -304,7 +332,7 @@
   line-height: 1.35;
   letter-spacing: 0;
 }
-/* Facts as label/value pairs (prototype `.dl-meta`). */
+/* Facts as label/value pairs. */
 .ui-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -329,7 +357,7 @@
     margin-bottom: var(--sp-2);
   }
 }
-/* Two columns on wide pages: main content, then a 300px side column (prototype `.with-aside`). */
+/* Two columns on wide pages: main content, then a 300px side column. */
 .ui-columns {
   display: grid;
   gap: var(--sp-5);
@@ -425,6 +453,7 @@
   padding: 0;
   background: var(--color-background-surface);
   border-radius: var(--radius-card);
+  box-shadow: var(--outline-card);
   overflow: hidden;
   container-type: inline-size;
 }
@@ -538,6 +567,7 @@
 .ui-list.is-grid {
   background: transparent;
   border-radius: 0;
+  box-shadow: none;
   overflow: visible;
   display: grid;
   gap: var(--sp-3);
@@ -636,7 +666,11 @@ ul.ui-card-grid > .learn-row > .learn-row-aside {
   }
 }
 
-/* The cards / list switch keeps 44px targets. */
+/* The cards / list switch closes its line and keeps 44px targets. */
+.ui-view-toggle {
+  flex: none;
+  margin-inline-start: auto;
+}
 .ui-view-toggle button {
   min-height: var(--size-element-md);
   min-width: var(--size-element-md);
@@ -688,6 +722,58 @@ ul.ui-card-grid > .learn-row > .learn-row-aside {
   display: inline-flex;
 }
 
+/* ---------- Content pill: what an item is ---------- */
+.ui-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  width: fit-content;
+  padding: calc(var(--sp-1) * 0.5) var(--sp-2) calc(var(--sp-1) * 0.5) calc(var(--sp-1) * 1.5);
+  border-radius: var(--radius-button);
+  font-size: 0.78125rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ui-kind svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.ui-kind-need,
+.ui-kind-answer,
+.ui-kind-apply {
+  background: var(--color-kind-need);
+  color: var(--color-kind-need-text);
+}
+.ui-kind-question {
+  background: var(--color-kind-question);
+  color: var(--color-kind-question-text);
+}
+.ui-kind-announcement {
+  background: var(--color-kind-announcement);
+  color: var(--color-kind-announcement-text);
+}
+.ui-kind-discussion,
+.ui-kind-message,
+.ui-kind-experiment {
+  background: var(--color-kind-discussion);
+  color: var(--color-kind-discussion-text);
+}
+.ui-kind-article,
+.ui-kind-understand {
+  background: var(--color-kind-article);
+  color: var(--color-kind-article-text);
+}
+.ui-kind-resource {
+  background: var(--color-kind-resource);
+  color: var(--color-kind-resource-text);
+}
+.ui-kind-project {
+  background: var(--color-kind-project);
+  color: var(--color-kind-project-text);
+}
+
 /* ---------- Tags, country ---------- */
 .ui-tag-list {
   display: flex;
@@ -700,12 +786,14 @@ ul.ui-card-grid > .learn-row > .learn-row-aside {
 .ui-tag {
   display: inline-flex;
   align-items: center;
-  padding: calc(var(--sp-1) * 0.25) var(--sp-2);
-  border-radius: var(--radius-inner);
-  background: var(--color-background-muted);
+  min-height: 22px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-button);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-border);
   color: var(--color-text-primary);
-  font-family: var(--font-family-code);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
+  font-weight: var(--font-weight-medium);
   line-height: 1.6;
   text-decoration: none;
 }
@@ -751,7 +839,7 @@ a.ui-tag:hover {
 .ui-avatar-wrap {
   display: inline-flex;
 }
-/* Monogram tiles (prototype `.thumb`, 32/48/72): five token pairs, never a remote image. */
+/* Monogram tiles (32, 48 and 72px): five token pairs, never a remote image. */
 .ui-tile {
   display: inline-grid;
   place-items: center;
@@ -798,6 +886,37 @@ a.ui-tag:hover {
 .ui-tone-4 {
   background: var(--color-neutral);
   color: var(--color-text-primary);
+}
+
+/* ---------- A part of the site that did not load: a card, the page stays usable ---------- */
+.load-notice {
+  position: fixed;
+  z-index: 40;
+  right: var(--sp-4);
+  bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - var(--sp-6)));
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: 24px;
+  background: var(--color-background-popover);
+  color: var(--color-text-primary);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--elevation-floating);
+}
+.load-notice p {
+  margin: 0;
+}
+.load-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+@media (max-width: 767px) {
+  #root:has(.shell-bottom-nav) .load-notice {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* ---------- States: empty, error, loading rows ---------- */

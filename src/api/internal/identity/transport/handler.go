@@ -45,6 +45,9 @@ type Service interface {
 	UpdateMyProfile(ctx context.Context, userID string, w domain.ProfileWrite) (domain.Profile, error)
 	GetProfile(ctx context.Context, username, callerUserID string) (domain.PublicProfile, error)
 	ListProfiles(ctx context.Context, req service.DirectoryRequest) (service.DirectoryPage, error)
+	RequestDeletion(ctx context.Context, acct domain.Account, password string) (time.Time, error)
+	CancelDeletion(ctx context.Context, in service.SignInInput) error
+	ExportMyData(ctx context.Context, acct domain.Account) (service.Export, error)
 }
 
 // Handler serves the authentication operations (sign-up, sign-in, sign-out,

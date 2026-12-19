@@ -73,13 +73,6 @@ func (p person) insert(ctx context.Context, t *testing.T, conn *pgx.Conn) {
 	}
 }
 
-func seedTags(ctx context.Context, t *testing.T, conn *pgx.Conn) {
-	t.Helper()
-	if _, err := conn.Exec(ctx, `INSERT INTO tags (slug, label) VALUES ('go', 'Go'), ('rust', 'Rust')`); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // matrix is every listing case with who may see the person: A for anonymous, M for members.
 func matrix() []struct {
 	p            person
@@ -111,7 +104,6 @@ func matrix() []struct {
 
 func seedMatrix(ctx context.Context, t *testing.T, conn *pgx.Conn) {
 	t.Helper()
-	seedTags(ctx, t, conn)
 	for _, c := range matrix() {
 		c.p.insert(ctx, t, conn)
 	}
@@ -315,7 +307,6 @@ func TestDirectoryNeverReturnsAnEmail(t *testing.T) {
 func TestDirectoryPaginationIsStable(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	for i := 1; i <= 7; i++ {
 		newPerson(i, fmt.Sprintf("page-%02d", 8-i)).insert(ctx, t, s.conn) // inserted in reverse username order
 	}
@@ -352,7 +343,6 @@ func TestDirectoryPaginationIsStable(t *testing.T) {
 func TestDirectoryRejectsBadInput(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	for i := 1; i <= 3; i++ {
 		newPerson(i, fmt.Sprintf("bad-%d", i)).insert(ctx, t, s.conn)
 	}
@@ -390,7 +380,6 @@ func TestDirectoryRejectsBadInput(t *testing.T) {
 func TestDirectoryOwnerSeesItsRowLikeAnyListing(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	owner := s.signIn(t, "dir-owner", true, 64)
 	set := func(profileVis, countryVis string) {
 		t.Helper()
@@ -422,7 +411,6 @@ func TestDirectoryOwnerSeesItsRowLikeAnyListing(t *testing.T) {
 func TestDirectoryDropsAnAccountOnceItIsSuspendedOrDeleted(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	newPerson(1, "alive").insert(ctx, t, s.conn)
 	if page, _ := s.directory(t, nil, ""); !slices.Equal(page.usernames(), []string{"alive"}) {
 		t.Fatalf("listed %v", page.usernames())
@@ -448,7 +436,6 @@ func TestDirectoryDropsAnAccountOnceItIsSuspendedOrDeleted(t *testing.T) {
 func TestDirectoryHidesDemoAccountsByDefault(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	newPerson(1, "live-person").insert(ctx, t, s.conn)
 	newPerson(2, "demo-person").insert(ctx, t, s.conn)
 	if _, err := s.conn.Exec(ctx, `UPDATE users SET provenance = 'demo' WHERE id = $1`, personID(2)); err != nil {
@@ -466,7 +453,6 @@ func TestDirectoryHidesDemoAccountsByDefault(t *testing.T) {
 func TestProfileHidesDemoAccountsByDefault(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	newPerson(1, "live-person").insert(ctx, t, s.conn)
 	newPerson(2, "demo-person").insert(ctx, t, s.conn)
 	if _, err := s.conn.Exec(ctx, `UPDATE users SET provenance = 'demo' WHERE id = $1`, personID(2)); err != nil {
@@ -494,7 +480,6 @@ func TestProfileHidesDemoAccountsByDefault(t *testing.T) {
 func TestDirectoryRateLimit(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	newPerson(1, "limited").insert(ctx, t, s.conn)
 	viewer := s.signIn(t, "dir-viewer", true, 65)
 	// The limiter uses fixed one-minute windows: each 61-call burst must start inside one window,
@@ -530,13 +515,12 @@ func TestDirectoryRateLimit(t *testing.T) {
 func TestDirectoryListPlanIsBounded(t *testing.T) {
 	ctx := t.Context()
 	s := newS2Stack(ctx, t, nil)
-	seedTags(ctx, t, s.conn)
 	for _, stmt := range []string{
 		`INSERT INTO users (id, email)
 		 SELECT ('00000000-0000-7000-8001-' || lpad(g::text, 12, '0'))::uuid, 'bulk-' || g || '@example.com' FROM generate_series(1, 3000) g`,
-		`INSERT INTO profiles (user_id, username, display_name, country_code, languages, open_to_collab)
+		`INSERT INTO profiles (user_id, username, display_name, country_code, languages, open_to_collab, country_visibility, languages_visibility, skills_visibility)
 		 SELECT ('00000000-0000-7000-8001-' || lpad(g::text, 12, '0'))::uuid, 'bulk-' || lpad(g::text, 5, '0'), 'Bulk',
-		        (ARRAY['BF','SN','CI','ML'])[1 + g % 4], ARRAY['fr'], true FROM generate_series(1, 3000) g`,
+		        (ARRAY['BF','SN','CI','ML'])[1 + g % 4], ARRAY['fr'], true, 'public', 'public', 'public' FROM generate_series(1, 3000) g`,
 	} {
 		if _, err := s.conn.Exec(ctx, stmt); err != nil {
 			t.Fatal(err)

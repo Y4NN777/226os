@@ -12,8 +12,7 @@ test.describe('Mobile navigation', () => {
 
     await bar.getByRole('link', { name: 'Résoudre' }).click();
     await expect(page).toHaveURL(/\/solve$/);
-    // The Résoudre page is titled « Questions » (solve.h1).
-    await expect(page.getByRole('heading', { level: 1, name: 'Questions' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Résoudre' })).toBeVisible();
 
     await bar.getByRole('link', { name: 'Découvrir' }).click();
     await expect(page).toHaveURL(/\/discover$/);
@@ -27,11 +26,11 @@ test.describe('Mobile navigation', () => {
 
     await trigger.click();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'Construire', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Connect', exact: true })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'Construire', exact: true })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Connect', exact: true })).toBeHidden();
   });
 
   test('no horizontal scroll on a catalogue page', async ({ page }) => {

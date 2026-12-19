@@ -25,12 +25,15 @@ import {
   type SvgIcon,
 } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
+import { PersonLabel } from '../../components/PersonLabel';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
-import { DateText, PersonLink } from '../build/present';
+import { DateText } from '../build/present';
 import { FailureNotice } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
+import { ReportButton } from '../moderation/ReportButton';
 import { signInHref } from '../solve/signIn';
 import './collab.css';
 import {
@@ -169,37 +172,48 @@ function AudienceField({ projectId, channel }: { projectId: string; channel: Cha
 function MessageRow({
   message,
   canRemove,
+  canReport,
   onRemove,
 }: {
   message: ChannelMessage;
+  canReport: boolean;
   canRemove: boolean;
   onRemove: () => void;
 }) {
   const { t } = useI18n();
   const { author } = message;
+  const { name } = usePerson(author);
   return (
     <li className="collab-message">
-      <Avatar name={author.display_name} size="sm" />
+      <Avatar name={name} size="sm" />
       <div className="collab-message-main">
         <div className="collab-message-head">
-          <PersonLink username={author.username} name={author.display_name} />
+          <PersonLabel person={author} />
           {message.author_role ? (
             <span className="collab-role">{t(`collab.role.${message.author_role}`)}</span>
           ) : null}
           <Text type="supporting">
             <DateText iso={message.created_at} />
           </Text>
+          {canReport ? (
+            <ReportButton
+              className="collab-message-action"
+              target={{ type: 'message', id: message.id }}
+              label={t('moderation.report.message', { name })}
+            />
+          ) : null}
           {canRemove ? (
             <IconButton
-              className="collab-message-remove"
+              className="collab-message-action"
               variant="ghost"
               size="sm"
-              label={t('collab.message.remove', { name: author.display_name })}
+              label={t('collab.message.remove', { name })}
               icon={<Icon icon="close" size="sm" />}
               onClick={onRemove}
             />
           ) : null}
         </div>
+        {message.hidden ? <Text type="supporting">{t('moderation.hidden')}</Text> : null}
         <Markdown headingLevelStart={4} contentWidth="100%">
           {message.body}
         </Markdown>
@@ -349,6 +363,7 @@ function Conversation({
                 <MessageRow
                   key={message.id}
                   message={message}
+                  canReport={userId !== undefined && message.author.id !== userId}
                   canRemove={userId !== undefined && (isOwner || message.author.id === userId)}
                   onRemove={() => {
                     setRemoving(message);

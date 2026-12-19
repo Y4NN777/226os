@@ -1,0 +1,142 @@
+/*
+ * Pieces shared by the reading pages (Apprendre, Résoudre): the way back, the chips, the way on. A whole surface or a pill marks a state, never a bar or an underline.
+ */
+
+/* ---------- The way back above a title ---------- */
+.read-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.read-trail a,
+.read-trail a * {
+  color: inherit;
+  font-size: inherit;
+}
+.read-trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+/* ---------- One choice among a few ---------- */
+.read-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--sp-1) / 2);
+  min-width: 0;
+}
+.read-chips > button.read-chip {
+  flex: none;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  font: 500 0.875rem / 1.3 var(--font-product);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+.read-chips > button.read-chip:hover {
+  background: color-mix(in srgb, var(--color-background-muted) 60%, transparent);
+  color: var(--color-text-primary);
+}
+.read-chips > button.read-chip[aria-pressed='true'] {
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.read-chips > button.read-chip:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+
+/* ---------- The way on at the end of a page ---------- */
+a.read-next {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition: background-color var(--duration-fast);
+}
+a.read-next:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-background-surface),
+    var(--color-background-muted) 35%
+  );
+}
+a.read-next:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
+}
+.read-next > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline-start: auto;
+  color: var(--color-icon-accent);
+  transition: transform var(--duration-base) var(--ease-reveal);
+}
+a.read-next:hover > svg {
+  transform: translateX(3px);
+}
+.read-next-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.read-next-kicker {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.read-next strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+/* A finger keeps the 44px target. The chips stay on one row that scrolls on its own. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .read-trail a,
+  .read-chips > button.read-chip {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .read-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.read-next,
+  .read-next > svg {
+    transition: none;
+  }
+  a.read-next:hover > svg {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  a.read-next {
+    border: 1px solid CanvasText;
+  }
+  .read-chips > button.read-chip[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

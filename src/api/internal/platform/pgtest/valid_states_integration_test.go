@@ -140,6 +140,8 @@ func TestCascadeDeletesAuthArtefactsAndJoinRows(t *testing.T) {
 	// the fixture references uMod as audit actor and source checker: detach them.
 	mustExec(t, tx, `UPDATE audit_log SET actor_id = NULL`)
 	mustExec(t, tx, `UPDATE resource_sources SET checked_by = NULL`)
+	// A report stays as long as its reporter's row: an account is erased, never deleted (ADR-0019).
+	mustExec(t, tx, `DELETE FROM content_reports WHERE reporter_id = '`+uMod+`'`)
 	mustExec(t, tx, `DELETE FROM users WHERE id = '`+uMod+`'`)
 	for _, table := range []string{"user_credentials", "sessions", "user_skills", "password_resets"} {
 		var n int

@@ -3,225 +3,194 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, memberSession, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
-import { selectSegment } from '../../test/segmented';
-import { question } from '../solve/testFixtures';
-import {
-  articleId,
-  page,
-  secondArticleId,
-  series,
-  seriesId,
-  seriesSummary,
-  summary,
-} from './testFixtures';
+import { page, secondArticleId, series, seriesId, seriesSummary, summary } from './testFixtures';
 
+/** A step of the series fixture; the list API returns it among the articles. */
+const step = summary({ id: secondArticleId, title: 'Recevoir le webhook', type: 'tutorial' });
+const first = summary({
+  id: 'd0000000-0000-4000-8000-0000000000c1',
+  title: 'Choisir une file de messages',
+  tags: ['securite'],
+});
 const second = summary({
-  id: secondArticleId,
-  title: 'Mobile Money et faible débit',
+  id: 'd0000000-0000-4000-8000-0000000000c2',
+  title: 'Travailler à faible débit',
   type: 'tutorial',
   tags: [],
 });
+const third = summary({
+  id: 'd0000000-0000-4000-8000-0000000000c3',
+  title: 'Mesurer une file de messages',
+});
 
 const member = { 'GET /auth/session': () => jsonResponse(memberSession) };
-
-function params(request: Request | undefined) {
-  return new URL(request?.url ?? 'http://x').searchParams;
-}
-
 const base = {
-  'GET /learn/articles': () => page([summary()]),
+  'GET /learn/articles': () => page([first, second, step]),
   'GET /learn/series': () => page([seriesSummary()]),
+  [`GET /learn/series/${seriesId}`]: () => jsonResponse(series()),
 };
 
-describe('LearnPage list', () => {
-  it('lists articles and training series as links, in French', async () => {
+const params = (request: Request | undefined) => new URL(request?.url ?? 'http://x').searchParams;
+const articleCalls = (fetchMock: ReturnType<typeof mockApi>) =>
+  callsTo(fetchMock, 'GET /learn/articles').map(params);
+
+/** The titles of the list, in order. */
+async function titles() {
+  const list = await screen.findByRole('list', { name: 'Articles' });
+  return within(list)
+    .getAllByRole('heading', { level: 3 })
+    .map((title) => title.textContent);
+}
+
+describe('LearnPage', () => {
+  it('opens on one article, then lists the others, then the series with its steps', async () => {
     setLanguages(['fr-FR']);
     mockApi(base);
     await renderApp('/apprendre');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Apprendre' })).toBeInTheDocument();
-    const article = await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect(article).toHaveAttribute('href', `/apprendre/articles/${articleId}`);
-    // As in the prototype, the featured training heads the page and is listed with the rest.
-    const formationLinks = await screen.findAllByRole('link', {
-      name: 'Premiers pas avec une API de paiement',
-    });
-    expect(formationLinks).toHaveLength(2);
-    for (const formation of formationLinks) {
-      expect(formation).toHaveAttribute('href', `/apprendre/formations/${seriesId}`);
-    }
-    // Dense rows as in the prototype: type badge, author, level, language, date.
-    const browse = screen.getByRole('region', { name: 'Tous les contenus' });
-    const row = within(browse)
-      .getByRole('link', { name: 'Vérifier un webhook signé' })
-      .closest('li') as HTMLElement;
-    expect(within(row).getByText('Article')).toBeInTheDocument();
-    expect(within(row).getByText('Fatou Diallo')).toBeInTheDocument();
-    expect(within(row).getByText('Intermédiaire')).toBeInTheDocument();
-    expect(within(row).getByText('Français')).toBeInTheDocument();
-    expect(within(row).getByText('12 nov. 2026')).toHaveAttribute(
-      'datetime',
-      '2026-11-12T09:00:00Z',
-    );
     expect(
-      within(row).getByText('Calculer le HMAC et comparer en temps constant.'),
-    ).toBeInTheDocument();
-    // The featured training is its own region, named by its title (prototype `.ln-feature`).
-    const formations = screen.getByRole('region', {
+      await screen.findByRole('heading', { level: 1, name: 'Développer à l’ère des agents' }),
+    ).toBeVisible();
+    const featured = await screen.findByRole('heading', { level: 2, name: first.title });
+    expect(within(featured).getByRole('link')).toHaveAttribute(
+      'href',
+      `/apprendre/articles/${first.id}`,
+    );
+    const card = featured.closest('article') as HTMLElement;
+    expect(within(card).getByText('Comprendre')).toBeVisible();
+    expect(within(card).getByText('Fatou Diallo')).toBeVisible();
+    // The other half of the card is its picture: it opens the article too, but only for a pointer.
+    const picture = card.querySelector('.thumb-large')?.closest('a');
+    expect(picture).toHaveAttribute('href', `/apprendre/articles/${first.id}`);
+    expect(picture).toHaveAttribute('aria-hidden', 'true');
+    expect(picture).toHaveAttribute('tabindex', '-1');
+    expect(within(card).getAllByRole('link')).toHaveLength(2);
+
+    // The step « Recevoir le webhook » is read in its series: the list does not repeat it.
+    expect(await titles()).toEqual([second.title, 'Premiers pas avec une API de paiement']);
+    const block = screen
+      .getByRole('link', { name: 'Premiers pas avec une API de paiement' })
+      .closest('li') as HTMLElement;
+    expect(within(block).getByText('2 articles à suivre dans l’ordre.')).toBeVisible();
+    const steps = within(block).getByRole('list', {
       name: 'Premiers pas avec une API de paiement',
     });
-    expect(within(formations).getByText('2 leçons')).toBeInTheDocument();
-    expect(within(formations).getByText('Formation de Fatou Diallo')).toBeInTheDocument();
-    expect(within(formations).getByRole('link', { name: 'Voir le programme' })).toHaveAttribute(
-      'href',
-      `/apprendre/formations/${seriesId}`,
-    );
+    expect(
+      within(steps)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['1Créer le paiement10 min', '2Recevoir le webhook']);
   });
 
-  it('shows the lessons of the featured series and starts at the first one', async () => {
+  it('says on a row what the article is for, its subjects and its author', async () => {
     setLanguages(['fr-FR']);
-    mockApi({ ...base, [`GET /learn/series/${seriesId}`]: () => jsonResponse(series()) });
+    mockApi({ ...base, 'GET /learn/articles': () => page([second, first]) });
     await renderApp('/apprendre');
-    const steps = await screen.findByRole('group', { name: 'Au programme' });
-    const lessons = within(steps).getAllByRole('link');
-    expect(lessons.map((link) => link.textContent)).toEqual([
-      '1Créer le paiement10 min',
-      '2Recevoir le webhook',
-    ]);
-    expect(lessons[0]).toHaveAttribute('href', `/apprendre/articles/${articleId}`);
-    expect(screen.getByRole('link', { name: 'Commencer' })).toHaveAttribute(
+    const row = (await screen.findByRole('heading', { level: 3, name: first.title })).closest(
+      'li',
+    ) as HTMLElement;
+    expect(within(row).getByText('Comprendre')).toBeVisible();
+    expect(within(row).getByText('Sécurité')).toBeVisible();
+    expect(row.querySelector('.thumb[aria-hidden="true"]')).not.toBeNull();
+    expect(within(row).getByText('Fatou Diallo')).toBeVisible();
+    expect(within(row).queryByText('Intermédiaire')).toBeNull();
+    expect(within(row).queryByText('FR')).toBeNull();
+  });
+
+  it('keeps « À suivre » and « Où s’informer » in reach, and offers writing to a member only', async () => {
+    setLanguages(['fr-FR']);
+    mockApi(base);
+    const visitor = await renderApp('/apprendre');
+    await titles();
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('link', { name: 'À suivre' })).toHaveAttribute(
       'href',
-      `/apprendre/articles/${articleId}`,
+      '/apprendre/a-suivre',
+    );
+    expect(within(main).getByRole('link', { name: 'Où s’informer' })).toHaveAttribute(
+      'href',
+      '/apprendre/ou-s-informer',
+    );
+    expect(screen.queryByRole('link', { name: 'Écrire un article' })).toBeNull();
+    visitor.unmount();
+
+    mockApi({ ...base, ...member });
+    await renderApp('/apprendre');
+    expect(await screen.findByRole('link', { name: 'Écrire un article' })).toHaveAttribute(
+      'href',
+      '/ecrire',
     );
   });
 
-  it('lists the other series as rows with their lesson count', async () => {
+  it('shows the series alone when every article is one of its steps', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({ ...base, 'GET /learn/articles': () => page([step]) });
+    await renderApp('/apprendre');
+    expect(await titles()).toEqual(['Premiers pas avec une API de paiement']);
+    expect(document.querySelector('.learn-featured')).toBeNull();
+  });
+
+  it('shows the only article without an empty list or filters under it', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({ 'GET /learn/articles': () => page([first]), 'GET /learn/series': () => page([]) });
+    await renderApp('/apprendre');
+    await screen.findByRole('heading', { level: 2, name: first.title });
+    expect(screen.queryByRole('group', { name: 'Angle' })).toBeNull();
+    expect(screen.queryByText(/^Aucun article/)).toBeNull();
+  });
+
+  it('keeps a series whose steps could not be loaded, and its articles in the list', async () => {
     setLanguages(['fr-FR']);
     mockApi({
       ...base,
-      'GET /learn/series': () =>
-        page([
-          seriesSummary(),
-          seriesSummary({
-            id: 'e0000000-0000-4000-8000-000000000002',
-            title: 'Déployer sur un VPS',
-            lesson_count: 1,
-          }),
-        ]),
+      [`GET /learn/series/${seriesId}`]: () => problemResponse(500, 'INTERNAL_ERROR'),
     });
     await renderApp('/apprendre');
-    const link = await screen.findByRole('link', { name: 'Déployer sur un VPS' });
-    const row = link.closest('li') as HTMLElement;
-    expect(within(row).getByText('Formation')).toBeInTheDocument();
-    expect(within(row).getByText('1 leçon')).toBeInTheDocument();
+    expect(await titles()).toEqual([
+      second.title,
+      step.title,
+      'Premiers pas avec une API de paiement',
+    ]);
   });
 
-  it('is a live link in the navigation', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    await renderApp('/apprendre');
-    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' });
-    expect(within(nav).getByRole('link', { name: 'Apprendre' })).toHaveAttribute(
-      'href',
-      '/apprendre',
-    );
-  });
-
-  it('loads the next page of articles with the opaque cursor', async () => {
+  it('loads the next page with the opaque cursor of each list', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({
       ...base,
-      'GET /learn/articles': (request) =>
-        params(request).get('cursor') === 'cur-2' ? page([second]) : page([summary()], 'cur-2'),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    await user.click(screen.getByRole('button', { name: 'Afficher plus' }));
-
-    expect(await screen.findByRole('link', { name: 'Mobile Money et faible débit' })).toBeVisible();
-    expect(callsTo(fetchMock, 'GET /learn/articles')).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
-  });
-
-  it('loads the next page of series with the opaque cursor', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi({
-      ...base,
-      'GET /learn/series': (request) =>
+      'GET /learn/articles': (request: Request) =>
+        params(request).get('cursor') === 'cur-2' ? page([third]) : page([first], 'cur-2'),
+      'GET /learn/series': (request: Request) =>
         params(request).get('cursor') === 'cur-s'
           ? page([
               seriesSummary({
                 id: 'e0000000-0000-4000-8000-000000000002',
                 title: 'Déployer sur un VPS',
+                lesson_count: 1,
               }),
             ])
           : page([seriesSummary()], 'cur-s'),
     });
-    const user = userEvent.setup({ delay: null });
     await renderApp('/apprendre');
-    await screen.findAllByRole('link', { name: 'Premiers pas avec une API de paiement' });
-    await user.click(screen.getByRole('button', { name: 'Afficher plus' }));
-    expect(await screen.findByRole('link', { name: 'Déployer sur un VPS' })).toBeVisible();
+    await titles();
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Afficher plus' }));
+    expect(await screen.findByRole('link', { name: third.title })).toBeVisible();
+    const more = await screen.findByRole('link', { name: 'Déployer sur un VPS' });
+    expect(
+      within(more.closest('li') as HTMLElement).getByText('1 article à suivre dans l’ordre.'),
+    ).toBeVisible();
+    expect(callsTo(fetchMock, 'GET /learn/articles')).toHaveLength(2);
     expect(callsTo(fetchMock, 'GET /learn/series')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Afficher plus' })).toBeNull();
   });
 
-  it('sends the chosen topic code to both lists and keeps it in the route search', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi(base);
-    const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-
-    await user.click(screen.getByRole('combobox', { name: 'Sujet' }));
-    await user.click(await screen.findByRole('option', { name: 'Paiements et Mobile Money' }));
-
-    await waitFor(() => {
-      expect(params(callsTo(fetchMock, 'GET /learn/articles').at(-1)).get('topic')).toBe(
-        'payments',
-      );
-      expect(params(callsTo(fetchMock, 'GET /learn/series').at(-1)).get('topic')).toBe('payments');
-    });
-    expect(router.state.location.search).toMatchObject({ topic: 'payments' });
-  });
-
-  it('reads the topic from the address', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi(base);
-    await renderApp('/apprendre?topic=mobile');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect(params(callsTo(fetchMock, 'GET /learn/articles')[0]).get('topic')).toBe('mobile');
-  });
-
-  it('drops an unknown topic from the address', async () => {
-    setLanguages(['fr-FR']);
-    const other = mockApi(base);
-    await renderApp('/apprendre?topic=nope');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect(params(callsTo(other, 'GET /learn/articles')[0]).has('topic')).toBe(false);
-  });
-
-  it('clears the topic filter with the reset button', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/apprendre?topic=mobile');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    // One reset for every filter, as in the prototype (owner decision).
-    await user.click(screen.getByRole('button', { name: 'Effacer' }));
-    await waitFor(() => {
-      expect(router.state.location.search).not.toHaveProperty('topic');
-    });
-  });
-
-  it('says so when nothing is published yet, without a reset', async () => {
+  it('says so when nothing is published yet, without filters to clear', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /learn/articles': () => page([]), 'GET /learn/series': () => page([]) });
     await renderApp('/apprendre');
-    // Articles and series share one list now, so the empty state speaks of both.
-    expect(await screen.findByText('Aucun contenu')).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Voir le programme' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Effacer/ })).not.toBeInTheDocument();
+    expect(await screen.findByText('Aucun article')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Effacer/ })).toBeNull();
   });
 
   it('shows a readable error with a retry when the articles fail to load', async () => {
@@ -231,384 +200,151 @@ describe('LearnPage list', () => {
       ...base,
       'GET /learn/articles': () => {
         calls += 1;
-        return calls === 1 ? problemResponse(500, 'INTERNAL_ERROR') : page([summary()]);
+        return calls === 1 ? problemResponse(500, 'INTERNAL_ERROR') : page([first]);
       },
     });
-    const user = userEvent.setup({ delay: null });
     await renderApp('/apprendre');
     expect(await screen.findByText('Impossible de charger le contenu')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByRole('link', { name: 'Vérifier un webhook signé' })).toBeVisible();
+    await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('link', { name: first.title })).toBeVisible();
   });
 
-  it('shows an error when the series fail to load, articles stay visible', async () => {
+  it('keeps the articles when the series fail to load', async () => {
     setLanguages(['fr-FR']);
     mockApi({ ...base, 'GET /learn/series': () => problemResponse(500, 'INTERNAL_ERROR') });
     await renderApp('/apprendre');
-    expect(await screen.findByRole('link', { name: 'Vérifier un webhook signé' })).toBeVisible();
+    expect(await screen.findByRole('link', { name: second.title })).toBeVisible();
     expect(await screen.findByText('Impossible de charger le contenu')).toBeVisible();
-  });
-
-  it('offers writing to a member only, and in English when asked', async () => {
-    setLanguages(['en-US']);
-    mockApi({ ...base, ...member });
-    await renderApp('/apprendre');
-    // The header action and the invitation carry the same label.
-    const writeLinks = await screen.findAllByRole('link', { name: 'Write an article' });
-    expect(writeLinks).toHaveLength(2);
-    for (const link of writeLinks) expect(link).toHaveAttribute('href', '/ecrire');
-    expect(screen.getByRole('heading', { level: 1, name: 'Learn' })).toBeInTheDocument();
-    const invite = screen.getByRole('region', { name: 'Share what you know' });
-    expect(within(invite).getByRole('link', { name: 'Write an article' })).toHaveAttribute(
-      'href',
-      '/ecrire',
-    );
-  });
-
-  it('does not offer writing to a visitor', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect(screen.queryByRole('link', { name: 'Écrire un article' })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('region', { name: 'Partagez ce que vous savez' }),
-    ).not.toBeInTheDocument();
   });
 });
 
 describe('LearnPage filters', () => {
-  const articleCalls = (fetchMock: ReturnType<typeof mockApi>) =>
-    callsTo(fetchMock, 'GET /learn/articles').map(params);
-  const seriesCalls = (fetchMock: ReturnType<typeof mockApi>) =>
-    callsTo(fetchMock, 'GET /learn/series').map(params);
-
-  it('groups the type chips, the search and the three selects in one filter area', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    const browse = screen.getByRole('region', { name: 'Tous les contenus' });
-    const chips = within(browse).getByRole('radiogroup', { name: 'Filtrer par type' });
-    expect(
-      within(chips)
-        .getAllByRole('radio')
-        .map((radio) => radio.textContent),
-    ).toEqual(['Tout', 'Articles', 'Tutoriels', 'Formations']);
-    expect(within(chips).getByRole('radio', { name: 'Tout' })).toBeChecked();
-    // No counts on the chips: the API returns no totals.
-    expect(within(chips).queryByText(/\d/)).not.toBeInTheDocument();
-    const field = within(browse).getByRole('searchbox', { name: 'Rechercher' });
-    expect(field).toHaveAttribute('placeholder', 'Un mot, un sujet');
-    expect(within(browse).getByRole('combobox', { name: 'Sujet' })).toBeInTheDocument();
-    expect(within(browse).getByRole('combobox', { name: 'Niveau' })).toBeInTheDocument();
-    expect(within(browse).getByRole('combobox', { name: 'Langue' })).toBeInTheDocument();
-    // One series and one article, no further page: a total, announced politely.
-    expect(within(browse).getByText('2 contenus')).toHaveAttribute('role', 'status');
-    expect(screen.queryByRole('button', { name: 'Effacer' })).not.toBeInTheDocument();
-  });
-
-  it('sends the tutorial type to the articles and leaves the series out', async () => {
+  it('filters by angle, and keeps the series that has a step of that angle', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({
       ...base,
-      'GET /learn/series': () =>
-        page([
-          seriesSummary(),
-          seriesSummary({ id: 'e0000000-0000-4000-8000-000000000002', title: 'Déployer' }),
-        ]),
+      'GET /learn/articles': (request: Request) =>
+        page(
+          [first, second, step].filter(
+            ({ type }) => type === (params(request).get('type') ?? type),
+          ),
+        ),
     });
+    const user = userEvent.setup({ delay: null });
     const { router } = await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Déployer' });
-    await selectSegment(screen.getByRole('radio', { name: 'Tutoriels' }));
-
-    await waitFor(() => {
-      expect(articleCalls(fetchMock).at(-1)?.get('type')).toBe('tutorial');
-    });
-    expect(router.state.location.search).toEqual({ type: 'tutorial' });
-    await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Déployer' })).not.toBeInTheDocument();
-    });
-    // The featured training stays; the series list is not asked for with a type it cannot serve.
-    expect(seriesCalls(fetchMock)).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Voir le programme' })).toBeVisible();
-  });
-
-  it('lists only the series under Formations, without asking for articles or offering a search', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi(base);
-    await renderApp('/apprendre?type=series&q=hmac');
-    const browse = await screen.findByRole('region', { name: 'Tous les contenus' });
+    await titles();
+    const angles = screen.getByRole('group', { name: 'Angle' });
     expect(
-      await within(browse).findByRole('link', { name: 'Premiers pas avec une API de paiement' }),
-    ).toBeVisible();
-    expect(callsTo(fetchMock, 'GET /learn/articles')).toHaveLength(0);
-    // The series endpoint has no text search, so the field is not offered and q is dropped.
-    expect(within(browse).queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(within(browse).getByRole('radio', { name: 'Formations' })).toBeChecked();
+      within(angles)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
+    ).toEqual(['Tout', 'Comprendre', 'Mettre en œuvre']);
+
+    await user.click(within(angles).getByRole('button', { name: 'Mettre en œuvre' }));
+    await waitFor(async () => {
+      expect(await titles()).toEqual([second.title, 'Premiers pas avec une API de paiement']);
+    });
+    expect(articleCalls(fetchMock).at(-1)?.get('type')).toBe('tutorial');
+    expect(router.state.location.search).toEqual({ type: 'tutorial' });
+    expect(screen.getByRole('button', { name: 'Mettre en œuvre' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Comprendre' }));
+    await waitFor(async () => {
+      expect(await titles()).toEqual([first.title]);
+    });
   });
 
-  it('searches the articles on submit and says the series are not searched', async () => {
+  it('offers « Expérimenter » once such an article exists', async () => {
+    setLanguages(['fr-FR']);
+    const experiment = {
+      ...summary({ id: 'd0000000-0000-4000-8000-0000000000c4', title: 'Couper le réseau' }),
+      type: 'experiment',
+    };
+    const fetchMock = mockApi({
+      ...base,
+      'GET /learn/articles': () => page([first, experiment]),
+    });
+    await renderApp('/apprendre');
+    await titles();
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Expérimenter' }));
+    await waitFor(async () => {
+      expect(await titles()).toEqual(['Couper le réseau']);
+    });
+    expect(articleCalls(fetchMock).at(-1)?.get('type')).toBe('experiment');
+  });
+
+  it('sends the chosen theme to both lists and keeps it in the address', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
     const user = userEvent.setup({ delay: null });
     const { router } = await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), '  webhook {Enter}');
-
+    await titles();
+    const theme = screen.getByRole('combobox', { name: 'Thème' });
+    expect(theme).toHaveTextContent('Tous les thèmes');
+    await user.click(theme);
+    await user.click(await screen.findByRole('option', { name: 'Mobile et faible débit' }));
     await waitFor(() => {
-      expect(articleCalls(fetchMock).at(-1)?.get('q')).toBe('webhook');
+      expect(articleCalls(fetchMock).at(-1)?.get('topic')).toBe('mobile');
+      expect(params(callsTo(fetchMock, 'GET /learn/series').at(-1)).get('topic')).toBe('mobile');
     });
-    expect(router.state.location.search).toEqual({ q: 'webhook' });
-    expect(seriesCalls(fetchMock).every((call) => !call.has('q'))).toBe(true);
-    expect(seriesCalls(fetchMock)).toHaveLength(1);
-    expect(await screen.findByText('Articles et tutoriels uniquement.')).toBeVisible();
+    expect(router.state.location.search).toEqual({ topic: 'mobile' });
   });
 
-  it('sends the level and the language to both lists, keeping the other filters', async () => {
+  it('honours every filter of a shared address, and clears them at once', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
-    const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/apprendre?topic=mobile');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-
-    await user.click(screen.getByRole('combobox', { name: 'Niveau' }));
-    await user.click(await screen.findByRole('option', { name: 'Débutant' }));
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({ topic: 'mobile', level: 'beginner' });
-    });
-    await user.click(screen.getByRole('combobox', { name: 'Langue' }));
-    await user.click(await screen.findByRole('option', { name: 'English' }));
-
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({
-        topic: 'mobile',
-        level: 'beginner',
-        lang: 'en',
-      });
-    });
-    await waitFor(() => {
-      const last = articleCalls(fetchMock).at(-1);
-      expect(last?.get('level')).toBe('beginner');
-      expect(last?.get('lang')).toBe('en');
-      expect(last?.get('topic')).toBe('mobile');
-    });
-    const series = seriesCalls(fetchMock).at(-1);
-    expect(series?.get('level')).toBe('beginner');
-    expect(series?.get('lang')).toBe('en');
-  });
-
-  it('reads every filter from the address and shows it in the controls', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi(base);
-    await renderApp('/apprendre?type=article&q=hmac&topic=mobile&level=advanced&lang=en');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    const call = articleCalls(fetchMock)[0];
-    expect(Object.fromEntries(call?.entries() ?? [])).toEqual({
+    const { router } = await renderApp(
+      '/apprendre?type=article&q=hmac&topic=mobile&level=advanced&lang=en',
+    );
+    await titles();
+    const sent = articleCalls(fetchMock).find((call) => call.has('q'));
+    expect(Object.fromEntries(sent?.entries() ?? [])).toEqual({
       type: 'article',
       q: 'hmac',
       topic: 'mobile',
       level: 'advanced',
       lang: 'en',
     });
-    expect(screen.getByRole('radio', { name: 'Articles' })).toBeChecked();
-    expect(screen.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('hmac');
-    expect(screen.getByRole('combobox', { name: 'Niveau' })).toHaveTextContent('Avancé');
-    expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveTextContent('English');
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Effacer les filtres' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
   });
 
-  it('drops unknown filter values from the address', async () => {
+  it('drops unknown values from the address, the old « series » type and view included', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
-    const { router } = await renderApp('/apprendre?type=video&level=expert&lang=de&q=%20%20');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect([...(articleCalls(fetchMock)[0]?.keys() ?? [])]).toEqual([]);
-    expect([...(seriesCalls(fetchMock)[0]?.keys() ?? [])]).toEqual([]);
-    expect(screen.getByRole('radio', { name: 'Tout' })).toBeChecked();
-    expect(screen.queryByRole('button', { name: 'Effacer' })).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/apprendre');
+    await renderApp('/apprendre?type=series&view=cards&level=expert&lang=de&topic=nope&q=%20%20');
+    await titles();
+    expect(articleCalls(fetchMock).map((call) => [...call.keys()])).toEqual([[]]);
+    expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Effacer/ })).toBeNull();
   });
 
-  it('resets every filter at once', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/apprendre?type=tutorial&level=beginner&lang=fr&q=go');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    await user.click(screen.getByRole('button', { name: 'Effacer' }));
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({});
-    });
-    expect(await screen.findByRole('radio', { name: 'Tout' })).toBeChecked();
-    expect(screen.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('');
-  });
-
-  it('starts again from the first page when a filter changes', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi({
-      ...base,
-      'GET /learn/articles': (request) =>
-        params(request).get('cursor') === 'cur-2'
-          ? page([second], null, 5)
-          : page([summary()], 'cur-2', 5),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    // The total of both lists (5 articles + 1 training), not the two rows loaded so far.
-    expect(screen.getByText('6 contenus')).toHaveAttribute('role', 'status');
-    await user.click(screen.getByRole('button', { name: 'Afficher plus' }));
-    await screen.findByRole('link', { name: 'Mobile Money et faible débit' });
-    expect(articleCalls(fetchMock).at(-1)?.get('cursor')).toBe('cur-2');
-
-    await selectSegment(screen.getByRole('radio', { name: 'Articles' }));
-    await waitFor(() => {
-      expect(articleCalls(fetchMock).at(-1)?.get('type')).toBe('article');
-    });
-    expect(articleCalls(fetchMock).at(-1)?.has('cursor')).toBe(false);
-  });
-
-  it('says nothing matches the search, with a reset in the empty state', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({ ...base, 'GET /learn/articles': () => page([]) });
-    const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/apprendre?q=kotlin');
-    expect(await screen.findByText('Aucun contenu ne correspond')).toBeVisible();
-    expect(
-      screen.getByText(
-        // Testing Library folds the no-break spaces of « » into plain spaces.
-        'Essayez d’autres mots ou retirez un filtre.',
-      ),
-    ).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({});
-    });
-  });
-
-  it('names the type in the empty state of a type filter', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({ ...base, 'GET /learn/series': () => page([]) });
-    await renderApp('/apprendre?type=series&level=advanced');
-    expect(await screen.findByText('Aucune formation ne correspond')).toBeVisible();
-    expect(screen.getByText('Retirez un filtre.')).toBeVisible();
-  });
-
-  it('names a tutorial filter in its empty state', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({ ...base, 'GET /learn/articles': () => page([]) });
-    await renderApp('/apprendre?type=tutorial');
-    expect(await screen.findByText('Aucun tutoriel ne correspond')).toBeVisible();
-  });
-
-  it('lists the featured series again when a filter matches it', async () => {
-    setLanguages(['fr-FR']);
-    mockApi(base);
-    await renderApp('/apprendre?level=beginner');
-    const browse = await screen.findByRole('region', { name: 'Tous les contenus' });
-    expect(
-      await within(browse).findByRole('link', { name: 'Premiers pas avec une API de paiement' }),
-    ).toBeVisible();
-    expect(within(browse).getByText('2 contenus')).toHaveAttribute('role', 'status');
-  });
-
-  it('speaks English', async () => {
+  it('says nothing matches, with the way back, in English too', async () => {
     setLanguages(['en-US']);
-    mockApi({
-      ...base,
-      'GET /learn/articles': () => page([]),
-      'GET /learn/series': () => page([]),
-    });
-    await renderApp('/apprendre?type=article&q=go');
-    const chips = await screen.findByRole('radiogroup', { name: 'Filter by type' });
-    expect(
-      within(chips)
-        .getAllByRole('radio')
-        .map((radio) => radio.textContent),
-    ).toEqual(['All', 'Articles', 'Tutorials', 'Courses']);
-    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveAttribute(
-      'placeholder',
-      'A word, a topic',
-    );
-    expect(screen.getByRole('combobox', { name: 'Topic' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Level' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeInTheDocument();
+    mockApi({ 'GET /learn/articles': () => page([]), 'GET /learn/series': () => page([]) });
+    const { router } = await renderApp('/apprendre?type=tutorial');
     expect(await screen.findByText('No article matches')).toBeVisible();
-    expect(screen.getByText('Try other words or remove a filter.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeVisible();
-  });
-});
-
-describe('LearnPage topic feed of questions', () => {
-  const asked = question({
-    id: 'b0000000-0000-4000-8000-0000000000f1',
-    title: 'Quel SDK pour Wave ?',
-  });
-
-  it('lists the questions tagged with the topic code next to the articles, read-only', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi({ ...base, 'GET /questions': () => page([asked]) });
-    await renderApp('/apprendre?topic=payments');
-    const region = await screen.findByRole('region', { name: 'Questions sur ce sujet' });
-    const link = await within(region).findByRole('link', { name: 'Quel SDK pour Wave ?' });
-    expect(link).toHaveAttribute('href', '/questions/b0000000-0000-4000-8000-0000000000f1');
-    expect(within(region).getByRole('link', { name: 'Toutes les questions' })).toHaveAttribute(
-      'href',
-      '/solve?tag=payments',
-    );
-    expect(within(region).queryByRole('button')).not.toBeInTheDocument();
-    expect(params(callsTo(fetchMock, 'GET /questions')[0]).get('tag')).toBe('payments');
-    const row = link.closest('li') as HTMLElement;
-    expect(within(row).getByText('Sans réponse')).toBeInTheDocument();
-    expect(within(row).getByText('10 nov. 2026')).toBeInTheDocument();
-  });
-
-  it('counts the answers of an answered question', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({
-      ...base,
-      'GET /questions': () => page([{ ...asked, state: 'answered', answer_count: 2 }]),
-    });
-    await renderApp('/apprendre?topic=payments');
-    const link = await screen.findByRole('link', { name: 'Quel SDK pour Wave ?' });
-    const row = link.closest('li') as HTMLElement;
-    expect(within(row).getByText('Répondue')).toBeInTheDocument();
-    expect(within(row).getByText('2 réponses')).toBeInTheDocument();
-  });
-
-  it('says so when no question carries the topic', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({ ...base, 'GET /questions': () => page([]) });
-    await renderApp('/apprendre?topic=payments');
-    const region = await screen.findByRole('region', { name: 'Questions sur ce sujet' });
-    expect(await within(region).findByText('Aucune question sur ce sujet.')).toBeVisible();
-  });
-
-  it('keeps the articles when the questions fail, with a retry for the questions', async () => {
-    setLanguages(['fr-FR']);
-    let calls = 0;
-    mockApi({
-      ...base,
-      'GET /questions': () => {
-        calls += 1;
-        return calls === 1 ? problemResponse(500, 'INTERNAL_ERROR') : page([asked]);
-      },
-    });
-    await renderApp('/apprendre?topic=payments');
-    expect(await screen.findByRole('link', { name: 'Vérifier un webhook signé' })).toBeVisible();
-    const region = await screen.findByRole('region', { name: 'Questions sur ce sujet' });
-    await userEvent.click(await within(region).findByRole('button', { name: 'Réessayer' }));
-    expect(await within(region).findByRole('link', { name: 'Quel SDK pour Wave ?' })).toBeVisible();
-  });
-
-  it('asks for no questions without a topic', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = mockApi(base);
-    await renderApp('/apprendre');
-    await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    expect(callsTo(fetchMock, 'GET /questions')).toHaveLength(0);
     expect(
-      screen.queryByRole('region', { name: 'Questions sur ce sujet' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('heading', { level: 1, name: 'Building software in the age of agents' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Put into practice' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
   });
 });

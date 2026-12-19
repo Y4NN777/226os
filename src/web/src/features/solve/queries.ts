@@ -113,7 +113,7 @@ export function useAnswers(id: string) {
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       // The contract's largest page: a question with up to 50 answers has one page, so a vote between pages cannot
-      // move an answer past a page boundary (#155 note-answers-cursor-dup).
+      // move an answer past a page boundary.
       const query =
         pageParam === null ? { limit: ANSWERS_PAGE } : { limit: ANSWERS_PAGE, cursor: pageParam };
       const page = await api.call(() =>

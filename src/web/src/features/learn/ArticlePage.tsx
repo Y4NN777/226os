@@ -1,75 +1,121 @@
-import { Breadcrumbs, BreadcrumbItem } from '@astryxdesign/core/Breadcrumbs';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Icon } from '@astryxdesign/core/Icon';
-import { Link } from '@astryxdesign/core/Link';
 import { Markdown } from '@astryxdesign/core/Markdown';
-import { Outline, useOutlineFromMarkdown } from '@astryxdesign/core/Outline';
-import { VStack } from '@astryxdesign/core/VStack';
+import { useOutlineFromMarkdown } from '@astryxdesign/core/Outline';
 import { useParams } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useMemo } from 'react';
 import { ApiError } from '../../api/http';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
+import { Meta } from '../../components/Meta';
+import { NextCard } from '../../components/NextCard';
+import { Illustration } from '../../components/Thumbnail';
+import { TopicList } from '../../components/TopicTag';
+import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
+import type { MessageKey } from '../../i18n/messages';
 import { useAssistantPage } from '../assistant/AssistantProvider';
 import { codeParts } from '../assistant/CodeSample';
-import type { MessageKey } from '../../i18n/messages';
 import { relatedPath } from '../related';
-import {
-  BookIcon,
-  CompassIcon,
-  FileTextIcon,
-  HammerIcon,
-  HelpIcon,
-  LinkIcon,
-  type SvgIcon,
-} from './icons';
+import { AssistantButton } from '../solve/AssistantButton';
+import { DateText } from '../solve/present';
+import { ShareLink } from '../solve/ShareLink';
+import { Contents } from './Contents';
 import './learn.css';
-import { AuthorByline, CodeTags, KindBadge, LangCode, LevelBadge } from './present';
-import { useArticle, type Article } from './queries';
-
-type Related = Article['related'][number];
+import { angleOf, AnglePill, AuthorLine } from './present';
+import {
+  useArticle,
+  useArticleList,
+  useSeriesDetails,
+  useSeriesList,
+  type Article,
+  type ArticleSummary,
+} from './queries';
+import { Steps, stepsOf } from './Steps';
 
 const relatedKey = {
-  question: 'learn.related.question',
-  resource: 'learn.related.resource',
-  project: 'learn.related.project',
-  article: 'learn.related.article',
+  question: 'learn.article.question',
+  resource: 'kind.resource',
+  project: 'kind.project',
+  article: 'kind.article',
   series: 'learn.related.series',
-} as const satisfies Record<Related['type'], MessageKey>;
+} as const satisfies Record<Article['related'][number]['type'], MessageKey>;
 
-const relatedIcon: Record<Related['type'], SvgIcon> = {
-  question: HelpIcon,
-  resource: CompassIcon,
-  project: HammerIcon,
-  article: FileTextIcon,
-  series: BookIcon,
-};
+/** An article does not say which series it belongs to: the most recent ones are looked into, no more. */
+const SERIES_LOOKED_INTO = 6;
 
-function RelatedLinks({ links }: { links: Related[] }) {
+function useSeriesOf(articleId: string) {
+  const recent = useSeriesList({}).data?.pages[0]?.items.slice(0, SERIES_LOOKED_INTO) ?? [];
+  const { byId } = useSeriesDetails(recent.map((series) => series.id));
+  return [...byId.values()].find((series) =>
+    series.lessons.some((step) => step.article_id === articleId),
+  );
+}
+
+/** The closest articles: shared subjects first, then another angle. */
+function closest(article: Article, others: readonly ArticleSummary[]): ArticleSummary[] {
+  const score = (other: ArticleSummary) =>
+    other.tags.filter((tag) => article.tags.includes(tag)).length +
+    (other.type === article.type ? 0 : 0.5);
+  return [...others].sort((a, b) => score(b) - score(a));
+}
+
+/** What to read once the article is finished: the next step, what it links to, then close articles. */
+function NextReadings({
+  article,
+  series,
+}: {
+  article: Article;
+  series: ReturnType<typeof useSeriesOf>;
+}) {
   const { t } = useI18n();
-  const titleId = useId();
+  const steps = series ? stepsOf(series) : [];
+  const next = steps[steps.findIndex((step) => step.article_id === article.id) + 1];
+  const shown = new Set([
+    article.id,
+    ...steps.map((step) => step.article_id),
+    ...article.related.map((link) => link.id),
+  ]);
+  const recent = useArticleList({}).data?.pages[0]?.items ?? [];
+  const near = closest(
+    article,
+    recent.filter((item) => !shown.has(item.id)),
+  ).slice(0, series ? 1 : 2);
   return (
-    <section className="learn-section">
-      <h2 className="learn-section-title" id={titleId}>
-        <Icon icon={LinkIcon} size="sm" />
-        <span>{t('learn.article.related')}</span>
-      </h2>
-      <ul className="learn-related" aria-labelledby={titleId}>
-        {links.map((link) => (
-          <li key={`${link.type}-${link.id}`} className="learn-linked">
-            <span className="learn-kind">
-              <Icon icon={relatedIcon[link.type]} size="xsm" />
-              {t(relatedKey[link.type])}
-            </span>
-            <span lang={link.lang}>
-              <Link href={relatedPath(link)}>{link.title}</Link>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="learn-next">
+      {next ? (
+        <NextCard
+          href={`/apprendre/articles/${next.article_id}`}
+          kicker={t('learn.article.next')}
+          title={next.title}
+          lang={series?.lang}
+        />
+      ) : null}
+      {article.related.map((link) => (
+        <NextCard
+          key={`${link.type}-${link.id}`}
+          href={relatedPath(link)}
+          kicker={t(relatedKey[link.type])}
+          title={link.title}
+          lang={link.lang}
+        />
+      ))}
+      {near.map((item) => (
+        <NextCard
+          key={item.id}
+          href={`/apprendre/articles/${item.id}`}
+          kicker={t(`kind.${angleOf(item.type)}`)}
+          title={item.title}
+          lang={item.lang}
+        />
+      ))}
+      {/* Opens the question form with this article linked to it. */}
+      <NextCard
+        href={`/solve?link=article:${article.id}`}
+        kicker={t('learn.article.other')}
+        title={t('solve.ask')}
+      />
+    </div>
   );
 }
 
@@ -77,65 +123,80 @@ function Detail({ article }: { article: Article }) {
   const { t, locale } = useI18n();
   // The outline reads the same source as the body, so its links match the heading ids.
   const outline = useOutlineFromMarkdown(article.body_md);
-  const hasOutline = outline.length > 1;
+  const sections = useMemo(() => {
+    const top = Math.min(...outline.map((item) => item.level));
+    return outline.filter((item) => item.level === top);
+  }, [outline]);
+  const series = useSeriesOf(article.id);
+  const hasContents = sections.length > 1;
+  const angle = t(`kind.${angleOf(article.type)}`);
   return (
-    <VStack className="learn-page learn-reading-page" gap={6}>
-      <Breadcrumbs label={t('learn.title')} variant="supporting">
-        <BreadcrumbItem href="/apprendre">{t('learn.title')}</BreadcrumbItem>
-        <BreadcrumbItem isCurrent>{article.title}</BreadcrumbItem>
-      </Breadcrumbs>
-      {/* The article keeps its own language whatever the interface language is; the interface
-          parts inside it say theirs. */}
+    <div className="learn-page">
+      <Trail
+        steps={[
+          { label: t('learn.title'), href: '/apprendre' },
+          { label: angle, href: `/apprendre?type=${article.type}` },
+        ]}
+      />
+      {/* The article keeps its own language whatever the interface language is; the interface parts
+          inside it say theirs. */}
       <article lang={article.lang}>
-        <VStack gap={6}>
-          <header className="learn-art-head">
-            <div className="learn-pills" lang={locale}>
-              <KindBadge kind={article.type} />
-              <LevelBadge level={article.level} />
-              <LangCode lang={article.lang} />
-            </div>
-            <VStack gap={3}>
-              <h1 className="learn-art-title">{article.title}</h1>
-              {article.summary ? <p className="learn-lede">{article.summary}</p> : null}
-            </VStack>
-            <div lang={locale}>
-              <AuthorByline author={article.author} date={article.published_at} />
-            </div>
-          </header>
-          <div className={hasOutline ? 'learn-art-grid learn-has-toc' : 'learn-art-grid'}>
-            <div className="learn-body">
-              {/* Astryx Markdown: raw HTML never becomes elements, unsafe links stay text,
-                  fenced code is a CodeBlock with its copy button. */}
-              <div className="learn-prose">
-                {/* "## Section" is an h2 under the page h1, as the writing hint teaches. */}
-                <Markdown headingLevelStart={1} contentWidth="100%" components={codeParts}>
-                  {article.body_md}
-                </Markdown>
-              </div>
-              <div className="learn-body" lang={locale}>
-                {article.tags.length > 0 ? (
-                  <CodeTags tags={article.tags} label={t('learn.form.tags')} />
-                ) : null}
-                <div>
-                  <Button
-                    variant="primary"
-                    label={t('learn.article.askLesson')}
-                    href={`/solve?link=article:${article.id}`}
-                    icon={<Icon icon={HelpIcon} />}
-                  />
-                </div>
-                {article.related.length > 0 ? <RelatedLinks links={article.related} /> : null}
-              </div>
-            </div>
-            {hasOutline ? (
-              <aside className="learn-toc" lang={locale}>
-                <Outline items={outline} label={t('learn.article.toc')} density="compact" />
-              </aside>
-            ) : null}
+        <header>
+          <Illustration
+            name={article.title}
+            tags={article.tags}
+            kind={angleOf(article.type)}
+            isBanner
+          />
+          <h1>{article.title}</h1>
+          {article.summary ? <p className="learn-lede">{article.summary}</p> : null}
+          <div className="learn-page-meta" lang={locale}>
+            <Meta>
+              <AnglePill type={article.type} />
+              {article.tags.length > 0 ? (
+                <TopicList ids={article.tags} label={t('learn.form.tags')} />
+              ) : null}
+              <AuthorLine author={article.author} />
+              {article.published_at ? <DateText iso={article.published_at} /> : null}
+            </Meta>
           </div>
-        </VStack>
+        </header>
+        <div className={hasContents || series ? 'learn-cols has-aside' : 'learn-cols'}>
+          <div>
+            {/* Astryx Markdown: raw HTML never becomes elements, unsafe links stay text. */}
+            <div className="learn-prose">
+              {/* "## Section" is an h2 under the page h1, as the writing form teaches. */}
+              <Markdown headingLevelStart={1} contentWidth="100%" components={codeParts}>
+                {article.body_md}
+              </Markdown>
+            </div>
+            <div lang={locale}>
+              <div className="learn-after">
+                <ShareLink />
+                <AssistantButton label={t('learn.article.askDjeli')} />
+              </div>
+              <NextReadings article={article} series={series} />
+            </div>
+          </div>
+          {hasContents || series ? (
+            <aside className="learn-aside" lang={locale}>
+              {series ? (
+                <section className="learn-card">
+                  <h2 lang={series.lang}>{series.title}</h2>
+                  <Steps
+                    steps={stepsOf(series)}
+                    lang={series.lang}
+                    label={t('learn.series.steps')}
+                    current={article.id}
+                  />
+                </section>
+              ) : null}
+              {hasContents ? <Contents sections={sections} /> : null}
+            </aside>
+          ) : null}
+        </div>
       </article>
-    </VStack>
+    </div>
   );
 }
 

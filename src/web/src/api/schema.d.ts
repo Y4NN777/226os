@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep an account that is closing */
+        post: operations["cancelAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -166,6 +183,40 @@ export interface paths {
         };
         /** Current account and own profile */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the deletion of the own account */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download what the caller gave and wrote */
+        get: operations["exportMyData"];
         put?: never;
         post?: never;
         delete?: never;
@@ -222,6 +273,65 @@ export interface paths {
         get: operations["getProfile"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How members work, newest first (ADR-0023)
+         * @description A setup belongs to a person. It is shown on their profile, in the people directory and on the page of a project whose repository it names.
+         */
+        get: operations["listSetups"];
+        put?: never;
+        /**
+         * Publish how one works
+         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation only.
+         */
+        post: operations["createSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setups/{setupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One setup with its steps and files */
+        get: operations["getSetup"];
+        put?: never;
+        post?: never;
+        /** Take back a setup one published */
+        delete: operations["deleteSetup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setups/{setupId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a setup to the moderators */
+        post: operations["reportSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -477,6 +587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contribution-needs/{needId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Close or reopen a contribution need */
+        patch: operations["updateContributionNeed"];
+        trace?: never;
+    };
     "/contribution-needs/{needId}/applications": {
         parameters: {
             query?: never;
@@ -598,6 +725,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-messages/{messageId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a message to the moderators */
+        post: operations["reportChannelMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/members": {
         parameters: {
             query?: never;
@@ -678,6 +822,81 @@ export interface paths {
         get: operations["getLearnArticle"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/industry-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent links to posts published elsewhere (ADR-0020)
+         * @description Titles and addresses read from a fixed list of openly licensed feeds, newest first. Never the text, an image or the author. Empty while the feed is switched off.
+         */
+        get: operations["listIndustryLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the pages members recommend (ADR-0020)
+         * @description Each one is a page published elsewhere, with the member's own title and reason, newest first. The server never opens the address.
+         */
+        get: operations["listSharedReadings"];
+        put?: never;
+        /** Recommend a page published elsewhere */
+        post: operations["shareReading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/readings/{readingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a page one recommended */
+        delete: operations["removeSharedReading"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/learn/readings/{readingId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a shared reading to the moderators */
+        post: operations["reportSharedReading"];
         delete?: never;
         options?: never;
         head?: never;
@@ -821,6 +1040,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/moderation/content-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items with an open report, oldest first */
+        get: operations["listContentReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moderation/content-reports/{reportId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a reported item or dismiss its reports (audited) */
+        post: operations["decideContentReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -866,7 +1119,42 @@ export interface components {
             lang: components["schemas"]["Lang"];
         };
         /** @enum {string} */
-        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation";
+        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation" | "reading" | "message" | "setup";
+        /** @enum {string} */
+        ContentReportReason: "spam" | "harassment" | "private_data" | "dangerous" | "other";
+        ContentReportCreate: {
+            reason: components["schemas"]["ContentReportReason"];
+            /** @description An optional sentence for the moderators. */
+            comment?: string;
+        };
+        ContentReportQueue: {
+            items: components["schemas"]["ReportedItem"][];
+        };
+        /** @description One reported item. It names nobody and gives no way to read more. */
+        ReportedItem: {
+            report_id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            target_type: "message" | "reading" | "setup";
+            target_id: components["schemas"]["Uuid"];
+            /** @description The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is left. */
+            text: string;
+            /** @enum {string} */
+            state: "visible" | "hidden" | "gone";
+            report_count: number;
+            /** @description The first 20 reports of the item. */
+            reports: components["schemas"]["ReportedReason"][];
+        };
+        ReportedReason: {
+            reason: components["schemas"]["ContentReportReason"];
+            comment?: string;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        ContentReportDecision: {
+            /** @enum {string} */
+            decision: "hide" | "dismiss";
+            /** @description Kept in the audit log. */
+            reason: string;
+        };
         ModerationReason: {
             reason: string;
         };
@@ -957,10 +1245,23 @@ export interface components {
         ApplicationStatus: "pending" | "accepted" | "declined" | "withdrawn";
         /** @enum {string} */
         NeedStatus: "open" | "filled" | "closed";
+        /**
+         * @description What the contributor should already know.
+         * @enum {string}
+         */
+        NeedLevel: "beginner" | "intermediate" | "advanced";
+        /**
+         * @description Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+         * @enum {string}
+         */
+        NeedTime: "lt2" | "2to5";
         /** @enum {string} */
         ProjectVisibility: "public" | "private";
-        /** @enum {string} */
-        ArticleType: "article" | "tutorial";
+        /**
+         * @description What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+         * @enum {string}
+         */
+        ArticleType: "article" | "tutorial" | "experiment";
         /**
          * @description Publication lifecycle. Only published articles are public; drafts are visible to their author.
          * @enum {string}
@@ -991,7 +1292,7 @@ export interface components {
          * @description Stable machine code; see x-error-catalogue for the status mapping.
          * @enum {string}
          */
-        ErrorCode: "MALFORMED_REQUEST" | "INVALID_CURSOR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "CSRF_FAILED" | "FORBIDDEN" | "EMAIL_NOT_VERIFIED" | "SELF_VOTE_FORBIDDEN" | "REAUTH_REQUIRED" | "NOT_FOUND" | "DUPLICATE_APPLICATION" | "DUPLICATE_REVIEW" | "VOTE_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "STATE_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "VALIDATION_ERROR" | "INVALID_TOKEN" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_GITHUB_URL" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "UPSTREAM_UNAVAILABLE";
+        ErrorCode: "MALFORMED_REQUEST" | "INVALID_CURSOR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "CSRF_FAILED" | "FORBIDDEN" | "EMAIL_NOT_VERIFIED" | "SELF_VOTE_FORBIDDEN" | "REAUTH_REQUIRED" | "ACCOUNT_CLOSING" | "NOT_FOUND" | "DUPLICATE_APPLICATION" | "DUPLICATE_REVIEW" | "VOTE_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "STATE_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "VALIDATION_ERROR" | "INVALID_TOKEN" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_GITHUB_URL" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "UPSTREAM_UNAVAILABLE";
         Violation: {
             /** @description JSON pointer or query parameter name. */
             field: string;
@@ -1078,6 +1379,34 @@ export interface components {
         Me: {
             account: components["schemas"]["Account"];
             profile: components["schemas"]["MyProfile"];
+            /** @description Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password. */
+            account_deletion_open: boolean;
+        };
+        AccountDeletionRequest: {
+            /** Format: password */
+            password: string;
+        };
+        AccountDeletion: {
+            erase_after: components["schemas"]["Timestamp"];
+        };
+        AccountExport: {
+            exported_at: components["schemas"]["Timestamp"];
+            account: components["schemas"]["Account"];
+            profile: components["schemas"]["MyProfile"];
+            /** @description Oldest first. */
+            entries: components["schemas"]["ExportEntry"][];
+            /** @description False when there is more than the list can hold. */
+            complete: boolean;
+        };
+        ExportEntry: {
+            /** @enum {string} */
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report";
+            id: components["schemas"]["Uuid"];
+            created_at: components["schemas"]["Timestamp"];
+            /** @description The fields the caller filled in, by name. */
+            data: {
+                [key: string]: unknown;
+            };
         };
         MyProfile: {
             username: components["schemas"]["Username"];
@@ -1087,15 +1416,18 @@ export interface components {
             country: components["schemas"]["CountryCode"] | null;
             languages: string[];
             github: string | null;
+            /** @description Link of the member's portfolio; null when not given. */
+            portfolio_url: string | null;
             bio: string | null;
             open_to_collab: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
                 languages?: components["schemas"]["FieldVisibility"];
                 skills?: components["schemas"]["FieldVisibility"];
                 github?: components["schemas"]["FieldVisibility"];
+                portfolio?: components["schemas"]["FieldVisibility"];
             };
             profile_visibility: components["schemas"]["ProfileVisibility"];
             /** @description Checklist fields still unset (derived, read-only). */
@@ -1110,15 +1442,18 @@ export interface components {
             country?: components["schemas"]["CountryCode"] | null;
             languages?: string[];
             github?: string | null;
+            /** @description An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it. */
+            portfolio_url?: string | null;
             bio?: string | null;
             open_to_collab?: boolean;
-            /** @description Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public. */
+            /** @description Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing is shown before the member chooses it. Email is never public. */
             field_visibility?: {
                 bio?: components["schemas"]["FieldVisibility"];
                 country?: components["schemas"]["FieldVisibility"];
                 languages?: components["schemas"]["FieldVisibility"];
                 skills?: components["schemas"]["FieldVisibility"];
                 github?: components["schemas"]["FieldVisibility"];
+                portfolio?: components["schemas"]["FieldVisibility"];
             };
             profile_visibility?: components["schemas"]["ProfileVisibility"];
         };
@@ -1131,6 +1466,8 @@ export interface components {
             languages?: string[];
             skills?: components["schemas"]["TagSlug"][];
             github?: string | null;
+            /** @description Link of the member's portfolio, omitted when hidden from this caller or not given. */
+            portfolio_url?: string | null;
             open_to_collab?: boolean;
             profile_visibility: components["schemas"]["ProfileVisibility"];
             joined_at: components["schemas"]["Timestamp"];
@@ -1146,6 +1483,7 @@ export interface components {
         ExternalDeveloper: {
             /** @description GitHub login. */
             login: string;
+            /** @description Always the login, kept for older clients. The real name of a person without an account is neither stored nor returned (ADR-0018). */
             name: string;
             avatar_url: string;
             country: components["schemas"]["CountryCode"];
@@ -1173,11 +1511,14 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /** @description Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019). */
         AuthorRef: {
             id: components["schemas"]["Uuid"];
             username: components["schemas"]["Username"];
             display_name: string;
             country?: components["schemas"]["CountryCode"] | null;
+            /** @description True when the account is closing or deleted; absent otherwise. */
+            deleted?: boolean;
         };
         /** @description Typed contextual link (write side). The server accepts only the source and target pairs it can store; an unsupported pair (for example an article linking to an article) is 422 with the field pointer of the link. */
         LinkRef: {
@@ -1389,10 +1730,16 @@ export interface components {
             /** Format: uri */
             github_url: string;
             description: string;
+            /** @description What the project is for, in one sentence. */
+            summary?: string;
             lang: components["schemas"]["Lang"];
             technologies: components["schemas"]["TagSlug"][];
             visibility: components["schemas"]["ProjectVisibility"];
             owner: components["schemas"]["AuthorRef"];
+            /** @description The first members of the team, without the owner, who chose to be listed and whose profile the caller may open. */
+            team?: components["schemas"]["AuthorRef"][];
+            /** @description How many members the rule of team lets this caller see. It never hints at the others. */
+            team_count?: number;
             open_needs_count: number;
             stage: components["schemas"]["ProjectStage"];
             /** @description SPDX license identifier; null when not declared. */
@@ -1442,6 +1789,10 @@ export interface components {
             lang: components["schemas"]["Lang"];
             skills: components["schemas"]["TagSlug"][];
             status: components["schemas"]["NeedStatus"];
+            /** @description Null for a need published before the level was asked. */
+            level: components["schemas"]["NeedLevel"] | null;
+            /** @description Null for a need published before the time was asked. */
+            time_commitment: components["schemas"]["NeedTime"] | null;
             /** @description The authenticated caller's own application to this need, or null (no application, or anonymous). Other applicants are never exposed here. */
             viewer_application: components["schemas"]["ViewerApplication"] | null;
             created_at: components["schemas"]["Timestamp"];
@@ -1451,11 +1802,17 @@ export interface components {
             id: components["schemas"]["Uuid"];
             status: components["schemas"]["ApplicationStatus"];
         };
+        /** @description level and time_commitment go together; one without the other is a 422. */
         NeedCreate: {
             title: string;
             description: string;
             lang: components["schemas"]["Lang"];
             skills: components["schemas"]["TagSlug"][];
+            level?: components["schemas"]["NeedLevel"];
+            time_commitment?: components["schemas"]["NeedTime"];
+        };
+        NeedUpdate: {
+            status: components["schemas"]["NeedStatus"];
         };
         NeedPage: {
             items: components["schemas"]["ContributionNeed"][];
@@ -1540,6 +1897,8 @@ export interface components {
             author_role: components["schemas"]["TeamRole"] | null;
             /** @description Markdown. */
             body: string;
+            /** @description True when a moderator hid the message; only its author still receives it. Absent otherwise. */
+            hidden?: boolean;
             created_at: components["schemas"]["Timestamp"];
         };
         /** @description A message. */
@@ -1660,6 +2019,154 @@ export interface components {
             lessons: components["schemas"]["Lesson"][];
             related: components["schemas"]["RelatedLink"][];
             published_at: components["schemas"]["Timestamp"];
+        };
+        /**
+         * @description The field a link belongs to.
+         * @enum {string}
+         */
+        IndustryTheme: "africa" | "ai" | "data" | "web" | "mobile" | "embedded" | "blockchain" | "security" | "infrastructure" | "open-source" | "tools";
+        IndustryLink: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * Format: uri
+             * @description Address of the post on the site of its source, without tracking parameters.
+             */
+            url: string;
+            /** @description Plain text, in the language of the source. */
+            title: string;
+            /** @description Name of the site that published it. */
+            source: string;
+            /** @description The permission the source gives, to show beside the link. */
+            license: {
+                name: string;
+                /** Format: uri */
+                url: string;
+            };
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+            published_at: components["schemas"]["Timestamp"];
+        };
+        IndustryLinkPage: {
+            items: components["schemas"]["IndustryLink"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+            /** @description The themes that have a link now, whatever the filter, in display order. */
+            themes: components["schemas"]["IndustryTheme"][];
+        };
+        /**
+         * @description A field of work, the same eight as on the home page.
+         * @enum {string}
+         */
+        Profession: "ai" | "data" | "blockchain" | "web" | "mobile" | "embedded" | "security" | "infrastructure";
+        /** @enum {string} */
+        SetupSource: "github" | "files" | "text";
+        /**
+         * @description What a file is for, computed by the server from its path.
+         * @enum {string}
+         */
+        SetupFileKind: "agents" | "skills" | "rules" | "hooks" | "mcp" | "commands" | "other";
+        /** @description How many files of each kind; all zero for a github source, which the server does not read. */
+        SetupPieces: {
+            agents: number;
+            skills: number;
+            rules: number;
+            hooks: number;
+            mcp: number;
+            commands: number;
+        };
+        /** @description How a member works, as a list shows it. */
+        SetupSummary: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            summary: string;
+            author: components["schemas"]["AuthorRef"];
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            pieces: components["schemas"]["SetupPieces"];
+            source: components["schemas"]["SetupSource"];
+            /** @description A repository of github.com, or one of its folders. Never opened by the server. */
+            github_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        SetupFile: {
+            path: string;
+            kind: components["schemas"]["SetupFileKind"];
+            /** @description Untrusted text, to show as it is. */
+            content: string;
+        };
+        /** @description A setup with its steps and files. A text source has its text as one file named AGENTS.md. */
+        Setup: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            summary: string;
+            author: components["schemas"]["AuthorRef"];
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            pieces: components["schemas"]["SetupPieces"];
+            source: components["schemas"]["SetupSource"];
+            /** @description A repository of github.com, or one of its folders. Never opened by the server. */
+            github_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            steps: string[];
+            /** @description What broke, in the words of the member. */
+            lesson: string | null;
+            files: components["schemas"]["SetupFile"][];
+            file_count: number;
+        };
+        SetupFileCreate: {
+            /** @description Relative, with "/" between its parts, without "." or ".." parts; unique in the setup. */
+            path: string;
+            /** @description UTF-8 text, 200 000 bytes at most. */
+            content: string;
+        };
+        SetupCreate: {
+            title: string;
+            /** @description What it changes for the member. */
+            summary: string;
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            steps?: string[];
+            lesson?: string;
+            source: components["schemas"]["SetupSource"];
+            /** @description https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source. */
+            github_url?: string;
+            /** @description Required for a files source, refused for another one. 2 000 000 bytes of content in all. */
+            files?: components["schemas"]["SetupFileCreate"][];
+            /** @description For a text source only. Required unless there are at least two steps. */
+            text?: string;
+        };
+        SetupPage: {
+            items: components["schemas"]["SetupSummary"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
+        /** @description A page published elsewhere that a member recommends. Title and reason are the member's words. */
+        SharedReading: {
+            id: components["schemas"]["Uuid"];
+            /** Format: uri */
+            url: string;
+            /** @description Domain name of the address, to show before anybody follows it. */
+            host: string;
+            title: string;
+            reason: string;
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+            shared_by: components["schemas"]["AuthorRef"];
+            created_at: components["schemas"]["Timestamp"];
+        };
+        SharedReadingCreate: {
+            /** @description https address on a domain name. Tracking parameters are removed; the server never opens it. */
+            url: string;
+            title: string;
+            /** @description Why it is worth reading, in the member's own words. */
+            reason: string;
+            lang: components["schemas"]["Lang"];
+            theme: components["schemas"]["IndustryTheme"];
+        };
+        SharedReadingPage: {
+            items: components["schemas"]["SharedReading"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
         };
         SeriesPage: {
             items: components["schemas"]["SeriesSummary"][];
@@ -2235,6 +2742,37 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    cancelAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is active again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2256,6 +2794,63 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted. The account is closing; an e-mail gives the date. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's data, as a file to save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     updateMyProfile: {
@@ -2349,6 +2944,166 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listSetups: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Keep the setups of this username (profile visibility applies; hidden means no match). */
+                author?: components["schemas"]["Username"];
+                /** @description Keep the setups that name this GitHub repository, as owner/name; case is ignored. */
+                repository?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of setups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createSetup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description Canonical URL of the created resource. */
+                    Location?: string;
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    "Idempotency-Body-Omitted": components["headers"]["IdempotencyBodyOmitted"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reportSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Reported */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
@@ -3138,6 +3893,42 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    updateContributionNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description needId (UUID). */
+                needId: components["parameters"]["NeedId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated need */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionNeed"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     createApplication: {
         parameters: {
             query?: never;
@@ -3457,6 +4248,41 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    reportChannelMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description messageId (UUID). */
+                messageId: components["parameters"]["MessageId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Reported */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listProjectMembers: {
         parameters: {
             query?: never;
@@ -3645,6 +4471,164 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listIndustryLinks: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                theme?: components["schemas"]["IndustryTheme"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndustryLinkPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listSharedReadings: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                theme?: components["schemas"]["IndustryTheme"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of recommended pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReadingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    shareReading: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedReadingCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    "Idempotency-Body-Omitted": components["headers"]["IdempotencyBodyOmitted"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedReading"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    removeSharedReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description readingId (UUID). */
+                readingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reportSharedReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description readingId (UUID). */
+                readingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Reported */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
@@ -3941,6 +4925,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorReport"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listContentReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 50 items; deciding on them brings the next ones. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentReportQueue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    decideContentReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description reportId (UUID). */
+                reportId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentReportDecision"];
+            };
+        };
+        responses: {
+            /** @description Done; an audit_log row was written in the same transaction. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

@@ -37,6 +37,7 @@ func TestBuildRoutesDelegateOnlyWhenWired(t *testing.T) {
 		"createContributionNeed": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.CreateContributionNeed(w, r, id, apigen.CreateContributionNeedParams{})
 		},
+		"updateContributionNeed": func(s *Server, w http.ResponseWriter, r *http.Request) { s.UpdateContributionNeed(w, r, id) },
 		"createApplication": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.CreateApplication(w, r, id, apigen.CreateApplicationParams{})
 		},

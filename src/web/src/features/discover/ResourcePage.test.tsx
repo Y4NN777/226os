@@ -62,12 +62,15 @@ describe('ResourcePage', () => {
     routes();
     await renderApp(`/discover/${id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Wave Pay' })).toBeInTheDocument();
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
+    expect(within(trail).getByRole('link', { name: 'Découvrir' })).toHaveAttribute(
+      'href',
+      '/discover',
+    );
     expect(screen.getByText('Encaissement mobile money.')).toBeInTheDocument();
-    // Coverage lists each country as its code then its name, as in the prototype.
-    const coverage = screen.getByRole('region', { name: 'Couverture' });
-    expect(within(coverage).getByText('SN')).toBeInTheDocument();
-    expect(within(coverage).getByText('Sénégal')).toBeInTheDocument();
-    expect(within(coverage).getByText('Côte d’Ivoire')).toBeInTheDocument();
+    const facts = screen.getByRole('region', { name: 'Repères' });
+    expect(within(facts).getByText('Sénégal, Côte d’Ivoire')).toBeInTheDocument();
+    expect(within(facts).getByText('API')).toBeInTheDocument();
     expect(screen.getByText('français, anglais')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Exemple SA/ })).toHaveAttribute(
       'href',
@@ -82,45 +85,48 @@ describe('ResourcePage', () => {
       'href',
       'https://docs.provider.example/',
     );
-    const limits = screen.getByRole('list', { name: 'Limites connues' });
+    const limits = screen.getByRole('list', { name: 'À savoir' });
     expect(within(limits).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByText(/Vérifié le 10 nov/)).toBeInTheDocument();
+    // The API holds no example code, so no empty frame announces one.
+    expect(screen.queryByText('Premier appel')).not.toBeInTheDocument();
   });
 
-  it('heads the page like the prototype: kind and category, provider, status pill and dates, actions', async () => {
+  it('heads the page with the tile, the publisher, the category and the status; dates sit in the facts', async () => {
     setLanguages(['fr-FR']);
     routes({
       [`GET /resources/${id}`]: () =>
-        jsonResponse({ ...detail, category: 'mobile-money', updated_at: '2026-11-12T09:00:00Z' }),
+        jsonResponse({
+          ...detail,
+          provenance: 'demo',
+          category: 'mobile-money',
+          updated_at: '2026-11-12T09:00:00Z',
+        }),
     });
     await renderApp(`/discover/${id}`);
     const header = (
       await screen.findByRole('heading', { level: 1, name: 'Wave Pay' })
     ).closest<HTMLElement>('.ui-page-header');
     if (header === null) throw new Error('the title is not inside the page header');
-    expect(within(header).getByText('API · Paiements Mobile Money')).toBeInTheDocument();
+    expect(header.querySelector('.discover-tile svg')).not.toBeNull();
+    expect(within(header).getByText('Paiements Mobile Money')).toBeInTheDocument();
     expect(within(header).getByText('Vérifié')).toBeInTheDocument();
-    expect(within(header).getByText('Vérifié le 10 nov. 2026')).toBeInTheDocument();
-    expect(within(header).getByText('Mis à jour le 12 nov. 2026')).toBeInTheDocument();
+    expect(within(header).getByText('Démo')).toBeInTheDocument();
     expect(within(header).getByRole('link', { name: /Lire la documentation/ })).toBeInTheDocument();
-    expect(within(header).getByRole('button', { name: 'Signaler une erreur' })).toHaveAttribute(
+    expect(within(header).queryByRole('navigation')).not.toBeInTheDocument();
+    const facts = screen.getByRole('region', { name: 'Repères' });
+    expect(within(facts).getByText('12 nov. 2026')).toBeInTheDocument();
+    expect(within(facts).getByText('10 nov. 2026')).toBeInTheDocument();
+    expect(within(facts).getByRole('button', { name: 'Signaler une erreur' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
-    const crumbs = within(header).getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByRole('link', { name: 'Découvrir' })).toHaveAttribute(
-      'href',
-      '/discover',
-    );
-    expect(within(crumbs).getByText('Wave Pay')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows each related link as a tile with its kind outside the link name', async () => {
+  it('shows each related link with its kind as a pill, outside the link name', async () => {
     setLanguages(['fr-FR']);
     routes();
     await renderApp(`/discover/${id}`);
-    const related = await screen.findByRole('region', { name: 'Contenus liés' });
+    const related = await screen.findByRole('region', { name: 'À voir aussi' });
     const question = within(related).getByRole('link', { name: 'Webhook non reçu' });
     expect(rowOf(question)).toHaveTextContent('Question');
   });
@@ -198,7 +204,7 @@ describe('ResourcePage', () => {
     expect(await screen.findByRole('link', { name: /Grille tarifaire/ })).toBeInTheDocument();
   });
 
-  it('has a way back to the catalogue and omits empty sections', async () => {
+  it('omits empty sections', async () => {
     setLanguages(['fr-FR']);
     const bare = resource({
       id,
@@ -209,14 +215,11 @@ describe('ResourcePage', () => {
     routes({ [`GET /resources/${id}`]: () => jsonResponse(bare) });
     await renderApp(`/discover/${id}`);
     await screen.findByRole('heading', { level: 1, name: 'Nu' });
-    expect(
-      within(screen.getByRole('main')).getByRole('link', { name: 'Découvrir' }),
-    ).toHaveAttribute('href', '/discover');
     expect(screen.getByText('Sans Site')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Sans Site/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Non précisé')).toBeInTheDocument();
-    expect(screen.queryByText('Limites connues')).not.toBeInTheDocument();
-    expect(screen.queryByText('Contenus liés')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pays')).not.toBeInTheDocument();
+    expect(screen.queryByText('À savoir')).not.toBeInTheDocument();
+    expect(screen.queryByText('À voir aussi')).not.toBeInTheDocument();
     expect(screen.queryByText('SDK officiels')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Lire la documentation/ })).not.toBeInTheDocument();
   });
@@ -255,11 +258,10 @@ describe('ResourcePage', () => {
     routes();
     await renderApp(`/discover/${id}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Wave Pay' })).toBeInTheDocument();
-    expect(screen.getByText('Senegal')).toBeInTheDocument();
-    expect(screen.getByText('Côte d’Ivoire')).toBeInTheDocument();
+    expect(screen.getByText('Senegal, Côte d’Ivoire')).toBeInTheDocument();
     expect(screen.getByText('French, English')).toBeInTheDocument();
     expect(await screen.findByText('Official documentation')).toBeInTheDocument();
-    expect(screen.getByText(/Verified on Nov 10, 2026/)).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Known limitations' })).toBeInTheDocument();
+    expect(screen.getByText('Last update')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Good to know' })).toBeInTheDocument();
   });
 });

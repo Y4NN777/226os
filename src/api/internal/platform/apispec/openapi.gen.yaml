@@ -124,7 +124,8 @@ paths:
         allow: anonymous
         matrix: POST /sessions
         notes: Generic INVALID_CREDENTIALS for unknown email or wrong password (equal timing class). Rotates session
-          id; sets HttpOnly cookie; returns a fresh CSRF token. Rate-limited, fail closed.
+          id; sets HttpOnly cookie; returns a fresh CSRF token. Rate-limited, fail closed. An account that is closing
+          answers 403 ACCOUNT_CLOSING to the right password only, and stays closing (ADR-0019).
       security:
       - csrfToken: []
       requestBody:
@@ -371,6 +372,47 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /auth/deletion/cancel:
+    post:
+      operationId: cancelAccountDeletion
+      tags:
+      - auth
+      summary: Keep an account that is closing
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: anonymous
+        notes: 'ADR-0019. Makes a closing account active again; the caller then signs in. Same INVALID_CREDENTIALS for an unknown
+          e-mail, a wrong password and an account that is not closing. Shares the sign-in limits, fail closed.'
+      security:
+      - csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '204':
+          description: The account is active again.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /me:
     get:
       operationId: getMe
@@ -399,6 +441,85 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/deletion:
+    post:
+      operationId: requestAccountDeletion
+      tags:
+      - me
+      summary: Ask for the deletion of the own account
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own account only)
+        matrix: POST /me/deletion
+        notes: 'ADR-0019. The current password is checked again (422 on /password when wrong). Every session ends, the cookie
+          is cleared and the person is hidden at once; the erasure is final at erase_after, 14 days later. 5 tries per 15
+          minutes per account, in a bucket apart from sign-in. 503 while account deletion is switched off.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+      responses:
+        '202':
+          description: Accepted. The account is closing; an e-mail gives the date.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /me/export:
+    get:
+      operationId: exportMyData
+      tags:
+      - me
+      summary: Download what the caller gave and wrote
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own account only)
+        matrix: GET /me/export
+        notes: 'ADR-0019. Subject from the session only. Never cached, 3 per hour per account. No name or text of another person,
+          no password hash, token or network address.'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: The caller's data, as a file to save.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /me/profile:
     patch:
       operationId: updateMyProfile
@@ -549,6 +670,244 @@ paths:
                 $ref: '#/components/schemas/PublicProfile'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /setups:
+    get:
+      operationId: listSetups
+      tags:
+      - profiles
+      summary: How members work, newest first (ADR-0023)
+      description: A setup belongs to a person. It is shown on their profile, in the people directory and on the page of a
+        project whose repository it names.
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /setups
+        notes: Published setups whose author has an active account and a profile the caller may read (public; members for a
+          member; one's own). An unknown or hidden author gives an empty page, never a 404. One hidden by a moderator is
+          never listed. The cursor is bound to the filters.
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: author
+        in: query
+        description: Keep the setups of this username (profile visibility applies; hidden means no match).
+        schema:
+          $ref: '#/components/schemas/Username'
+      - name: repository
+        in: query
+        description: Keep the setups that name this GitHub repository, as owner/name; case is ignored.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$
+          maxLength: 140
+      responses:
+        '200':
+          description: Page of setups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createSetup
+      tags:
+      - profiles
+      summary: Publish how one works
+      description: The browser reads the folder or the archive and sends text files only. The server never receives an
+        archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation
+        only.
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: member
+        matrix: POST /setups
+        notes: Verified email. 20 tries an hour, and 10 kept per member, then 409 STATE_CONFLICT. A private file name, a path that
+          leaves the folder, a content that is not text and anything that looks like a key or a password answer 422; the
+          violation points at the field or the file, detail gives the path of the first file, never the value found.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetupCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              description: Canonical URL of the created resource.
+              schema:
+                type: string
+                format: uri-reference
+                maxLength: 512
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            Idempotency-Body-Omitted:
+              $ref: '#/components/headers/IdempotencyBodyOmitted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /setups/{setupId}:
+    get:
+      operationId: getSetup
+      tags:
+      - profiles
+      summary: One setup with its steps and files
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: anonymous|member
+        matrix: GET /setups/{id}
+        notes: Same rule as listSetups. Unknown, hidden by a moderator, or of a person the caller may not see, the same 404.
+          Files are inert text.
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The setup
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteSetup
+      tags:
+      - profiles
+      summary: Take back a setup one published
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: author
+        matrix: DELETE /setups/{id}
+        notes: Its author only; anybody else, moderator included, gets the 404 of an unknown setup. Its files are deleted.
+          Moderators hide it through /moderation.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /setups/{setupId}/reports:
+    post:
+      operationId: reportSetup
+      tags:
+      - profiles
+      summary: Report a setup to the moderators
+      x-priority: P1
+      x-spec:
+      - US-CONNECT-001
+      x-authz:
+        allow: member
+        matrix: POST /setups/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: setupId
+        in: path
+        required: true
+        description: setupId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -1656,6 +2015,57 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /contribution-needs/{needId}:
+    patch:
+      operationId: updateContributionNeed
+      tags:
+      - projects
+      summary: Close or reopen a contribution need
+      x-priority: P0
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: owner
+        matrix: PATCH /contribution-needs/{id}
+        non_owner: 403 if public, 404 if private
+        notes: 'Sets the state of a need: filled (somebody was found), closed (no longer needed) or open again. Setting
+          the current state answers 200 and changes nothing. A need that is not open takes no application; the ones already
+          received stay as they are.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/NeedId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NeedUpdate'
+      responses:
+        '200':
+          description: Updated need
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContributionNeed'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /contribution-needs/{needId}/applications:
     post:
       operationId: createApplication
@@ -2070,6 +2480,53 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /channel-messages/{messageId}/reports:
+    post:
+      operationId: reportChannelMessage
+      tags:
+      - projects
+      summary: Report a message to the moderators
+      x-priority: P0
+      x-spec:
+      - US-COLLAB-001
+      x-authz:
+        allow: member
+        matrix: POST /channel-messages/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /projects/{projectId}/members:
     get:
       operationId: listProjectMembers
@@ -2316,6 +2773,220 @@ paths:
                 $ref: '#/components/schemas/Article'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/industry-links:
+    get:
+      operationId: listIndustryLinks
+      tags:
+      - learn
+      summary: List recent links to posts published elsewhere (ADR-0020)
+      description: Titles and addresses read from a fixed list of openly licensed feeds, newest first. Never the text,
+        an image or the author. Empty while the feed is switched off.
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: anonymous|member
+        notes: Public. Holds nothing about a person, and nothing is recorded about the reader.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: theme
+        in: query
+        schema:
+          $ref: '#/components/schemas/IndustryTheme'
+      responses:
+        '200':
+          description: Page of links
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndustryLinkPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/readings:
+    get:
+      operationId: listSharedReadings
+      tags:
+      - learn
+      summary: List the pages members recommend (ADR-0020)
+      description: Each one is a page published elsewhere, with the member's own title and reason, newest first. The
+        server never opens the address.
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: anonymous|member
+        notes: Public. The byline follows the rule of an article; one hidden by a moderator is never listed.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: theme
+        in: query
+        schema:
+          $ref: '#/components/schemas/IndustryTheme'
+      responses:
+        '200':
+          description: Page of recommended pages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedReadingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: shareReading
+      tags:
+      - learn
+      summary: Recommend a page published elsewhere
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: member
+        matrix: POST /learn/readings
+        notes: Verified email. 5 a day per member. An address that is already there answers 409 STATE_CONFLICT on /url,
+          whoever shared it; the first one stays.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedReadingCreate'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            Idempotency-Body-Omitted:
+              $ref: '#/components/headers/IdempotencyBodyOmitted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedReading'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/readings/{readingId}:
+    delete:
+      operationId: removeSharedReading
+      tags:
+      - learn
+      summary: Take back a page one recommended
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: author
+        matrix: DELETE /learn/readings/{id}
+        notes: The member who shared it only; somebody else's is 403, an unknown or hidden one 404. Its texts are
+          deleted. Moderators hide it through /moderation.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: readingId
+        in: path
+        required: true
+        description: readingId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /learn/readings/{readingId}/reports:
+    post:
+      operationId: reportSharedReading
+      tags:
+      - learn
+      summary: Report a shared reading to the moderators
+      x-priority: P0
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: member
+        matrix: POST /learn/readings/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404,
+          a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: readingId
+        in: path
+        required: true
+        description: readingId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -2732,6 +3403,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /moderation/content-reports:
+    get:
+      operationId: listContentReports
+      tags:
+      - moderation
+      summary: Items with an open report, oldest first
+      x-priority: P0
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: moderator
+        matrix: GET /moderation/content-reports
+        non_moderator: 403
+        notes: Only the reported text, its reasons and its state; never the reporter, the author, the project or the channel
+          (ADR-0021). Reports about the moderator's own items are left out.
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: At most 50 items; deciding on them brings the next ones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentReportQueue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /moderation/content-reports/{reportId}/decision:
+    post:
+      operationId: decideContentReport
+      tags:
+      - moderation
+      summary: Hide a reported item or dismiss its reports (audited)
+      x-priority: P0
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: moderator
+        matrix: POST /moderation/content-reports/{id}/decision
+        non_moderator: 403
+        notes: Closes every open report of the item, with the audit row in the same transaction. The moderator's own item is
+          403; a report already closed, or hiding an item that is gone or hidden, 409.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: reportId
+        in: path
+        required: true
+        description: reportId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportDecision'
+      responses:
+        '204':
+          description: Done; an audit_log row was written in the same transaction.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -3213,6 +3969,113 @@ components:
       - project
       - article
       - relation
+      - reading
+      - message
+      - setup
+    ContentReportReason:
+      type: string
+      enum:
+      - spam
+      - harassment
+      - private_data
+      - dangerous
+      - other
+    ContentReportCreate:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          $ref: '#/components/schemas/ContentReportReason'
+        comment:
+          type: string
+          maxLength: 500
+          description: An optional sentence for the moderators.
+      additionalProperties: false
+    ContentReportQueue:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ReportedItem'
+      additionalProperties: false
+    ReportedItem:
+      type: object
+      description: One reported item. It names nobody and gives no way to read more.
+      required:
+      - report_id
+      - target_type
+      - target_id
+      - text
+      - state
+      - report_count
+      - reports
+      properties:
+        report_id:
+          $ref: '#/components/schemas/Uuid'
+        target_type:
+          type: string
+          enum:
+          - message
+          - reading
+          - setup
+        target_id:
+          $ref: '#/components/schemas/Uuid'
+        text:
+          type: string
+          description: The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is
+            left.
+        state:
+          type: string
+          enum:
+          - visible
+          - hidden
+          - gone
+        report_count:
+          type: integer
+          minimum: 1
+        reports:
+          type: array
+          description: The first 20 reports of the item.
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ReportedReason'
+      additionalProperties: false
+    ReportedReason:
+      type: object
+      required:
+      - reason
+      - created_at
+      properties:
+        reason:
+          $ref: '#/components/schemas/ContentReportReason'
+        comment:
+          type: string
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    ContentReportDecision:
+      type: object
+      required:
+      - decision
+      - reason
+      properties:
+        decision:
+          type: string
+          enum:
+          - hide
+          - dismiss
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Kept in the audit log.
+      additionalProperties: false
     ModerationReason:
       type: object
       required:
@@ -3392,6 +4255,19 @@ components:
       - open
       - filled
       - closed
+    NeedLevel:
+      type: string
+      description: What the contributor should already know.
+      enum:
+      - beginner
+      - intermediate
+      - advanced
+    NeedTime:
+      type: string
+      description: 'Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.'
+      enum:
+      - lt2
+      - 2to5
     ProjectVisibility:
       type: string
       enum:
@@ -3402,6 +4278,8 @@ components:
       enum:
       - article
       - tutorial
+      - experiment
+      description: 'What the reader does with it: article to understand, tutorial to build, experiment to try and measure.'
     ArticleStatus:
       type: string
       enum:
@@ -3474,6 +4352,7 @@ components:
       - EMAIL_NOT_VERIFIED
       - SELF_VOTE_FORBIDDEN
       - REAUTH_REQUIRED
+      - ACCOUNT_CLOSING
       - NOT_FOUND
       - DUPLICATE_APPLICATION
       - DUPLICATE_REVIEW
@@ -3501,6 +4380,7 @@ components:
         EMAIL_NOT_VERIFIED: 403
         SELF_VOTE_FORBIDDEN: 403
         REAUTH_REQUIRED: 403
+        ACCOUNT_CLOSING: 403
         NOT_FOUND: 404
         DUPLICATE_APPLICATION: 409
         DUPLICATE_REVIEW: 409
@@ -3773,11 +4653,94 @@ components:
       required:
       - account
       - profile
+      - account_deletion_open
       properties:
         account:
           $ref: '#/components/schemas/Account'
         profile:
           $ref: '#/components/schemas/MyProfile'
+        account_deletion_open:
+          type: boolean
+          description: Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
+      additionalProperties: false
+    AccountDeletionRequest:
+      type: object
+      required:
+      - password
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          format: password
+          writeOnly: true
+      additionalProperties: false
+    AccountDeletion:
+      type: object
+      required:
+      - erase_after
+      properties:
+        erase_after:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    AccountExport:
+      type: object
+      required:
+      - exported_at
+      - account
+      - profile
+      - entries
+      - complete
+      properties:
+        exported_at:
+          $ref: '#/components/schemas/Timestamp'
+        account:
+          $ref: '#/components/schemas/Account'
+        profile:
+          $ref: '#/components/schemas/MyProfile'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportEntry'
+          maxItems: 10000
+          description: Oldest first.
+        complete:
+          type: boolean
+          description: False when there is more than the list can hold.
+      additionalProperties: false
+    ExportEntry:
+      type: object
+      required:
+      - kind
+      - id
+      - created_at
+      - data
+      properties:
+        kind:
+          type: string
+          enum:
+          - question
+          - answer
+          - vote
+          - article
+          - series
+          - project
+          - contribution_need
+          - application
+          - membership
+          - message
+          - reading
+          - setup
+          - error_report
+          - content_report
+        id:
+          $ref: '#/components/schemas/Uuid'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        data:
+          type: object
+          description: The fields the caller filled in, by name.
+          additionalProperties: true
       additionalProperties: false
     MyProfile:
       type: object
@@ -3789,6 +4752,7 @@ components:
       - country
       - languages
       - github
+      - portfolio_url
       - bio
       - open_to_collab
       - field_visibility
@@ -3833,6 +4797,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio; null when not given."
         bio:
           type:
           - string
@@ -3842,8 +4812,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing
+            is shown before the member chooses it. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3854,6 +4824,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3908,6 +4880,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it."
         bio:
           type:
           - string
@@ -3917,8 +4895,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and
-            open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing
+            is shown before the member chooses it. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -3929,6 +4907,8 @@ components:
             skills:
               $ref: '#/components/schemas/FieldVisibility'
             github:
+              $ref: '#/components/schemas/FieldVisibility'
+            portfolio:
               $ref: '#/components/schemas/FieldVisibility'
           additionalProperties: false
         profile_visibility:
@@ -3982,6 +4962,12 @@ components:
             pattern: ^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$
             description: GitHub username.
           - type: 'null'
+        portfolio_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+          description: "Link of the member's portfolio, omitted when hidden from this caller or not given."
         open_to_collab:
           type: boolean
         profile_visibility:
@@ -4034,6 +5020,8 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          description: Always the login, kept for older clients. The real name of a person without an account is
+            neither stored nor returned (ADR-0018).
         avatar_url:
           type: string
           maxLength: 500
@@ -4126,6 +5114,8 @@ components:
       additionalProperties: false
     AuthorRef:
       type: object
+      description: 'Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the
+        names are the same for everybody: show the text without a link (ADR-0019).'
       required:
       - id
       - username
@@ -4143,6 +5133,9 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CountryCode'
           - type: 'null'
+        deleted:
+          type: boolean
+          description: True when the account is closing or deleted; absent otherwise.
       additionalProperties: false
     LinkRef:
       type: object
@@ -4874,6 +5867,11 @@ components:
           type: string
           minLength: 0
           maxLength: 1000
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: What the project is for, in one sentence.
         lang:
           $ref: '#/components/schemas/Lang'
         technologies:
@@ -4885,6 +5883,16 @@ components:
           $ref: '#/components/schemas/ProjectVisibility'
         owner:
           $ref: '#/components/schemas/AuthorRef'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorRef'
+          maxItems: 3
+          description: The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+        team_count:
+          type: integer
+          minimum: 0
+          description: How many members the rule of team lets this caller see. It never hints at the others.
         open_needs_count:
           type: integer
           minimum: 0
@@ -5013,6 +6021,8 @@ components:
       - lang
       - skills
       - status
+      - level
+      - time_commitment
       - viewer_application
       - created_at
       properties:
@@ -5038,6 +6048,16 @@ components:
           uniqueItems: true
         status:
           $ref: '#/components/schemas/NeedStatus'
+        level:
+          description: Null for a need published before the level was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedLevel'
+          - type: 'null'
+        time_commitment:
+          description: Null for a need published before the time was asked.
+          anyOf:
+          - $ref: '#/components/schemas/NeedTime'
+          - type: 'null'
         viewer_application:
           description: The authenticated caller's own application to this need, or null (no application, or
             anonymous). Other applicants are never exposed here.
@@ -5061,6 +6081,7 @@ components:
       additionalProperties: false
     NeedCreate:
       type: object
+      description: level and time_commitment go together; one without the other is a 422.
       required:
       - title
       - description
@@ -5084,6 +6105,18 @@ components:
           maxItems: 10
           uniqueItems: true
           minItems: 1
+        level:
+          $ref: '#/components/schemas/NeedLevel'
+        time_commitment:
+          $ref: '#/components/schemas/NeedTime'
+      additionalProperties: false
+    NeedUpdate:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          $ref: '#/components/schemas/NeedStatus'
       additionalProperties: false
     NeedPage:
       type: object
@@ -5319,6 +6352,9 @@ components:
           minLength: 1
           maxLength: 4000
           description: Markdown.
+        hidden:
+          type: boolean
+          description: True when a moderator hid the message; only its author still receives it. Absent otherwise.
         created_at:
           $ref: '#/components/schemas/Timestamp'
       additionalProperties: false
@@ -5717,6 +6753,500 @@ components:
           maxItems: 20
         published_at:
           $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    IndustryTheme:
+      type: string
+      description: The field a link belongs to.
+      enum:
+      - africa
+      - ai
+      - data
+      - web
+      - mobile
+      - embedded
+      - blockchain
+      - security
+      - infrastructure
+      - open-source
+      - tools
+      x-enum-varnames:
+      - IndustryThemeAfrica
+      - IndustryThemeAi
+      - IndustryThemeData
+      - IndustryThemeWeb
+      - IndustryThemeMobile
+      - IndustryThemeEmbedded
+      - IndustryThemeBlockchain
+      - IndustryThemeSecurity
+      - IndustryThemeInfrastructure
+      - IndustryThemeOpenSource
+      - IndustryThemeTools
+    IndustryLink:
+      type: object
+      required:
+      - id
+      - url
+      - title
+      - source
+      - license
+      - lang
+      - theme
+      - published_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+          description: Address of the post on the site of its source, without tracking parameters.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Plain text, in the language of the source.
+        source:
+          type: string
+          description: Name of the site that published it.
+        license:
+          type: object
+          description: The permission the source gives, to show beside the link.
+          required:
+          - name
+          - url
+          properties:
+            name:
+              type: string
+            url:
+              type: string
+              format: uri
+          additionalProperties: false
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+        published_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    IndustryLinkPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - themes
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndustryLink'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+        themes:
+          type: array
+          description: The themes that have a link now, whatever the filter, in display order.
+          items:
+            $ref: '#/components/schemas/IndustryTheme'
+          maxItems: 11
+      additionalProperties: false
+    Profession:
+      type: string
+      description: A field of work, the same eight as on the home page.
+      enum:
+      - ai
+      - data
+      - blockchain
+      - web
+      - mobile
+      - embedded
+      - security
+      - infrastructure
+      x-enum-varnames:
+      - ProfessionAI
+      - ProfessionData
+      - ProfessionBlockchain
+      - ProfessionWeb
+      - ProfessionMobile
+      - ProfessionEmbedded
+      - ProfessionSecurity
+      - ProfessionInfrastructure
+    SetupSource:
+      type: string
+      enum:
+      - github
+      - files
+      - text
+    SetupFileKind:
+      type: string
+      description: What a file is for, computed by the server from its path.
+      enum:
+      - agents
+      - skills
+      - rules
+      - hooks
+      - mcp
+      - commands
+      - other
+    SetupPieces:
+      type: object
+      description: How many files of each kind; all zero for a github source, which the server does not read.
+      required:
+      - agents
+      - skills
+      - rules
+      - hooks
+      - mcp
+      - commands
+      properties:
+        agents:
+          type: integer
+          minimum: 0
+        skills:
+          type: integer
+          minimum: 0
+        rules:
+          type: integer
+          minimum: 0
+        hooks:
+          type: integer
+          minimum: 0
+        mcp:
+          type: integer
+          minimum: 0
+        commands:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    SetupSummary:
+      type: object
+      description: How a member works, as a list shows it.
+      required:
+      - id
+      - title
+      - summary
+      - author
+      - professions
+      - tools
+      - pieces
+      - source
+      - github_url
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          maxLength: 90
+        summary:
+          type: string
+          maxLength: 180
+        author:
+          $ref: '#/components/schemas/AuthorRef'
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 40
+        pieces:
+          $ref: '#/components/schemas/SetupPieces'
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: A repository of github.com, or one of its folders. Never opened by the server.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    SetupFile:
+      type: object
+      required:
+      - path
+      - kind
+      - content
+      properties:
+        path:
+          type: string
+          maxLength: 240
+        kind:
+          $ref: '#/components/schemas/SetupFileKind'
+        content:
+          type: string
+          maxLength: 200000
+          description: Untrusted text, to show as it is.
+      additionalProperties: false
+    Setup:
+      type: object
+      description: A setup with its steps and files. A text source has its text as one file named AGENTS.md.
+      required:
+      - id
+      - title
+      - summary
+      - author
+      - professions
+      - tools
+      - pieces
+      - source
+      - github_url
+      - created_at
+      - steps
+      - lesson
+      - files
+      - file_count
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          maxLength: 90
+        summary:
+          type: string
+          maxLength: 180
+        author:
+          $ref: '#/components/schemas/AuthorRef'
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            maxLength: 40
+        pieces:
+          $ref: '#/components/schemas/SetupPieces'
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: A repository of github.com, or one of its folders. Never opened by the server.
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        steps:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 200
+        lesson:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: What broke, in the words of the member.
+        files:
+          type: array
+          maxItems: 300
+          items:
+            $ref: '#/components/schemas/SetupFile'
+        file_count:
+          type: integer
+          minimum: 0
+          maximum: 300
+      additionalProperties: false
+    SetupFileCreate:
+      type: object
+      required:
+      - path
+      - content
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 240
+          description: Relative, with "/" between its parts, without "." or ".." parts; unique in the setup.
+        content:
+          type: string
+          maxLength: 200000
+          description: UTF-8 text, 200 000 bytes at most.
+      additionalProperties: false
+    SetupCreate:
+      type: object
+      required:
+      - title
+      - summary
+      - professions
+      - tools
+      - source
+      properties:
+        title:
+          type: string
+          minLength: 12
+          maxLength: 90
+        summary:
+          type: string
+          minLength: 15
+          maxLength: 180
+          description: What it changes for the member.
+        professions:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Profession'
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        steps:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        lesson:
+          type: string
+          maxLength: 200
+        source:
+          $ref: '#/components/schemas/SetupSource'
+        github_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a
+            github source.
+        files:
+          type: array
+          maxItems: 300
+          description: Required for a files source, refused for another one. 2 000 000 bytes of content in all.
+          items:
+            $ref: '#/components/schemas/SetupFileCreate'
+        text:
+          type: string
+          maxLength: 6000
+          description: For a text source only. Required unless there are at least two steps.
+      additionalProperties: false
+    SetupPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetupSummary'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
+    SharedReading:
+      type: object
+      description: A page published elsewhere that a member recommends. Title and reason are the member's words.
+      required:
+      - id
+      - url
+      - host
+      - title
+      - reason
+      - lang
+      - theme
+      - shared_by
+      - created_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+          maxLength: 500
+        host:
+          type: string
+          description: Domain name of the address, to show before anybody follows it.
+        title:
+          type: string
+          maxLength: 150
+        reason:
+          type: string
+          maxLength: 280
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+        shared_by:
+          $ref: '#/components/schemas/AuthorRef'
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    SharedReadingCreate:
+      type: object
+      required:
+      - url
+      - title
+      - reason
+      - lang
+      - theme
+      properties:
+        url:
+          type: string
+          minLength: 12
+          maxLength: 500
+          description: https address on a domain name. Tracking parameters are removed; the server never opens it.
+        title:
+          type: string
+          minLength: 3
+          maxLength: 150
+        reason:
+          type: string
+          minLength: 20
+          maxLength: 280
+          description: Why it is worth reading, in the member's own words.
+        lang:
+          $ref: '#/components/schemas/Lang'
+        theme:
+          $ref: '#/components/schemas/IndustryTheme'
+      additionalProperties: false
+    SharedReadingPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedReading'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
     SeriesPage:
       type: object

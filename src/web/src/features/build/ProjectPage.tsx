@@ -1,12 +1,8 @@
-import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
-import { Tab, TabList } from '@astryxdesign/core/TabList';
-import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -16,18 +12,18 @@ import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useSession } from '../../app/session';
-import { Avatar } from '../../components/Avatar';
-import { CountryCode } from '../../components/CountryCode';
+import { countryName } from '../../components/CountryCode';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { EditIcon, UsersIcon } from '../../components/icons';
-import { LangCode } from '../../components/LangCode';
+import { EditIcon } from '../../components/icons';
 import { LinkedItems } from '../../components/LinkedItems';
 import { LoadingState } from '../../components/LoadingState';
+import { Trail } from '../../components/Trail';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
+import { PersonLabel } from '../../components/PersonLabel';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Channels } from '../collab/Channels';
 import { Team } from '../collab/Team';
@@ -38,10 +34,11 @@ import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
 import { Applications } from './Applications';
+import { SetupsOfProject } from '../setups/placements';
 import './build.css';
-import { Needs } from './Needs';
-import { DateText, needsKind, needsLabelKey, PersonLink, stageKey } from './present';
-import { ProjectThumb } from './ProjectThumb';
+import { Needs, OpenNeeds } from './Needs';
+import { DateText, stageKey } from './present';
+import { ProjectCover } from './ProjectCard';
 import { CountryField, LicenseField, StageField } from './ProjectFields';
 import { projectTabs } from './routeSearch';
 import { useProject, useUpdateProject, type Project, type ProjectUpdate } from './queries';
@@ -259,7 +256,7 @@ const kindKey = {
 } as const satisfies Record<Project['related'][number]['type'], MessageKey>;
 
 /**
- * Linked context (prototype `.linked-items`): each card shows its kind above the title. The title is
+ * Linked context: each card shows its kind above the title. The title is
  * the link and covers the card, so the link's name is the title alone.
  */
 function Related({ links }: { links: Project['related'] }) {
@@ -280,86 +277,57 @@ function Related({ links }: { links: Project['related'] }) {
   );
 }
 
-/** Side facts: repository link (github.com only), language, visibility and dates. */
+/** Who answers for the project, and its dates: one quiet card beside the presentation. */
 function About({ project }: { project: Project }) {
   const { t } = useI18n();
   return (
-    <Section as="section" title={t('project.about')} isPanel>
-      <ProjectThumb name={project.name} githubUrl={project.github_url} size="lg" fallback={false} />
-      {project.github_url.startsWith('https://github.com/') ? (
-        <Link href={project.github_url} isExternalLink newTabLabel={t('discover.newTab')}>
-          {t('project.github')}
-        </Link>
-      ) : null}
+    <Section title={t('project.about')} isPanel>
       <dl className="ui-facts">
-        <dt>{t('project.about.lang')}</dt>
-        <dd>{t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr')}</dd>
-        {project.license_spdx ? (
-          <>
-            <dt>{t('project.about.license')}</dt>
-            <dd>{project.license_spdx}</dd>
-          </>
-        ) : null}
-        <dt>{t('project.about.visibility')}</dt>
-        <dd>{t(project.visibility === 'private' ? 'build.private' : 'build.visibility.public')}</dd>
-        <dt>{t('project.about.updated')}</dt>
+        <dt>{t('project.maintainer')}</dt>
         <dd>
-          <DateText iso={project.updated_at} />
+          <PersonLabel person={project.owner} />
         </dd>
         <dt>{t('project.about.created')}</dt>
         <dd>
           <DateText iso={project.created_at} />
+        </dd>
+        <dt>{t('project.about.updated')}</dt>
+        <dd>
+          <DateText iso={project.updated_at} />
         </dd>
       </dl>
     </Section>
   );
 }
 
-function Maintainer({ owner }: { owner: Project['owner'] }) {
-  const { t } = useI18n();
-  return (
-    <Section title={t('project.maintainer')} isPanel>
-      <div className="build-maintainer">
-        <Avatar name={owner.display_name} />
-        <div className="build-maintainer-text">
-          <PersonLink username={owner.username} name={owner.display_name} />
-          {owner.country ? (
-            <Text type="supporting">
-              <CountryCode code={owner.country} withName />
-            </Text>
-          ) : null}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
 const tabKey = {
   about: 'collab.tab.about',
+  needs: 'project.needs.title',
   channels: 'collab.tab.channels',
   team: 'collab.tab.team',
 } as const satisfies Record<string, MessageKey>;
 
 /** The pages of a project, as links: each has its own address (`?tab=`). */
-function ProjectTabs({ projectId, current }: { projectId: string; current: keyof typeof tabKey }) {
+function ProjectTabs({ project, current }: { project: Project; current: keyof typeof tabKey }) {
   const { t } = useI18n();
   return (
-    <TabList
-      aria-label={t('collab.tabs')}
-      value={current}
-      hasDivider
-      size="lg"
-      onChange={() => undefined}
-    >
+    <nav className="build-tabs" aria-label={t('collab.tabs')}>
       {(['about', ...projectTabs] as const).map((tab) => (
-        <Tab
+        <Link
           key={tab}
-          value={tab}
-          label={t(tabKey[tab])}
-          href={`/build/${projectId}${tab === 'about' ? '' : `?tab=${tab}`}`}
-        />
+          href={`/build/${project.id}${tab === 'about' ? '' : `?tab=${tab}`}`}
+          {...(tab === current ? { 'aria-current': 'page' as const } : {})}
+        >
+          {t(tabKey[tab])}
+          {tab === 'needs' && project.open_needs_count > 0 ? (
+            <>
+              {' '}
+              <span className="build-tabs-count">{project.open_needs_count}</span>
+            </>
+          ) : null}
+        </Link>
       ))}
-    </TabList>
+    </nav>
   );
 }
 
@@ -368,7 +336,7 @@ function ProjectTabs({ projectId, current }: { projectId: string; current: keyof
  * inbox. A 404 shows a not-found state.
  */
 export function ProjectPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { projectId } = useParams({ from: '/app/build/$projectId' });
   const { tab = 'about', channel } = useSearch({ from: '/app/build/$projectId' });
   const session = useSession();
@@ -398,39 +366,53 @@ export function ProjectPage() {
     setEditing(false);
   };
 
+  const hasRepository = project.github_url.startsWith('https://github.com/');
+  const seeks = project.open_needs_count > 0;
+  // What to do next: the owner goes to the channels, everybody else to what the project is looking for.
+  const next = isOwner
+    ? { label: t('project.channels.open'), tab: 'channels' }
+    : seeks
+      ? { label: t('project.jump'), tab: 'needs' }
+      : null;
+
   return (
-    <div className="ui-page">
+    <div className="ui-page build-project">
+      <Trail steps={[{ label: t('build.title'), href: '/build' }]} />
       <PageHeader
         title={project.name}
         titleLang={project.lang}
-        breadcrumbs={[
-          { label: t('nav.home'), href: '/' },
-          { label: t('build.title'), href: '/build' },
-          { label: project.name },
-        ]}
-        media={<Avatar name={project.name} variant="tile" size="lg" />}
+        media={<ProjectCover project={project} size="page" />}
+        {...(project.summary
+          ? { subtitle: <span lang={project.lang}>{project.summary}</span> }
+          : {})}
         meta={
           <>
-            <Badge variant="neutral" label={t(stageKey(project.stage))} />
-            {project.country_code ? (
-              <Text type="supporting">
-                <CountryCode code={project.country_code} withName />
-              </Text>
-            ) : null}
-            <StatusBadge
-              kind={needsKind(project.open_needs_count)}
-              label={t(needsLabelKey(project.open_needs_count), { n: project.open_needs_count })}
-            />
             {project.visibility === 'private' ? (
               <StatusBadge kind="private" label={t('build.private')} />
             ) : null}
+            <span>{t(stageKey(project.stage))}</span>
+            {project.country_code ? <span>{countryName(project.country_code, locale)}</span> : null}
+            {project.license_spdx ? (
+              <span>{t('project.license', { name: project.license_spdx })}</span>
+            ) : null}
           </>
         }
-        actions={
-          <>
+      >
+        <div className="build-project-facts">
+          {project.technologies.length > 0 ? (
+            <TopicList ids={project.technologies} label={t('project.technologies')} />
+          ) : null}
+          <HStack gap={2} wrap="wrap">
+            {viewer === 'none' || !next ? null : (
+              <Button
+                variant="primary"
+                label={next.label}
+                href={`/build/${project.id}?tab=${next.tab}`}
+              />
+            )}
             {isOwner && !editing ? (
-              <IconButton
-                variant="ghost"
+              <Button
+                variant="secondary"
                 label={t('project.edit')}
                 icon={<Icon icon={EditIcon} />}
                 onClick={() => {
@@ -438,18 +420,30 @@ export function ProjectPage() {
                 }}
               />
             ) : null}
-            {viewer === 'none' ? null : (
+            {hasRepository ? (
               <Button
-                variant="primary"
-                label={t('project.jump')}
-                icon={<Icon icon={UsersIcon} />}
-                href={tab === 'about' ? '#besoins' : `/build/${project.id}#besoins`}
+                variant="ghost"
+                label="GitHub"
+                href={project.github_url}
+                target="_blank"
+                rel="noopener noreferrer"
               />
-            )}
-          </>
-        }
-      />
-      <ProjectTabs projectId={project.id} current={tab} />
+            ) : null}
+          </HStack>
+        </div>
+      </PageHeader>
+      <ProjectTabs project={project} current={tab} />
+      {editing ? (
+        <div className="ui-panel">
+          <EditProject project={project} onDone={done} />
+        </div>
+      ) : null}
+      {tab === 'needs' && viewer !== 'none' ? (
+        <>
+          {isOwner ? <Applications projectId={project.id} /> : null}
+          <Needs projectId={project.id} viewer={viewer} />
+        </>
+      ) : null}
       {tab === 'channels' ? (
         <Channels projectId={project.id} channelId={channel} isOwner={isOwner} />
       ) : null}
@@ -457,40 +451,24 @@ export function ProjectPage() {
       {tab === 'about' ? (
         <div className="ui-columns">
           <div className="ui-columns-main">
-            <Related links={project.related} />
-            {editing ? (
-              <div className="ui-panel">
-                <EditProject project={project} onDone={done} />
-              </div>
-            ) : project.description ? (
-              <Section
-                title={t('project.description')}
-                isPanel
-                titleAside={
-                  <LangCode
-                    lang={project.lang}
-                    title={t('project.lang.label', {
-                      lang: t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr'),
-                    })}
-                  />
-                }
-              >
+            {project.description ? (
+              <Section title={t('project.description')}>
                 <p className="build-prose" lang={project.lang}>
                   {project.description}
                 </p>
+                {hasRepository ? (
+                  <p className="build-prose">
+                    <Link href={`${project.github_url}#readme`}>{t('project.readme')}</Link>
+                  </p>
+                ) : null}
               </Section>
             ) : null}
-            {viewer === 'none' ? null : <Needs projectId={project.id} viewer={viewer} />}
-            {isOwner ? <Applications projectId={project.id} /> : null}
+            {viewer === 'none' ? null : <OpenNeeds projectId={project.id} viewer={viewer} />}
           </div>
           <aside className="ui-columns-aside">
             <About project={project} />
-            {project.technologies.length > 0 ? (
-              <Section title={t('project.technologies')} isPanel>
-                <TagList tags={project.technologies} />
-              </Section>
-            ) : null}
-            <Maintainer owner={project.owner} />
+            <Related links={project.related} />
+            <SetupsOfProject githubUrl={project.github_url} />
           </aside>
         </div>
       ) : null}

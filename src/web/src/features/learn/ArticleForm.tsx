@@ -9,12 +9,13 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
+import { FilterChips } from '../../components/FilterChips';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { ErrorState } from '../../components/ErrorState';
@@ -23,7 +24,7 @@ import { useFailure } from '../identity/useFailure';
 import { useInvalidFocus } from '../identity/useInvalidFocus';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
-import { SendIcon } from './icons';
+import { angleOf } from './present';
 import type { LinkDraft } from './routeSearch';
 import { topicCodes, topicKey, type TopicCode } from './topics';
 import { checkBody, checkSummary, checkTags, checkTitle, parseTags } from './validate';
@@ -33,7 +34,12 @@ type Lang = ArticleCreate['lang'];
 type Level = ArticleCreate['level'];
 type ArticleType = ArticleCreate['type'];
 
-const articleTypes = ['article', 'tutorial'] as const satisfies readonly ArticleType[];
+/** The angles the contract accepts; add `experiment` here once it does. */
+const articleTypes = [
+  'article',
+  'tutorial',
+  'experiment',
+] as const satisfies readonly ArticleType[];
 const levels = ['beginner', 'intermediate', 'advanced'] as const satisfies readonly Level[];
 
 type Field = 'title' | 'summary' | 'body' | 'tags' | 'topic' | 'link';
@@ -98,6 +104,7 @@ export function ArticleForm({
   onSubmit: (draft: ArticleCreate) => Promise<void>;
 }) {
   const { t, locale } = useI18n();
+  const subjects = useMemo(() => topicOptions(locale), [locale]);
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
@@ -167,25 +174,6 @@ export function ArticleForm({
         }}
       >
         <VStack gap={4}>
-          <form.Field name="type">
-            {(field) => (
-              <SegmentedControl
-                label={t('learn.form.type')}
-                value={field.state.value}
-                onChange={(value) => {
-                  field.handleChange(value as ArticleType);
-                }}
-              >
-                {articleTypes.map((option) => (
-                  <SegmentedControlItem
-                    key={option}
-                    value={option}
-                    label={t(`learn.type.${option}`)}
-                  />
-                ))}
-              </SegmentedControl>
-            )}
-          </form.Field>
           <form.Field
             name="title"
             validators={{
@@ -198,7 +186,7 @@ export function ArticleForm({
               return (
                 <TextInput
                   label={t('learn.form.title')}
-                  description={t('learn.form.title.hint')}
+                  placeholder={t('learn.form.title.placeholder')}
                   value={field.state.value}
                   htmlName={field.name}
                   onBlur={field.handleBlur}
@@ -223,7 +211,7 @@ export function ArticleForm({
               return (
                 <TextInput
                   label={t('learn.form.summary')}
-                  description={t('learn.form.summary.hint')}
+                  placeholder={t('learn.form.summary.placeholder')}
                   isOptional
                   value={field.state.value}
                   htmlName={field.name}
@@ -237,6 +225,48 @@ export function ArticleForm({
               );
             }}
           </form.Field>
+          <div className="learn-two">
+            <form.Field name="type">
+              {(field) => (
+                <div>
+                  <p className="learn-field-label" aria-hidden="true">
+                    {t('learn.angle.label')}
+                  </p>
+                  <FilterChips
+                    label={t('learn.angle.label')}
+                    chips={articleTypes.map((type) => ({
+                      value: type,
+                      label: t(`kind.${angleOf(type)}`),
+                    }))}
+                    value={field.state.value}
+                    onChange={(type) => {
+                      if (type) field.handleChange(type);
+                    }}
+                  />
+                </div>
+              )}
+            </form.Field>
+            <form.Field name="topic">
+              {(field) => {
+                const key = serverErrors.topic;
+                return (
+                  <Selector
+                    label={t('learn.topic.label')}
+                    isOptional
+                    placeholder={t('learn.form.topic.placeholder')}
+                    hasClear
+                    options={topicCodes.map((code) => ({ value: code, label: t(topicKey(code)) }))}
+                    value={field.state.value}
+                    onChange={(value) => {
+                      forget('topic');
+                      field.handleChange(value && isTopic(value) ? value : null);
+                    }}
+                    {...(key ? { status: { type: 'error' as const, message: t(key) } } : {})}
+                  />
+                );
+              }}
+            </form.Field>
+          </div>
           <form.Field
             name="body"
             validators={{
@@ -277,7 +307,8 @@ export function ArticleForm({
                 <TagField
                   label={t('learn.form.tags')}
                   description={t('learn.form.tags.hint')}
-                  options={tagOptions}
+                  placeholder={t('learn.form.tags.placeholder')}
+                  options={subjects}
                   normalize={toSlug}
                   max={5}
                   value={parseTags(field.state.value)}
@@ -287,26 +318,6 @@ export function ArticleForm({
                     field.handleChange(next.join(', '));
                   }}
                   {...errorStatus(key ? t(key) : undefined)}
-                />
-              );
-            }}
-          </form.Field>
-          <form.Field name="topic">
-            {(field) => {
-              const key = serverErrors.topic;
-              return (
-                <Selector
-                  label={t('learn.form.topic')}
-                  isOptional
-                  placeholder={t('learn.form.topic.placeholder')}
-                  hasClear
-                  options={topicCodes.map((code) => ({ value: code, label: t(topicKey(code)) }))}
-                  value={field.state.value}
-                  onChange={(value) => {
-                    forget('topic');
-                    field.handleChange(value && isTopic(value) ? value : null);
-                  }}
-                  {...(key ? { status: { type: 'error' as const, message: t(key) } } : {})}
                 />
               );
             }}
@@ -371,23 +382,20 @@ export function ArticleForm({
               {serverErrors.link ? <Text type="supporting">{t('learn.err.link')}</Text> : null}
             </VStack>
           ) : null}
-          <div className="learn-form-foot">
-            <p>{t('learn.form.publishNote')}</p>
-            <form.Subscribe selector={(state) => state.isSubmitting}>
-              {(isSubmitting) => (
-                <HStack gap={2}>
-                  <Button variant="ghost" label={t('learn.form.cancel')} href="/apprendre" />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    label={t('learn.form.publish')}
-                    icon={<Icon icon={SendIcon} />}
-                    isLoading={isSubmitting}
-                  />
-                </HStack>
-              )}
-            </form.Subscribe>
-          </div>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <HStack gap={2}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  label={t('learn.form.publish')}
+                  isLoading={isSubmitting}
+                />
+                <Button variant="ghost" label={t('learn.form.cancel')} href="/apprendre" />
+              </HStack>
+            )}
+          </form.Subscribe>
+          <p className="learn-form-note">{t('learn.form.publishNote')}</p>
         </VStack>
       </form>
     </VStack>

@@ -320,6 +320,7 @@ func (f *fakeStore) UpdateProfile(_ context.Context, userID string, w domain.Pro
 			}
 		}
 		setStr(&p.GitHub, w.GitHub)
+		setStr(&p.Portfolio, w.Portfolio)
 		setStr(&p.Bio, w.Bio)
 		if w.OpenToCollab.Present && w.OpenToCollab.Value != nil {
 			p.OpenToCollab = *w.OpenToCollab.Value
@@ -333,6 +334,7 @@ func (f *fakeStore) UpdateProfile(_ context.Context, userID string, w domain.Pro
 		setVis(&p.VisLanguages, w.VisLanguages)
 		setVis(&p.VisSkills, w.VisSkills)
 		setVis(&p.VisGitHub, w.VisGitHub)
+		setVis(&p.VisPortfolio, w.VisPortfolio)
 		setVis(&p.VisBio, w.VisBio)
 		setVis(&p.Visibility, w.Visibility)
 		if w.SkillTagIDs.Present {

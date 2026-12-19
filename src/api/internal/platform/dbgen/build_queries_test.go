@@ -19,7 +19,7 @@ func TestBuildQueries(t *testing.T) {
 	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
 	ts := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
 	text := pgtype.Text{String: "go", Valid: true}
-	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF"}
+	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence"}
 	mit, bf := pgtype.Text{String: "MIT", Valid: true}, pgtype.Text{String: "BF", Valid: true}
 
 	db := &fakeDB{rowVals: []any{true}}
@@ -116,23 +116,35 @@ func TestBuildQueries(t *testing.T) {
 	}
 
 	db = &fakeDB{rowVals: []any{id, "open", ts}}
-	need, err := dbgen.New(db).InsertNeed(ctx, dbgen.InsertNeedParams{ProjectID: other, Title: "T", DescriptionMd: "D", Language: "en", CreatedBy: other})
+	need, err := dbgen.New(db).InsertNeed(ctx, dbgen.InsertNeedParams{ProjectID: other, Title: "T", DescriptionMd: "D", Language: "en", CreatedBy: other, Level: text, TimeCommitment: text})
 	if err != nil || need.Status != "open" || need.ID != id {
 		t.Fatalf("InsertNeed = %+v, %v", need, err)
 	}
-	assertCall(t, db, "INSERT INTO contribution_needs", []any{other, "T", "D", "en", other})
+	assertCall(t, db, "INSERT INTO contribution_needs", []any{other, "T", "D", "en", other, text, text})
 	db = &fakeDB{}
 	if err := dbgen.New(db).InsertNeedSkills(ctx, dbgen.InsertNeedSkillsParams{NeedID: id, Slugs: []string{"go"}}); err != nil {
 		t.Fatal(err)
 	}
 	assertCall(t, db, "INSERT INTO need_skills", []any{id, []string{"go"}})
 
-	db = &fakeDB{many: [][]any{{id, other, "T", "D", "en", "open", ts, []string{"go"}, other, pgtype.Text{String: "pending", Valid: true}}}}
+	db = &fakeDB{many: [][]any{{id, other, "T", "D", "en", "open", ts, "advanced", "lt2", []string{"go"}, other, pgtype.Text{String: "pending", Valid: true}}}}
 	needs, err := dbgen.New(db).ListNeeds(ctx, dbgen.ListNeedsParams{ProjectID: other, AfterCreated: ts, AfterID: id, ViewerID: id, RowLimit: 21})
-	if err != nil || needs[0].Skills[0] != "go" || needs[0].ViewerApplicationID != other || needs[0].ViewerApplicationStatus.String != "pending" {
+	if err != nil || needs[0].Skills[0] != "go" || needs[0].Level != "advanced" || needs[0].TimeCommitment != "lt2" || needs[0].ViewerApplicationID != other || needs[0].ViewerApplicationStatus.String != "pending" {
 		t.Fatalf("ListNeeds = %+v, %v", needs, err)
 	}
 	assertCall(t, db, "ORDER BY n.created_at DESC, n.id DESC", []any{id, other, ts, id, int32(21)})
+
+	db = &fakeDB{rowVals: []any{other, "public"}}
+	if a, err := dbgen.New(db).LockNeedAccess(ctx, id); err != nil || a.OwnerID != other || a.Visibility != "public" {
+		t.Fatalf("LockNeedAccess = %+v, %v", a, err)
+	}
+	assertCall(t, db, "FOR UPDATE OF n", []any{id})
+	db = &fakeDB{rowVals: []any{id, other, "T", "D", "en", "filled", ts, "beginner", "2to5", []string{"go"}}}
+	if n, err := dbgen.New(db).SetNeedStatus(ctx, dbgen.SetNeedStatusParams{Status: "filled", NeedID: id}); err != nil ||
+		n.Status != "filled" || n.TimeCommitment != "2to5" || n.Skills[0] != "go" {
+		t.Fatalf("SetNeedStatus = %+v, %v", n, err)
+	}
+	assertCall(t, db, "UPDATE contribution_needs n SET", []any{"filled", id})
 
 	many := []func(*fakeDB) error{
 		func(db *fakeDB) error {
@@ -162,7 +174,12 @@ func TestBuildQueries(t *testing.T) {
 		"LockProjectAccess": func(db *fakeDB) error { _, err := dbgen.New(db).LockProjectAccess(ctx, id); return err },
 		"ProjectAccess":     func(db *fakeDB) error { _, err := dbgen.New(db).ProjectAccess(ctx, id); return err },
 		"GetProject":        func(db *fakeDB) error { _, err := dbgen.New(db).GetProject(ctx, dbgen.GetProjectParams{}); return err },
-		"InsertNeed":        func(db *fakeDB) error { _, err := dbgen.New(db).InsertNeed(ctx, dbgen.InsertNeedParams{}); return err },
+		"LockNeedAccess":    func(db *fakeDB) error { _, err := dbgen.New(db).LockNeedAccess(ctx, id); return err },
+		"SetNeedStatus": func(db *fakeDB) error {
+			_, err := dbgen.New(db).SetNeedStatus(ctx, dbgen.SetNeedStatusParams{})
+			return err
+		},
+		"InsertNeed": func(db *fakeDB) error { _, err := dbgen.New(db).InsertNeed(ctx, dbgen.InsertNeedParams{}); return err },
 	}
 	for name, call := range rowCalls {
 		if err := call(&fakeDB{rowErr: boom}); !errors.Is(err, boom) {

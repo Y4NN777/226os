@@ -14,6 +14,6 @@ export function relatedPath(link: Pick<RelatedLink, 'type' | 'id'>): string {
     case 'article':
       return `/apprendre/articles/${link.id}`;
     case 'series':
-      return `/apprendre/formations/${link.id}`;
+      return `/apprendre/suites/${link.id}`;
   }
 }

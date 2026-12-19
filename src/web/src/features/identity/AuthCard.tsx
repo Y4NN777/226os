@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import './identity.css';
 
 /**
- * The prototype's account card head (prototypes/html/pages/connexion.html `.acc-head`): one h1 at
- * card size, then a short lead in the secondary tone.
+ * The head of an account card: one h1 at card size, then a short lead in the secondary tone.
  */
 export function CardHead({ title, lede }: { title: ReactNode; lede?: ReactNode }) {
   return (

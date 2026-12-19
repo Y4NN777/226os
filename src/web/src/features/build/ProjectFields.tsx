@@ -4,8 +4,8 @@ import { countryOptions } from '../../components/countries';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { errorStatus } from '../identity/validation';
-import { stageKey } from './present';
-import type { Project } from './queries';
+import { levelKey, stageKey, timeKey } from './present';
+import type { NeedCreate, Project } from './queries';
 import { projectStages } from './routeSearch';
 
 type FieldProps<T> = {
@@ -14,10 +14,7 @@ type FieldProps<T> = {
   error?: MessageKey | undefined;
 };
 
-/*
- * StageField, LicenseField and CountryField are the three optional project fields, shared by the create form and
- * the owner edit form.
- */
+/** How far the project is. Optional, like the licence and the country; the create and edit forms share the three. */
 export function StageField({ value, onChange, error }: FieldProps<Project['stage']>) {
   const { t } = useI18n();
   return (
@@ -34,6 +31,7 @@ export function StageField({ value, onChange, error }: FieldProps<Project['stage
   );
 }
 
+/** The licence of the code, by its SPDX identifier. */
 export function LicenseField({ value, onChange, error }: FieldProps<string>) {
   const { t } = useI18n();
   return (
@@ -52,6 +50,7 @@ export function LicenseField({ value, onChange, error }: FieldProps<string>) {
   );
 }
 
+/** The country the project is built from. */
 export function CountryField({ value, onChange, error }: FieldProps<string | null>) {
   const { t, locale } = useI18n();
   return (
@@ -65,5 +64,49 @@ export function CountryField({ value, onChange, error }: FieldProps<string | nul
       onChange={onChange}
       {...errorStatus(error ? t(error) : undefined)}
     />
+  );
+}
+
+/** The experience a need asks for. */
+export type NeedLevel = NonNullable<NeedCreate['level']>;
+/** The time a need takes each week. */
+export type NeedTime = NonNullable<NeedCreate['time_commitment']>;
+const needTimes = ['lt2', '2to5'] as const satisfies readonly NeedTime[];
+const needLevels = ['beginner', 'intermediate', 'advanced'] as const satisfies readonly NeedLevel[];
+
+/** The time and the level a need asks for, side by side: both are always sent together. */
+export function NeedTerms({
+  time,
+  level,
+  onTime,
+  onLevel,
+}: {
+  time: NeedTime;
+  level: NeedLevel;
+  onTime: (time: NeedTime) => void;
+  onLevel: (level: NeedLevel) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="build-need-terms">
+      <Selector
+        label={t('project.need.time')}
+        options={needTimes.map((value) => ({ value, label: t(timeKey(value)) }))}
+        value={time}
+        onChange={(picked) => {
+          const next = needTimes.find((candidate) => candidate === picked);
+          if (next) onTime(next);
+        }}
+      />
+      <Selector
+        label={t('project.need.level')}
+        options={needLevels.map((value) => ({ value, label: t(levelKey(value)) }))}
+        value={level}
+        onChange={(picked) => {
+          const next = needLevels.find((candidate) => candidate === picked);
+          if (next) onLevel(next);
+        }}
+      />
+    </div>
   );
 }

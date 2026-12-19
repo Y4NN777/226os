@@ -31,7 +31,7 @@ function useIsPhone() {
 }
 
 /**
- * Where the page sits: links up the trail, the current page last (prototype `.breadcrumbs`).
+ * Where the page sits: links up the trail, the current page last.
  * On a phone a trail of three or more shrinks to its parent as a « ‹ Parent » back link: the
  * full trail wraps, and the last crumb repeats the h1 right below.
  */

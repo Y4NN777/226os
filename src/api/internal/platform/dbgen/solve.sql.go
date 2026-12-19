@@ -71,7 +71,7 @@ candidates AS (
 )
 SELECT count(*)::int AS total
 FROM candidates c
-JOIN profiles pr ON pr.user_id = c.author_id
+JOIN bylines pr ON pr.user_id = c.author_id
 `
 
 type CountSolveQuestionsParams struct {
@@ -142,7 +142,7 @@ SELECT a.id, a.question_id, a.body_md, a.language, a.vote_score, a.created_at, a
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = $1::uuid AND v.target_type = 'answer' AND v.target_id = a.id), 0)::int AS viewer_vote
 FROM answers a
 JOIN questions q ON q.id = a.question_id
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.id = $2::uuid AND a.status = 'published' AND q.status = 'published'
 `
 
@@ -197,7 +197,7 @@ SELECT q.id, q.title, q.body_md, q.language, COALESCE(q.snippet, '')::text AS sn
              THEN pr.country_code END, '')::text AS author_country,
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = $1::uuid AND v.target_type = 'question' AND v.target_id = q.id), 0)::int AS viewer_vote
 FROM questions q
-JOIN profiles pr ON pr.user_id = q.author_id
+JOIN bylines pr ON pr.user_id = q.author_id
 WHERE q.id = $2::uuid AND q.status = 'published'
 `
 
@@ -362,7 +362,7 @@ SELECT a.id, a.question_id, a.body_md, a.language, a.vote_score, a.created_at, a
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = $1::uuid AND v.target_type = 'answer' AND v.target_id = a.id), 0)::int AS viewer_vote
 FROM answers a
 JOIN questions q ON q.id = a.question_id
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.question_id = $2::uuid AND a.status = 'published' AND q.status = 'published'
   AND ($3::uuid IS NULL
        OR ((CASE WHEN q.accepted_answer_id IS NOT DISTINCT FROM a.id THEN 0 ELSE 1 END), -a.vote_score, a.created_at, a.id)
@@ -501,7 +501,7 @@ SELECT c.id, c.title, c.body_md, c.language, COALESCE(c.snippet, '')::text AS sn
        c.rank, c.sort_key,
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = $1::uuid AND v.target_type = 'question' AND v.target_id = c.id), 0)::int AS viewer_vote
 FROM candidates c
-JOIN profiles pr ON pr.user_id = c.author_id
+JOIN bylines pr ON pr.user_id = c.author_id
 WHERE ($2::timestamptz IS NULL
        OR (c.rank, c.sort_key, c.created_at, c.id)
           < ($3::real, $4::int, $2::timestamptz,

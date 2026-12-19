@@ -19,9 +19,11 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/collab"
 	"github.com/Y4NN777/226os/src/api/internal/discover"
 	"github.com/Y4NN777/226os/src/api/internal/identity/committers"
+	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
+	"github.com/Y4NN777/226os/src/api/internal/industry"
 	"github.com/Y4NN777/226os/src/api/internal/learn"
 	"github.com/Y4NN777/226os/src/api/internal/moderation"
 	"github.com/Y4NN777/226os/src/api/internal/platform/config"
@@ -29,7 +31,9 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
 	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/226os/src/api/internal/readings"
 	"github.com/Y4NN777/226os/src/api/internal/search"
+	"github.com/Y4NN777/226os/src/api/internal/setups"
 	"github.com/Y4NN777/226os/src/api/internal/solve"
 )
 
@@ -103,7 +107,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	// where the API is served over plain HTTP.
 	secureCookies := cfg.AppEnv != "local-dev"
 	identRepo := repository.New(pool)
-	identSvc := service.New(identRepo, mail, cfg.CursorKey, service.WithBaseURL(cfg.AppBaseURL), service.WithCursors(codec), service.WithDemoProfiles(demoProfilesEnabled(cfg.AppEnv)), service.WithGitHubDevelopers(identRepo))
+	identSvc := service.New(identRepo, mail, cfg.CursorKey, service.WithBaseURL(cfg.AppBaseURL), service.WithCursors(codec), service.WithDemoProfiles(demoProfilesEnabled(cfg.AppEnv)), service.WithGitHubDevelopers(identRepo), service.WithAccounts(identRepo, cfg.AccountDeletion))
 	authHandler := identitytransport.New(identSvc, secureCookies, logger)
 	limiter := ratelimit.New(pool, cfg.CursorKey, logger)
 	catalogue := discover.NewHandler(pool, codec, limiter, logger)
@@ -118,6 +122,9 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithBuild(build.NewHandler(pool, github.New(cfg.GitHubToken, logger), codec, limiter, logger)),
 		WithCollab(collab.NewHandler(pool, codec, limiter, logger)),
 		WithAssistant(newAssistantHandler(cfg.AI, pool, limiter, logger)),
+		WithIndustry(industry.NewHandler(pool, codec, cfg.IndustryFeed, logger)),
+		WithReadings(readings.NewHandler(pool, codec, limiter, logger)),
+		WithSetups(setups.NewHandler(pool, codec, limiter, logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)
 	deps.Subjects = identitytransport.NewResolver(identSvc, secureCookies)
@@ -125,8 +132,14 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	// Deferred after pool.Close, so it runs first: the purge job stops before the pool closes.
 	stopPurge := startPurge(ctx, deps.Idempotency, logger)
 	defer stopPurge()
+	stopForgetting := moderation.StartForgetting(ctx, pool, logger)
+	defer stopForgetting()
 	stopImport := startGitHubImport(ctx, cfg.GitHubImport, identRepo, logger)
 	defer stopImport()
+	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, service.UsernameHasher(cfg.CursorKey), logger)
+	defer stopErasure()
+	stopFeed := industry.StartFeed(ctx, cfg.IndustryFeed, pool, logger)
+	defer stopFeed()
 	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Addr)
 	if err != nil {
 		logger.Error("listen failed", "error", err)
@@ -159,6 +172,15 @@ func startGitHubImport(ctx context.Context, enabled bool, store committers.Store
 		return func() {}
 	}
 	return committers.Start(ctx, committers.NewJob(committers.New(), store, logger))
+}
+
+// startErasure runs the account erasure job (ADR-0019) when account deletion is switched on, until the returned function
+// is called, which waits for it. Disabled, it starts nothing and no account is ever erased.
+func startErasure(ctx context.Context, enabled bool, store erasure.Store, hash erasure.Hasher, logger *slog.Logger) (stop func()) {
+	if !enabled {
+		return func() {}
+	}
+	return erasure.Start(ctx, store, hash, erasure.Every, time.Now, logger)
 }
 
 // Main runs the API and calls exit only on failure (exit(0) would be a no-op).

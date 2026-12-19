@@ -11,8 +11,7 @@ import (
 )
 
 // p0Tables is the authoritative P0 inventory of DATABASE_DESIGN.md 2.1: 41
-// tables minus the 3 deferred to P1 (learn_progress, resource_reviews,
-// content_reports).
+// tables minus the 2 deferred to P1 (learn_progress, resource_reviews).
 var p0Tables = []string{
 	"answer_sources", "answers", "applications", "audit_log", "contribution_needs",
 	"content_relations", "countries", "email_verifications", "error_reports",
@@ -25,6 +24,10 @@ var p0Tables = []string{
 	"user_skills", "users", "votes",
 	"github_developers", "github_developer_optouts", // 00014, ADR-0016
 	"project_members", "project_channels", "channel_messages", // 00015, ADR-0017
+	"username_reservations",                                 // 00018, ADR-0019
+	"industry_links", "industry_sources", "shared_readings", // 00020 and 00021, ADR-0020
+	"content_reports",       // 00023, ADR-0021
+	"setups", "setup_files", // 00025, ADR-0023
 }
 
 func TestFreshMigrationToHead(t *testing.T) {
@@ -39,15 +42,15 @@ func TestFreshMigrationToHead(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	p, err := newProvider(db, migrationsFS(t))
 	if err != nil {
-		t.Fatalf("goose provider (expected migrations 00001..00015 in db/migrations): %v", err)
+		t.Fatalf("goose provider (expected migrations 00001..00025 in db/migrations): %v", err)
 	}
 
 	results, err := p.Up(ctx)
 	if err != nil {
 		t.Fatalf("goose up on an empty database: %v", err)
 	}
-	if len(results) != 15 {
-		t.Fatalf("applied %d migrations, want 15", len(results))
+	if len(results) != 25 {
+		t.Fatalf("applied %d migrations, want 25", len(results))
 	}
 	for i, r := range results {
 		if r.Source.Version != int64(i+1) {
@@ -57,8 +60,8 @@ func TestFreshMigrationToHead(t *testing.T) {
 			t.Errorf("migration %d: %v", r.Source.Version, r.Error)
 		}
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 15 {
-		t.Fatalf("GetDBVersion = %d, %v; want 15", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 25 {
+		t.Fatalf("GetDBVersion = %d, %v; want 25", v, err)
 	}
 
 	// Second run is a no-op.
@@ -84,7 +87,7 @@ func TestFreshMigrationToHead(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}; !slices.Equal(got, want) {
+	if want := []int64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25}; !slices.Equal(got, want) {
 		t.Fatalf("goose_db_version applied = %v, want %v", got, want)
 	}
 }
@@ -111,14 +114,14 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 43 {
-		t.Fatalf("test inventory has %d tables, want 43", len(p0Tables))
+	if len(p0Tables) != 50 {
+		t.Fatalf("test inventory has %d tables, want 50", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
 		t.Fatalf("public tables = %v\nwant %v", got, want)
 	}
-	for _, deferred := range []string{"learn_progress", "resource_reviews", "content_reports"} {
+	for _, deferred := range []string{"learn_progress", "resource_reviews"} {
 		if slices.Contains(got, deferred) {
 			t.Errorf("P1 table %s must not exist yet", deferred)
 		}
@@ -181,7 +184,7 @@ func TestResourceCategoriesAreTheOwnerApprovedList(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(codes) != 18 {
-		t.Errorf("resource_categories has %d rows, want 18", len(codes))
+		t.Errorf("resource_categories has %d rows, want 19", len(codes))
 	}
 	if !slices.Equal(codes, resourceCategoryCodes) {
 		t.Errorf("resource_categories codes in sort order = %v\nwant %v", codes, resourceCategoryCodes)
@@ -287,8 +290,8 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("upgrade to head: %v", err)
 	}
-	if v, err := p.GetDBVersion(ctx); err != nil || v != 15 {
-		t.Fatalf("head version = %d, %v; want 15", v, err)
+	if v, err := p.GetDBVersion(ctx); err != nil || v != 25 {
+		t.Fatalf("head version = %d, %v; want 25", v, err)
 	}
 
 	var visibility string
@@ -297,6 +300,17 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	}
 	if visibility != "public" {
 		t.Fatalf("existing profile visibility = %q, want public", visibility)
+	}
+	// The private defaults of 00019 are for new profiles: the member who was there keeps every audience.
+	const audiences = `concat_ws(' ', country_visibility, languages_visibility, skills_visibility, github_visibility, bio_visibility)`
+	var kept, fresh string
+	if err := db.QueryRowContext(ctx, `SELECT `+audiences+` FROM profiles WHERE user_id = $1`, userID).Scan(&kept); err != nil || kept != "public public public public public" {
+		t.Fatalf("existing audiences = %q, %v; want them unchanged", kept, err)
+	}
+	if err := db.QueryRowContext(ctx, `WITH u AS (INSERT INTO users (email) VALUES ('new@example.org') RETURNING id)
+		INSERT INTO profiles (user_id, username, display_name) SELECT id, 'new', 'New' FROM u
+		RETURNING `+audiences+` || ' ' || portfolio_visibility`).Scan(&fresh); err != nil || fresh != "private private private private private private" {
+		t.Fatalf("audiences of a new profile = %q, %v; want all private", fresh, err)
 	}
 	var topics, categories int
 	if err := db.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM learn_topics), (SELECT count(*) FROM resource_categories)`).Scan(&topics, &categories); err != nil {
@@ -358,8 +372,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 23 {
-		t.Errorf("found %d uuid id columns, want 23", n)
+	if n != 27 {
+		t.Errorf("found %d uuid id columns, want 27", n)
 	}
 
 	var version int
@@ -399,7 +413,7 @@ func TestGeneratedColumnsAreStored(t *testing.T) {
 	want := []string{
 		"answers.search_document", "content_relations.source_id", "content_relations.target_id",
 		"learn_articles.search_document", "projects.search_document", "questions.search_document",
-		"resources.search_document", "votes.target_id",
+		"resources.search_document", "setups.repository", "votes.target_id",
 	}
 	if len(got) != len(want) {
 		t.Errorf("generated columns = %v, want exactly %v", got, want)
@@ -475,5 +489,50 @@ func TestCountriesAreTheFiftyFourAfricanStates(t *testing.T) {
 		if err := conn.QueryRow(ctx, `SELECT count(*) FROM countries WHERE code = $1`, notAfrican).Scan(&n); err != nil || n != 0 {
 			t.Errorf("%s must not be in the African country list: %d, %v", notAfrican, n, err)
 		}
+	}
+}
+
+// 00022 gives every database the subjects of the interface and leaves the tags that members, moderators or the demo
+// seed already made exactly as they are.
+func TestSubjectVocabularyKeepsExistingTags(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+
+	db, err := openSQL(pg.dsn(createDB(ctx, t, "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	p, err := newProvider(db, migrationsFS(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 21); err != nil {
+		t.Fatalf("upgrade baseline: %v", err)
+	}
+	const read = `SELECT string_agg(t::text, E'\n' ORDER BY slug) FROM tags t WHERE slug IN ('go', 'ia')`
+	if _, err := db.ExecContext(ctx, `INSERT INTO tags (slug, label, status, provenance) VALUES ('go', 'Golang', 'hidden', 'demo'), ('ia', 'ia', 'active', 'live')`); err != nil {
+		t.Fatal(err)
+	}
+	var before, after string
+	if err := db.QueryRowContext(ctx, read).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("upgrade to head: %v", err)
+	}
+	if err := db.QueryRowContext(ctx, read).Scan(&after); err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatalf("existing tags changed:\n%s\nwant\n%s", after, before)
+	}
+	var known int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM tags WHERE status = 'active' AND provenance = 'live' AND created_by IS NULL
+		AND slug IN ('data', 'blockchain', 'web', 'mobile', 'embarque', 'securite', 'infra')`).Scan(&known); err != nil {
+		t.Fatal(err)
+	}
+	if known != 7 {
+		t.Fatalf("%d of the 7 other fields of work have their subject", known)
 	}
 }

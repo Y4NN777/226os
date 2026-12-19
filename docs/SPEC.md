@@ -57,6 +57,18 @@ Feature: Collaboration
     Given Charlie n'est pas responsable du projet
     When Charlie demande la liste privée des candidatures
     Then le serveur refuse l'accès (403 si le projet est visible pour lui, 404 s'il est privé)
+
+  Scenario: Dire le niveau et le temps d'un besoin
+    When Alice publie un besoin avec un niveau et un temps par semaine
+    Then le besoin les montre à tous
+    And un besoin publié avant cette question ne montre ni l'un ni l'autre
+
+  Scenario: Fermer un besoin puis le rouvrir
+    Given Alice a trouvé quelqu'un pour un besoin
+    When elle le marque comme pourvu
+    Then il ne compte plus dans les besoins ouverts et ne reçoit plus de candidature
+    And elle peut le rouvrir
+    And toute autre personne est refusée (403 si le projet est visible, 404 s'il est privé)
 ```
 
 ### US-COLLAB-001 — Travailler à plusieurs dans les canaux d'un projet (ADR-0017)
@@ -96,6 +108,21 @@ Feature: Équipe et canaux d'un projet
     When il choisit de ne pas être affiché
     Then les personnes hors équipe ne le voient plus dans l'équipe ni son rôle sur ses messages
     And l'équipe le voit toujours
+
+  Scenario: Signaler un message (ADR-0021)
+    Given Bob a écrit une insulte dans un canal réservé à l'équipe
+    When Carole, qui fait partie de l'équipe, la signale
+    Then un modérateur lit ce message et le motif, et rien d'autre du canal
+    And ni Bob ni le modérateur ne savent qui a signalé
+
+  Scenario: Masquer un message signalé
+    When le modérateur masque le message avec un motif
+    Then plus personne ne le lit, sauf Bob, qui voit que la modération l'a masqué
+    And la décision et son motif sont dans le journal d'audit
+
+  Scenario: Signaler ce qu'on ne peut pas lire
+    When quelqu'un hors de l'équipe signale ce message
+    Then la réponse est 404, comme pour un message qui n'existe pas
 ```
 
 ### US-LEARN-001 — Apprendre et publier un article (VALIDÉ par le propriétaire le 2026-11-11, PRD amendement 3.1 ; 401 sans session confirmé)
@@ -127,6 +154,58 @@ Feature: Apprendre
     Then les libellés de navigation s'affichent en anglais
     And le texte original de l'article n'est pas altéré
     And sa langue d'origine est indiquée
+```
+
+**Extension : « À suivre », des liens vers ce que l'industrie publie (ADR-0020, PROPOSÉ, 2026-12-19).** Fermé partout tant que `INDUSTRY_FEED` ne vaut pas `true`.
+
+```gherkin
+Feature: À suivre
+  Scenario: Lire les liens récents
+    Given des sources ouvertes ont publié des articles
+    When un visiteur ouvre « À suivre »
+    Then il voit le titre, la source, sa licence, la date et la langue de chaque lien, du plus récent au plus ancien
+    And aucun texte, aucune image et aucun nom d'auteur
+
+  Scenario: Choisir un thème
+    When il choisit un thème
+    Then seuls les liens de ce thème sont listés et l'adresse de la page garde son choix
+    And un thème sans lien n'est pas proposé
+
+  Scenario: Une source tombe en panne
+    Given une source ne répond plus ou envoie un document invalide
+    When le serveur rafraîchit les liens
+    Then les liens de cette source restent et les autres sources sont mises à jour
+
+  Scenario: Une source malveillante
+    When un flux contient du balisage, un traceur, une adresse d'un autre site ou une entité externe
+    Then le balisage et le traceur sont retirés et le reste est refusé
+
+  Scenario: Fermé par défaut
+    Given `INDUSTRY_FEED` n'est pas réglé
+    Then le serveur ne contacte aucune source et la liste est vide
+```
+
+```gherkin
+Feature: Lectures partagées
+  Scenario: Recommander une page
+    Given Alice est connectée et son e-mail est vérifié
+    When elle donne une adresse https, un titre, une phrase qui dit pourquoi la lire, un thème et une langue
+    Then la page apparaît dans « À suivre », recommandée par Alice, avec le nom de domaine visible
+    And le serveur n'a pas ouvert l'adresse
+
+  Scenario: Une page déjà partagée
+    Given la page a déjà été partagée
+    When Bob donne la même adresse
+    Then la première reste et Bob en est averti
+
+  Scenario: Reprendre sa recommandation
+    When Alice retire sa lecture
+    Then la ligne et ses textes sont supprimés
+    And Bob, lui, ne peut pas retirer celle d'Alice
+
+  Scenario: Refuser
+    When l'adresse est en http, une adresse IP, ou contient un mot de passe, ou quand la phrase est trop courte
+    Then la réponse est 422 et rien n'est enregistré
 ```
 
 ### US-LEARN-002 — Poser une question sur une leçon et suivre un thème (VALIDÉ le 2026-11-12, PRD amendement 3.2)
@@ -217,6 +296,70 @@ Feature: Visibilité du profil
     Then il voit le nom d'utilisateur et le nom affiché d'Alice comme autrice
 ```
 
+**Extension : lien du portfolio (demande du propriétaire, 2026-12-19).** Le profil reçoit `portfolio_url`, avec son audience dans `field_visibility.portfolio` (privé par défaut, comme les autres champs du profil). Le serveur n'ouvre jamais ce lien.
+
+```gherkin
+Feature: Portfolio d'un membre
+  Scenario: Mettre le lien de son portfolio
+    Given Alice est authentifiée
+    When elle enregistre une adresse https avec un nom de domaine
+    Then son profil montre ce lien, tel qu'elle l'a écrit, à l'audience qu'elle a choisie
+    And un appelant hors de cette audience ne reçoit pas le champ
+
+  Scenario: Refuser une adresse dangereuse
+    Given Alice est authentifiée
+    When elle enregistre une adresse http, javascript, data, une adresse IP, localhost ou une adresse avec un mot de passe
+    Then la réponse est 422 sur le champ portfolio_url et rien n'est enregistré
+```
+
+**Extension : rien de public sans un choix (règle du propriétaire, 2026-12-19).** Le pseudo et le nom affiché restent visibles, une signature en a besoin.
+
+```gherkin
+Feature: Vie privée par défaut
+  Scenario: Un compte neuf ne montre que son pseudo
+    Given Alice vient de créer son compte et remplit son pays, ses langues, ses compétences, sa présentation, GitHub et son portfolio
+    When un visiteur ou un membre ouvre son profil
+    Then il ne reçoit aucun de ces champs
+    And Alice les voit
+    And Alice n'est pas dans l'annuaire tant qu'elle ne le demande pas
+
+  Scenario: Les comptes existants gardent leurs choix
+    Given Bob avait un compte avant cette règle
+    Then l'audience de chacun de ses champs n'a pas changé
+```
+
+**Extension : supprimer son compte et télécharger ses données (ADR-0019, PROPOSÉ, 2026-12-19).** Fermé partout tant que `ACCOUNT_DELETION` ne vaut pas `true`.
+
+```gherkin
+Feature: Quitter Open Stack
+  Scenario: Demander la suppression
+    Given Alice est connectée
+    When elle demande la suppression avec son mot de passe
+    Then ses sessions se ferment et son profil n'est plus visible
+    And ses textes publiés restent, signés « Membre supprimé »
+    And un e-mail lui donne la date de l'effacement, 14 jours plus tard
+
+  Scenario: Changer d'avis
+    Given le compte d'Alice attend son effacement
+    When elle se connecte avec le bon mot de passe
+    Then la réponse dit que le compte attend son effacement et n'annule rien
+    And elle peut annuler, et tout redevient comme avant
+
+  Scenario: Effacer pour de bon
+    Given les 14 jours sont passés
+    When le traitement passe, une ou plusieurs fois
+    Then aucune colonne personnelle ne garde une valeur d'Alice
+    And les contributions des autres sont intactes
+
+  Scenario: Ne rien révéler
+    When quelqu'un essaie d'annuler avec une adresse inconnue, un mauvais mot de passe ou un compte actif
+    Then la réponse est la même
+
+  Scenario: Télécharger ses données
+    When Alice demande ses données
+    Then elle reçoit un fichier de ce qu'elle a donné et écrit, sans donnée d'une autre personne ni secret
+```
+
 ### US-CONNECT-001 — Annuaire des membres (VALIDÉ le 2026-11-12, PRD amendement 3.2)
 
 Opération en lecture seule `listProfiles` (`GET /profiles`), présente dans `api/openapi.yaml` et livrée (backend PR #193, page `connect` PR #213). Un profil est listé pour un appelant seulement si le compte est actif, si `profile_visibility` l'autorise pour cet appelant (`private` jamais, `members` pour les membres seulement), si `open_to_collab` vaut vrai et si `open_to_collab_visibility` l'autorise pour cet appelant. Les comptes de démonstration (`provenance = 'demo'`) ne sont listés qu'en `local-dev`. Un champ masqué compte comme absent, y compris pour les filtres.
@@ -277,6 +420,22 @@ Feature: Annuaire des membres
     When un visiteur ouvre la page Connect
     Then ces parcours sont présentés comme « bientôt »
     And aucune mise en relation ni aucun espace fictif n'est affiché
+```
+
+**Façon de travailler** ([ADR-0023](decisions/0023-how-a-member-works.md), proposé). Un membre publie ses agents, skills, règles et étapes ; ils appartiennent à son profil.
+
+```gherkin
+Feature: Façon de travailler
+  Scenario: Publier un dossier sans rien laisser fuir
+    Given Awa est membre et son e-mail est vérifié
+    When elle publie des fichiers texte dont l'un contient une clé
+    Then le serveur refuse avec 422 et nomme le fichier, jamais la clé
+    And rien n'est enregistré
+
+  Scenario: Suivre la visibilité du profil
+    Given le profil d'Awa est privé et elle a publié sa façon de travailler
+    When un visiteur la cherche par auteur, par dépôt ou par son adresse
+    Then il n'apprend pas qu'elle existe
 ```
 
 ### US-INTEL-001 — Poser une question à l'assistant sourcé (VALIDÉ le 2026-11-12, PRD amendement 3.2 ; scénarios précisés le 2026-11-14 selon ADR-0012)

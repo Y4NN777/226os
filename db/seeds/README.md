@@ -4,7 +4,7 @@ Ce document est le contrat des fixtures de démo du slice SEED #75. Il fixe les 
 
 Les fixtures sont fictives, déterministes et idempotentes. Elles ne tournent qu'en `local-dev` et en `staging-test`, jamais en production (décision du propriétaire du 2026-11-15, ROADMAP section 14). Toute ligne racine porte `provenance = 'demo'` et l'interface affiche un badge de démo.
 
-**Exception, `db/seeds/local-dev/` (décision du propriétaire du 2026-11-15)** : ces fichiers ne sont pas fictifs. `00001_connect_committers.sql` contient de vrais développeurs GitHub publics (login, nom affiché, pays) classés par committers.top (dépôt `ashkulz/committers.top`, licence MIT, branche `gh-pages`, liste `users` de `_data/locations/<pays>.yml`), pour peupler l'annuaire Connect en démonstration. Ils ne tournent **qu'en `local-dev`** : `make seed` ajoute `db/seeds/local-dev/*.sql` après les fichiers communs pour `APP_ENV=local-dev` seulement, jamais en `staging-test` ni en production. Comptes `provenance = 'demo'`, sans identifiants de connexion, UUID dans le bloc A01-AFF. Aucune intention inventée pour ces vraies personnes (décision du propriétaire du 2026-11-18) : `intent = NULL`. `open_to_collab = true` reste nécessaire pour que l'annuaire Connect local-dev les liste (`ListDirectoryProfiles` l'exige), ce qui est le but de ce seed. Un nom d'utilisateur, un login GitHub ou un email déjà pris est ignoré, jamais une erreur. Le fichier est généré par `scripts/content/committers-seed.py` (sans réseau au moment du seed) ; son en-tête donne la source et la date de génération de chaque pays. Après une régénération, lancer `make db-reset` avant `make seed` : les identifiants suivent le classement, donc un identifiant déjà pris par l'ancien fichier peut désigner une autre personne, et la nouvelle ligne est alors ignorée sans message.
+**`db/seeds/local-dev/`, en `local-dev` seulement** : `make seed` ajoute ces fichiers après les fichiers communs pour `APP_ENV=local-dev`, jamais en `staging-test` ni en production. `00001_demo_members.sql` remplit l'annuaire Connect avec des membres **inventés** : un pseudonyme en `demo-`, « (démo) » à côté, un pays, des langues et trois compétences chacun, aucun compte GitHub, aucun identifiant de connexion, UUID dans le bloc `B01` à `BFF`. Il remplace depuis le 2026-12-19 une liste de vraies personnes : personne n'est présenté comme membre sans l'avoir choisi, même en démonstration. Une base locale remplie avant cette date garde l'ancienne liste (bloc `A01` à `AFF`) : `make db-reset`, puis `make seed`, l'efface.
 
 Les chiffres de ce document sont contractuels. Une fois la PR mergée, les UUID et les valeurs naturelles listées ici ne changent plus.
 
@@ -31,8 +31,7 @@ Les blocs sont réservés par table :
 | `501` à `5FF` | `projects` |
 | `601` à `6FF` | `contribution_needs` |
 | `701` à `7FF` | `learn_articles` |
-| `801` à `8FF` | `training_series` |
-| `811` à `8FF` | `training_lessons` |
+| `801` à `8FF` | `training_series` et `training_lessons`, sans ligne aujourd'hui (4.3) |
 | `901` à `9FF` | `questions` |
 | `911` à `9FF` | `answers` |
 
@@ -68,7 +67,7 @@ Valeurs communes aux trois lignes `profiles` :
 
 ### 1.2 Tags
 
-Tous les tags ont `status = 'active'`, `provenance = 'demo'`, `created_by = '01900000-0000-7000-8000-000000000001'` et `created_at = '2026-11-14T08:15:00Z'`.
+Ces 15 slugs sont aussi dans le vocabulaire commun (migration `00022`) : sur une base migrée, les lignes du seed sont ignorées et le contenu de démo porte les tags communs (`provenance = 'live'`, sans auteur). Sinon, tous les tags ont `status = 'active'`, `provenance = 'demo'`, `created_by = '01900000-0000-7000-8000-000000000001'` et `created_at = '2026-11-14T08:15:00Z'`.
 
 | UUID | Slug | Label |
 |---|---|---|
@@ -212,40 +211,33 @@ Aucune ligne dans `applications`.
 
 ### 4.1 Articles
 
-Les quatre articles sont `kind = 'tutorial'`, `language = 'fr'`, `topic_code = 'api-integration'`, `status = 'published'`, `provenance = 'demo'`, `author_id = '01900000-0000-7000-8000-000000000003'`, `removed_at = NULL`. Le `body_md` est le texte long original écrit par T3b, entre 1 et 50000 caractères. Le `summary` éventuel est aussi rédigé par T3b.
+Les quatre articles portent sur le développement avec des agents. Leur texte est celui de `scripts/content/starting-content.sql`, déjà relu ; seul l'exemple SQL de `705` perd une colonne dont la valeur par défaut appelle une fonction de date, interdite ici (8.1). Ils sont `language = 'fr'`, `status = 'published'`, `provenance = 'demo'`, `author_id = '01900000-0000-7000-8000-000000000003'`, `removed_at = NULL`, et `published_at = created_at = updated_at`.
 
-| UUID | Titre | Niveau | `published_at` | `created_at` et `updated_at` |
-|---|---|---|---|---|
-| `01900000-0000-7000-8000-000000000701` | `Comprendre un webhook` | `beginner` | `2026-11-10T09:00:00Z` | `2026-11-10T09:00:00Z` |
-| `01900000-0000-7000-8000-000000000702` | `Vérifier une signature` | `intermediate` | `2026-11-11T09:00:00Z` | `2026-11-11T09:00:00Z` |
-| `01900000-0000-7000-8000-000000000703` | `Rendre le traitement idempotent` | `intermediate` | `2026-11-12T09:00:00Z` | `2026-11-12T09:00:00Z` |
-| `01900000-0000-7000-8000-000000000704` | `Tester et rejouer` | `intermediate` | `2026-11-13T09:00:00Z` | `2026-11-13T09:00:00Z` |
+| UUID | `kind` | Titre | Niveau | `topic_code` | `published_at` |
+|---|---|---|---|---|---|
+| `01900000-0000-7000-8000-000000000705` | `tutorial` | `Rendre les outils d’un agent idempotents` | `advanced` | `ai-agents` | `2026-12-10T09:00:00Z` |
+| `01900000-0000-7000-8000-000000000706` | `article` | `Injection indirecte : la consigne n’est pas une frontière` | `intermediate` | `security-privacy` | `2026-12-11T09:00:00Z` |
+| `01900000-0000-7000-8000-000000000707` | `experiment` | `Évaluer un agent sur ses actions, pas sur ses phrases` | `advanced` | `ai-agents` | `2026-12-12T09:00:00Z` |
+| `01900000-0000-7000-8000-000000000708` | `article` | `Les agents de code déplacent le goulot vers la revue` | `intermediate` | `ai-assisted-dev` | `2026-12-13T09:00:00Z` |
 
-Tags des articles :
+Tags des articles, par leur slug, tous du vocabulaire commun (migration `00022`) :
 
 | Article | Tags |
 |---|---|
-| `701` | `108`, `107` |
-| `702` | `108`, `109` |
-| `703` | `108`, `109`, `107` |
-| `704` | `108`, `107` |
+| `705` | `agents`, `api`, `reseau` |
+| `706` | `agents`, `securite`, `llm` |
+| `707` | `agents`, `evaluation`, `tests` |
+| `708` | `equipe`, `agents`, `tests` |
 
-### 4.2 Série et leçons
+Quand l'équipe a publié le vrai article du même titre (`provenance = 'live'`), la copie de démo n'est pas insérée, et une copie déjà présente est retirée au lancement suivant : aucun article n'apparaît deux fois. Après `starting-content`, relancer `make seed`.
 
-Une seule série. Elle est `origin = 'platform'`, `provenance = 'demo'`, `author_id = '01900000-0000-7000-8000-000000000003'`, `title = 'Premiers pas avec les webhooks'`, `summary` rédigé par T3b (1000 caractères au plus), `language = 'fr'`, `level = 'beginner'`, `topic_code = 'api-integration'`, `status = 'published'`, `removed_at = NULL`, `published_at = created_at = updated_at = '2026-11-13T18:00:00Z'`.
+### 4.2 Série
 
-| UUID | Type |
-|---|---|
-| `01900000-0000-7000-8000-000000000801` | `training_series` |
+Aucune série dans la démo. Les pages de série sont testées sur leurs propres données (`pgtest/learn_integration_test.go`, `learn/SeriesPage.test.tsx`).
 
-Les quatre leçons pointent vers les quatre articles. Elles ont `language = 'fr'`, `status = 'published'`, `body_md = NULL`, `removed_at = NULL`, et `created_at = updated_at` à la minute indiquée.
+### 4.3 Identifiants retirés
 
-| UUID | `series_id` | `position` | Titre | `article_id` | `created_at` |
-|---|---|---|---|---|---|
-| `01900000-0000-7000-8000-000000000811` | `801` | `1` | `Comprendre un webhook` | `701` | `2026-11-13T18:10:00Z` |
-| `01900000-0000-7000-8000-000000000812` | `801` | `2` | `Vérifier une signature` | `702` | `2026-11-13T18:11:00Z` |
-| `01900000-0000-7000-8000-000000000813` | `801` | `3` | `Rendre le traitement idempotent` | `703` | `2026-11-13T18:12:00Z` |
-| `01900000-0000-7000-8000-000000000814` | `801` | `4` | `Tester et rejouer` | `704` | `2026-11-13T18:13:00Z` |
+Les articles `701` à `704`, la série `801` et ses étapes `811` à `814` (des articles sur les webhooks) ne sont plus dans la démo depuis le 2026-12-19. Ces identifiants ne sont jamais réutilisés. Sur une base déjà remplie, `make seed` les supprime. Un article que la question d'un membre cite est archivé au lieu d'être supprimé : plus personne ne le lit, et le lien du membre reste tel quel. Seules les lignes de ces identifiants avec `provenance = 'demo'` sont touchées.
 
 ## 5. Solve (optionnel)
 
@@ -285,7 +277,7 @@ Les fichiers vivent dans `db/seeds/` et sont exécutés par `make seed` :
 | Fichier | Contenu |
 |---|---|
 | `00001_identity.sql` | `users`, `profiles`, `tags` |
-| `00002_learn.sql` | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons` |
+| `00002_learn.sql` | `learn_articles`, `learn_article_tags`, et le retrait des lignes de 4.3 |
 | `00003_discover.sql` | `providers`, `resources`, `resource_sources`, `resource_countries`, `resource_tags`, `resource_sdk_languages` |
 | `00004_build.sql` | `projects`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills` |
 | `00005_solve.sql` | `questions`, `answers`, `question_tags`, uniquement si le bloc Solve est livré |
@@ -294,7 +286,7 @@ Les fichiers vivent dans `db/seeds/` et sont exécutés par `make seed` :
 
 ## 7. Ordre d'insertion FK exact
 
-L'ordre global, dans l'ordre des fichiers, est :
+L'ordre global, dans l'ordre des fichiers, est (les numéros 6 et 7, ceux d'une série, ne servent plus) :
 
 ```text
 00001_identity.sql
@@ -305,8 +297,6 @@ L'ordre global, dans l'ordre des fichiers, est :
 00002_learn.sql
   4. learn_articles
   5. learn_article_tags
-  6. training_series
-  7. training_lessons
 
 00003_discover.sql
   8. providers
@@ -361,7 +351,7 @@ Sur les tables de jointure sans colonne `id`, la forme correcte est :
 ON CONFLICT DO NOTHING
 ```
 
-Une deuxième exécution ne crée aucune ligne et ne modifie aucune ligne existante.
+Une deuxième exécution ne crée aucune ligne et ne modifie aucune ligne existante. Les retraits de 4.3 ne trouvent plus rien.
 
 ### 8.3 Provenance
 
@@ -375,9 +365,8 @@ Une deuxième exécution ne crée aucune ligne et ne modifie aucune ligne exista
 - `answers`
 - `projects`
 - `learn_articles`
-- `training_series`
 
-Les tables filles (`profiles`, `resource_sources`, `resource_countries`, `resource_tags`, `resource_sdk_languages`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `learn_article_tags`, `training_lessons`, `question_tags`) n'ont pas de colonne `provenance` et héritent de leur racine.
+Les tables filles (`profiles`, `resource_sources`, `resource_countries`, `resource_tags`, `resource_sdk_languages`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `learn_article_tags`, `question_tags`) n'ont pas de colonne `provenance` et héritent de leur racine.
 
 ### 8.4 Interdits absolus
 
@@ -400,12 +389,12 @@ Le contenu est original et court. T3b, T3c, T3d et T3e écrivent les textes long
 
 Comptes : Aïcha (Burkina Faso), Kofi (Ghana), Nadia (Sénégal), tous en démo.
 
-Learn, série « Premiers pas avec les webhooks », quatre leçons :
+Learn, quatre articles :
 
-1. Comprendre un webhook
-2. Vérifier une signature
-3. Rendre le traitement idempotent
-4. Tester et rejouer
+1. Rendre les outils d’un agent idempotents
+2. Injection indirecte : la consigne n’est pas une frontière
+3. Évaluer un agent sur ses actions, pas sur ses phrases
+4. Les agents de code déplacent le goulot vers la revue
 
 Discover, trois providers :
 
@@ -474,7 +463,7 @@ Tout écart avec ce contrat doit être signalé au orchestrateur avant écriture
 Sur une base `local-dev` ou `staging-test` démarrée et migrée (`make up-local-dev`), neuve, réinitialisée (`make db-reset`, réservé à `local-dev`) ou qui contient déjà du contenu réel. Un tag dont le slug existe déjà (par exemple `api` ou `go` créé par un vrai article) est réutilisé : le seed n'en crée pas de doublon de démo et y rattache ses contenus, car les tables de liaison retrouvent les tags par leur slug. Les comptes de démo ne peuvent pas entrer en conflit (préfixe `demo-`, emails en `@demo.226os.invalid`). Toute autre violation d'unicité annule tout le lot, sans écriture partielle. Relancer le seed remet à jour les noms et résumés des fournisseurs et ressources Découvrir et le titre de leurs sources (lignes de démo seulement) : une base déjà seedée suit le texte actuel sans être recréée.
 
 ```sh
-APP_ENV=local-dev make seed   # 107 lignes la première fois
+APP_ENV=local-dev make seed   # 90 lignes la première fois
 APP_ENV=local-dev make seed   # 0 ligne ensuite : idempotent
 ```
 

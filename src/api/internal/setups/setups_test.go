@@ -1,0 +1,17 @@
+package setups
+
+import (
+	"testing"
+
+	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+)
+
+func TestNewHandler(t *testing.T) {
+	c, err := cursor.New([]byte("0123456789abcdef0123456789abcdef"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if NewHandler(nil, c, nil, nil) == nil {
+		t.Fatal("no handler")
+	}
+}

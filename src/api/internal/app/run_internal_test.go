@@ -12,12 +12,14 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
 	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
 	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
 )
@@ -234,5 +236,33 @@ func TestStartGitHubImportRunsOnlyWhenEnabled(t *testing.T) {
 	stop() // disabled: a no-op
 	// Enabled: the job waits for its start delay (a minute), so stop cancels it before any fetch.
 	stop = startGitHubImport(t.Context(), true, repository.New(&fakePool{}), logger)
+	stop()
+}
+
+type countingErasures struct{ passes atomic.Int32 }
+
+func (c *countingErasures) DueErasures(context.Context, time.Time, int) ([]domain.DueErasure, error) {
+	c.passes.Add(1)
+	return nil, nil
+}
+
+func (c *countingErasures) EraseAccount(context.Context, string, [32]byte, time.Time) (bool, error) {
+	return false, nil
+}
+
+func (c *countingErasures) PurgeUsernameReservations(context.Context, time.Time) error { return nil }
+
+// Switched off, the job never even looks for an account (ADR-0019).
+func TestStartErasureRunsOnlyWhenEnabled(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	st := &countingErasures{}
+	startErasure(t.Context(), false, st, nil, logger)()
+	if st.passes.Load() != 0 {
+		t.Fatal("the disabled job ran")
+	}
+	stop := startErasure(t.Context(), true, st, nil, logger)
+	for st.passes.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
 	stop()
 }

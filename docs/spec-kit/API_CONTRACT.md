@@ -24,7 +24,7 @@ General conventions (base path, UUIDs, timestamps, cookie session plus `X-CSRF-T
 1. Paths: the YAML paths are canonical (`/auth/*`, `/me`, `/me/profile`, `/profiles/{username}`, `accept` plus `unaccept`); `AUTHORIZATION_MATRIX.md` uses them.
 2. Matrix rows that the YAML lacks (`DELETE /questions/{id}`, `PATCH/DELETE /answers/{id}`, `POST/PATCH /resources`, `PATCH /contribution-needs/{id}`, `DELETE /projects/{id}`, a standalone `POST /content-relations`) are **out of P0**; moderators can only hide and restore. Relations are written through `links[]` on create/update and read as resolved `related[]`. The moderation operations that P0 needs are in the YAML under `/moderation/*`.
 3. 403 versus 404 follows the rule above, per operation in `x-authz`.
-4. Learn is `/learn/articles` (`type` article|tutorial) and `/learn/series`. Lesson progress and resource reviews are P1.
+4. Learn is `/learn/articles` (`type` article|tutorial|experiment) and `/learn/series`. Lesson progress and resource reviews are P1.
 5. Self-vote: 403 `SELF_VOTE_FORBIDDEN`. Unverified email: 403 `EMAIL_NOT_VERIFIED` on publishing actions. Moderator scope and audit: ADR-0003.
 6. Question solve state is derived (`state`); publication lifecycle and project visibility are separate (ADR-0005).
 7. Intent enum (`ask|help|integrate|contribute|learn`) is taken from the prototype welcome step; resource `category` and SDK language are slugs backed by reference tables.

@@ -6,7 +6,6 @@ import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 import { fillTags } from '../../test/tags';
 import { member, page, question, questionId } from './testFixtures';
 import { findVisibleText } from '../../test/visibleText';
-import { selectSegment } from '../../test/segmented';
 
 const second = question({
   id: 'b0000000-0000-4000-8000-000000000002',
@@ -29,29 +28,29 @@ function params(request: Request | undefined) {
 }
 
 describe('SolvePage list', () => {
-  it('lists questions as links with their state, tags and author, in French', async () => {
+  it('opens on the problem to describe, then lists the questions, in French', async () => {
     setLanguages(['fr-FR']);
-    mockApi({ 'GET /questions': () => page([question(), second]) });
+    member({ 'GET /questions': () => page([question(), second]) });
     await renderApp('/solve');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByText('Résoudre')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Résoudre' })).toBeInTheDocument();
+    // A first-level page has nothing to lead back to.
+    expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).toBeNull();
     const link = await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' });
     expect(link).toHaveAttribute('href', `/questions/${questionId}`);
     const results = screen.getByRole('region', { name: 'Questions' });
     expect(within(results).getByText('Sans réponse')).toBeInTheDocument();
-    // The prototype's accepted pill; the answered-only state has no pill, its count says it.
     expect(within(results).getByText('Résolue')).toBeInTheDocument();
-    expect(within(results).getByText('go')).toBeInTheDocument();
+    expect(within(results).getByText('Go')).toBeInTheDocument();
     expect(within(results).getAllByText('Kofi Mensah')).toHaveLength(2);
-    // Every row shows its counts, like the prototype (0 included), with a spoken label.
-    expect(within(results).getByText(/^Réponses\s:\s3$/)).toBeInTheDocument();
-    expect(within(results).getByText(/^Réponses\s:\s0$/)).toBeInTheDocument();
+
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: /^Décrire un problème/ }));
+    expect(await screen.findByRole('complementary', { name: 'Djéli, l’agent' })).toBeVisible();
   });
 
-  it('shows each question as a dense row: score, answers, excerpt, author, country, date, language', async () => {
+  it('shows on a row the author, the problem in plain words, the answers and the subjects only', async () => {
     setLanguages(['fr-FR']);
     mockApi({
       'GET /questions': () =>
@@ -75,57 +74,73 @@ describe('SolvePage list', () => {
 
     const link = await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' });
     const row = link.closest('li') as HTMLElement;
-    expect(within(row).getByText(/^Score\s:\s14$/)).toBeInTheDocument();
-    expect(within(row).getByText(/^Réponses\s:\s2$/)).toBeInTheDocument();
-    expect(within(row).queryByText('Résolue')).not.toBeInTheDocument();
-    expect(within(row).queryByText('Sans réponse')).not.toBeInTheDocument();
+    expect(within(row).getByText('2 réponses')).toBeVisible();
+    expect(within(row).getByText('Kofi Mensah')).toBeVisible();
     // The excerpt is plain text: no Markdown marks, no link target.
     expect(within(row).getByText('Contexte Mon webhook ne répond pas depuis hier.')).toBeVisible();
-    expect(within(row).getByText('BF')).toBeInTheDocument();
-    expect(within(row).getByText('Burkina Faso')).toBeInTheDocument();
-    expect(within(row).getByText('10 nov. 2026').closest('time')).toHaveAttribute(
-      'datetime',
-      '2026-11-10T09:00:00Z',
-    );
-    expect(within(row).getByText('FR')).toBeInTheDocument();
-    // The language tag stays in the row's top-right corner, also on a phone.
-    expect(row).toHaveClass('has-corner');
+    // The woven picture of the question, not the initials of the person, whose name is written.
+    expect(row.querySelector('.thumb')).not.toBeNull();
+    expect(within(row).queryByText('KM')).toBeNull();
+    // No vote column, no raw code, no date.
+    expect(row).not.toHaveTextContent(/Score|14|BF|FR|2026/);
     expect(link.closest('[lang]')).toHaveAttribute('lang', 'fr');
   });
 
-  it('filters by solve state with the segmented control, sent to the server', async () => {
+  it('filters by subject, one at a time', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /questions': () => page([question()]) });
+    const user = userEvent.setup({ delay: null });
+    const { router } = await renderApp('/solve?sort=votes');
+    const chips = within(await screen.findByRole('group', { name: 'Sujet' }));
+    expect(chips.getByRole('button', { name: 'Tous' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(chips.getByRole('button', { name: 'Sécurité' }));
+    await waitFor(() => {
+      expect(params(callsTo(fetchMock, 'GET /questions').at(-1)).get('tag')).toBe('securite');
+    });
+    expect(router.state.location.search).toEqual({ sort: 'votes', tag: 'securite' });
+    expect(chips.getByRole('button', { name: 'Sécurité' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(chips.getByRole('button', { name: 'Tous' }));
+    await waitFor(() => {
+      expect(params(callsTo(fetchMock, 'GET /questions').at(-1)).has('tag')).toBe(false);
+    });
+  });
+
+  it('filters by state behind « Filtrer », sent to the server', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = mockApi({ 'GET /questions': () => page([question()]) });
+    const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
     await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' });
-
-    expect(screen.getByRole('radio', { name: 'Toutes' })).toBeChecked();
-    await selectSegment(screen.getByRole('radio', { name: 'Sans réponse' }));
-    await waitFor(() => {
-      expect(params(callsTo(fetchMock, 'GET /questions').at(-1)).get('state')).toBe('open');
-    });
-    await selectSegment(await screen.findByRole('radio', { name: 'Résolues' }));
+    expect(screen.queryByRole('combobox', { name: /^État/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Filtrer' }));
+    const choose = async (name: string) => {
+      await user.click(screen.getByRole('combobox', { name: /^État/ }));
+      await user.click(await screen.findByRole('option', { name }));
+    };
+    await choose('Résolues');
     await waitFor(() => {
       expect(params(callsTo(fetchMock, 'GET /questions').at(-1)).get('state')).toBe('resolved');
     });
-    await selectSegment(await screen.findByRole('radio', { name: 'Toutes' }));
+    await choose('Toutes');
     await waitFor(() => {
       expect(params(callsTo(fetchMock, 'GET /questions').at(-1)).has('state')).toBe(false);
     });
   });
 
-  it('opens the ask view from the page header, with a way back to the list', async () => {
+  it('opens the form from the address, with a way back to the list', async () => {
     setLanguages(['fr-FR']);
     member({ 'GET /questions': () => page([question()]) });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Trouver une solution' })).toHaveFocus();
+    await renderApp('/solve#ask');
+    const title = await screen.findByRole('heading', { level: 1, name: 'Trouver une solution' });
+    expect(title).toHaveFocus();
     expect(screen.queryByRole('region', { name: 'Questions' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Questions' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Webhook non reçu après un paiement' })).toBeVisible();
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
+    await user.click(within(trail).getByRole('link', { name: 'Résoudre' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Résoudre' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' }),
+    ).toBeVisible();
   });
 
   it('opens the ask view when the hash becomes #ask while already on the list', async () => {
@@ -168,15 +183,13 @@ describe('SolvePage list', () => {
     await renderApp('/solve');
     await screen.findByRole('link', { name: 'Webhook non reçu après un paiement' });
 
-    // The icon sits inside the field: there is no separate search button, Enter submits.
-    expect(screen.queryByRole('button', { name: 'Lancer la recherche' })).not.toBeInTheDocument();
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher une question' }), 'cors');
-    // The tag filter sits behind the filter toggle, like the prototype's filter panel.
+    // The other filters sit behind one quiet control.
     expect(screen.queryByRole('textbox', { name: 'Étiquette' })).not.toBeInTheDocument();
-    const toggle = screen.getByRole('button', { name: 'Filtres' });
+    const toggle = screen.getByRole('button', { name: 'Filtrer' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher une question' }), 'cors');
     await user.type(screen.getByRole('textbox', { name: 'Étiquette' }), 'go');
     await user.type(screen.getByRole('textbox', { name: 'Étiquette' }), '{Enter}');
 
@@ -185,7 +198,7 @@ describe('SolvePage list', () => {
       expect(params(last).get('q')).toBe('cors');
       expect(params(last).get('tag')).toBe('go');
     });
-    // A tag in the URL keeps the panel open, with a reset that clears every filter.
+    // The panel stays open, with a reset that clears every filter.
     expect(await screen.findByRole('textbox', { name: 'Étiquette' })).toHaveValue('go');
     await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
     await waitFor(() => {
@@ -230,9 +243,9 @@ describe('SolvePage pre-filled link', () => {
     });
     const user = userEvent.setup({ delay: null });
     await renderApp(`/solve?link=article:${linkedId}`);
-    // The form opens by itself: the visitor came from a lesson to ask about it.
-    await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question de cours');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    // The form opens by itself: the visitor came from an article to ask about it.
+    await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question précise');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     expect(screen.getByText('Article')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Identifiant/ })).not.toBeInTheDocument();
@@ -257,7 +270,7 @@ describe('SolvePage pre-filled link', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp(`/solve?link=resource:${linkedId}`);
     await user.type(await screen.findByRole('textbox', { name: 'Titre' }), 'Une question de fiche');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     await user.click(screen.getByRole('button', { name: 'Retirer le lien Fiche' }));
     expect(screen.queryByText('Fiche')).not.toBeInTheDocument();
@@ -275,9 +288,8 @@ describe('SolvePage pre-filled link', () => {
   it('ignores a malformed or unsupported link, and offers no free identifier field', async () => {
     setLanguages(['fr-FR']);
     member({ 'GET /questions': () => page([]) });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/solve?link=question:not-a-uuid');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    await renderApp('/solve?link=question:not-a-uuid#ask');
+    expect(await screen.findByRole('textbox', { name: 'Titre' })).toBeVisible();
     expect(screen.queryByRole('textbox', { name: /Identifiant/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ajouter le lien/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Retirer le lien/ })).not.toBeInTheDocument();
@@ -288,7 +300,7 @@ describe('SolvePage pre-filled link', () => {
     mockApi({ 'GET /questions': () => page([]) });
     await renderApp(`/solve?link=article:${linkedId}`);
     const invite = await screen.findByRole('link', {
-      name: 'Se connecter pour poser une question',
+      name: 'Se connecter pour publier',
     });
     expect(invite).toHaveAttribute(
       'href',
@@ -298,19 +310,19 @@ describe('SolvePage pre-filled link', () => {
 });
 
 describe('SolvePage ask flow', () => {
-  it('invites an anonymous visitor to sign in, coming back to /solve', async () => {
+  it('invites an anonymous visitor to sign in, coming back to the form', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /questions': () => page([]) });
-    await renderApp('/solve');
-    const link = await screen.findByRole('link', { name: 'Se connecter pour poser une question' });
-    expect(link).toHaveAttribute('href', '/connexion?next=%2Fsolve');
-    expect(screen.queryByRole('button', { name: 'Trouver une solution' })).not.toBeInTheDocument();
+    await renderApp('/solve#ask');
+    const link = await screen.findByRole('link', { name: 'Se connecter pour publier' });
+    expect(link).toHaveAttribute('href', '/connexion?next=%2Fsolve%23ask');
+    expect(screen.queryByRole('textbox', { name: 'Titre' })).not.toBeInTheDocument();
   });
 
   async function fillAndOpen(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    await screen.findByRole('textbox', { name: 'Titre' });
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Voici le contexte.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Voici le contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'Go, webhook');
   }
 
@@ -323,7 +335,7 @@ describe('SolvePage ask flow', () => {
       'GET /questions/b0000000-0000-4000-8000-000000000001/answers': () => page([]),
     });
     const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/solve');
+    const { router } = await renderApp('/solve#ask');
     await fillAndOpen(user);
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 
@@ -349,10 +361,10 @@ describe('SolvePage ask flow', () => {
       'POST /questions': () => jsonResponse(question(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
+    await renderApp('/solve#ask');
     await fillAndOpen(user);
     expect(screen.queryByRole('textbox', { name: /Extrait de code/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('textbox', { name: 'Votre question' }));
+    await user.click(screen.getByRole('textbox', { name: 'Détail' }));
     await user.paste('\nfunc main() {\n\tprint(1)\n}\n');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
     await waitFor(() => {
@@ -376,13 +388,13 @@ describe('SolvePage ask flow', () => {
       'Ma signature HMAC de webhook',
     );
     const proposed = screen.getByRole('list', { name: 'Étiquettes proposées' });
-    await user.click(within(proposed).getByRole('button', { name: 'Ajouter webhooks' }));
-    expect(within(proposed).queryByRole('button', { name: 'Ajouter webhooks' })).toBeNull();
-    expect(within(proposed).getByRole('button', { name: 'Ajouter securite' })).toBeVisible();
-    expect(screen.getByText('webhooks')).toBeVisible();
+    await user.click(within(proposed).getByRole('button', { name: 'Ajouter Webhooks' }));
+    expect(within(proposed).queryByRole('button', { name: 'Ajouter Webhooks' })).toBeNull();
+    expect(within(proposed).getByRole('button', { name: 'Ajouter Sécurité' })).toBeVisible();
+    expect(screen.getByText('Webhooks')).toBeVisible();
   });
 
-  it('shows close content while the title is written, and nothing when the search fails', async () => {
+  it('shows close content while the title is written, and says what will come otherwise', async () => {
     setLanguages(['fr-FR']);
     const hit = { type: 'question', id: questionId, title: 'Signature refusée', snippet: '' };
     const fetchMock = member({
@@ -391,8 +403,8 @@ describe('SolvePage ask flow', () => {
         jsonResponse({ query: 'q', groups: { questions: { items: [hit], has_more: false } } }),
     });
     const view = await renderApp('/solve?title=Signature%20du%20webhook');
-    const near = within(await screen.findByRole('complementary', { name: 'Déjà sur 226os' }));
-    expect(near.getByRole('link', { name: 'Signature refusée' })).toHaveAttribute(
+    const near = within(await screen.findByRole('region', { name: 'Déjà sur Open Stack' }));
+    expect(await near.findByRole('link', { name: 'Signature refusée' })).toHaveAttribute(
       'href',
       `/questions/${questionId}`,
     );
@@ -407,7 +419,11 @@ describe('SolvePage ask flow', () => {
     });
     await renderApp('/solve?title=Signature%20du%20webhook');
     await screen.findByRole('textbox', { name: 'Titre' });
-    expect(screen.queryByRole('complementary', { name: 'Déjà sur 226os' })).toBeNull();
+    const empty = within(screen.getByRole('region', { name: 'Déjà sur Open Stack' }));
+    expect(
+      empty.getByText('Les réponses proches apparaissent pendant que vous écrivez.'),
+    ).toBeVisible();
+    expect(empty.queryByRole('link')).toBeNull();
   });
 
   it('keeps the same Idempotency-Key on a retry, and renews it once the content changes', async () => {
@@ -421,7 +437,7 @@ describe('SolvePage ask flow', () => {
           : jsonResponse(question(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
+    await renderApp('/solve#ask');
     await fillAndOpen(user);
     const submit = screen.getByRole('button', { name: 'Publier la question' });
     await user.click(submit);
@@ -430,7 +446,7 @@ describe('SolvePage ask flow', () => {
     await waitFor(() => {
       expect(callsTo(fetchMock, 'POST /questions')).toHaveLength(2);
     });
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), ' Précision.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), ' Précision.');
     await user.click(submit);
     await waitFor(() => {
       expect(callsTo(fetchMock, 'POST /questions')).toHaveLength(3);
@@ -453,14 +469,14 @@ describe('SolvePage ask flow', () => {
         }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
+    await renderApp('/solve#ask');
     await fillAndOpen(user);
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 
     expect(await screen.findByText('Le titre doit faire entre 5 et 200 caractères.')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Titre' })).toBeInvalid();
     expect(screen.getByRole('combobox', { name: /Étiquettes/ })).toBeInvalid();
-    expect(screen.getByRole('textbox', { name: 'Votre question' })).toBeValid();
+    expect(screen.getByRole('textbox', { name: 'Détail' })).toBeValid();
   });
 
   it('keeps the first five tags of a longer list', async () => {
@@ -470,10 +486,10 @@ describe('SolvePage ask flow', () => {
       'POST /questions': () => jsonResponse(question(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    await renderApp('/solve#ask');
+    await screen.findByRole('textbox', { name: 'Titre' });
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'a, b, c, d, e, f');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 
@@ -490,10 +506,10 @@ describe('SolvePage ask flow', () => {
     setLanguages(['fr-FR']);
     const fetchMock = member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    await renderApp('/solve#ask');
+    await screen.findByRole('textbox', { name: 'Titre' });
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Contexte.');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
 
     expect(await screen.findByText(/De 1 à 5 étiquettes/)).toBeVisible();
@@ -507,7 +523,7 @@ describe('SolvePage ask flow', () => {
       'POST /questions': () => problemResponse(403, 'EMAIL_NOT_VERIFIED'),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
+    await renderApp('/solve#ask');
     await fillAndOpen(user);
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
     await expectAlert('Confirmez d’abord votre adresse e-mail.');
@@ -516,9 +532,11 @@ describe('SolvePage ask flow', () => {
   it('is written in English when the browser asks for it', async () => {
     setLanguages(['en-GB']);
     member({ 'GET /questions': () => page([]) });
-    await renderApp('/solve');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Find a solution' })).toBeInTheDocument();
+    await renderApp('/solve#ask');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Find a solution' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish the question' })).toBeInTheDocument();
   });
 });
 
@@ -527,12 +545,12 @@ describe('SolvePage and the assistant', () => {
     setLanguages(['fr-FR']);
     const fetchMock = member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
-    await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    await renderApp('/solve#ask');
+    await screen.findByRole('textbox', { name: 'Titre' });
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Signature refusée');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Le HMAC change.');
-    await user.click(screen.getByRole('button', { name: /^Demander à l’assistant/ }));
-    const dock = within(await screen.findByRole('complementary', { name: 'Assistant' }));
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Le HMAC change.');
+    await user.click(screen.getByRole('button', { name: /^Demander à Djéli(?!,)/ }));
+    const dock = within(await screen.findByRole('complementary', { name: 'Djéli, l’agent' }));
     expect(await dock.findByRole('textbox', { name: 'Votre message' })).toHaveValue(
       'Signature refusée\n\nLe HMAC change.',
     );
@@ -549,10 +567,10 @@ describe('SolvePage and the assistant', () => {
       'GET /questions/b0000000-0000-4000-8000-000000000001/answers': () => page([]),
     });
     const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
+    const { router } = await renderApp('/solve#ask');
+    await screen.findByRole('textbox', { name: 'Titre' });
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
-    await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
+    await user.type(screen.getByRole('textbox', { name: 'Détail' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
     await waitFor(() => {

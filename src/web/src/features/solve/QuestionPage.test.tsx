@@ -37,6 +37,15 @@ function readRoutes(overrides: Record<string, () => Response> = {}) {
 }
 
 describe('QuestionPage reading', () => {
+  it('names the subjects of a question in words', async () => {
+    setLanguages(['fr-FR']);
+    const tagged = question({ tags: ['securite'] });
+    mockApi(readRoutes({ [`GET ${key()}`]: () => withEtag(tagged, '"v1"') }));
+    await renderApp(base);
+    expect(await screen.findByText('Sécurité')).toBeInTheDocument();
+    expect(screen.queryByText('securite')).toBeNull();
+  });
+
   it('asks for 50 answers a page, so a question with up to 50 answers has a single page', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(readRoutes());
@@ -105,12 +114,12 @@ describe('QuestionPage reading', () => {
     const list = await screen.findByRole('list', { name: 'Réponses' });
     const items = within(list).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('La réponse retenue.');
-    expect(items[0]).toHaveTextContent('Acceptée');
+    expect(items[0]).toHaveTextContent('Solution retenue');
     expect(items[1]).toHaveTextContent('Une autre piste.');
-    expect(items[1]).not.toHaveTextContent('Acceptée');
+    expect(items[1]).not.toHaveTextContent('Solution retenue');
   });
 
-  it('lays out the header meta, the context and linked items, and the answer meta like the prototype', async () => {
+  it('lays out the title, one card of pages to see, and the answer', async () => {
     setLanguages(['fr-FR']);
     mockApi(
       readRoutes({
@@ -158,36 +167,29 @@ describe('QuestionPage reading', () => {
       name: 'Webhook non reçu après un paiement',
     });
     expect(title.closest('[lang]')).toHaveAttribute('lang', 'fr');
-    // The way back is the shared breadcrumb trail, as on every detail page.
-    const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByRole('link', { name: 'Résoudre' })).toHaveAttribute(
-      'href',
-      '/solve',
-    );
-    expect(within(crumbs).getByText('Webhook non reçu après un paiement')).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    const header = title.closest<HTMLElement>('.ui-page-header') as HTMLElement;
+    // The title is right below: the trail only leads back.
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
+    expect(within(trail).getAllByRole('link')).toHaveLength(1);
+    expect(within(trail).getByRole('link', { name: 'Résoudre' })).toHaveAttribute('href', '/solve');
+    const header = title.closest('header') as HTMLElement;
     expect(within(header).getByText('Résolue')).toBeInTheDocument();
-    expect(within(header).getByText('Kofi Mensah')).toBeInTheDocument();
-    expect(within(header).getByText('BF')).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Kofi Mensah' })).toHaveAttribute(
+      'href',
+      '/profils/kofi',
+    );
     expect(within(header).getByText('10 nov. 2026').closest('time')).toHaveAttribute(
       'datetime',
       '2026-11-10T09:00:00Z',
     );
-    expect(within(header).getByText('2 réponses')).toBeInTheDocument();
-    expect(within(header).getByText('FR')).toBeInTheDocument();
+    // No raw code of a country or a language, and no block for them.
+    expect(within(header).queryByText(/^(BF|FR)$/)).toBeNull();
+    expect(screen.queryByText('Sénégal')).toBeNull();
     expect(screen.getAllByText(/^Score\s:\s14$/).length).toBeGreaterThan(0);
 
-    const context = screen.getByRole('complementary', { name: 'Contexte' });
-    expect(within(context).getByText('Pays')).toBeInTheDocument();
-    expect(within(context).getByText('Sénégal')).toBeInTheDocument();
-    const linked = screen.getByRole('complementary', { name: 'Contenus liés' });
-    expect(within(linked).getByText('Fiche')).toBeInTheDocument();
-    expect(within(linked).getByText('Question')).toBeInTheDocument();
-    expect(within(linked).getByRole('link', { name: /Une question voisine/ })).toHaveAttribute(
+    const also = screen.getByRole('region', { name: 'À voir aussi' });
+    expect(within(also).getByText('Fiche')).toBeInTheDocument();
+    expect(within(also).getByText('Question')).toBeInTheDocument();
+    expect(within(also).getByRole('link', { name: 'Une question voisine' })).toHaveAttribute(
       'href',
       '/questions/d0000000-0000-4000-8000-000000000003',
     );
@@ -195,7 +197,7 @@ describe('QuestionPage reading', () => {
     const list = await screen.findByRole('list', { name: 'Réponses' });
     expect(screen.getByRole('heading', { level: 2, name: '2 réponses' })).toBeInTheDocument();
     const item = within(list).getAllByRole('listitem')[0] as HTMLElement;
-    expect(within(item).getByText('Acceptée')).toBeInTheDocument();
+    expect(within(item).getByText('Solution retenue')).toBeInTheDocument();
     expect(within(item).getByText('Sources')).toBeInTheDocument();
     expect(
       within(item).getByRole('link', { name: /example\.org\/docs\/webhooks/ }),
@@ -204,7 +206,7 @@ describe('QuestionPage reading', () => {
     expect(within(item).queryByRole('link', { name: /javascript/ })).not.toBeInTheDocument();
     expect(within(item).getByText('Fatou Diallo')).toBeInTheDocument();
     expect(within(item).getByText('11 nov. 2026')).toBeInTheDocument();
-    expect(within(item).getByText('EN')).toBeInTheDocument();
+    expect(within(item).queryByText('EN')).toBeNull();
     expect(within(item).getByText('Signez le corps brut.').closest('[lang]')).toHaveAttribute(
       'lang',
       'en',
@@ -246,7 +248,67 @@ describe('QuestionPage reading', () => {
     setLanguages(['fr-FR']);
     mockApi(readRoutes({ [`GET ${key('/answers')}`]: () => page([]) }));
     await renderApp(base);
-    expect(await findVisibleText(/Aucune réponse/)).toBeInTheDocument();
+    expect(await findVisibleText('En attente d’une réponse')).toBeInTheDocument();
+  });
+
+  it('adds close content to the linked pages, and leads to the next question', async () => {
+    setLanguages(['fr-FR']);
+    const other = question({ id: 'b0000000-0000-4000-8000-0000000000c9', title: 'La suivante' });
+    const none = { items: [], total: 0 };
+    mockApi(
+      readRoutes({
+        'GET /questions': () => page([question(), other]),
+        'GET /search': () =>
+          jsonResponse({
+            groups: {
+              resources: none,
+              projects: none,
+              questions: {
+                items: [question(), other].map(({ id, title, lang }) => ({ id, title, lang })),
+                total: 2,
+              },
+              learn: {
+                items: [
+                  {
+                    id: 'd0000000-0000-4000-8000-000000000009',
+                    title: 'Vérifier une signature',
+                    lang: 'fr',
+                  },
+                ],
+                total: 1,
+              },
+            },
+          }),
+      }),
+    );
+    await renderApp(base);
+    expect(
+      await screen.findByRole('link', { name: 'Question suivante La suivante' }),
+    ).toHaveAttribute('href', '/questions/b0000000-0000-4000-8000-0000000000c9');
+    const also = await screen.findByRole('region', { name: 'À voir aussi' });
+    // Neither the question itself nor the next one, which has its own card.
+    expect(
+      within(also)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Vérifier une signature']);
+  });
+
+  it('takes the answer to Djéli, with the question, to adapt it', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = member(readRoutes());
+    const user = userEvent.setup({ delay: null });
+    await renderApp(base);
+    const [adapt] = await screen.findAllByRole('button', { name: 'Adapter à mon cas' });
+    await user.click(adapt as HTMLElement);
+    const panel = await screen.findByRole('complementary', { name: /Djéli/ });
+    await waitFor(() => {
+      expect(within(panel).getByRole<HTMLTextAreaElement>('textbox').value).toContain(
+        'Webhook non reçu après un paiement',
+      );
+    });
+    // Filled in, never sent by the page.
+    expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
   });
 
   it('is written in English when the browser asks for it', async () => {
@@ -586,7 +648,7 @@ describe('QuestionPage votes and acceptance', () => {
     await renderApp(base);
     const up = await screen.findAllByRole('button', { name: 'Voter pour la réponse' });
     expect(
-      screen.getAllByRole('button', { name: 'Accepter cette réponse' }).length,
+      screen.getAllByRole('button', { name: 'Ça a résolu mon problème' }).length,
     ).toBeGreaterThan(0);
     await user.click(up[0] as HTMLElement);
 
@@ -594,7 +656,7 @@ describe('QuestionPage votes and acceptance', () => {
       expect(screen.queryByRole('button', { name: /Voter pour/ })).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole('button', { name: /Accepter cette réponse/ }),
+      screen.queryByRole('button', { name: /Ça a résolu mon problème/ }),
     ).not.toBeInTheDocument();
     // Empty live regions may exist; what matters is that no message is shown.
     expect(
@@ -610,13 +672,13 @@ describe('QuestionPage votes and acceptance', () => {
     member(ownedRoutes({ [`POST ${key('/accept')}`]: () => new Response(null, { status: 501 }) }));
     const user = userEvent.setup({ delay: null });
     await renderApp(base);
-    const buttons = await screen.findAllByRole('button', { name: 'Accepter cette réponse' });
+    const buttons = await screen.findAllByRole('button', { name: 'Ça a résolu mon problème' });
     await user.click(buttons[0] as HTMLElement);
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /Voter pour/ })).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole('button', { name: /Accepter cette réponse/ }),
+      screen.queryByRole('button', { name: /Ça a résolu mon problème/ }),
     ).not.toBeInTheDocument();
     // Empty live regions may exist; what matters is that no message is shown.
     expect(
@@ -709,7 +771,7 @@ describe('QuestionPage votes and acceptance', () => {
     );
     const user = userEvent.setup({ delay: null });
     await renderApp(base);
-    const buttons = await screen.findAllByRole('button', { name: 'Accepter cette réponse' });
+    const buttons = await screen.findAllByRole('button', { name: 'Ça a résolu mon problème' });
     await user.click(buttons[0] as HTMLElement);
     await waitFor(() => {
       expect(callsTo(fetchMock, `POST ${key('/accept')}`)).toHaveLength(1);
@@ -728,7 +790,7 @@ describe('QuestionPage votes and acceptance', () => {
     await renderApp(base);
     await screen.findAllByRole('button', { name: 'Voter pour la réponse' });
     expect(
-      screen.queryByRole('button', { name: /Accepter cette réponse/ }),
+      screen.queryByRole('button', { name: /Ça a résolu mon problème/ }),
     ).not.toBeInTheDocument();
   });
 

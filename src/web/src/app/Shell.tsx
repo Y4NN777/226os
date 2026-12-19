@@ -1,5 +1,4 @@
 import { AppShell, useAppShellMobile } from '@astryxdesign/core/AppShell';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import {
@@ -12,56 +11,53 @@ import {
 } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { Link } from '@astryxdesign/core/Link';
 import { MobileNav } from '@astryxdesign/core/MobileNav';
 import {
   SideNav,
-  SideNavCollapseButton,
   SideNavItem,
   SideNavRenderContext,
   SideNavSection,
 } from '@astryxdesign/core/SideNav';
 import { TopNav } from '@astryxdesign/core/TopNav';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
+import { personName } from '../components/personName';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
   EditIcon,
+  FlagIcon,
   GlobeIcon,
   LogInIcon,
   LogOutIcon,
   MenuIcon,
-  PanelLeftIcon,
-  MoonIcon,
   LightbulbIcon,
   SettingsIcon,
-  SunIcon,
+  SlidersIcon,
   UserIcon,
   UserPlusIcon,
 } from '../components/icons';
-import { AssistantButton } from '../features/assistant/AskAssistant';
+import { AssistantButton, AssistantPanel } from '../features/assistant/AssistantHost';
 import { AssistantProvider, useAssistant } from '../features/assistant/AssistantProvider';
 import { LandingLayout } from '../features/landing/LandingChrome';
-import { QuickSearch } from '../features/search/QuickSearch';
+import { useConsentDecided } from '../features/consent/useConsent';
+import { LegalFooterItems, LegalLinks } from '../features/legal/LegalLinks';
+import { SearchField } from '../features/search/SearchField';
 import { useI18n } from '../i18n/I18nProvider';
 import { locales, type Locale } from '../i18n/messages';
-import { useResolvedTheme, useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
+import { useThemePreference, type ThemeMode } from '../theme/ThemeProvider';
 import {
   bottomNavItems,
-  homeItem,
   isCurrent,
-  navSections,
-  projectLinks,
+  navItems,
+  contributeUrl,
+  licenceUrl,
   railQuery,
   type NavItem,
-  type NavSection,
 } from './navigation';
-import { readStorage, writeStorage } from './storage';
 import { useSession, useSignOut } from './session';
-
-// Loaded when it is first opened.
-const AssistantDock = lazy(() => import('../features/assistant/AssistantDock'));
 
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
 const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
@@ -69,25 +65,7 @@ const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
 /** The site search, once: centred on a desktop, beside the account on a phone. */
 function SearchSlot({ on }: { on: 'desktop' | 'phone' }) {
   const { isMobile } = useAppShellMobile();
-  return isMobile === (on === 'phone') ? <QuickSearch /> : null;
-}
-
-function ThemeToggle() {
-  const { t } = useI18n();
-  const { setMode } = useThemePreference();
-  const isDark = useResolvedTheme() === 'dark';
-  return (
-    <IconButton
-      variant="ghost"
-      className="shell-theme-toggle"
-      label={t('shell.darkTheme')}
-      aria-pressed={isDark}
-      icon={<Icon icon={isDark ? MoonIcon : SunIcon} size="md" />}
-      onClick={() => {
-        setMode(isDark ? 'light' : 'dark');
-      }}
-    />
-  );
+  return isMobile === (on === 'phone') ? <SearchField isPhone={isMobile} /> : null;
 }
 
 /** The language choice: radios, so the current one is exposed as checked, not only drawn. */
@@ -175,13 +153,16 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
           <IconButton
             {...props}
             variant="ghost"
-            label={user.display_name}
-            icon={<Avatar name={user.display_name} size="sm" tooltip={false} />}
+            label={personName(user).name}
+            icon={<Avatar name={personName(user).name} size="md" />}
           />
         )}
       >
         <DropdownMenuItem label={t('account.profile')} href={`/profils/${user.username}`} />
         <DropdownMenuItem label={t('account.write')} href="/ecrire" />
+        {user.roles.includes('moderator') ? (
+          <DropdownMenuItem label={t('moderation.title')} href="/moderation" />
+        ) : null}
         <DropdownMenuItem label={t('account.settings')} href="/parametres" />
         <DropdownMenuDivider />
         <LanguageGroup />
@@ -214,7 +195,7 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * « Trouver une solution » for members (prototype `.header-create`): the solve page opens its ask
+ * « Trouver une solution » for members: the solve page opens its ask
  * view on `#ask`. Below 1024px only the plus icon shows; the label stays the accessible name.
  */
 function AskButton() {
@@ -257,25 +238,15 @@ function NavEntry({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-/** The grouped navigation items; the sidebar and the phone drawer both render it. */
-export function NavSections({
-  sections,
-  pathname,
-}: {
-  sections: readonly NavSection[];
-  pathname: string;
-}) {
+/** The areas as one untitled list; the sidebar and the phone drawer both render it. */
+export function NavEntries({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
   const { t } = useI18n();
   return (
-    <>
-      {sections.map((section) => (
-        <SideNavSection key={section.title} title={t(section.title)}>
-          {section.items.map((item) => (
-            <NavEntry key={item.label} item={item} pathname={pathname} />
-          ))}
-        </SideNavSection>
+    <SideNavSection title={t('nav.label')} isHeaderHidden>
+      {items.map((item) => (
+        <NavEntry key={item.label} item={item} pathname={pathname} />
       ))}
-    </>
+    </SideNavSection>
   );
 }
 
@@ -296,12 +267,12 @@ function useIsRail() {
   );
 }
 
-/** Tablet rail (prototype `.nav-item` from 768px): the areas as icons over a short label. */
+/** Tablet rail: the areas as icons over a short label. */
 function RailNav({ pathname }: { pathname: string }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t('nav.label')} className="shell-rail">
-      {[homeItem, ...navSections.flatMap((section) => section.items)].map((item) => {
+      {[...navItems, settingsItem].map((item) => {
         const Glyph = item.icon;
         const label = <span>{t(item.label)}</span>;
         if (!item.to) {
@@ -328,22 +299,6 @@ function RailNav({ pathname }: { pathname: string }) {
   );
 }
 
-const sideNavStorageKey = '226os.sideNavCollapsed';
-
-/**
- * Whether the desktop sidebar is collapsed to its icons, kept in this browser. Astryx 0.7.14 has
- * no `autoSaveId` on `collapsible` (only on `resizable`, which adds a resize handle we do not
- * want), so the state is controlled here.
- */
-function useSideNavCollapsed() {
-  const [isCollapsed, setCollapsed] = useState(() => readStorage(sideNavStorageKey) === 'true');
-  const change = useCallback((next: boolean) => {
-    setCollapsed(next);
-    writeStorage(sideNavStorageKey, String(next));
-  }, []);
-  return [isCollapsed, change] as const;
-}
-
 /** The public landing (`/` for a visitor) has its own header and footer, and no app navigation. */
 function useIsLanding() {
   const session = useSession();
@@ -353,45 +308,30 @@ function useIsLanding() {
   return !session.data?.authenticated;
 }
 
-function PrimaryNav({
-  isDrawer = false,
-  isCollapsed = false,
-  onCollapsedChange = () => undefined,
-}: {
-  isDrawer?: boolean;
-  isCollapsed?: boolean;
-  onCollapsedChange?: (next: boolean) => void;
-}) {
+/** « Paramètres » closes the menu. */
+const settingsItem: NavItem = {
+  label: 'account.settings',
+  icon: SlidersIcon,
+  to: '/parametres',
+};
+
+function PrimaryNav({ isDrawer = false }: { isDrawer?: boolean }) {
   const { t } = useI18n();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isRail = useIsRail();
   if (isRail && !isDrawer) return <RailNav pathname={pathname} />;
-  const sections = (
-    <>
-      <SideNavSection title={t(homeItem.label)} isHeaderHidden>
-        <NavEntry item={homeItem} pathname={pathname} />
-      </SideNavSection>
-      <NavSections sections={navSections} pathname={pathname} />
-    </>
-  );
+  const entries = <NavEntries items={navItems} pathname={pathname} />;
+  // The drawer has the settings among the account entries.
   if (isDrawer) {
-    return <SideNavRenderContext value="drawer-content">{sections}</SideNavRenderContext>;
+    return <SideNavRenderContext value="drawer-content">{entries}</SideNavRenderContext>;
   }
   return (
     <SideNav
       aria-label={t('nav.label')}
-      className={isCollapsed ? 'shell-sidenav shell-sidenav-collapsed' : 'shell-sidenav'}
-      collapsible={{ isCollapsed, onCollapsedChange, hasButton: false }}
-      footerIcons={
-        <SideNavCollapseButton
-          label={t(isCollapsed ? 'shell.sideNavExpand' : 'shell.sideNavCollapse')}
-          aria-expanded={!isCollapsed}
-        >
-          <Icon icon={PanelLeftIcon} size="md" />
-        </SideNavCollapseButton>
-      }
+      className="shell-sidenav"
+      footer={<NavEntry item={settingsItem} pathname={pathname} />}
     >
-      {sections}
+      {entries}
     </SideNav>
   );
 }
@@ -413,6 +353,9 @@ function DrawerAccount({ onSignOut }: { onSignOut: () => void }) {
               href={`/profils/${user.username}`}
             />
             <SideNavItem label={t('account.write')} icon={EditIcon} href="/ecrire" />
+            {user.roles.includes('moderator') ? (
+              <SideNavItem label={t('moderation.title')} icon={FlagIcon} href="/moderation" />
+            ) : null}
             <SideNavItem label={t('account.settings')} icon={SettingsIcon} href="/parametres" />
             <SideNavItem label={t('account.signOut')} icon={LogOutIcon} onClick={onSignOut} />
           </>
@@ -434,7 +377,7 @@ function DrawerAccount({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * Phone bottom bar (prototype `.bottom-nav`): Accueil, Apprendre, Résoudre, Découvrir, then
+ * Phone bottom bar: Accueil, Projets, Résoudre, Découvrir, then
  * « Plus », which opens the drawer with the rest. Only below the shell's phone breakpoint.
  */
 function BottomNav() {
@@ -472,29 +415,37 @@ function BottomNav() {
   );
 }
 
-/** « 226os » and links to the project documents that exist (prototype `.app-footer`). */
-function SiteFooter({ isCollapsed }: { isCollapsed: boolean }) {
+/** A document of the public repository: a new tab, said in the link for a screen reader. */
+function ProjectLink({ href, children }: { href: string; children: string }) {
   const { t } = useI18n();
-  const className = ['shell-footer', isCollapsed && 'shell-footer-collapsed']
-    .filter(Boolean)
-    .join(' ');
   return (
-    <footer className={className}>
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <VisuallyHidden> {t('shell.newTab')}</VisuallyHidden>
+    </a>
+  );
+}
+
+/** « Open Stack », the project documents that exist, the legal pages and the cookie choice. */
+function SiteFooter() {
+  const { t } = useI18n();
+  return (
+    <footer className="shell-footer">
       <span className="shell-footer-name">{t('app.name')}</span>
       <ul className="shell-footer-links" aria-label={t('shell.footer')}>
-        {projectLinks.map((link) => (
-          <li key={link.href}>
-            <Link href={link.href} isExternalLink newTabLabel={t('shell.newTab')}>
-              {t(link.label)}
-            </Link>
-          </li>
-        ))}
+        <li>
+          <ProjectLink href={contributeUrl}>{t('shell.footer.contribute')}</ProjectLink>
+        </li>
+        <LegalLinks />
+        <li>
+          <ProjectLink href={licenceUrl}>{t('shell.footer.licence')}</ProjectLink>
+        </li>
       </ul>
     </footer>
   );
 }
 
-/** App chrome for every page except the standalone account pages (prototype shell). */
+/** App chrome for every page except the standalone account pages. */
 export function Shell() {
   return (
     <AssistantProvider>
@@ -509,10 +460,9 @@ function ShellFrame() {
   const onSignOut = () => {
     signOut.mutate();
   };
-  const session = useSession();
   const isLanding = useIsLanding();
+  const consentDecided = useConsentDecided();
   const assistant = useAssistant();
-  const [isCollapsed, setCollapsed] = useSideNavCollapsed();
   // The identity of `/` is intentionally undecided until the session is known. Rendering only
   // the route's loading state inside this neutral frame prevents either chrome from flashing.
   if (isLanding === null) {
@@ -525,7 +475,7 @@ function ShellFrame() {
   // The public landing has its own header and footer, not the app's.
   if (isLanding) {
     return (
-      <LandingLayout ready={!session.isPending}>
+      <LandingLayout legal={<LegalFooterItems />} consentDecided={consentDecided}>
         <Outlet />
       </LandingLayout>
     );
@@ -551,20 +501,17 @@ function ShellFrame() {
             endContent={
               <span className="shell-actions">
                 <SearchSlot on="phone" />
-                <AssistantButton />
-                <ThemeToggle />
-                <AccountArea onSignOut={onSignOut} />
                 <AskButton />
+                <AccountArea onSignOut={onSignOut} />
               </span>
             }
           />
         }
-        sideNav={<PrimaryNav isCollapsed={isCollapsed} onCollapsedChange={setCollapsed} />}
+        sideNav={<PrimaryNav />}
         mobileNav={{
           // No top-bar hamburger on a phone: « Plus » in the bottom bar opens the drawer.
           hasToggle: false,
-          // The same links in a drawer that is a modal dialog for assistive technology as well,
-          // sliding in from the left as in the prototype.
+          // The same links in a drawer that is a modal dialog for assistive technology as well.
           content: (
             <MobileNav aria-modal="true" side="start" header={<Brand />}>
               <PrimaryNav isDrawer />
@@ -580,12 +527,9 @@ function ShellFrame() {
         </div>
         <BottomNav />
       </AppShell>
-      <SiteFooter isCollapsed={isCollapsed} />
-      {assistant.isOpen ? (
-        <Suspense fallback={null}>
-          <AssistantDock key={session.data?.user?.id ?? 'visitor'} />
-        </Suspense>
-      ) : null}
+      <SiteFooter />
+      <AssistantButton />
+      <AssistantPanel />
     </>
   );
 }

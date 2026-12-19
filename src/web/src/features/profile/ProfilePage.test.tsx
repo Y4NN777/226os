@@ -1,11 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
 import { callsTo, memberAccount, memberSession, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
-import { selectOption } from '../../test/select';
-import { fillTags } from '../../test/tags';
 
 type PublicProfile = components['schemas']['PublicProfile'];
 type MyProfile = components['schemas']['MyProfile'];
@@ -36,6 +34,7 @@ function myProfile(missing: ProfileField[]): MyProfile {
     country: missing.includes('country') ? null : 'BF',
     languages: missing.includes('languages') ? [] : ['fr'],
     github: missing.includes('github') ? null : 'awa-dev',
+    portfolio_url: null,
     bio: missing.includes('bio') ? null : 'Bonjour',
     open_to_collab: false,
     field_visibility: {},
@@ -59,33 +58,44 @@ describe('ProfilePage view', () => {
     await renderApp('/profils/awa');
     expect(await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' })).toBeVisible();
     const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
     expect(within(crumbs).getByRole('link', { name: 'Connect' })).toHaveAttribute(
       'href',
       '/connect',
     );
-    expect(within(crumbs).getByText('Awa Traoré')).toHaveAttribute('aria-current', 'page');
+    // The title right below names the page: the trail only leads out of it.
+    expect(within(crumbs).getAllByRole('link')).toHaveLength(1);
     expect(screen.getByText('@awa')).toBeVisible();
     expect(screen.getByText('Je construis des outils de paiement.')).toBeVisible();
     expect(screen.getByText('Burkina Faso')).toBeVisible();
-    expect(screen.getByText('react')).toBeVisible();
-    expect(screen.getByText('Ouvert aux collaborations')).toBeVisible();
+    expect(screen.getByText('React')).toBeVisible();
+    expect(screen.getByText('Disponible pour un projet')).toBeVisible();
     expect(screen.getByRole('link', { name: /awa-dev/ })).toHaveAttribute(
       'href',
       'https://github.com/awa-dev',
     );
   });
 
-  it('shows the hero meta line: country code and name, languages and join date', async () => {
+  it('shows a member known by a pseudonym once, without repeating it as a handle', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /profiles/awa': () => jsonResponse(publicProfile({ display_name: 'awa' })),
+    });
+    await renderApp('/profils/awa');
+    expect(await screen.findByRole('heading', { level: 1, name: 'awa' })).toBeVisible();
+    expect(screen.queryByText('@awa')).toBeNull();
+  });
+
+  it('gives the facts at the side: skills, languages and the month of arrival', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /profiles/awa': () => jsonResponse(publicProfile()) });
     await renderApp('/profils/awa');
-    const hero = await screen.findByRole('region', { name: 'Awa Traoré' });
-    // The code is decoration; the country name is what a screen reader hears.
-    expect(within(hero).getByText('BF').closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(within(hero).getByText('Burkina Faso')).toBeVisible();
-    expect(within(hero).getByText('français, moré')).toBeVisible();
-    expect(within(hero).getByText('Membre depuis novembre 2026')).toBeVisible();
+    const facts = within(await screen.findByRole('region', { name: 'Repères' }));
+    expect(facts.getByText('React')).toBeVisible();
+    expect(facts.getByText('Français, moré')).toBeVisible();
+    expect(facts.getByText('Membre depuis')).toBeVisible();
+    expect(facts.getByText('novembre 2026')).toBeVisible();
+    // Who sees the page is the member's business, not a visitor's.
+    expect(screen.queryByText(/Visible par/)).not.toBeInTheDocument();
     // Someone else's profile: no edit link and no privacy note.
     expect(screen.queryByRole('link', { name: 'Modifier le profil' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Votre e-mail n’est jamais public/)).not.toBeInTheDocument();
@@ -100,10 +110,11 @@ describe('ProfilePage view', () => {
     await renderApp('/profils/awa');
     expect(await screen.findByRole('link', { name: 'Modifier le profil' })).toHaveAttribute(
       'href',
-      '/parametres',
+      '/parametres#profil',
     );
-    expect(screen.getByText('Votre e-mail n’est jamais public.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute(
+    expect(screen.getByText('Visible par : tout le monde')).toBeVisible();
+    expect(screen.getByText(/Votre e-mail n’est jamais public\./)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Régler ma confidentialité' })).toHaveAttribute(
       'href',
       '/parametres#confidentialite',
     );
@@ -117,9 +128,40 @@ describe('ProfilePage view', () => {
     });
     await renderApp('/profils/awa');
     expect(await screen.findByRole('link', { name: 'Edit profile' })).toBeVisible();
-    expect(screen.getByText('Member since November 2026')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(screen.getByText('November 2026')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Privacy settings' })).toBeVisible();
   });
+
+  it('links the portfolio by its host, outside the site and without following it', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /profiles/awa': () =>
+        jsonResponse(publicProfile({ portfolio_url: 'https://www.awa.dev/travaux' })),
+    });
+    await renderApp('/profils/awa');
+    const link = await screen.findByRole('link', { name: /Portfolio.*awa\.dev/ });
+    expect(link).toHaveAttribute('href', 'https://www.awa.dev/travaux');
+    expect(link).toHaveAttribute('target', '_blank');
+    for (const rel of ['noopener', 'noreferrer', 'nofollow', 'ugc']) {
+      expect(link.getAttribute('rel')?.split(' ')).toContain(rel);
+    }
+    // Nothing is fetched from that site: no preview, no favicon.
+    expect(document.querySelector('[src*="awa.dev"]')).toBeNull();
+  });
+
+  it.each(['javascript:alert(1)', 'http://awa.dev', null])(
+    'draws no portfolio for %s, whatever the server returned',
+    async (portfolio_url) => {
+      setLanguages(['fr-FR']);
+      mockApi({
+        'GET /profiles/awa': () =>
+          jsonResponse({ ...publicProfile(), ...(portfolio_url ? { portfolio_url } : {}) }),
+      });
+      await renderApp('/profils/awa');
+      await screen.findByRole('heading', { level: 1 });
+      expect(screen.queryByText(/Portfolio/)).toBeNull();
+    },
+  );
 
   it('renders no GitHub link for a malformed github value', async () => {
     setLanguages(['fr-FR']);
@@ -158,7 +200,7 @@ describe('ProfilePage view', () => {
     expect(screen.queryByText(/pas encore complété son profil/)).not.toBeInTheDocument();
   });
 
-  it('shows the member their checklist, not the empty-profile line, on their own bare profile', async () => {
+  it('tells the member where to write their introduction, on their own bare profile', async () => {
     setLanguages(['fr-FR']);
     member({
       'GET /profiles/awa': () =>
@@ -175,10 +217,12 @@ describe('ProfilePage view', () => {
         }),
     });
     await renderApp('/profils/awa');
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' });
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    // Who the page is about comes first, the checklist after.
-    expect(heading.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Écrire ma présentation' })).toHaveAttribute(
+      'href',
+      '/parametres#profil',
+    );
+    // The page shows the person; every form is in the settings.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByText(/pas encore complété son profil/)).not.toBeInTheDocument();
   });
 
@@ -234,247 +278,14 @@ describe('ProfilePage view', () => {
   });
 });
 
-describe('ProfilePage completion checklist', () => {
-  const profileRoutes = { 'GET /profiles/awa': () => jsonResponse(publicProfile()) };
-
-  it('is absent for an anonymous visitor and on someone else’s profile, and asks nothing', async () => {
-    setLanguages(['fr-FR']);
-    const anonymous = mockApi({
-      'GET /profiles/awa': () => jsonResponse(publicProfile()),
-    });
-    const first = await renderApp('/profils/awa');
-    await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' });
-    expect(screen.queryByText('Complétez votre profil')).not.toBeInTheDocument();
-    expect(callsTo(anonymous, 'GET /me')).toHaveLength(0);
-    first.unmount();
-
-    const signedIn = member({
-      'GET /profiles/kofi': () =>
-        jsonResponse(publicProfile({ username: 'kofi', display_name: 'Kofi' })),
-      'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile(['bio']) }),
-    });
-    await renderApp('/profils/kofi');
-    await screen.findByRole('heading', { level: 1, name: 'Kofi' });
-    expect(screen.queryByText('Complétez votre profil')).not.toBeInTheDocument();
-    expect(callsTo(signedIn, 'GET /me')).toHaveLength(0);
-  });
-
-  it('counts done items next to the meter, as the prototype does', async () => {
-    setLanguages(['fr-FR']);
-    member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({ account: memberAccount, profile: myProfile(['bio', 'github', 'country']) }),
-    });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    expect(within(card).getByText('4/7')).toBeVisible();
-  });
-
-  it('shows progress and one item per missing field, each with its value, on the own profile', async () => {
-    setLanguages(['fr-FR']);
-    member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({ account: memberAccount, profile: myProfile(['bio', 'github', 'country']) }),
-    });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    expect(within(card).getByRole('progressbar', { name: 'Profil complété' })).toHaveAttribute(
-      'aria-valuenow',
-      '57',
-    );
-    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(card).getByText(/Qui vous êtes, en quelques lignes/)).toBeVisible();
-    expect(within(card).queryByRole('combobox', { name: /Compétences/ })).not.toBeInTheDocument();
-  });
-
-  it('offers the Connect directory opt-in in the own-profile checklist', async () => {
-    setLanguages(['fr-FR']);
-    let saved: unknown;
-    member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({ account: memberAccount, profile: myProfile(['open_to_collab']) }),
-      'PATCH /me/profile': async (request: Request) => {
-        saved = await request.json();
-        return jsonResponse(myProfile([]));
-      },
-    });
-    await renderApp('/profils/awa');
-    await userEvent.click(
-      await screen.findByRole('checkbox', { name: 'Visible dans l’annuaire Connect' }),
-    );
-    await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
-    expect(saved).toEqual({ open_to_collab: true });
-  });
-
-  it('saves a field in place, updates the progress and removes the item', async () => {
-    setLanguages(['fr-FR']);
-    let missing: ProfileField[] = ['bio', 'github'];
-    const fetchMock = member({
-      ...profileRoutes,
-      'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile(missing) }),
-      'PATCH /me/profile': () => {
-        missing = ['github'];
-        return jsonResponse(myProfile(missing));
-      },
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await user.type(within(card).getByRole('textbox', { name: /Présentation/ }), 'Développeuse.');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Présentation' }));
-
-    await waitFor(() => {
-      expect(within(card).queryByRole('textbox', { name: /Présentation/ })).not.toBeInTheDocument();
-    });
-    expect(within(card).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '86');
-    const [request] = callsTo(fetchMock, 'PATCH /me/profile');
-    expect(request?.headers.get('X-CSRF-Token')).toBeTruthy();
-    expect(request?.headers.get('Content-Type')).toContain('application/json');
-    expect(await request?.clone().json()).toEqual({ bio: 'Développeuse.' });
-  });
-
-  it('normalises country, languages and skills before sending', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({
-          account: memberAccount,
-          profile: myProfile(['country', 'languages', 'skills']),
-        }),
-      'PATCH /me/profile': () => jsonResponse(myProfile(['languages', 'skills'])),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await selectOption(within(card).getByRole('button', { name: /^Pays/ }), 'Burkina Faso');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Pays' }));
-    await waitFor(() => {
-      expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(1);
-    });
-    expect(await callsTo(fetchMock, 'PATCH /me/profile')[0]?.clone().json()).toEqual({
-      country: 'BF',
-    });
-  });
-
-  it('saves languages chosen by name as codes, and skills as tags', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({ account: memberAccount, profile: myProfile(['languages', 'skills']) }),
-      'PATCH /me/profile': () => jsonResponse(myProfile(['languages', 'skills'])),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await fillTags(
-      within(card).getByRole('combobox', { name: /Langues parlées/ }),
-      'français, moore',
-    );
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Langues parlées' }));
-    await waitFor(() => {
-      expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(1);
-    });
-    await fillTags(within(card).getByRole('combobox', { name: /Compétences/ }), 'Go, Mobile Money');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Compétences' }));
-    await waitFor(() => {
-      expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(2);
-    });
-    const bodies = await Promise.all(
-      callsTo(fetchMock, 'PATCH /me/profile').map((request) => request.clone().json()),
-    );
-    expect(bodies).toEqual([{ languages: ['fr', 'mos'] }, { skills: ['go', 'mobile-money'] }]);
-  });
-
-  it('refuses a malformed value locally and shows server violations on the field', async () => {
-    setLanguages(['fr-FR']);
-    const fetchMock = member({
-      ...profileRoutes,
-      'GET /me': () =>
-        jsonResponse({ account: memberAccount, profile: myProfile(['github', 'languages']) }),
-      'PATCH /me/profile': () =>
-        problemResponse(422, 'VALIDATION_ERROR', {
-          violations: [{ field: '/github', code: 'invalid_format' }],
-        }),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-
-    await fillTags(within(card).getByRole('combobox', { name: /Langues parlées/ }), 'klingon');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Langues parlées' }));
-    expect(await within(card).findByText(/Choisissez de 1 à 10 langues/)).toBeVisible();
-    expect(callsTo(fetchMock, 'PATCH /me/profile')).toHaveLength(0);
-
-    await user.type(within(card).getByRole('textbox', { name: /Identifiant GitHub/ }), 'awa-dev');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Identifiant GitHub' }));
-    expect(await within(card).findByText(/Indiquez votre identifiant GitHub/)).toBeVisible();
-    expect(within(card).getByRole('textbox', { name: /Identifiant GitHub/ })).toBeInvalid();
-  });
-
-  it('removes the whole card at 100 %', async () => {
-    setLanguages(['fr-FR']);
-    let missing: ProfileField[] = ['intent'];
-    member({
-      ...profileRoutes,
-      'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile(missing) }),
-      'PATCH /me/profile': () => {
-        missing = [];
-        return jsonResponse(myProfile(missing));
-      },
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await user.click(within(card).getByRole('radio', { name: 'Apprendre' }));
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Ce qui vous amène' }));
-    await waitFor(() => {
-      expect(screen.queryByText('Complétez votre profil')).not.toBeInTheDocument();
-    });
-  });
-
-  it('is not shown when nothing is missing', async () => {
-    setLanguages(['fr-FR']);
-    member({
-      ...profileRoutes,
-      'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile([]) }),
-    });
-    await renderApp('/profils/awa');
-    await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' });
-    await waitFor(() => {
-      expect(screen.queryByText('Complétez votre profil')).not.toBeInTheDocument();
-    });
-  });
-
-  it('explains an unverified or refused save on the card', async () => {
-    setLanguages(['fr-FR']);
-    member({
-      ...profileRoutes,
-      'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile(['bio']) }),
-      'PATCH /me/profile': () => problemResponse(403, 'EMAIL_NOT_VERIFIED'),
-    });
-    const user = userEvent.setup({ delay: null });
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    await user.type(within(card).getByRole('textbox', { name: /Présentation/ }), 'Bonjour');
-    await user.click(within(card).getByRole('button', { name: 'Enregistrer Présentation' }));
-    await expectAlert('Confirmez d’abord votre adresse e-mail.');
-  });
-});
-
 describe('ProfilePage photo from GitHub', () => {
   it('shows the GitHub avatar in the hero when the username is public', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /profiles/awa': () => jsonResponse(publicProfile()) });
     await renderApp('/profils/awa');
     await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' });
-    const hero = screen.getByRole('region', { name: 'Awa Traoré' });
-    const img = hero.querySelector('img');
-    expect(img).toHaveAttribute('src', 'https://avatars.githubusercontent.com/awa-dev?s=144');
+    const img = screen.getByRole('main').querySelector('img');
+    expect(img).toHaveAttribute('src', 'https://avatars.githubusercontent.com/awa-dev?s=192');
     expect(img).toHaveAttribute('alt', '');
   });
 
@@ -485,39 +296,8 @@ describe('ProfilePage photo from GitHub', () => {
     mockApi({ 'GET /profiles/awa': () => jsonResponse(hidden) });
     await renderApp('/profils/awa');
     await screen.findByRole('heading', { level: 1, name: 'Awa Traoré' });
-    const hero = screen.getByRole('region', { name: 'Awa Traoré' });
+    const hero = screen.getByRole('main');
     expect(hero.querySelector('img')).toBeNull();
     expect(hero.querySelector('.astryx-avatar')).not.toBeNull();
-  });
-});
-
-describe('Profile checklist GitHub photo hint', () => {
-  const routes = (): Record<string, () => Response> => ({
-    'GET /profiles/awa': () => jsonResponse(publicProfile()),
-    'GET /me': () => jsonResponse({ account: memberAccount, profile: myProfile(['github']) }),
-  });
-
-  it('tells the member in French that the photo comes from GitHub', async () => {
-    setLanguages(['fr-FR']);
-    member(routes());
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complétez votre profil' });
-    expect(
-      within(card).getByText(
-        'Votre photo de profil vient de votre compte GitHub (si ce champ est public).',
-      ),
-    ).toBeVisible();
-  });
-
-  it('tells the member in English that the photo comes from GitHub', async () => {
-    setLanguages(['en-US']);
-    member(routes());
-    await renderApp('/profils/awa');
-    const card = await screen.findByRole('region', { name: 'Complete your profile' });
-    expect(
-      within(card).getByText(
-        'Your profile photo comes from your GitHub account (if this field is public).',
-      ),
-    ).toBeVisible();
   });
 });

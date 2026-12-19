@@ -1,0 +1,40 @@
+/* Tags by their readable name: a quiet outline in the colour of the subject's family. */
+.topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A logo has no baseline: align the boxes instead. */
+.topic-list > li {
+  display: flex;
+}
+.topic-tag,
+.topic-tag > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-primary);
+  font-family: var(--font-product);
+  font-size: 0.78125rem;
+  font-weight: 550;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.topic-tag {
+  min-height: 22px;
+  padding: 0 10px;
+  border-radius: var(--radius-button);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--topic, var(--color-border)) 34%, var(--color-border));
+}
+.topic-tag > a:hover {
+  text-decoration: underline;
+}
+.topic-logo {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}

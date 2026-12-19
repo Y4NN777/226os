@@ -45,7 +45,7 @@ func (h *Handler) GetMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(h.logger, w, r, apperr.Wrap(apperr.CodeInternal, err))
 		return
 	}
-	writeJSON(w, http.StatusOK, apigen.Me{Account: acct, Profile: myProfileJSON(view.Profile)})
+	writeJSON(w, http.StatusOK, apigen.Me{Account: acct, Profile: myProfileJSON(view.Profile), AccountDeletionOpen: view.DeletionOpen})
 }
 
 // UpdateMyProfile serves PATCH /me/profile: member only, JSON Merge Patch.
@@ -136,6 +136,7 @@ func profileWriteFrom(b apigen.ProfileUpdate, present map[string]json.RawMessage
 	setStr(&w.Intent, "intent", intentStr(b.Intent))
 	setStr(&w.CountryCode, "country", countryStr(b.Country))
 	setStr(&w.GitHub, "github", b.Github)
+	setStr(&w.Portfolio, "portfolio_url", b.PortfolioUrl)
 	setStr(&w.Bio, "bio", b.Bio)
 
 	if _, ok := present["languages"]; ok && b.Languages != nil {
@@ -168,6 +169,7 @@ func profileWriteFrom(b apigen.ProfileUpdate, present map[string]json.RawMessage
 		setVis(&w.VisLanguages, fv.Languages)
 		setVis(&w.VisSkills, fv.Skills)
 		setVis(&w.VisGitHub, fv.Github)
+		setVis(&w.VisPortfolio, fv.Portfolio)
 	}
 	return w
 }
@@ -200,6 +202,7 @@ func myProfileJSON(p domain.Profile) apigen.MyProfile {
 		Country:           countryPtr(p.CountryCode),
 		Languages:         nonNilSlice(p.Languages),
 		Github:            p.GitHub,
+		PortfolioUrl:      p.Portfolio,
 		Bio:               p.Bio,
 		OpenToCollab:      p.OpenToCollab,
 		ProfileVisibility: apigen.ProfileVisibility(p.Visibility),
@@ -211,6 +214,7 @@ func myProfileJSON(p domain.Profile) apigen.MyProfile {
 	out.FieldVisibility.Languages = visPtr(p.VisLanguages)
 	out.FieldVisibility.Skills = visPtr(p.VisSkills)
 	out.FieldVisibility.Github = visPtr(p.VisGitHub)
+	out.FieldVisibility.Portfolio = visPtr(p.VisPortfolio)
 	return out
 }
 
@@ -235,6 +239,7 @@ func publicProfileJSON(p domain.PublicProfile) apigen.PublicProfile {
 	if p.GitHub != nil {
 		out.Github = p.GitHub
 	}
+	out.PortfolioUrl = p.Portfolio // nil when hidden or unset: omitted
 	if p.OpenToCollab != nil {
 		out.OpenToCollab = p.OpenToCollab
 	}

@@ -3,8 +3,8 @@ import type { ReactNode, SVGProps } from 'react';
 /**
  * Glyphs the Astryx registry does not name (home, book, compass, sun, moon, globe...), as SVG
  * components for the `icon` prop of Astryx Icon, IconButton and SideNavItem ("custom icons" in
- * `astryx docs icons`). Paths come from the 226os HTML prototype icon set
- * (prototypes/html/assets/css/icons.css): 24px, 2px stroke, round caps, colour = currentColor.
+ * `astryx docs icons`). One drawing style: 24px, 2px stroke,
+ * round caps, colour = currentColor.
  */
 export type SvgIcon = (props: SVGProps<SVGSVGElement>) => ReactNode;
 
@@ -147,9 +147,6 @@ export const LogInIcon = stroke(
 export const LogOutIcon = stroke(
   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
 );
-export const SparklesIcon = stroke(
-  <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />,
-);
 export const EyeIcon = stroke(
   <>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
@@ -175,7 +172,7 @@ export const InboxIcon = stroke(
     <path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />
   </>,
 );
-/* Page glyphs, gathered from the solve and people pages' local sets (same prototype paths). */
+/* Glyphs of the solve and people pages. */
 export const LinkIcon = stroke(
   <>
     <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
@@ -209,22 +206,18 @@ export const SlidersIcon = stroke(
   <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />,
 );
 
-/** Lucide `panel-left`: the sidebar collapse toggle. */
-export const PanelLeftIcon = stroke(
-  <>
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-  </>,
-);
-
 /* Editor marks (MarkdownField). */
 export const BoldIcon = stroke(<path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z" />);
+export const GridIcon = stroke(
+  <path d="M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" />,
+);
 export const ListIcon = stroke(<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />);
 export const BracesIcon = stroke(
   <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />,
 );
 
 /** « Trouver une solution ». */
+export const FlagIcon = stroke(<path d="M5 22V4M5 4h13l-2.5 4.5L18 13H5" />);
 export const LightbulbIcon = stroke(
   <path d="M9 18h6M10 21.5h4M12 2.5a6.500 6.500 0 0 0-3.900 11.700c.6.5.9 1.200.9 1.900V18h6v-1.900c0-.7.3-1.400.9-1.900A6.500 6.500 0 0 0 12 2.500z" />,
 );

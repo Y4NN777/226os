@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
-import { selectSegment } from '../../test/segmented';
+import { selectOption } from '../../test/select';
 import { listParams, resource, rowOf } from './testFixtures';
 import { findVisibleText, getVisibleText } from '../../test/visibleText';
 
@@ -54,8 +54,8 @@ describe('DiscoverPage', () => {
     expect(screen.queryByText(/Afrique de l’Ouest d’abord/)).not.toBeInTheDocument();
     const params = listParams(fetchMock, 'first');
     expect(params.get('limit')).toBe('50');
-    // One comma-separated parameter (form, explode false), as the contract requires.
-    expect(params.getAll('country')).toEqual(['BJ,BF,CV,CI,GM,GH,GN,GW,LR,ML,MR,NE,NG,SN,SL,TG']);
+    // Nobody is left out by default.
+    expect(params.has('country')).toBe(false);
     expect(callsTo(fetchMock, 'GET /resources')).toHaveLength(1);
   });
 
@@ -74,18 +74,36 @@ describe('DiscoverPage', () => {
     expect(within(liveRow).queryByText('Démo')).not.toBeInTheDocument();
   });
 
-  it('shows provider, countries, verification text, date and source count without invented metrics', async () => {
+  it('shows the category, the countries by name, the verification and the last update', async () => {
     setLanguages(['fr-FR']);
-    mockApi({ 'GET /resources': () => page([senegal]) });
+    mockApi({
+      'GET /resources': () => page([resource({ ...senegal, category: 'maps-addressing' })]),
+    });
     await renderApp('/discover');
-    const row = rowOf(await screen.findByRole('link', { name: 'Wave Pay' }));
-    // Prototype sub-line: the provider name alone, then category and type.
-    expect(within(row).getByText('Exemple SA')).toBeInTheDocument();
-    expect(within(row).getByText('Vérifié')).toBeInTheDocument();
-    expect(within(row).getByText(/Vérifié le 10 nov/)).toBeInTheDocument();
-    expect(within(row).getByText('2 sources')).toBeInTheDocument();
-    expect(within(row).getByText(/Sénégal/)).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: 'Wave Pay' });
+    expect(screen.getByRole('heading', { level: 3, name: 'Wave Pay' })).toContainElement(link);
+    const row = rowOf(link);
     expect(within(row).getByText('Encaissement mobile money.')).toBeInTheDocument();
+    expect(within(row).getByText('Cartes et adressage')).toBeInTheDocument();
+    expect(within(row).getByText('Sénégal, Côte d’Ivoire')).toBeInTheDocument();
+    expect(within(row).queryByText('SN')).not.toBeInTheDocument();
+    expect(within(row).getByText('Vérifié')).toBeInTheDocument();
+    expect(within(row).getByText('Mis à jour le 10 nov. 2026')).toBeInTheDocument();
+    // A woven picture in the colour of what it serves, not the initials of the name, and nothing loaded from elsewhere.
+    expect(row.querySelector('.thumb [fill="#1a7a70"]')).not.toBeNull();
+    expect(row.querySelector('img')).toBeNull();
+    expect(within(row).queryByText('WP')).not.toBeInTheDocument();
+  });
+
+  it('names three countries and counts the others', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /resources': () => page([resource({ countries: ['SN', 'CI', 'BF', 'ML', 'TG'] })]),
+    });
+    await renderApp('/discover');
+    expect(
+      await screen.findByText('Sénégal, Côte d’Ivoire, Burkina Faso et 2 autres'),
+    ).toBeInTheDocument();
   });
 
   it('labels every verification status with text', async () => {
@@ -120,8 +138,6 @@ describe('DiscoverPage', () => {
       const row = rowOf(await screen.findByRole('link', { name: `Fiche ${String(n)}` }));
       expect(within(row).getByText(text)).toBeInTheDocument();
     }
-    const claimed = rowOf(screen.getByRole('link', { name: 'Fiche 2' }));
-    expect(within(claimed).queryByText(/Vérifié le/)).not.toBeInTheDocument();
   });
 
   it('loads the next page with its cursor and the same region, then hides the button', async () => {
@@ -130,7 +146,7 @@ describe('DiscoverPage', () => {
       'GET /resources': (request) =>
         searchOf(request).get('cursor') === null ? page([senegal], 'c1') : page([ghana], null),
     });
-    await renderApp('/discover');
+    await renderApp('/discover?region=west');
     await screen.findByRole('link', { name: 'Wave Pay' });
 
     await userEvent
@@ -144,17 +160,20 @@ describe('DiscoverPage', () => {
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
   });
 
-  it('shows everything for "Toute l’Afrique" and keeps the filter in the URL', async () => {
+  it('narrows to West Africa on request and keeps the filter in the URL', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /resources': () => page([senegal, kenya, pan]) });
     const { router } = await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
 
-    await selectSegment(screen.getByRole('radio', { name: 'Toute l’Afrique' }));
-    expect(await screen.findByRole('link', { name: 'Safari Hub' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sans Pays' })).toBeInTheDocument();
-    expect(router.state.location.search).toMatchObject({ region: 'all' });
-    expect(listParams(fetchMock, 'last').has('country')).toBe(false);
+    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Afrique de l’Ouest');
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ region: 'west' });
+    });
+    // One comma-separated parameter (form, explode false), as the contract requires.
+    expect(listParams(fetchMock, 'last').getAll('country')).toEqual([
+      'BJ,BF,CV,CI,GM,GH,GN,GW,LR,ML,MR,NE,NG,SN,SL,TG',
+    ]);
   });
 
   it('sends a single picked country to the server and does not filter client-side', async () => {
@@ -186,32 +205,74 @@ describe('DiscoverPage', () => {
     expect(screen.getByRole('option', { name: 'Côte d’Ivoire' })).toBeInTheDocument();
   });
 
-  it('submits the text search on Enter and the type filter, then resets everything', async () => {
+  it('submits the text on Enter, adds a need, then goes back to everything', async () => {
     setLanguages(['fr-FR']);
-    const fetchMock = mockApi({ 'GET /resources': () => page([senegal]) });
+    const fetchMock = mockApi({
+      'GET /resources': () => page([resource({ ...senegal, category: 'sms-ussd' })]),
+    });
     const { router } = await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).not.toBeInTheDocument();
-
-    await userEvent
-      .setup({ delay: null })
-      .type(screen.getByRole('searchbox', { name: /Rechercher dans le catalogue/ }), 'momo{Enter}');
+    const user = userEvent.setup({ delay: null });
+    await user.type(screen.getByRole('searchbox', { name: 'Nom ou besoin' }), 'momo{Enter}');
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ q: 'momo' });
+    });
+    await user.click(await screen.findByRole('button', { name: 'Messages' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ q: 'momo', need: 'messages' });
+    });
     await waitFor(() => {
       expect(listParams(fetchMock, 'last').get('q')).toBe('momo');
+      expect(listParams(fetchMock, 'last').get('category')).toBe('chat-messaging');
     });
-    await selectSegment(screen.getByRole('radio', { name: 'SDK' }));
+    await user.click(screen.getByRole('button', { name: 'Tout' }));
     await waitFor(() => {
-      expect(listParams(fetchMock, 'last').get('type')).toBe('sdk');
+      expect(router.state.location.search).toEqual({ q: 'momo' });
     });
-    expect(router.state.location.search).toMatchObject({ q: 'momo', type: 'sdk' });
+  });
 
+  it('keeps the type and the order of an old address, with a way out', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = mockApi({ 'GET /resources': () => page([senegal]) });
+    const { router } = await renderApp('/discover?type=sdk&sort=verified&view=list');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    const sent = callsTo(fetchMock, 'GET /resources').map(searchOf);
+    expect(
+      sent.some((query) => query.get('type') === 'sdk' && query.get('sort') === 'verified'),
+    ).toBe(true);
     await userEvent
       .setup({ delay: null })
       .click(screen.getByRole('button', { name: 'Effacer les filtres' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});
     });
-    expect(screen.getByRole('searchbox', { name: /Rechercher dans le catalogue/ })).toHaveValue('');
+  });
+
+  it('turns the list into cards, and finds them again on the next visit', async () => {
+    setLanguages(['fr-FR']);
+    localStorage.clear();
+    mockApi({ 'GET /resources': () => page([senegal]) });
+    const { unmount } = await renderApp('/discover');
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole('button', { name: 'Cartes' }));
+    expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-card-grid');
+    expect(screen.getByRole('link', { name: 'Wave Pay' })).toBeVisible();
+    unmount();
+    await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-card-grid');
+    localStorage.clear();
+  });
+
+  it('is one list first: no sort menu, no type bar, no trail', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({ 'GET /resources': () => page([senegal]) });
+    await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-list');
+    expect(screen.queryByRole('combobox', { name: /^Trier/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).not.toBeInTheDocument();
   });
 
   it('keeps the search icon inside the field: no separate search button', async () => {
@@ -219,9 +280,7 @@ describe('DiscoverPage', () => {
     mockApi({ 'GET /resources': () => page([senegal]) });
     await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    expect(
-      screen.getByRole('searchbox', { name: /Rechercher dans le catalogue/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Nom ou besoin' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rechercher' })).not.toBeInTheDocument();
   });
 
@@ -230,7 +289,9 @@ describe('DiscoverPage', () => {
     const fetchMock = mockApi({ 'GET /resources': () => page([senegal]) });
     const { router } = await renderApp('/discover?category=payments');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    expect(listParams(fetchMock, 'first').get('category')).toBe('payments');
+    expect(callsTo(fetchMock, 'GET /resources').map((r) => searchOf(r).get('category'))).toContain(
+      'payments',
+    );
     expect(screen.getByText('Catégorie : payments')).toBeInTheDocument();
     await userEvent
       .setup({ delay: null })
@@ -240,19 +301,19 @@ describe('DiscoverPage', () => {
     });
   });
 
-  it('offers the whole continent when the West Africa view is empty', async () => {
+  it('offers every country when the West Africa view is empty', async () => {
     setLanguages(['fr-FR']);
     mockApi({
-      // The server applies the region: nothing for West Africa, Kenya for the whole continent.
+      // The server applies the region: nothing for West Africa, Kenya for every country.
       'GET /resources': (request) => (searchOf(request).has('country') ? page([]) : page([kenya])),
     });
-    const { router } = await renderApp('/discover');
+    const { router } = await renderApp('/discover?region=west');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     await userEvent
       .setup({ delay: null })
-      .click(screen.getByRole('button', { name: 'Voir toute l’Afrique' }));
+      .click(screen.getByRole('button', { name: 'Voir tous les pays' }));
     await waitFor(() => {
-      expect(router.state.location.search).toMatchObject({ region: 'all' });
+      expect(router.state.location.search).toEqual({});
     });
     expect(await screen.findByRole('link', { name: 'Safari Hub' })).toBeInTheDocument();
   });
@@ -260,20 +321,20 @@ describe('DiscoverPage', () => {
   it('suggests removing filters when nothing matches elsewhere', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([]) });
-    await renderApp('/discover?region=all&q=zzz');
+    await renderApp('/discover?q=zzz');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     // Astryx may also announce the message in its aria-live status region, so match the visible copy only.
     const visible = screen
-      .getAllByText(/Retirez un filtre/)
+      .getAllByText('Changez le pays ou le besoin.')
       .filter((el) => !el.closest('[data-astryx-live-region]'));
     expect(visible).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Voir toute l’Afrique' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voir tous les pays' })).not.toBeInTheDocument();
   });
 
   it('offers to clear the filters from the empty state', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([]) });
-    const { router } = await renderApp('/discover?region=all&q=zzz');
+    const { router } = await renderApp('/discover?q=zzz');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     await userEvent
       .setup({ delay: null })
@@ -335,41 +396,6 @@ describe('DiscoverPage', () => {
     expect(screen.getByRole('link', { name: 'Wave Pay' })).toBeInTheDocument();
   });
 
-  it('lays each listing out as a compact row: title heading, provider line, codes and status', async () => {
-    setLanguages(['fr-FR']);
-    const momo = resource({
-      id: 'a0000000-0000-4000-8000-000000000005',
-      name: 'Kalimba Pay',
-      category: 'mobile-money',
-      countries: ['SN', 'BF'],
-    });
-    mockApi({ 'GET /resources': () => page([momo]) });
-    await renderApp('/discover');
-    const link = await screen.findByRole('link', { name: 'Kalimba Pay' });
-    expect(screen.getByRole('heading', { level: 3, name: 'Kalimba Pay' })).toContainElement(link);
-    const row = rowOf(link);
-    expect(within(row).getByText('Paiements Mobile Money')).toBeInTheDocument();
-    expect(within(row).getByText('API')).toBeInTheDocument();
-    // Country codes stay text (no flags), each with its full name for assistive technology.
-    expect(within(row).getByText('SN')).toBeInTheDocument();
-    expect(within(row).getByText('Burkina Faso')).toBeInTheDocument();
-    expect(within(row).getByText('2 sources')).toBeInTheDocument();
-  });
-
-  it('heads the page with the shared breadcrumbs: Accueil, then Découvrir as the current page', async () => {
-    setLanguages(['fr-FR']);
-    mockApi({ 'GET /resources': () => page([senegal]) });
-    await renderApp('/discover');
-    const crumbs = await screen.findByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Accueil' })).toHaveAttribute('href', '/');
-    expect(within(crumbs).getByText('Découvrir')).toHaveAttribute('aria-current', 'page');
-    expect(
-      screen
-        .getByRole('heading', { level: 1, name: 'Découvrir' })
-        .closest<HTMLElement>('.ui-page-header'),
-    ).toContainElement(crumbs);
-  });
-
   it('keeps the heading outline: h1, a hidden « Résultats » h2, then one h3 per row', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([senegal]) });
@@ -384,15 +410,15 @@ describe('DiscoverPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('says « Choisir un pays » in the West Africa view and « Tous les pays » for the continent', async () => {
+  it('says which place is shown: every country first, then West Africa', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([senegal]) });
     await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Choisir un pays');
-    await selectSegment(screen.getByRole('radio', { name: 'Toute l’Afrique' }));
+    expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Tous les pays');
+    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Afrique de l’Ouest');
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Tous les pays');
+      expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Afrique de l’Ouest');
     });
   });
 
@@ -430,21 +456,75 @@ describe('DiscoverPage', () => {
     expect(getVisibleText('1 fiche')).toBeInTheDocument();
   });
 
-  it('filters by category with a labelled select and sends the code to the server', async () => {
+  it('offers only the needs that hold an entry, payment last', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /resources': () =>
+        page([
+          resource({ ...senegal, category: 'mobile-money' }),
+          resource({ ...ghana, category: 'ai-models' }),
+        ]),
+    });
+    await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    const chips = within(screen.getByRole('group', { name: 'Besoin' })).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Tout', 'Langues et IA', 'Paiement']);
+    expect(chips[0]).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('offers every need when the catalogue is longer than a page', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({ 'GET /resources': () => page([senegal], 'c1', 80) });
+    await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    expect(
+      within(screen.getByRole('group', { name: 'Besoin' })).getAllByRole('button'),
+    ).toHaveLength(7);
+  });
+
+  it('reads a need from the address: one request for each category, merged by name', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = mockApi({
+      'GET /resources': (request) => {
+        const query = searchOf(request);
+        if (query.get('category') === 'sms-ussd') {
+          return query.get('cursor') === null ? page([senegal], 's2', 2) : page([pan], null, 2);
+        }
+        return query.get('category') === 'chat-messaging' ? page([ghana]) : page([]);
+      },
+    });
+    await renderApp('/discover?need=messages');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    const names = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(names()).toEqual(['Accra Gate', 'Wave Pay']);
+    expect(getVisibleText('3 fiches')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Messages' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent
+      .setup({ delay: null })
+      .click(screen.getByRole('button', { name: 'Afficher plus' }));
+    await screen.findByRole('link', { name: 'Sans Pays' });
+    // Only the category that had more is asked again.
+    expect(listParams(fetchMock, 'last').get('category')).toBe('sms-ussd');
+    expect(listParams(fetchMock, 'last').get('cursor')).toBe('s2');
+    expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
+  });
+
+  it('presses the chip of a category that comes from a link', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /resources': () => page([senegal]) });
-    const { router } = await renderApp('/discover');
+    await renderApp('/discover?category=ai-models');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    await userEvent
-      .setup({ delay: null })
-      .click(screen.getByRole('button', { name: /^Catégorie/ }));
-    await userEvent
-      .setup({ delay: null })
-      .click(await screen.findByRole('option', { name: 'Modèles et API d’IA' }));
-    await waitFor(() => {
-      expect(listParams(fetchMock, 'last').get('category')).toBe('ai-models');
-    });
-    expect(router.state.location.search).toMatchObject({ category: 'ai-models' });
+    expect(callsTo(fetchMock, 'GET /resources').map((r) => searchOf(r).get('category'))).toContain(
+      'ai-models',
+    );
+    expect(screen.getByRole('button', { name: 'Langues et IA' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByText('Catégorie : Modèles et API d’IA')).toBeInTheDocument();
   });
 
   it('renders in English', async () => {
@@ -452,10 +532,9 @@ describe('DiscoverPage', () => {
     mockApi({ 'GET /resources': () => page([senegal]) });
     await renderApp('/discover');
     const row = rowOf(await screen.findByRole('link', { name: 'Wave Pay' }));
-    expect(screen.queryByText(/West Africa first/)).not.toBeInTheDocument();
-    expect(within(row).getByText('Exemple SA')).toBeInTheDocument();
-    expect(within(row).getByText('Senegal')).toBeInTheDocument();
-    expect(within(row).getByText('2 sources')).toBeInTheDocument();
-    expect(within(row).getByText(/Verified on Nov 10, 2026/)).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Name or need' })).toBeInTheDocument();
+    expect(within(row).getByText('Senegal, Côte d’Ivoire')).toBeInTheDocument();
+    expect(within(row).getByText('Verified')).toBeInTheDocument();
+    expect(within(row).getByText('Updated on Nov 10, 2026')).toBeInTheDocument();
   });
 });

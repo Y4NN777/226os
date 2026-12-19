@@ -1,6 +1,6 @@
 # Moderation operations
 
-This runbook is the operational fallback for the P0 moderation API. ADR-0003 limits moderators to hiding or restoring content and resolving error reports. Every successful moderator action, including the one-time role grant below, must write `audit_log` in the same transaction as the state change. Do not edit another member's content.
+This runbook is the operational fallback for the P0 moderation API. ADR-0003 limits moderators to hiding or restoring content and resolving error reports; ADR-0021 adds the decisions on reported messages and readings, and ADR-0023 adds setups. Every successful moderator action, including the one-time role grant below, must write `audit_log` in the same transaction as the state change. Do not edit another member's content.
 
 Run these statements only through an authenticated administrative PostgreSQL session. Set the values explicitly in `psql`; never put an e-mail address, password, token or connection string in the repository or shell history.
 
@@ -59,6 +59,22 @@ SELECT id, resource_id, kind, message, status, created_at
 ```
 
 Resolve or reject reports through the moderation API when it is available so authorization, rate limiting and the audit transaction remain centralized.
+
+## Reported messages, readings and setups
+
+Moderators work on the page `/moderation`, which shows the reported text, the reasons and nothing else (ADR-0021). Do not read the channel around a message with SQL: a report gives sight of one message only.
+
+A moderator never sees a report about their own item. When there is only one moderator, whoever operates the database looks for such reports with this query. It names neither the author nor the reporter; keep both out of notes and screenshots.
+
+```sql
+SELECT r.id, r.target_type, r.target_id, r.reason, r.comment, r.quote, r.created_at
+  FROM content_reports AS r
+  JOIN users AS u ON u.id = r.author_id AND u.role = 'moderator'
+ WHERE r.status = 'open'
+ ORDER BY r.created_at, r.id;
+```
+
+A wrong decision is undone with `POST /moderation/message/{id}/restore` (or `reading`, `setup`) and a reason. The identifier of the item is in `audit_log`. A message that its author removed in the meantime does not come back.
 
 ## Emergency hide
 

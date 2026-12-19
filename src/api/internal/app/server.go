@@ -8,11 +8,14 @@ import (
 	collabtransport "github.com/Y4NN777/226os/src/api/internal/collab/transport"
 	"github.com/Y4NN777/226os/src/api/internal/discover/transport"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
+	industrytransport "github.com/Y4NN777/226os/src/api/internal/industry/transport"
 	learntransport "github.com/Y4NN777/226os/src/api/internal/learn/transport"
 	moderationtransport "github.com/Y4NN777/226os/src/api/internal/moderation/transport"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	readingstransport "github.com/Y4NN777/226os/src/api/internal/readings/transport"
 	searchtransport "github.com/Y4NN777/226os/src/api/internal/search/transport"
+	setupstransport "github.com/Y4NN777/226os/src/api/internal/setups/transport"
 	solvetransport "github.com/Y4NN777/226os/src/api/internal/solve/transport"
 )
 
@@ -34,6 +37,9 @@ type Server struct {
 	assistant  *assistanttransport.Handler
 	solve      *solvetransport.Handler
 	collab     *collabtransport.Handler
+	industry   *industrytransport.Handler
+	readings   *readingstransport.Handler
+	setups     *setupstransport.Handler
 }
 
 // Option configures NewServer.
@@ -73,6 +79,15 @@ func WithSolve(h *solvetransport.Handler) Option { return func(s *Server) { s.so
 
 // WithCollab sets the project team and channel operations (ADR-0017). Without it those routes stay 501.
 func WithCollab(h *collabtransport.Handler) Option { return func(s *Server) { s.collab = h } }
+
+// WithIndustry sets the links of « À suivre » (ADR-0020). Without it that route stays 501.
+func WithIndustry(h *industrytransport.Handler) Option { return func(s *Server) { s.industry = h } }
+
+// WithReadings sets the readings members share (ADR-0020). Without it those routes stay 501.
+func WithReadings(h *readingstransport.Handler) Option { return func(s *Server) { s.readings = h } }
+
+// WithSetups sets how members work (ADR-0023). Without it those routes stay 501.
+func WithSetups(h *setupstransport.Handler) Option { return func(s *Server) { s.setups = h } }
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -213,6 +228,33 @@ func (s *Server) ConfirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 	s.auth.ConfirmPasswordReset(w, r)
 }
 
+// RequestAccountDeletion closes the caller's account (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.RequestAccountDeletion(w, r)
+		return
+	}
+	s.auth.RequestAccountDeletion(w, r)
+}
+
+// CancelAccountDeletion keeps an account that is closing (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.CancelAccountDeletion(w, r)
+		return
+	}
+	s.auth.CancelAccountDeletion(w, r)
+}
+
+// ExportMyData serves the caller's own data (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) ExportMyData(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.ExportMyData(w, r)
+		return
+	}
+	s.auth.ExportMyData(w, r)
+}
+
 // GetMe serves the caller's account and own profile. A server built without WithIdentity stays unimplemented.
 func (s *Server) GetMe(w http.ResponseWriter, r *http.Request) {
 	if s.auth == nil {
@@ -276,6 +318,87 @@ func (s *Server) GetLearnArticle(w http.ResponseWriter, r *http.Request, article
 	s.learn.GetLearnArticle(w, r, articleID)
 }
 
+// ListIndustryLinks serves the links of « À suivre ». A server built without WithIndustry stays unimplemented.
+func (s *Server) ListIndustryLinks(w http.ResponseWriter, r *http.Request, params apigen.ListIndustryLinksParams) {
+	if s.industry == nil {
+		s.Unimplemented.ListIndustryLinks(w, r, params)
+		return
+	}
+	s.industry.ListIndustryLinks(w, r, params)
+}
+
+// ListSharedReadings serves the pages members recommend. A server built without WithReadings stays unimplemented.
+func (s *Server) ListSharedReadings(w http.ResponseWriter, r *http.Request, params apigen.ListSharedReadingsParams) {
+	if s.readings == nil {
+		s.Unimplemented.ListSharedReadings(w, r, params)
+		return
+	}
+	s.readings.ListSharedReadings(w, r, params)
+}
+
+// ShareReading saves a page a member recommends. A server built without WithReadings stays unimplemented.
+func (s *Server) ShareReading(w http.ResponseWriter, r *http.Request, params apigen.ShareReadingParams) {
+	if s.readings == nil {
+		s.Unimplemented.ShareReading(w, r, params)
+		return
+	}
+	s.readings.ShareReading(w, r, params)
+}
+
+// RemoveSharedReading takes back a page its member recommended. A server built without WithReadings stays unimplemented.
+func (s *Server) RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
+	if s.readings == nil {
+		s.Unimplemented.RemoveSharedReading(w, r, readingID)
+		return
+	}
+	s.readings.RemoveSharedReading(w, r, readingID)
+}
+
+// ListSetups serves how members work. A server built without WithSetups stays unimplemented.
+func (s *Server) ListSetups(w http.ResponseWriter, r *http.Request, params apigen.ListSetupsParams) {
+	if s.setups == nil {
+		s.Unimplemented.ListSetups(w, r, params)
+		return
+	}
+	s.setups.ListSetups(w, r, params)
+}
+
+// CreateSetup saves how a member works. A server built without WithSetups stays unimplemented.
+func (s *Server) CreateSetup(w http.ResponseWriter, r *http.Request, params apigen.CreateSetupParams) {
+	if s.setups == nil {
+		s.Unimplemented.CreateSetup(w, r, params)
+		return
+	}
+	s.setups.CreateSetup(w, r, params)
+}
+
+// GetSetup serves one setup with its files. A server built without WithSetups stays unimplemented.
+func (s *Server) GetSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.GetSetup(w, r, setupID)
+		return
+	}
+	s.setups.GetSetup(w, r, setupID)
+}
+
+// DeleteSetup takes back a setup its author published. A server built without WithSetups stays unimplemented.
+func (s *Server) DeleteSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.DeleteSetup(w, r, setupID)
+		return
+	}
+	s.setups.DeleteSetup(w, r, setupID)
+}
+
+// ReportSetup tells the moderators about a setup. A server built without WithSetups stays unimplemented.
+func (s *Server) ReportSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.ReportSetup(w, r, setupID)
+		return
+	}
+	s.setups.ReportSetup(w, r, setupID)
+}
+
 // ListTrainingSeries serves published series. A server built without WithLearn stays unimplemented.
 func (s *Server) ListTrainingSeries(w http.ResponseWriter, r *http.Request, params apigen.ListTrainingSeriesParams) {
 	if s.learn == nil {
@@ -337,6 +460,15 @@ func (s *Server) ListContributionNeeds(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	s.build.ListContributionNeeds(w, r, projectID, params)
+}
+
+// UpdateContributionNeed closes or reopens the owner's need. A server built without WithBuild stays unimplemented.
+func (s *Server) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needID apigen.NeedId) {
+	if s.build == nil {
+		s.Unimplemented.UpdateContributionNeed(w, r, needID)
+		return
+	}
+	s.build.UpdateContributionNeed(w, r, needID)
 }
 
 // CreateContributionNeed publishes the owner's need. A server built without WithBuild stays unimplemented.
@@ -580,4 +712,40 @@ func (s *Server) RemoveProjectMember(w http.ResponseWriter, r *http.Request, pro
 		return
 	}
 	s.collab.RemoveProjectMember(w, r, projectID, username)
+}
+
+// ReportChannelMessage tells the moderators about a message. A server built without WithCollab stays unimplemented.
+func (s *Server) ReportChannelMessage(w http.ResponseWriter, r *http.Request, messageID apigen.MessageId) {
+	if s.collab == nil {
+		s.Unimplemented.ReportChannelMessage(w, r, messageID)
+		return
+	}
+	s.collab.ReportChannelMessage(w, r, messageID)
+}
+
+// ReportSharedReading tells the moderators about a shared reading. A server built without WithReadings stays unimplemented.
+func (s *Server) ReportSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
+	if s.readings == nil {
+		s.Unimplemented.ReportSharedReading(w, r, readingID)
+		return
+	}
+	s.readings.ReportSharedReading(w, r, readingID)
+}
+
+// ListContentReports serves the reported items to a moderator. A server built without WithModeration stays unimplemented.
+func (s *Server) ListContentReports(w http.ResponseWriter, r *http.Request) {
+	if s.moderation == nil {
+		s.Unimplemented.ListContentReports(w, r)
+		return
+	}
+	s.moderation.ListContentReports(w, r)
+}
+
+// DecideContentReport hides a reported item or dismisses its reports. A server built without WithModeration stays unimplemented.
+func (s *Server) DecideContentReport(w http.ResponseWriter, r *http.Request, reportID apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.DecideContentReport(w, r, reportID)
+		return
+	}
+	s.moderation.DecideContentReport(w, r, reportID)
 }

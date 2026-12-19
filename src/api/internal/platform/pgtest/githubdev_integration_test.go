@@ -19,7 +19,7 @@ var ghGenerated = time.Date(2026, 11, 14, 6, 0, 0, 0, time.UTC)
 
 func ghDev(country, login string, rank int) domain.GitHubDeveloper {
 	return domain.GitHubDeveloper{
-		Country: country, Login: login, Rank: rank, Name: "Name " + login,
+		Country: country, Login: login, Rank: rank,
 		AvatarURL: "https://avatars.githubusercontent.com/u/1?v=4", Contributions: 1000 - rank,
 		Organizations: []string{"org-" + login}, GeneratedAt: ghGenerated,
 	}
@@ -68,7 +68,7 @@ func TestGitHubDevelopersReplaceIsOneTransaction(t *testing.T) {
 	if err != nil || !slices.Equal(ghLogins(list), []string{"BF/carl", "SN/sow"}) {
 		t.Fatalf("after replace: %v %v", ghLogins(list), err)
 	}
-	if list[0].Name != "Name carl" || list[0].AvatarURL == "" || list[0].Contributions != 999 ||
+	if list[0].AvatarURL == "" || list[0].Contributions != 999 ||
 		!slices.Equal(list[0].Organizations, []string{"org-carl"}) || !list[0].GeneratedAt.Equal(ghGenerated) {
 		t.Fatalf("mapped row %+v", list[0])
 	}
@@ -117,7 +117,6 @@ func TestExternalDevelopersDedupAndOptOut(t *testing.T) {
 	ctx := t.Context()
 	conn := migratedDB(ctx, t)
 	repo := repository.New(conn)
-	seedTags(ctx, t, conn)
 	// Members whose github_username matches a ranked login, case differing on purpose.
 	listed := newPerson(1, "listed")
 	listed.github = "Listed-GH"

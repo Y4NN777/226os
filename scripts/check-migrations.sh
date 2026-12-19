@@ -56,7 +56,8 @@ for path in "$dir"/*; do
   # Header = everything before the Up marker.
   header="$(sed -n '/^--[[:space:]]*+goose[[:space:]]\+Up/q;p' "$path")"
   for field in "${required_header[@]}"; do
-    if ! printf '%s\n' "$header" | grep -Eq "^-- ${field}:[[:space:]]*[^[:space:]]"; then
+    # No pipe: under pipefail, grep -q may stop before printf ends, and a present field would be reported missing.
+    if ! grep -Eq "^-- ${field}:[[:space:]]*[^[:space:]]" <<<"$header"; then
       err "$name: header field '${field}:' missing or empty"
     fi
   done

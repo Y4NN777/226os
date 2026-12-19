@@ -11,10 +11,12 @@ import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
 import { Section } from '../../components/Section';
 import { StatusBadge, type StatusKind } from '../../components/StatusBadge';
+import { PersonLabel } from '../../components/PersonLabel';
+import { writePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { FocusRegion } from '../identity/notices';
-import { DateText, PersonLink } from './present';
+import { DateText } from './present';
 import { useApplications, useDecideApplication, type Application } from './queries';
 
 const statusKey = {
@@ -62,53 +64,53 @@ export function Applications({ projectId }: { projectId: string }) {
       ) : null}
       {items.length > 0 ? (
         <ul className="build-apps">
-          {items.map((application) => (
-            <li key={application.id} className="build-app">
-              <Avatar name={application.applicant.display_name} />
-              <div className="build-app-main">
-                <PersonLink
-                  username={application.applicant.username}
-                  name={application.applicant.display_name}
-                />
-                <p className="build-app-quote">{application.message}</p>
-                <Meta>
-                  <DateText iso={application.created_at} />
-                </Meta>
-              </div>
-              <div className="build-app-aside">
-                <StatusBadge
-                  kind={statusKind[application.status]}
-                  label={t(statusKey[application.status])}
-                />
-                {application.status === 'pending' ? (
-                  <div className="build-app-actions">
-                    <IconButton
-                      variant="ghost"
-                      label={t('project.apps.accept', {
-                        name: application.applicant.display_name,
-                      })}
-                      icon={<Icon icon="check" />}
-                      isDisabled={decide.isPending}
-                      onClick={() => {
-                        decide.mutate({ id: application.id, status: 'accepted' });
-                      }}
-                    />
-                    <IconButton
-                      variant="ghost"
-                      label={t('project.apps.decline', {
-                        name: application.applicant.display_name,
-                      })}
-                      icon={<Icon icon="close" />}
-                      isDisabled={decide.isPending}
-                      onClick={() => {
-                        decide.mutate({ id: application.id, status: 'declined' });
-                      }}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            </li>
-          ))}
+          {items.map((application) => {
+            const { name } = writePerson(application.applicant, t);
+            return (
+              <li key={application.id} className="build-app">
+                <Avatar name={name} />
+                <div className="build-app-main">
+                  <PersonLabel person={application.applicant} />
+                  <p className="build-app-quote">{application.message}</p>
+                  <Meta>
+                    <DateText iso={application.created_at} />
+                  </Meta>
+                </div>
+                <div className="build-app-aside">
+                  <StatusBadge
+                    kind={statusKind[application.status]}
+                    label={t(statusKey[application.status])}
+                  />
+                  {application.status === 'pending' ? (
+                    <div className="build-app-actions">
+                      <IconButton
+                        variant="ghost"
+                        label={t('project.apps.accept', {
+                          name,
+                        })}
+                        icon={<Icon icon="check" />}
+                        isDisabled={decide.isPending}
+                        onClick={() => {
+                          decide.mutate({ id: application.id, status: 'accepted' });
+                        }}
+                      />
+                      <IconButton
+                        variant="ghost"
+                        label={t('project.apps.decline', {
+                          name,
+                        })}
+                        icon={<Icon icon="close" />}
+                        isDisabled={decide.isPending}
+                        onClick={() => {
+                          decide.mutate({ id: application.id, status: 'declined' });
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {applications.hasNextPage ? (

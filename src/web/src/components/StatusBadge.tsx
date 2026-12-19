@@ -33,7 +33,7 @@ export type StatusKind =
 
 type Tint = 'info' | 'warning' | 'secondary' | 'success' | 'error';
 
-/** Icon and tint of each state, following the prototype's App.statePill (assets/js/app.js, components.css). */
+/** Icon and tint of each state. The word beside it carries the meaning. */
 const kinds: Record<StatusKind, { icon: SvgIcon; tint: Tint; label: MessageKey }> = {
   verified: { icon: ShieldCheckIcon, tint: 'info', label: 'status.verified' },
   stale: { icon: ClockIcon, tint: 'warning', label: 'status.stale' },
@@ -51,7 +51,7 @@ const kinds: Record<StatusKind, { icon: SvgIcon; tint: Tint; label: MessageKey }
 };
 
 /**
- * A state as icon + word on a neutral pill (prototype `.state-pill`): the word carries the
+ * A state as icon + word on a neutral pill: the word carries the
  * meaning, the tinted icon only reinforces it, never colour alone. `label` replaces the default
  * word when the page needs its own (grammar, a more precise status); `title` adds a hint.
  */

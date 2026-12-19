@@ -39,65 +39,35 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
 }
-.discover-page .ui-card-grid {
-  gap: var(--sp-4);
-}
-.discover-page ul.ui-card-grid.ui-card-grid > .ui-row {
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: none;
-  transition:
-    transform var(--duration-fast) var(--ease-reveal),
-    background-color var(--duration-fast) var(--ease-reveal);
-}
-.discover-page ul.ui-card-grid > .ui-row:hover {
-  box-shadow: none;
-}
-.discover-page .ui-tile {
-  border-radius: var(--radius-card);
-}
-
-/* Filters: one column on phones, two from 480px, three from 768px. */
-.discover-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-3);
-  align-items: end;
-}
-@media (min-width: 480px) {
-  .discover-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 768px) {
-  .discover-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.discover-filter {
-  display: grid;
-  gap: var(--sp-1);
+/* The field and the menu stay short, so the chips fit on the same line. */
+.discover-search {
+  flex: 0 1 15.5rem;
   min-width: 0;
 }
-/* The type chips take a whole row so their labels fit; if still too narrow the strip scrolls, never truncates. */
-.discover-filter-type {
-  grid-column: 1 / -1;
+.discover-country {
+  flex: 0 1 12rem;
+  min-width: 0;
 }
-.discover-filter-type > :last-child {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+@media (max-width: 767px) {
+  .discover-search,
+  .discover-country {
+    flex: 1 1 calc(50% - var(--sp-2));
+  }
 }
-.discover-filter-type > :last-child > * {
-  min-width: max-content;
+
+/* The cloth of an entry, in a fixed rounded square. */
+.discover-tile {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
 }
-.discover-filter-label {
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-  line-height: var(--text-label-leading);
-  color: var(--color-text-primary);
+.discover-tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .discover-inline-list {
@@ -109,7 +79,54 @@
   list-style: none;
 }
 
-/* Limitations: warning-tinted lines with an icon (prototype "Pièges à éviter"). */
+/* An entry: the text, then the facts beside it once there is room for both. */
+.discover-columns {
+  display: grid;
+  gap: var(--sp-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.discover-columns > div {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+@container (min-width: 800px) {
+  .discover-columns {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  /* Beside the text the labels wrap, so the values keep half of the card. */
+  .discover-columns .ui-facts {
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+  }
+}
+.discover-page .ui-page-header-id {
+  align-items: center;
+}
+.discover-page .ui-page-header-meta a,
+.discover-page .ui-page-header-meta a *,
+.discover-related a,
+.discover-related a * {
+  font-size: inherit;
+  font-weight: inherit;
+}
+.discover-page .ui-page-header:has(.discover-tile) .ui-page-header-lead {
+  margin-top: var(--sp-3);
+  color: var(--color-text-primary);
+  font-size: 1.125rem;
+}
+.discover-status {
+  color: var(--color-text-secondary);
+}
+.discover-status.is-verified {
+  color: var(--color-kind-need-text);
+  font-weight: 600;
+}
+/* The label lines up with the facts above it. */
+.discover-report-toggle {
+  justify-self: start;
+  margin-inline-start: calc(var(--sp-3) * -1);
+}
 .discover-limits {
   display: grid;
   gap: var(--sp-2);
@@ -117,20 +134,23 @@
   padding: 0;
   list-style: none;
 }
-.discover-limits li {
-  display: flex;
-  gap: var(--sp-2);
-  align-items: baseline;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--radius-card);
-  background: var(--color-warning-muted);
-  color: var(--color-on-warning-muted);
-  font-size: 0.875rem;
+.discover-related {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.discover-limits li > svg,
-.discover-limits li > span:first-child {
-  align-self: center;
-  flex: none;
+.discover-related > li {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-1);
+  font-size: 0.9375rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.discover-related a {
+  color: var(--color-text-primary);
 }
 
 /* Sources: compact rows with a hairline; status and date on the right. */
@@ -163,10 +183,4 @@
   align-items: center;
   gap: var(--sp-1) var(--sp-3);
   font-size: 0.875rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .discover-page .ui-card-grid > .ui-row {
-    transition: none;
-  }
 }

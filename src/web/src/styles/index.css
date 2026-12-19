@@ -27,11 +27,23 @@ body {
 /* Standalone account pages: one centred column on the body background. */
 .auth-layout {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-6);
   min-height: 100dvh;
-  padding: var(--sp-7) var(--sp-4);
+  padding: var(--sp-7) var(--sp-4) var(--sp-5);
   box-sizing: border-box;
+}
+.auth-main {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.auth-footer {
+  justify-content: center;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
 }
 
 .state-loading {

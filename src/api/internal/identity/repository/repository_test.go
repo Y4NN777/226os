@@ -195,17 +195,33 @@ func TestCreateAccount(t *testing.T) {
 	in := service.NewAccount{Email: "sam@example.com", PasswordHash: "phc", Username: "sam", DisplayName: "Sam"}
 
 	// Happy path.
-	db := &fakeDB{steps: []dbStep{{vals: createAccountVals(true)}}}
+	db := &fakeDB{steps: []dbStep{{vals: createAccountVals(true)}, {vals: []any{false}}}}
 	a, err := New(db).CreateAccount(ctx, in)
 	if err != nil || a.Email != "sam@example.com" || a.ID != testUUID.String() || !a.EmailVerified {
 		t.Fatalf("account %+v err %v", a, err)
 	}
 
 	// Unverified variant: EmailVerifiedAt invalid.
-	db = &fakeDB{steps: []dbStep{{vals: createAccountVals(false)}}}
+	db = &fakeDB{steps: []dbStep{{vals: createAccountVals(false)}, {vals: []any{false}}}}
 	a, err = New(db).CreateAccount(ctx, in)
 	if err != nil || a.EmailVerified {
 		t.Fatalf("unverified account %+v err %v", a, err)
+	}
+
+	// A reserved username is refused like a taken one, and every other failure leaves no account.
+	boom := errors.New("down")
+	for name, tc := range map[string]struct {
+		db   *fakeDB
+		want error
+	}{
+		"reserved":    {&fakeDB{steps: []dbStep{{vals: createAccountVals(true)}, {vals: []any{true}}}}, domain.ErrUsernameTaken},
+		"reservation": {&fakeDB{steps: []dbStep{{vals: createAccountVals(true)}, {err: boom}}}, boom},
+		"begin":       {&fakeDB{beginErr: boom}, boom},
+		"commit":      {&fakeDB{steps: []dbStep{{vals: createAccountVals(true)}, {vals: []any{false}}}, commitErr: boom}, boom},
+	} {
+		if _, err := New(tc.db).CreateAccount(ctx, in); !errors.Is(err, tc.want) {
+			t.Fatalf("%s: err %v, want %v", name, err, tc.want)
+		}
 	}
 
 	// Constraint mapping.

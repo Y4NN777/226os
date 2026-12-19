@@ -1,0 +1,84 @@
+// Package domain holds how a member works, as they publish it: agents, skills, rules and steps (ADR-0023).
+package domain
+
+import (
+	"errors"
+	"time"
+)
+
+var (
+	// ErrNotFound means no setup the caller may read, or take back, has this id.
+	ErrNotFound = errors.New("setups: not found")
+	// ErrTooMany means the member already has as many setups as one person may keep.
+	ErrTooMany = errors.New("setups: too many for one member")
+	// ErrOwnSetup means a member reported what they wrote themselves.
+	ErrOwnSetup = errors.New("setups: own setup")
+	// ErrAlreadyReported means this person has already reported the setup.
+	ErrAlreadyReported = errors.New("setups: already reported")
+)
+
+// Source says where the content of a setup comes from.
+type Source string
+
+// The sources of a setup.
+const (
+	SourceGitHub Source = "github" // a link, stored and never opened by the server
+	SourceFiles  Source = "files"  // text files read in the browser
+	SourceText   Source = "text"   // one text typed or pasted, or the steps alone
+)
+
+// Person is who signs a setup, as the bylines view gives it.
+type Person struct{ ID, Username, DisplayName, Country string }
+
+// Pieces counts the files of a setup by kind.
+type Pieces struct{ Agents, Skills, Rules, Hooks, MCP, Commands int }
+
+// File is one text file of a setup. Its content is data: nothing installs, runs or renders it.
+type File struct {
+	Path    string
+	Kind    Kind
+	Content string
+}
+
+// Setup is how a member works. A list leaves Files empty.
+type Setup struct {
+	ID, Title, Summary string
+	Author             Person
+	Professions, Tools []string
+	Steps              []string
+	Lesson             string // empty when the member wrote none
+	Source             Source
+	GitHubURL          string // empty when there is none
+	Pieces             Pieces
+	FileCount          int
+	Files              []File
+	CreatedAt          time.Time
+}
+
+// Draft is what a member asks to publish, before any check. Kind is never read from it.
+type Draft struct {
+	Title, Summary, Lesson, GitHubURL, Text string
+	Professions, Tools, Steps               []string
+	Source                                  Source
+	Files                                   []File
+}
+
+// NewSetup is a checked setup to store, with the kind of each file.
+type NewSetup struct {
+	AuthorID, Title, Summary, Lesson, GitHubURL string
+	Professions, Tools, Steps                   []string
+	Source                                      Source
+	Files                                       []File
+}
+
+// Query is one page request. An empty Viewer is a visitor; an empty Author or Repository means all of them; a zero
+// AfterCreated is the first page. Repository is owner/name in lower case.
+type Query struct {
+	Viewer, Author, Repository string
+	AfterCreated               time.Time
+	AfterID                    string
+	Limit                      int
+}
+
+// NewReport is a report on a setup (ADR-0021). Comment may be empty.
+type NewReport struct{ SetupID, ReporterID, Reason, Comment string }

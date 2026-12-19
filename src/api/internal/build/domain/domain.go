@@ -50,6 +50,8 @@ type Clearable struct {
 // Need and application status values (contribution_needs_status_ck, applications_status_ck).
 const (
 	NeedOpen             = "open"
+	NeedFilled           = "filled"
+	NeedClosed           = "closed"
 	ApplicationPending   = "pending"
 	ApplicationAccepted  = "accepted"
 	ApplicationDeclined  = "declined"
@@ -87,7 +89,12 @@ type Project struct {
 	Owner                                              Owner
 	OpenNeeds                                          int
 	Related                                            []Related
-	PublishedAt, CreatedAt, UpdatedAt                  time.Time
+	// Summary is one sentence. Team holds at most three members, without the owner, and TeamCount all of those the viewer
+	// may see: listed by their own choice, with a profile the viewer may open.
+	Summary                           string
+	Team                              []Owner
+	TeamCount                         int
+	PublishedAt, CreatedAt, UpdatedAt time.Time
 	// Stage is always set; License and Country are empty when not declared.
 	Stage, License, Country string
 }
@@ -142,6 +149,8 @@ type Need struct {
 	ID, ProjectID, Title, Description, Lang, Status string
 	Skills                                          []string
 	CreatedAt                                       time.Time
+	// Level and Time are both set or both empty: empty on a need published before they were asked.
+	Level, Time string
 	// ViewerApplication is the caller's own application to the need, nil when there is none or the
 	// caller is anonymous. Another applicant's application is never carried.
 	ViewerApplication *ViewerApplication
@@ -166,6 +175,8 @@ type NeedQuery struct {
 type NewNeed struct {
 	ProjectID, CreatedBy, Title, Description, Lang string
 	Skills                                         []string
+	// Level and Time are both set or both empty.
+	Level, Time string
 }
 
 var (

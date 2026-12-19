@@ -2,7 +2,7 @@ import { Link } from '@astryxdesign/core/Link';
 import type { ReactNode } from 'react';
 
 /**
- * A dense list of items (prototype `ul.list > li.row`): one surface, one hairline between rows,
+ * A dense list of items: one surface, one hairline between rows,
  * no stack of cards. Rows are `ListRow`s.
  *
  * Not Astryx `List`/`ListItem`: their label is not a heading and an `href` turns the whole item
@@ -16,7 +16,7 @@ export function List({
 }: {
   /** Accessible name of the list, e.g. "Ressources". */
   label: string;
-  /** Rows as cards in a grid (the prototype's grid view). */
+  /** Rows as cards in a grid. */
   isGrid?: boolean;
   children: ReactNode;
 }) {
@@ -29,7 +29,8 @@ export function List({
 
 /** Props of `ListRow`; only `title` and `href` are required. */
 export interface ListRowProps {
-  title: string;
+  /** Text, possibly with marked words: it names the row link, so nothing interactive inside. */
+  title: ReactNode;
   /** The item page. The title link covers the whole row. */
   href: string;
   /** Heading level of the title in the page outline (h3 under a section h2 by default). */
@@ -56,6 +57,7 @@ export interface ListRowProps {
   lang?: string | undefined;
 }
 
+/** One row: its title is the link, then the summary, the facts, and what stands at the end. */
 export function ListRow({
   title,
   href,

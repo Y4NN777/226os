@@ -26,7 +26,8 @@ const AssistantContext = createContext<AssistantValue | null>(null);
 
 /**
  * Holds the open state of the panel and the question waiting for it. Opening only fills the message field; nothing
- * is sent until the member sends it. Closing returns focus to the element that opened the panel, if still on screen.
+ * is sent until the member sends it. Closing returns focus to the element that opened the panel, or to the round button
+ * when that element is gone.
  */
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
@@ -35,14 +36,31 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const opener = useRef<Element | null>(null);
 
   const open = useCallback((question?: string) => {
-    if (document.activeElement !== document.body) opener.current = document.activeElement;
+    opener.current = document.activeElement === document.body ? null : document.activeElement;
     setPending((previous) => ({ question: question?.trim() ?? '', n: (previous?.n ?? 0) + 1 }));
     setOpen(true);
   }, []);
   const close = useCallback(() => {
     setOpen(false);
-    if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
   }, []);
+
+  // After the panel has left the page, not in `close`: the round button is only back by then.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (isOpen) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    // The focus was already taken elsewhere, not lost with the panel.
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const target = opener.current;
+    if (target instanceof HTMLElement && target.isConnected) target.focus();
+    if (document.activeElement === document.body) {
+      document.querySelector<HTMLElement>('.djeli-button')?.focus();
+    }
+  }, [isOpen]);
 
   const value = useMemo(
     () => ({ isOpen, open, close, pending, page, setPage }),

@@ -6,11 +6,13 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
+import { personName } from '../../components/personName';
 import { useI18n } from '../../i18n/I18nProvider';
 import { BookIcon, NetworkIcon, UserIcon, type SvgIcon } from '../../components/icons';
+import { PrivateFields } from '../profile/PrivateFields';
 import { CardHead } from './AuthCard';
 
-/** The prototype's choice tile (bienvenue.html): icon, title, one line; the title link covers it. */
+/** One choice: icon, title, one line; the title link covers it. */
 function WelcomeTile({
   icon,
   href,
@@ -76,7 +78,7 @@ export function WelcomePage() {
 
   return (
     <VStack gap={4}>
-      <CardHead title={t('identity.welcome.title', { name: user.display_name || user.username })} />
+      <CardHead title={t('identity.welcome.title', { name: personName(user).name })} />
       <ul className="acc-tiles">
         <WelcomeTile
           icon={BookIcon}
@@ -97,6 +99,7 @@ export function WelcomePage() {
           text={t('identity.welcome.profile.text')}
         />
       </ul>
+      <PrivateFields />
     </VStack>
   );
 }

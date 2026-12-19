@@ -1,0 +1,257 @@
+/* Façon de travailler: the page of one setup, the form, and the pieces placed in Connect, a profile and a project. */
+
+.setups-page {
+  --_button-radius: var(--radius-button);
+
+  width: min(100%, var(--content-max));
+  margin-inline: auto;
+  font-family: var(--font-product);
+}
+/* The way back belongs to the title right under it, and the known bases are a part of their own. */
+.setups-page > .read-trail {
+  margin-bottom: calc(var(--sp-4) * -1);
+}
+.setups-page > .setups-form + .ui-section {
+  margin-top: var(--sp-5);
+}
+.setups-page .ui-panel p > a {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+}
+
+/* ---------- The thumbnail ---------- */
+.setups-tile {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 84px;
+  height: 63px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.setups-tile > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.setups-tile > .setups-beads {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 767px) {
+  .setups-tile {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* ---------- Counts ---------- */
+.setups-piece {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-button);
+  background: var(--color-background-muted);
+  color: var(--color-text-primary);
+  font-size: 0.84375rem;
+  font-variant-numeric: tabular-nums;
+}
+.ui-row:hover .setups-piece {
+  background: var(--color-neutral);
+}
+
+/* ---------- Placed in other pages ---------- */
+.setups-invite {
+  margin: 0;
+}
+.setups-next.setups-next {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 680;
+  line-height: 1.3;
+}
+.setups-links {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- One setup ---------- */
+.setups-head {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.setups-head h1 {
+  max-width: 26ch;
+  margin: 0;
+  font-size: clamp(1.5625rem, 1.3rem + 1vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.setups-head > p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.setups-page .setups-summary {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.setups-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.setups-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setups-steps li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+.setups-steps b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-kind-project);
+  color: var(--color-kind-project-text);
+  font-size: 0.875rem;
+}
+.setups-steps span {
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+.setups-page .ui-panel p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.setups-note {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.setups-files {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.setups-dialog {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.setups-dialog h2,
+.setups-dialog p {
+  margin: 0;
+}
+.setups-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+/* ---------- The form ---------- */
+.setups-form {
+  display: grid;
+  gap: var(--sp-4);
+  width: min(100%, 760px);
+  min-width: 0;
+}
+.setups-from {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.setups-from legend {
+  padding: 0;
+  margin-bottom: var(--sp-2);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+}
+.setups-form .setups-code textarea {
+  font-family: var(--font-family-code);
+  font-size: 0.875rem;
+}
+.setups-two {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+@container (min-width: 600px) {
+  .setups-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.setups-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  border: 1.5px dashed var(--color-border-emphasized);
+  border-radius: 16px;
+}
+.setups-drop[data-invalid='true'] {
+  border-color: var(--color-error);
+}
+.setups-drop p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.setups-import {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.setups-import h3,
+.setups-import p {
+  margin: 0;
+}
+.setups-import h3 {
+  margin-top: var(--sp-1);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+}
+.setups-paths {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font: 0.84375rem / 1.7 var(--font-family-code);
+  overflow-wrap: anywhere;
+}
+.setups-error {
+  margin: 0;
+  color: var(--color-text-error);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.setups-tag {
+  padding: 2px 10px;
+  border-radius: var(--radius-button);
+  background: var(--color-kind-discussion);
+  color: var(--color-kind-discussion-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

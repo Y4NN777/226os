@@ -61,6 +61,15 @@ type AuditLog struct {
 	Details    []byte
 }
 
+type Byline struct {
+	UserID            pgtype.UUID
+	Username          string
+	DisplayName       string
+	ProfileVisibility string
+	CountryVisibility string
+	CountryCode       pgtype.Text
+}
+
 type ChannelMessage struct {
 	ID        pgtype.UUID
 	ChannelID pgtype.UUID
@@ -69,6 +78,7 @@ type ChannelMessage struct {
 	CreatedAt pgtype.Timestamptz
 	RemovedAt pgtype.Timestamptz
 	RemovedBy pgtype.UUID
+	HiddenAt  pgtype.Timestamptz
 }
 
 type ContentRelation struct {
@@ -89,6 +99,21 @@ type ContentRelation struct {
 	Status        string
 	CreatedBy     pgtype.UUID
 	CreatedAt     pgtype.Timestamptz
+}
+
+type ContentReport struct {
+	ID         pgtype.UUID
+	TargetType string
+	TargetID   pgtype.UUID
+	AuthorID   pgtype.UUID
+	ReporterID pgtype.UUID
+	Reason     string
+	Comment    pgtype.Text
+	Quote      pgtype.Text
+	Status     string
+	HandledBy  pgtype.UUID
+	HandledAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type ContributionNeed struct {
@@ -166,6 +191,21 @@ type IdempotencyKey struct {
 	ExpiresAt      pgtype.Timestamptz
 }
 
+type IndustryLink struct {
+	ID          pgtype.UUID
+	Url         string
+	Title       string
+	Source      string
+	PublishedAt pgtype.Timestamptz
+}
+
+type IndustrySource struct {
+	Source       string
+	TriedAt      pgtype.Timestamptz
+	Etag         string
+	LastModified string
+}
+
 type LearnArticle struct {
 	ID             pgtype.UUID
 	AuthorID       pgtype.UUID
@@ -230,6 +270,8 @@ type Profile struct {
 	CreatedAt              pgtype.Timestamptz
 	UpdatedAt              pgtype.Timestamptz
 	ProfileVisibility      string
+	PortfolioUrl           pgtype.Text
+	PortfolioVisibility    string
 }
 
 type Project struct {
@@ -425,6 +467,46 @@ type Session struct {
 	UserAgentSummary  pgtype.Text
 }
 
+type Setup struct {
+	ID          pgtype.UUID
+	AuthorID    pgtype.UUID
+	Title       string
+	Summary     string
+	Professions []string
+	Tools       []string
+	Steps       []string
+	Lesson      pgtype.Text
+	Source      string
+	GithubUrl   pgtype.Text
+	Repository  pgtype.Text
+	FileCount   int32
+	FileBytes   int32
+	Status      string
+	CreatedAt   pgtype.Timestamptz
+	RemovedAt   pgtype.Timestamptz
+}
+
+type SetupFile struct {
+	SetupID  pgtype.UUID
+	Position int32
+	Path     string
+	Kind     string
+	Content  string
+}
+
+type SharedReading struct {
+	ID        pgtype.UUID
+	MemberID  pgtype.UUID
+	Url       string
+	Title     string
+	Reason    string
+	Language  string
+	Theme     string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+	RemovedAt pgtype.Timestamptz
+}
+
 type Tag struct {
 	ID         pgtype.UUID
 	Slug       string
@@ -476,6 +558,7 @@ type User struct {
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	EraseAfter      pgtype.Timestamptz
 }
 
 type UserCredential struct {
@@ -489,6 +572,11 @@ type UserSkill struct {
 	UserID    pgtype.UUID
 	TagID     pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+}
+
+type UsernameReservation struct {
+	NameHash  []byte
+	ExpiresAt pgtype.Timestamptz
 }
 
 type Vote struct {

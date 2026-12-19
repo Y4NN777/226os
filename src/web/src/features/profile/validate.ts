@@ -18,18 +18,10 @@ export function isIntent(value: string): value is Intent {
   return (intents as readonly string[]).includes(value);
 }
 
-/** The checklist fields a member can complete in place. */
-export const checklistItems = [
-  'intent',
-  'country',
-  'languages',
-  'skills',
-  'github',
-  'bio',
-  'open_to_collab',
-] as const;
-/** One field of the profile checklist. */
-export type ChecklistItem = (typeof checklistItems)[number];
+/** The fields of a profile that have their own row in the settings; GitHub and the portfolio are links. */
+export const profileItems = ['bio', 'country', 'languages', 'skills', 'intent'] as const;
+/** A field edited in its own row. */
+export type ProfileItem = (typeof profileItems)[number];
 
 // Client-side mirrors of the server's profile limits (identity service profile.go): a failure
 // here only saves a round trip, the server stays the authority and answers 422 on its own.
@@ -55,13 +47,13 @@ export function parseList(value: string): string[] {
   ];
 }
 
-/** How one checklist field is validated and turned into a partial profile update. */
+/** How one field is validated and turned into a partial profile update. */
 interface Rule {
   check: (value: string) => MessageKey | undefined;
   body: (value: string) => ProfileUpdate;
 }
 
-const rules: Record<Exclude<ChecklistItem, 'intent' | 'open_to_collab'>, Rule> = {
+const rules: Record<Exclude<ProfileItem, 'intent'>, Rule> = {
   country: {
     check: (value) =>
       COUNTRY_RE.test(value.trim().toUpperCase()) ? undefined : 'profile.err.country',
@@ -87,10 +79,6 @@ const rules: Record<Exclude<ChecklistItem, 'intent' | 'open_to_collab'>, Rule> =
     },
     body: (value) => ({ skills: parseList(value) }),
   },
-  github: {
-    check: (value) => (GITHUB_RE.test(value.trim()) ? undefined : 'profile.err.github'),
-    body: (value) => ({ github: value.trim() }),
-  },
   bio: {
     check: (value) => {
       const size = Array.from(value.trim()).length;
@@ -101,15 +89,23 @@ const rules: Record<Exclude<ChecklistItem, 'intent' | 'open_to_collab'>, Rule> =
 };
 
 /** Returns the message key of the first problem with `value` for `item`, or undefined when valid. */
-export function checkItem(item: ChecklistItem, value: string): MessageKey | undefined {
+export function checkItem(item: ProfileItem, value: string): MessageKey | undefined {
   if (item === 'intent') return isIntent(value) ? undefined : 'profile.err.intent';
-  if (item === 'open_to_collab') return undefined;
   return rules[item].check(value);
 }
 
 /** Builds the partial profile update for `item`; call after `checkItem` returned undefined. */
-export function bodyOf(item: ChecklistItem, value: string): ProfileUpdate {
+export function bodyOf(item: ProfileItem, value: string): ProfileUpdate {
   if (item === 'intent') return { intent: isIntent(value) ? value : null };
-  if (item === 'open_to_collab') return { open_to_collab: value === 'true' };
   return rules[item].body(value);
+}
+
+/** The update that empties `item`. */
+export function emptyOf(item: ProfileItem): ProfileUpdate {
+  return { [item]: item === 'languages' || item === 'skills' ? [] : null };
+}
+
+/** The first problem with a GitHub login, or undefined. */
+export function checkGithub(value: string): MessageKey | undefined {
+  return GITHUB_RE.test(value) ? undefined : 'profile.err.github';
 }

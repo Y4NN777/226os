@@ -11,6 +11,70 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const closeContentReports = `-- name: CloseContentReports :execrows
+UPDATE content_reports SET status = $1::text, handled_by = $2::uuid, handled_at = now()
+WHERE target_type = $3::text AND target_id = $4::uuid AND status = 'open'
+`
+
+type CloseContentReportsParams struct {
+	Status     string
+	ActorID    pgtype.UUID
+	TargetType string
+	TargetID   pgtype.UUID
+}
+
+// One decision closes every open report of the item.
+func (q *Queries) CloseContentReports(ctx context.Context, arg CloseContentReportsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, closeContentReports,
+		arg.Status,
+		arg.ActorID,
+		arg.TargetType,
+		arg.TargetID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const forgetReportTexts = `-- name: ForgetReportTexts :execrows
+UPDATE content_reports SET quote = NULL, comment = NULL
+WHERE (quote IS NOT NULL OR comment IS NOT NULL)
+  AND (created_at <= $1::timestamptz - interval '90 days' OR handled_at <= $1::timestamptz - interval '30 days')
+`
+
+// The copy and the reporter's sentence go 90 days after the report, or 30 days after the decision.
+func (q *Queries) ForgetReportTexts(ctx context.Context, now pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetReportTexts, now)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getContentReport = `-- name: GetContentReport :one
+SELECT target_type, target_id, author_id, status FROM content_reports WHERE id = $1
+`
+
+type GetContentReportRow struct {
+	TargetType string
+	TargetID   pgtype.UUID
+	AuthorID   pgtype.UUID
+	Status     string
+}
+
+func (q *Queries) GetContentReport(ctx context.Context, id pgtype.UUID) (GetContentReportRow, error) {
+	row := q.db.QueryRow(ctx, getContentReport, id)
+	var i GetContentReportRow
+	err := row.Scan(
+		&i.TargetType,
+		&i.TargetID,
+		&i.AuthorID,
+		&i.Status,
+	)
+	return i, err
+}
+
 const hideModerationAnswer = `-- name: HideModerationAnswer :exec
 WITH hidden AS (
   UPDATE answers SET status = 'removed', removed_at = now(), updated_at = now()
@@ -39,6 +103,15 @@ func (q *Queries) HideModerationArticle(ctx context.Context, id pgtype.UUID) err
 	return err
 }
 
+const hideModerationMessage = `-- name: HideModerationMessage :exec
+UPDATE channel_messages SET hidden_at = now() WHERE id = $1
+`
+
+func (q *Queries) HideModerationMessage(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hideModerationMessage, id)
+	return err
+}
+
 const hideModerationProject = `-- name: HideModerationProject :exec
 UPDATE projects SET status = 'removed', removed_at = now(), updated_at = now() WHERE id = $1
 `
@@ -57,6 +130,15 @@ func (q *Queries) HideModerationQuestion(ctx context.Context, id pgtype.UUID) er
 	return err
 }
 
+const hideModerationReading = `-- name: HideModerationReading :exec
+UPDATE shared_readings SET status = 'removed', removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) HideModerationReading(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hideModerationReading, id)
+	return err
+}
+
 const hideModerationRelation = `-- name: HideModerationRelation :exec
 UPDATE content_relations SET status = 'hidden' WHERE id = $1
 `
@@ -72,6 +154,15 @@ UPDATE resources SET status = 'removed', removed_at = now(), updated_at = now() 
 
 func (q *Queries) HideModerationResource(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, hideModerationResource, id)
+	return err
+}
+
+const hideModerationSetup = `-- name: HideModerationSetup :exec
+UPDATE setups SET status = 'removed', removed_at = now() WHERE id = $1
+`
+
+func (q *Queries) HideModerationSetup(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, hideModerationSetup, id)
 	return err
 }
 
@@ -100,6 +191,83 @@ func (q *Queries) InsertModerationAudit(ctx context.Context, arg InsertModeratio
 		arg.RequestID,
 	)
 	return err
+}
+
+const listOpenContentReports = `-- name: ListOpenContentReports :many
+WITH items AS (
+  SELECT c.target_type, c.target_id, min(c.created_at) AS first_at, count(*)::int AS total
+  FROM content_reports c
+  WHERE c.status = 'open' AND c.author_id <> $1::uuid
+  GROUP BY c.target_type, c.target_id
+  ORDER BY first_at, c.target_id
+  LIMIT $2
+), numbered AS (
+  SELECT c.id, c.target_type, c.target_id, c.reason, c.comment, c.quote, c.created_at, i.first_at, i.total,
+         row_number() OVER (PARTITION BY c.target_type, c.target_id ORDER BY c.created_at, c.id) AS n
+  FROM items i JOIN content_reports c ON c.target_type = i.target_type AND c.target_id = i.target_id AND c.status = 'open'
+)
+SELECT x.id, x.target_type, x.target_id, x.reason, COALESCE(x.comment, '')::text AS comment, x.created_at, x.total,
+       COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url,
+                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), '')::text AS body,
+       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published' THEN 'visible'
+             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed' THEN 'hidden'
+             ELSE 'gone' END)::text AS state
+FROM numbered x
+LEFT JOIN channel_messages m ON x.target_type = 'message' AND m.id = x.target_id
+LEFT JOIN shared_readings s ON x.target_type = 'reading' AND s.id = x.target_id
+LEFT JOIN setups w ON x.target_type = 'setup' AND w.id = x.target_id
+WHERE x.n <= 20
+ORDER BY x.first_at, x.target_id, x.n
+`
+
+type ListOpenContentReportsParams struct {
+	ModeratorID pgtype.UUID
+	RowLimit    int32
+}
+
+type ListOpenContentReportsRow struct {
+	ID         pgtype.UUID
+	TargetType string
+	TargetID   pgtype.UUID
+	Reason     string
+	Comment    string
+	CreatedAt  pgtype.Timestamptz
+	Total      int32
+	Body       string
+	State      string
+}
+
+// The queue (ADR-0021): the items with an open report, oldest first, and up to 20 reports of each. The text is the copy,
+// or the item itself once the copy is gone. Nothing here names a person, a channel or a project. A moderator never sees
+// a report about their own item.
+func (q *Queries) ListOpenContentReports(ctx context.Context, arg ListOpenContentReportsParams) ([]ListOpenContentReportsRow, error) {
+	rows, err := q.db.Query(ctx, listOpenContentReports, arg.ModeratorID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenContentReportsRow{}
+	for rows.Next() {
+		var i ListOpenContentReportsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TargetType,
+			&i.TargetID,
+			&i.Reason,
+			&i.Comment,
+			&i.CreatedAt,
+			&i.Total,
+			&i.Body,
+			&i.State,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockModerationAnswer = `-- name: LockModerationAnswer :one
@@ -165,6 +333,19 @@ func (q *Queries) LockModerationErrorReport(ctx context.Context, id pgtype.UUID)
 	return i, err
 }
 
+const lockModerationMessage = `-- name: LockModerationMessage :one
+SELECT (CASE WHEN m.removed_at IS NOT NULL THEN 'gone' WHEN m.hidden_at IS NOT NULL THEN 'removed' ELSE 'published' END)::text AS status
+FROM channel_messages m WHERE m.id = $1 FOR UPDATE
+`
+
+// removed by its author or by the project owner is neither published nor hidden: a moderator cannot bring it back.
+func (q *Queries) LockModerationMessage(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockModerationMessage, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const lockModerationProject = `-- name: LockModerationProject :one
 SELECT status FROM projects WHERE id = $1 FOR UPDATE
 `
@@ -189,6 +370,17 @@ func (q *Queries) LockModerationQuestion(ctx context.Context, id pgtype.UUID) (s
 	return status, err
 }
 
+const lockModerationReading = `-- name: LockModerationReading :one
+SELECT status FROM shared_readings WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockModerationReading(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockModerationReading, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const lockModerationRelation = `-- name: LockModerationRelation :one
 SELECT status FROM content_relations WHERE id = $1 FOR UPDATE
 `
@@ -206,6 +398,17 @@ SELECT status FROM resources WHERE id = $1 FOR UPDATE
 
 func (q *Queries) LockModerationResource(ctx context.Context, id pgtype.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, lockModerationResource, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
+const lockModerationSetup = `-- name: LockModerationSetup :one
+SELECT status FROM setups WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockModerationSetup(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockModerationSetup, id)
 	var status string
 	err := row.Scan(&status)
 	return status, err
@@ -271,6 +474,15 @@ func (q *Queries) RestoreModerationArticle(ctx context.Context, id pgtype.UUID) 
 	return err
 }
 
+const restoreModerationMessage = `-- name: RestoreModerationMessage :exec
+UPDATE channel_messages SET hidden_at = NULL WHERE id = $1
+`
+
+func (q *Queries) RestoreModerationMessage(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreModerationMessage, id)
+	return err
+}
+
 const restoreModerationProject = `-- name: RestoreModerationProject :exec
 UPDATE projects SET status = 'published', removed_at = NULL, updated_at = now() WHERE id = $1
 `
@@ -289,6 +501,15 @@ func (q *Queries) RestoreModerationQuestion(ctx context.Context, id pgtype.UUID)
 	return err
 }
 
+const restoreModerationReading = `-- name: RestoreModerationReading :exec
+UPDATE shared_readings SET status = 'published', removed_at = NULL WHERE id = $1
+`
+
+func (q *Queries) RestoreModerationReading(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreModerationReading, id)
+	return err
+}
+
 const restoreModerationRelation = `-- name: RestoreModerationRelation :exec
 UPDATE content_relations SET status = 'active' WHERE id = $1
 `
@@ -304,5 +525,14 @@ UPDATE resources SET status = 'published', removed_at = NULL, updated_at = now()
 
 func (q *Queries) RestoreModerationResource(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, restoreModerationResource, id)
+	return err
+}
+
+const restoreModerationSetup = `-- name: RestoreModerationSetup :exec
+UPDATE setups SET status = 'published', removed_at = NULL WHERE id = $1
+`
+
+func (q *Queries) RestoreModerationSetup(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, restoreModerationSetup, id)
 	return err
 }

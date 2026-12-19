@@ -16,6 +16,7 @@ import { ProjectPage } from '../features/build/ProjectPage';
 import { validateBuildSearch, validateProjectSearch } from '../features/build/routeSearch';
 import { ConnectPage } from '../features/connect/ConnectPage';
 import { validateConnectSearch } from '../features/connect/routeSearch';
+import { ConsentLayer } from '../features/consent/ConsentLayer';
 import { DiscoverPage } from '../features/discover/DiscoverPage';
 import { ResourcePage } from '../features/discover/ResourcePage';
 import { validateDiscoverSearch } from '../features/discover/routeSearch';
@@ -26,13 +27,23 @@ import { SignInPage } from '../features/identity/SignInPage';
 import { SignUpPage } from '../features/identity/SignUpPage';
 import { VerifyEmailPage } from '../features/identity/VerifyEmailPage';
 import { WelcomePage } from '../features/identity/WelcomePage';
+import { IndustryPage } from '../features/industry/IndustryPage';
+import { validateIndustrySearch } from '../features/industry/routeSearch';
+import { ModerationPage } from '../features/moderation/ModerationPage';
+import { SourcesPage } from '../features/sources/SourcesPage';
+import { validateSourcesSearch } from '../features/sources/routeSearch';
 import { ArticlePage } from '../features/learn/ArticlePage';
 import { LearnPage } from '../features/learn/LearnPage';
 import { validateLearnSearch, validateWriteSearch } from '../features/learn/routeSearch';
 import { SeriesPage } from '../features/learn/SeriesPage';
 import { WritePage } from '../features/learn/WritePage';
+import { CookiesPage } from '../features/legal/CookiesPage';
+import { PrivacyPage, TermsPage } from '../features/legal/LegalText';
+import { HelpPage } from '../features/help/HelpPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { NotFound } from '../features/NotFound';
+import { SetupPage } from '../features/setups/SetupPage';
+import { WriteSetupPage } from '../features/setups/WriteSetupPage';
 import { validateSearchSearch } from '../features/search/routeSearch';
 import { SearchPage } from '../features/search/SearchPage';
 import { validateSolveSearch } from '../features/solve/routeSearch';
@@ -41,6 +52,7 @@ import { SolvePage } from '../features/solve/SolvePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { AuthLayout } from './AuthLayout';
 import { IndexPage } from './IndexPage';
+import { FrameError, PageError } from './PageError';
 import { Shell } from './Shell';
 import { usePageTitle } from './usePageTitle';
 
@@ -49,7 +61,12 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/parametres' || pathname === '/settings') return 'settings.title';
   if (pathname === '/discover' || pathname.startsWith('/discover/')) return 'discover.title';
   if (pathname === '/ecrire') return 'learn.write.title';
+  if (pathname === '/moderation') return 'moderation.title';
+  if (pathname === '/apprendre/ou-s-informer') return 'sources.title';
+  if (pathname === '/apprendre/a-suivre') return 'industry.title';
   if (pathname === '/apprendre' || pathname.startsWith('/apprendre/')) return 'learn.title';
+  if (pathname === '/connect/partager') return 'setups.write.title';
+  if (pathname.startsWith('/connect/facons/')) return 'setups.profile.title';
   if (pathname === '/connect') return 'connect.title';
   if (pathname === '/recherche') return 'search.title';
   if (pathname === '/solve' || pathname.startsWith('/questions/')) return 'solve.title';
@@ -61,6 +78,10 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/mot-de-passe-oublie') return 'identity.forgot.title';
   if (pathname === '/reinitialiser') return 'identity.reset.title';
   if (pathname === '/bienvenue') return 'identity.welcome.anonymous.title';
+  if (pathname === '/aide') return 'help.title';
+  if (pathname === '/cookies') return 'legal.cookies.title';
+  if (pathname === '/confidentialite') return 'legal.privacy.title';
+  if (pathname === '/conditions') return 'legal.terms.title';
   return 'notFound.title';
 }
 
@@ -76,16 +97,26 @@ function Root() {
     <LinkProvider component={RouterAnchor}>
       <RouteTitle />
       <Outlet />
+      <ConsentLayer />
     </LinkProvider>
   );
 }
 
 // Code-based routing: fully typed, no route-tree generator or router plugin, so no
 // generated file lands in src (and none needs a coverage exclusion).
-const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({
+  component: Root,
+  notFoundComponent: NotFound,
+  errorComponent: FrameError,
+});
 
 // Pages inside the app chrome.
-const appLayout = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: Shell });
+const appLayout = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: Shell,
+  errorComponent: FrameError,
+});
 const homeRoute = createRoute({ getParentRoute: () => appLayout, path: '/', component: IndexPage });
 const settingsRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -124,6 +155,23 @@ const learnRoute = createRoute({
   component: LearnPage,
   validateSearch: validateLearnSearch,
 });
+const industryRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/apprendre/a-suivre',
+  component: IndustryPage,
+  validateSearch: validateIndustrySearch,
+});
+const moderationRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/moderation',
+  component: ModerationPage,
+});
+const sourcesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/apprendre/ou-s-informer',
+  component: SourcesPage,
+  validateSearch: validateSourcesSearch,
+});
 const articleRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/apprendre/articles/$articleId',
@@ -131,14 +179,33 @@ const articleRoute = createRoute({
 });
 const seriesRoute = createRoute({
   getParentRoute: () => appLayout,
-  path: '/apprendre/formations/$seriesId',
+  path: '/apprendre/suites/$seriesId',
   component: SeriesPage,
+});
+// Old address kept working (bookmarks, earlier links).
+const legacySeriesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/apprendre/formations/$seriesId',
+  beforeLoad: ({ params }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirect API
+    throw redirect({ to: '/apprendre/suites/$seriesId', params });
+  },
 });
 const connectRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/connect',
   component: ConnectPage,
   validateSearch: validateConnectSearch,
+});
+const writeSetupRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/connect/partager',
+  component: WriteSetupPage,
+});
+const setupRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/connect/facons/$setupId',
+  component: SetupPage,
 });
 const searchRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -179,11 +246,34 @@ const profileRoute = createRoute({
   component: ProfilePage,
 });
 
+// Help and legal pages, linked from every footer.
+const helpRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/aide',
+  component: HelpPage,
+});
+const cookiesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/cookies',
+  component: CookiesPage,
+});
+const privacyRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/confidentialite',
+  component: PrivacyPage,
+});
+const termsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/conditions',
+  component: TermsPage,
+});
+
 // Standalone account pages (no app chrome).
 const authLayout = createRoute({
   getParentRoute: () => rootRoute,
   id: 'auth',
   component: AuthLayout,
+  errorComponent: FrameError,
 });
 const signInRoute = createRoute({
   getParentRoute: () => authLayout,
@@ -226,15 +316,25 @@ const routeTree = rootRoute.addChildren([
     resourceRoute,
     writeRoute,
     learnRoute,
+    industryRoute,
+    sourcesRoute,
+    moderationRoute,
     articleRoute,
     seriesRoute,
+    legacySeriesRoute,
     connectRoute,
+    writeSetupRoute,
+    setupRoute,
     searchRoute,
     solveRoute,
     questionRoute,
     buildRoute,
     projectRoute,
     profileRoute,
+    helpRoute,
+    cookiesRoute,
+    privacyRoute,
+    termsRoute,
   ]),
   authLayout.addChildren([
     signInRoute,
@@ -248,7 +348,12 @@ const routeTree = rootRoute.addChildren([
 
 /** Builds the route tree's router; tests pass a memory `history`. */
 export function createAppRouter(options?: { history?: RouterHistory }) {
-  return createRouter({ routeTree, ...(options?.history ? { history: options.history } : {}) });
+  return createRouter({
+    routeTree,
+    // A page that crashes keeps its frame; the routes that draw a frame bring their own screen.
+    defaultErrorComponent: PageError,
+    ...(options?.history ? { history: options.history } : {}),
+  });
 }
 
 /** The router type registered with TanStack Router for typed links and search params. */

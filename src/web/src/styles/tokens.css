@@ -44,8 +44,8 @@
   --control-lg: 46px;
 
   /* Corner radii by role: card, text field, media tile, and fully rounded buttons. */
-  --radius-card: 12px;
-  --radius-field: 10px;
+  --radius-card: 20px;
+  --radius-field: 13px;
   --radius-media: 28px;
   --radius-button: 9999px;
 
@@ -63,7 +63,11 @@
   --duration-slow: 1400ms;
   --duration-ambient: 2800ms;
 
-  /* Shadows: a raised card, and the header drawn on the night surface. */
+  /* The quiet outline of a card: an edge on the four sides, never a coloured bar. */
+  --outline-card: 0 0 0 1px color-mix(in srgb, var(--color-border) 60%, transparent);
+
+  /* Shadows: a floating panel (cookie card), a raised card, and the header drawn on the night surface. */
+  --elevation-floating: 0 24px 60px -24px rgb(0 0 0 / 0.5);
   --elevation-raised: 0 12px 24px -12px rgb(0 0 0 / 0.5);
   --elevation-night-header: 0 1px 0 rgb(244 247 239 / 0.08), 0 16px 32px -20px rgb(0 0 0 / 0.7);
 

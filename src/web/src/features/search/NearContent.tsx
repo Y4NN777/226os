@@ -1,28 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { LinkedItems } from '../../components/LinkedItems';
 import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
 import { searchGroups } from './hits';
 import { looseQuery } from './looseQuery';
 import { isSearchable, searchQuery } from './searchQuery';
+import { usePaused } from './usePaused';
 
 const PAUSE_MS = 400;
 const PER_GROUP = 2;
 const MAX_ITEMS = 4;
-
-function usePaused(value: string): string {
-  const [paused, setPaused] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPaused(value);
-    }, PAUSE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value]);
-  return paused;
-}
 
 /**
  * Published content close to a text: shown while a question is written, and as the way on after one
@@ -39,7 +26,7 @@ export function NearContent({
   exclude?: readonly string[];
 }) {
   const { t } = useI18n();
-  const q = looseQuery(usePaused(text));
+  const q = looseQuery(usePaused(text, PAUSE_MS));
   const { data } = useQuery({ ...searchQuery(q), enabled: isSearchable(q) });
   const items = searchGroups
     .flatMap(({ name, kind, path }) =>

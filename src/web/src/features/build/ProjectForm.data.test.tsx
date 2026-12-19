@@ -12,7 +12,7 @@ const url = 'https://github.com/kora-dev/kora-sdk';
 async function openForm() {
   const user = userEvent.setup({ delay: null });
   await renderApp('/build');
-  await user.click(await screen.findByRole('button', { name: 'Proposer un projet' }));
+  await user.click(await screen.findByRole('button', { name: 'Publier un projet' }));
   // Paste, not type: typing a long URL one key at a time is slow under coverage in CI.
   await user.click(screen.getByRole('textbox', { name: /Dépôt GitHub/ }));
   await user.paste(url);

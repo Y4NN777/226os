@@ -80,7 +80,7 @@ func (f *store) UpdateChannel(context.Context, string, domain.ChannelPatch) erro
 func (f *store) ListMessages(_ context.Context, q domain.MessageQuery) ([]domain.Message, error) {
 	m := domain.Message{ID: id, ChannelID: id, Body: "Bonjour", Role: "owner", CreatedAt: when, Author: domain.Person{ID: aliceID, Username: "alice", DisplayName: "Alice"}}
 	plain := m
-	plain.Role = ""
+	plain.Role, plain.Hidden = "", true
 	return []domain.Message{m, plain}[:min(2, q.Limit)], f.err
 }
 
@@ -94,6 +94,12 @@ func (f *store) RemoveMessage(_ context.Context, _, _ string, authorize func(dom
 	}
 	return f.write()
 }
+
+func (f *store) Message(context.Context, string, string) (domain.MessageAccess, error) {
+	return domain.MessageAccess{ChannelAccess: f.access(), AuthorID: aliceID}, nil
+}
+
+func (f *store) ReportMessage(context.Context, domain.NewReport) error { return f.write() }
 
 func (f *store) ListMembers(context.Context, string, bool) ([]domain.Member, error) {
 	return []domain.Member{{Person: domain.Person{ID: aliceID, Username: "alice", DisplayName: "Alice"}, Role: "owner", Listed: true, JoinedAt: when}}, f.err
@@ -124,6 +130,7 @@ var (
 		h.CreateChannelMessage(w, r, resource, apigen.CreateChannelMessageParams{})
 	}}
 	remove      = call{http.MethodDelete, "/api/v1/channel-messages/{messageId}", "", func(h *Handler, w http.ResponseWriter, r *http.Request) { h.RemoveChannelMessage(w, r, resource) }}
+	report      = call{http.MethodPost, "/api/v1/channel-messages/{messageId}/reports", `{"reason":"spam","comment":"Encore."}`, func(h *Handler, w http.ResponseWriter, r *http.Request) { h.ReportChannelMessage(w, r, resource) }}
 	listMembers = call{http.MethodGet, "/api/v1/projects/{projectId}/members", "", func(h *Handler, w http.ResponseWriter, r *http.Request) { h.ListProjectMembers(w, r, resource) }}
 	choose      = call{http.MethodPatch, "/api/v1/projects/{projectId}/members/me", `{"listed":false}`, func(h *Handler, w http.ResponseWriter, r *http.Request) { h.UpdateMyMembership(w, r, resource) }}
 	expel       = call{http.MethodDelete, "/api/v1/projects/{projectId}/members/{username}", "", func(h *Handler, w http.ResponseWriter, r *http.Request) {
@@ -176,7 +183,7 @@ func TestReadsOnTheWire(t *testing.T) {
 		t.Fatalf("%+v", page)
 	}
 	page = decode[apigen.ChannelMessagePage](t, send(t, public("custom", "members"), bob, messages(apigen.ListChannelMessagesParams{Cursor: page.NextCursor}), ""), http.StatusOK)
-	if len(page.Items) != 2 || page.NextCursor != nil || page.Items[1].AuthorRole != nil {
+	if len(page.Items) != 2 || page.NextCursor != nil || page.Items[1].AuthorRole != nil || page.Items[0].Hidden != nil || !*page.Items[1].Hidden {
 		t.Fatalf("%+v", page)
 	}
 	team := decode[apigen.ProjectMemberList](t, send(t, public("custom", "members"), anon, listMembers, ""), http.StatusOK).Items
@@ -202,8 +209,14 @@ func TestWritesOnTheWire(t *testing.T) {
 	if st.writes != 6 {
 		t.Fatalf("%d writes", st.writes)
 	}
+	for _, body := range []string{report.body, `{"reason":"other"}`} {
+		if rec := send(t, st, unverif, report, body); rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+			t.Fatalf("report: %d", rec.Code)
+		}
+	}
+	st.writes = 6
 	// Nobody writes a field the contract does not name, the author included.
-	for _, c := range []call{openChannel, update, write, choose} {
+	for _, c := range []call{openChannel, update, write, choose, report} {
 		if rec := send(t, st, alice, c, `{"author_id":"`+bobID+`"}`); rec.Code < 400 || rec.Code > 499 || st.writes != 6 {
 			t.Fatalf("%s: %d", c.path, rec.Code)
 		}
@@ -248,6 +261,17 @@ func TestAuthzCreateProjectChannelNonOwner(t *testing.T) {
 		{"unverified", unverif, public("custom", "team"), http.StatusForbidden},
 		{"someone else", bob, public("custom", "team"), http.StatusForbidden},
 		{"moderator", moderator, public("custom", "team"), http.StatusForbidden},
+		{"private project", bob, private(), http.StatusNotFound},
+	})
+}
+
+// Negative authz for POST /api/v1/channel-messages/{messageId}/reports (a member who can read it, not its author).
+func TestAuthzReportChannelMessageAnonymous(t *testing.T) {
+	denied(t, report, []denial{
+		{"anonymous", anon, public("custom", "public"), http.StatusUnauthorized},
+		{"its author", alice, public("custom", "public"), http.StatusForbidden},
+		{"team channel", bob, public("custom", "team"), http.StatusNotFound},
+		{"team channel, moderator", moderator, public("custom", "team"), http.StatusNotFound},
 		{"private project", bob, private(), http.StatusNotFound},
 	})
 }
