@@ -179,6 +179,7 @@ export const LinkIcon = stroke(
     <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
   </>,
 );
+export const DownloadIcon = stroke(<path d="M12 4v11M12 15l4.5-4.5M12 15l-4.5-4.5M5 20h14" />);
 export const LockIcon = stroke(
   <>
     <rect x="4" y="11" width="16" height="10" rx="2" />

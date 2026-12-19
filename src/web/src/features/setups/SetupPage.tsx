@@ -15,77 +15,18 @@ import { Trail } from '../../components/Trail';
 import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
-import { CodeSample } from '../assistant/CodeSample';
 import { formatDate } from '../discover/present';
 import { FailureNotice, FocusRegion } from '../identity/notices';
 import { Outside } from '../industry/Outside';
 import { ReportButton } from '../moderation/ReportButton';
 import { useRemoveSetup, useSetup } from './api';
 import { cleanGithubUrl, repositoryOf } from './github';
+import { FilesExplorer } from './FilesExplorer';
 import { PieceCounts } from './PieceCounts';
 import { EditSetupForm } from './SetupForm';
 import './setups.css';
 import { TakeSetup } from './TakeSetup';
-import type { Setup, SetupFile } from './types';
-
-/** How many files are drawn at first: a setup can have 300. */
-const FILES_SHOWN = 12;
-/** Beyond this many characters a file is shown without colours, which cost more than they help. */
-const COLORED_LENGTH = 20_000;
-
-const languages: Record<string, string> = {
-  md: 'markdown',
-  mdc: 'markdown',
-  json: 'json',
-  jsonc: 'json',
-  yaml: 'yaml',
-  yml: 'yaml',
-  sh: 'bash',
-  py: 'python',
-  js: 'javascript',
-  mjs: 'javascript',
-  ts: 'typescript',
-  go: 'go',
-  rs: 'rust',
-};
-
-function languageOf({ path, content }: SetupFile): string {
-  const extension = path.split('.').at(-1)?.toLowerCase() ?? '';
-  return (content.length <= COLORED_LENGTH && languages[extension]) || 'plaintext';
-}
-
-/** The files as inert text, each with its path and a copy button. */
-function Files({ files }: { files: readonly SetupFile[] }) {
-  const { t } = useI18n();
-  const [shown, setShown] = useState(FILES_SHOWN);
-  const rest = files.length - shown;
-  return (
-    <Section title={t('setups.files')} isPanel>
-      <p className="setups-note">{t('setups.files.read')}</p>
-      <div className="setups-files">
-        {files.slice(0, shown).map((file) => (
-          <CodeSample
-            key={file.path}
-            title={file.path}
-            code={file.content}
-            language={languageOf(file)}
-            maxHeight={420}
-          />
-        ))}
-      </div>
-      {rest > 0 ? (
-        <div>
-          <Button
-            label={t('setups.files.more', { n: Math.min(rest, FILES_SHOWN) })}
-            onClick={() => {
-              setShown(shown + FILES_SHOWN);
-            }}
-          />
-        </div>
-      ) : null}
-    </Section>
-  );
-}
+import type { Setup } from './types';
 
 /** Takes the author's own setup off the site, after a confirmation. */
 function RemoveButton({ id, username }: { id: string; username: string }) {
@@ -213,7 +154,6 @@ function Detail({ setup, ...editing }: { setup: Setup } & Editing) {
               </p>
             </Section>
           ) : null}
-          {setup.files.length > 0 ? <Files files={setup.files} /> : null}
           {setup.lesson ? (
             <Section title={t('setups.lesson')} isPanel>
               <p>{setup.lesson}</p>
@@ -225,6 +165,7 @@ function Detail({ setup, ...editing }: { setup: Setup } & Editing) {
           <Facts setup={setup} {...editing} />
         </div>
       </div>
+      {setup.files.length > 0 ? <FilesExplorer setup={setup} /> : null}
     </div>
   );
 }
@@ -251,7 +192,7 @@ function Edit({ setup, onDone }: { setup: Setup; onDone: () => void }) {
 }
 
 /**
- * One setup: steps, source, files as inert text, what broke. Public to read; a 404 says it is no longer there. Its author
+ * One setup: steps, source, the explorer of its files, what broke. Public to read; a 404 says it is no longer there. Its author
  * edits it in place.
  */
 export function SetupPage() {

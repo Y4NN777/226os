@@ -42,6 +42,7 @@ import { PrivacyPage, TermsPage } from '../features/legal/LegalText';
 import { HelpPage } from '../features/help/HelpPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { NotFound } from '../features/NotFound';
+import { validateSetupSearch } from '../features/setups/routeSearch';
 import { SetupPage } from '../features/setups/SetupPage';
 import { WriteSetupPage } from '../features/setups/WriteSetupPage';
 import { validateSearchSearch } from '../features/search/routeSearch';
@@ -206,6 +207,7 @@ const setupRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/connect/facons/$setupId',
   component: SetupPage,
+  validateSearch: validateSetupSearch,
 });
 const searchRoute = createRoute({
   getParentRoute: () => appLayout,

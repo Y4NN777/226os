@@ -147,11 +147,6 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
-.setups-files {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
 .setups-dialog {
   display: grid;
   gap: 14px;
