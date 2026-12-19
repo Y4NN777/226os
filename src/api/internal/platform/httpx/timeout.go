@@ -39,11 +39,13 @@ type writeTracker struct {
 // Unwrap lets http.NewResponseController reach SetWriteDeadline and friends.
 func (t *writeTracker) Unwrap() http.ResponseWriter { return t.ResponseWriter }
 
+// WriteHeader marks the response as started.
 func (t *writeTracker) WriteHeader(code int) {
 	t.wrote = true
 	t.ResponseWriter.WriteHeader(code)
 }
 
+// Write marks the response as started.
 func (t *writeTracker) Write(p []byte) (int, error) {
 	t.wrote = true
 	return t.ResponseWriter.Write(p)

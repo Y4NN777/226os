@@ -96,7 +96,8 @@ type problemBody struct {
 // application/problem+json. An *apperr.Error (found with errors.As) keeps its
 // code; anything else, or a code missing from the table, becomes a generic 500
 // INTERNAL_ERROR whose real cause is logged with the request_id and never sent.
-// Responses with status >= 500 carry no detail.
+// Responses with status >= 500 carry no detail. Retry-After is sent in whole
+// seconds, rounded up, so a client never retries early.
 func WriteError(logger *slog.Logger) func(w http.ResponseWriter, r *http.Request, err error) {
 	return func(w http.ResponseWriter, r *http.Request, err error) {
 		var ae *apperr.Error

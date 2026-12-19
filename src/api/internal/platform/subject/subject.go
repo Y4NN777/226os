@@ -3,10 +3,10 @@
 // header, query parameter, cookie value or body supplied by the client
 // (docs/spec-kit/AUTHORIZATION_MATRIX.md, ADR-0003).
 //
-// S1 (identity) provides the session-backed Resolver: sessions are opaque
-// server-side tokens looked up by hash in PostgreSQL (ADR-0003). Until then
-// AnonymousResolver is the default. This package holds no session logic and
-// no role semantics beyond the Roles field.
+// The identity module provides the session-backed Resolver: sessions are
+// opaque server-side tokens looked up by hash in PostgreSQL (ADR-0003).
+// AnonymousResolver is the default when none is wired. This package holds no
+// session logic and no role semantics beyond the Roles field.
 package subject
 
 import (
@@ -25,8 +25,8 @@ type Subject struct {
 // Anonymous reports whether the caller is not authenticated.
 func (s Subject) Anonymous() bool { return s.UserID == "" }
 
-// Resolver derives the Subject from the request (in S1: from the session
-// cookie). It must never trust client-supplied identity values.
+// Resolver derives the Subject from the request (the identity module reads
+// the session cookie). It must never trust client-supplied identity values.
 type Resolver interface {
 	Resolve(r *http.Request) (Subject, error)
 }

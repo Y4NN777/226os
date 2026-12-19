@@ -169,7 +169,7 @@ func validateRequest(w http.ResponseWriter, r *http.Request, router routers.Rout
 	restore := func() { r.Body = io.NopCloser(bytes.NewReader(data)) }
 	restore()
 	if len(data) > 0 && route.Operation.RequestBody != nil && !isJSONContentType(r.Header.Get("Content-Type")) {
-		// C5: no dedicated code in the enum yet (same answer as DecodeJSON)
+		// The ErrorCode enum has no dedicated code for an unsupported media type yet (same answer as DecodeJSON).
 		return apperr.New(apperr.CodeValidation, "Content-Type must be application/json.").
 			WithViolations(apperr.Violation{Field: "Content-Type", Code: "invalid_value"})
 	}
