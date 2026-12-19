@@ -33,7 +33,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.4}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"
 # The gate must not be steered by the caller's Go environment (GOFLAGS=-exec could forge a PASS).
 export GOFLAGS="" GOENV=off GOWORK=off
 

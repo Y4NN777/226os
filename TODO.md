@@ -30,6 +30,7 @@ CADEV rules checklist (added 2026-11-12 from the official rules; the rules text 
 - [ ] **Admissibility (art. 6): no GPL, AGPL or LGPL component.** Observed facts:
   - the API image no longer contains busybox (removed 2026-11-12: it ships its own `/healthcheck` command, `src/api/cmd/healthcheck`); busybox remains only as the one-shot `acme-init` helper image in Compose (staging and production);
   - the web image is `nginx-unprivileged:stable-alpine` with `apk upgrade` (`src/web/Dockerfile`), so it carries Alpine OS packages;
+    - 2026-12-19 (`Y4NN777`, `fix/platform/go-nginx-security`): now `nginx:stable-alpine-slim`; the unprivileged image stopped at nginx 1.30.6.
   - `make licenses` covers only Go modules and npm production dependencies (`scripts/licenses.sh`), not image OS packages.
   - [x] DECIDED 2026-11-12 (owner): runtime base images (busybox, Alpine, distroless, postgres, traefik, mailpit) are treated as deployed container images, not as bundled project code. Residual risk: not confirmed by the organiser; optional follow-up: ask (cadev@systalink.com) before submission.
   - [ ] Optional evidence: produce a licence report of the built container images (`api`, `migrate`, `web`) to back the decision above.

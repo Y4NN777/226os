@@ -1,7 +1,7 @@
 # Shared configuration (ADR-0006). Included first by the Makefile.
 
 # Go toolchain: exactly go.mod's `go` line. `make doctor` fails if go.mod and this value disagree.
-export GOTOOLCHAIN := go1.27.4
+export GOTOOLCHAIN := go1.27.5
 # Gates never rewrite go.mod/go.sum: a missing or outdated dependency record is a failure.
 export GOFLAGS := -mod=readonly
 
