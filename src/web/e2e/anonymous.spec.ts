@@ -1,20 +1,57 @@
 import { expect, test } from '@playwright/test';
 import { fr, openFirstItem } from './support';
 
+/** The areas the landing header leads to, and where each one opens. */
+const landingAreas = [
+  ['Projets', '/build'],
+  ['Résoudre', '/solve'],
+  ['Découvrir', '/discover'],
+  ['Apprendre', '/apprendre'],
+  ['Connect', '/connect'],
+] as const;
+
 test.describe('Anonymous visitor', () => {
-  test('the landing page loads with its title and its own pillar links', async ({ page }) => {
-    // The landing carries no side navigation: only its own « Voir … » links are checked.
+  test('the landing page loads with its title, and each area opens from its header', async ({
+    page,
+  }) => {
+    // The landing has no side navigation: its own header leads to the five areas.
     await page.goto('/');
-    await expect(page).toHaveTitle(/226os/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    for (const name of [
-      'Voir les articles',
-      'Voir les questions',
-      'Voir le catalogue',
-      'Voir les projets',
-    ]) {
-      await expect(page.getByRole('main').getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(/Open Stack/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Les projets avancent mieux à plusieurs' }),
+    ).toBeVisible();
+    const areas = page.getByRole('navigation', { name: 'Rubriques' });
+    for (const [name, path] of landingAreas) {
+      await areas.getByRole('link', { name, exact: true }).click();
+      await expect(page).toHaveURL((url) => url.pathname === path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.goto('/');
     }
+    // What follows the hero does not depend on the content of the site.
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Voir les projets' })).toBeVisible();
+    await expect(
+      main.getByRole('region', { name: 'Des réponses qui tiennent la route' }),
+    ).toBeVisible();
+  });
+
+  test('on a narrow screen the landing reaches the same areas from its menu', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/');
+    await expect(page.getByRole('navigation', { name: 'Rubriques' })).toBeHidden();
+    const toggle = page.getByRole('banner').getByRole('button', { name: 'Menu' });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    for (const [name] of landingAreas) {
+      await expect(page.getByRole('banner').getByRole('link', { name, exact: true })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   test('Découvrir lists catalogue entries and an entry opens', async ({ page }) => {
