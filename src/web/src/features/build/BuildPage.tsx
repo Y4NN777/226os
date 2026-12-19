@@ -24,6 +24,7 @@ import { Meta, MetaItem } from '../../components/Meta';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
+import { TagField, toSlug } from '../../components/TagField';
 import { topicOf, topicOptions } from '../../components/tagOptions';
 import { TopicList, TopicTag } from '../../components/TopicTag';
 import { useListView, type ListView } from '../../components/useListView';
@@ -264,15 +265,15 @@ function Filters({
               apply(withKey('country', picked));
             }}
           />
-          <Selector
+          <TagField
             label={t('build.filter.skill')}
             placeholder={t('build.filter.skill.any')}
-            hasClear
-            hasSearch
             options={skillOptions(value.skill, locale)}
-            value={value.skill ?? null}
-            onChange={(picked) => {
-              apply(withKey('skill', picked));
+            normalize={toSlug}
+            max={1}
+            value={value.skill ? [value.skill] : []}
+            onChange={([picked]) => {
+              apply(withKey('skill', picked ?? null));
             }}
           />
           <Selector

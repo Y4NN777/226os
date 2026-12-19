@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
@@ -251,10 +251,13 @@ describe('ecrire page', () => {
     await fillIn(screen.getByRole('textbox', { name: /^Résumé/ }), 'Un résumé court.');
     await selectSegment(screen.getByRole('radio', { name: 'Tutoriel' }));
     await selectSegment(screen.getByRole('radio', { name: 'Avancé' }));
-    await userEvent.setup({ delay: null }).click(screen.getByRole('combobox', { name: /Sujet/ }));
+    const topic = screen.getByRole('combobox', { name: /Sujet/ });
+    await userEvent.setup({ delay: null }).click(topic);
+    // The tags field also knows a subject named « Agents IA »: look in the list of this field only.
+    const list = document.getElementById(topic.getAttribute('aria-controls') ?? '') as HTMLElement;
     await userEvent
       .setup({ delay: null })
-      .click(await screen.findByRole('option', { name: 'Agents IA' }));
+      .click(await within(list).findByRole('option', { name: 'Agents IA' }));
     await publish();
     await screen.findByRole('heading', { name: 'Article publié' });
 

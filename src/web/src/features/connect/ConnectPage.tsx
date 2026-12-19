@@ -20,7 +20,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagField, toSlug } from '../../components/TagField';
-import { languageOptions, tagOptions } from '../../components/tagOptions';
+import { languageOptions, topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { GithubDevRow } from './GithubDevRow';
 import { PersonRow } from './PersonRow';
@@ -83,7 +83,7 @@ function Filters({
           <TagField
             label={t('connect.skill.label')}
             placeholder={t('connect.skill.placeholder')}
-            options={tagOptions}
+            options={topicOptions(locale)}
             normalize={toSlug}
             max={1}
             value={skill ? [skill] : []}

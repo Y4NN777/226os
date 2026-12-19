@@ -112,7 +112,24 @@ describe('the skill and technology filters', () => {
     await renderApp('/build?skill=python');
     await card();
     expect(lastQuery(fetchMock).get('skill')).toBe('python');
-    expect(screen.getByRole('button', { name: /^Compétence/ })).toHaveTextContent('Python');
+    expect(screen.getByRole('button', { name: /Python$/ })).toBeVisible();
+  });
+
+  it('finds a subject of any profession under its readable name, and removes it', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = mockApi({ 'GET /projects': () => page([project()]) });
+    const user = userEvent.setup({ delay: null });
+    const { router } = await renderApp('/build');
+    await card();
+    await user.type(screen.getByRole('combobox', { name: 'Compétence' }), 'embarqué,');
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ skill: 'embarque' });
+    });
+    expect(lastQuery(fetchMock).get('skill')).toBe('embarque');
+    await user.click(await screen.findByRole('button', { name: /Embarqué$/ }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
   });
 
   it('drops a value that cannot be a tag', () => {

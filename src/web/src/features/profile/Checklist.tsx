@@ -15,7 +15,7 @@ import { ApiError } from '../../api/http';
 import { countryOptions } from '../../components/countries';
 import { Section } from '../../components/Section';
 import { TagField, toSlug } from '../../components/TagField';
-import { languageOptions, tagOptions } from '../../components/tagOptions';
+import { languageOptions, topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FailureNotice } from '../identity/notices';
 import { errorStatus } from '../identity/validation';
@@ -173,7 +173,7 @@ function ItemForm({ item, username }: { item: ChecklistItem; username: string })
                   <TagField
                     label={label}
                     description={t(`profile.item.${item}.hint`)}
-                    options={isLanguages ? languageOptions(locale) : tagOptions}
+                    options={isLanguages ? languageOptions(locale) : topicOptions(locale)}
                     isClosed={isLanguages}
                     normalize={toSlug}
                     max={isLanguages ? MAX_LANGUAGES : MAX_SKILLS}

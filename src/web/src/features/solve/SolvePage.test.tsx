@@ -376,10 +376,10 @@ describe('SolvePage ask flow', () => {
       'Ma signature HMAC de webhook',
     );
     const proposed = screen.getByRole('list', { name: 'Étiquettes proposées' });
-    await user.click(within(proposed).getByRole('button', { name: 'Ajouter webhooks' }));
-    expect(within(proposed).queryByRole('button', { name: 'Ajouter webhooks' })).toBeNull();
-    expect(within(proposed).getByRole('button', { name: 'Ajouter securite' })).toBeVisible();
-    expect(screen.getByText('webhooks')).toBeVisible();
+    await user.click(within(proposed).getByRole('button', { name: 'Ajouter Webhooks' }));
+    expect(within(proposed).queryByRole('button', { name: 'Ajouter Webhooks' })).toBeNull();
+    expect(within(proposed).getByRole('button', { name: 'Ajouter Sécurité' })).toBeVisible();
+    expect(screen.getByText('Webhooks')).toBeVisible();
   });
 
   it('shows close content while the title is written, and nothing when the search fails', async () => {

@@ -14,7 +14,7 @@ import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { MarkdownField } from '../../components/MarkdownField';
 import { TagField, toSlug } from '../../components/TagField';
-import { tagOptions } from '../../components/tagOptions';
+import { topicOptions } from '../../components/tagOptions';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { ErrorState } from '../../components/ErrorState';
@@ -277,7 +277,7 @@ export function ArticleForm({
                 <TagField
                   label={t('learn.form.tags')}
                   description={t('learn.form.tags.hint')}
-                  options={tagOptions}
+                  options={topicOptions(locale)}
                   normalize={toSlug}
                   max={5}
                   value={parseTags(field.state.value)}

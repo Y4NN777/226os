@@ -636,6 +636,7 @@ Projects
 
 Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.
+- [x] The skill filter of the projects and the subject fields find a subject under its readable name. Tests: `build/ProjectCard.test.tsx`.
 
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
