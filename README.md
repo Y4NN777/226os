@@ -4,15 +4,15 @@
 
 <p align="center"><strong>Apprendre, se connecter, résoudre, découvrir et construire</strong><br>Entre développeurs africains</p>
 
-226os (« 226 Open Stack », 226 étant l'indicatif téléphonique du Burkina Faso) est une plateforme qui relie l'entraide technique, les ressources utiles aux développeurs africains, les projets open source et l'apprentissage. Le but n'est pas d'ajouter un forum, un annuaire d'API ou un réseau professionnel de plus, mais de raccourcir le chemin entre un problème rencontré, une solution documentée et une contribution que d'autres peuvent réutiliser.
+Open Stack est une plateforme qui relie l'entraide technique, les ressources utiles aux développeurs africains, les projets open source et l'apprentissage. Le but n'est pas d'ajouter un forum, un annuaire d'API ou un réseau professionnel de plus, mais de raccourcir le chemin entre un problème rencontré, une solution documentée et une contribution que d'autres peuvent réutiliser.
 
-Positionnement : **né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** 226os veut d'abord être la référence des développeurs, ingénieurs et techies burkinabè, puis s'étendre dans la sous-région par des partenariats.
+Positionnement : **né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** Open Stack veut d'abord être la référence des développeurs, ingénieurs et techies burkinabè, puis s'étendre dans la sous-région par des partenariats.
 
 **État** : le MVP tourne sur `develop` et la mise en production se prépare. Plan dans [ROADMAP.md](ROADMAP.md), suivi dans [TODO.md](TODO.md).
 
-## Pourquoi 226os
+## Pourquoi Open Stack
 
-Beaucoup de solutions techniques africaines existent déjà, mais restent peu connues de ceux qui pourraient s'en servir. 226os veut changer cela :
+Beaucoup de solutions techniques africaines existent déjà, mais restent peu connues de ceux qui pourraient s'en servir. Open Stack veut changer cela :
 
 - **Faire connaître les solutions africaines** à la communauté tech du continent : API de paiement mobile, SMS et USSD, cartographie, outils et SDK conçus pour nos marchés.
 - **Donner de la visibilité aux projets open source africains** et aider leurs mainteneurs à trouver des contributeurs.
@@ -35,7 +35,7 @@ Captures du 15 novembre 2026 sur les données de démonstration. Les autres page
 
 ### Accueil
 
-![Page d’accueil de 226os pour un visiteur](docs/quality/evidence/harmonize/2026-11-16/home-app-1280-light.png)
+![Page d’accueil d’Open Stack pour un visiteur](docs/quality/evidence/harmonize/2026-11-16/home-app-1280-light.png)
 
 ### Découvrir
 
@@ -63,7 +63,7 @@ Captures du 15 novembre 2026 sur les données de démonstration. Les autres page
 |---|---|---|
 | <img src="docs/quality/evidence/harmonize/2026-11-16/discover-app-375-light.png" alt="Découvrir sur téléphone" width="240"> | <img src="docs/quality/evidence/harmonize/2026-11-16/solve-app-375-light.png" alt="Résoudre sur téléphone" width="240"> | <img src="docs/quality/evidence/harmonize/2026-11-16/questions-01a1e00c-6555-7bd0-8ba0-0092fdbfcf60-app-375-light.png" alt="Une question sur téléphone" width="240"> |
 
-## Ce qui distingue 226os
+## Ce qui distingue Open Stack
 
 - **Des intégrations africaines documentées** : chaque API ou SDK est relié aux pays couverts, à ses sources et aux questions qui en parlent.
 - **Du problème au projet** : une question renvoie vers la ressource et le projet liés, et un besoin de contribution peut en naître.
@@ -118,5 +118,5 @@ Lisez [CONTRIBUTING.md](CONTRIBUTING.md) et le [workflow Git](docs/GIT_WORKFLOW.
 
 ## Licence et originalité
 
-Le code original de 226os est publié sous licence [Apache 2.0](LICENSE) (voir [NOTICE](NOTICE)) ; les dépendances tierces gardent leurs licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
-226os est un produit original : nous citons nos sources d'inspiration, dont 225 Open Source, sans copier de code, de texte ni de visuels ([déclaration d'originalité](docs/research/REFERENCES.md#déclaration-doriginalité)). L'aide d'une IA est déclarée dans [AI_USAGE.md](AI_USAGE.md).
+Le code original d’Open Stack est publié sous licence [Apache 2.0](LICENSE) (voir [NOTICE](NOTICE)) ; les dépendances tierces gardent leurs licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+Open Stack est un produit original : nous citons nos sources d'inspiration, dont 225 Open Source, sans copier de code, de texte ni de visuels ([déclaration d'originalité](docs/research/REFERENCES.md#déclaration-doriginalité)). L'aide d'une IA est déclarée dans [AI_USAGE.md](AI_USAGE.md).

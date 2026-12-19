@@ -582,6 +582,15 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] Question page: a way on (« À lire aussi ») and a link to copy.
 - [x] « Trouver une solution » replaces « Poser une question » as the main action (owner, 2026-12-19): the published answers and the assistant come right after the title, publishing comes last.
 
+## S15 — The name Open Stack (owner request 2026-12-19)
+
+- Owner: `Y4NN777` · Status: IN PROGRESS · Branch: `docs/platform/open-stack-name`
+
+- [x] Current documents say Open Stack. Archives, decisions and AI-use records keep the name they were written with.
+- [x] DESIGN.md forbids decorative bars and edges.
+- [ ] The site: page titles, texts, logo (the ribbons and « Open Stack »), e-mails.
+- Kept on purpose: the repository, the domain `226os.tech`, package and image names, storage keys, cookies, problem types.
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).

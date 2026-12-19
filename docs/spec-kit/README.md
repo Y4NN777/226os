@@ -1,4 +1,4 @@
-# 226os Spec Kit
+# Open Stack Spec Kit
 
 **Status:** G0 closed (see [docs/decisions/README.md](../decisions/README.md)); the application is under implementation.
 **Date:** 2026-11-12

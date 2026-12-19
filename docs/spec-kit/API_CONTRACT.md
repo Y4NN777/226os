@@ -1,4 +1,4 @@
-# 226os P0 REST and Error Contract
+# Open Stack P0 REST and Error Contract
 
 **Status:** ACCEPTED (ADR-0004, ADR-0003, ADR-0005; 2026-11-11, approver `Y4NN777`)
 **Source of truth:** [`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1.0, `servers: /api/v1`). Verbs, paths, schemas, status codes and per-operation `x-authz` live there; this note summarises the accepted decisions. If they disagree, the YAML wins and this file is a bug.

@@ -1,4 +1,4 @@
-# 226os — Références externes à étudier
+# Open Stack — Références externes à étudier
 
 **Usage :** comparaison de comportements, UX, architecture, licences et tests. Ne pas forker une application complète et prétendre qu'une réécriture IA efface les droits. Déclarer toute dépendance intégrée et vérifier ses licences transitives à version épinglée.
 
@@ -69,7 +69,7 @@ compliance_review: "CLOSED par le propriétaire le 2026-11-13 : confirmation con
 
 « Non mentionné » signifie : absent de la page d'accueil lue, pas absent du site.
 
-| Sujet | 225 Open Source (observé) | 226os |
+| Sujet | 225 Open Source (observé) | Open Stack |
 |---|---|---|
 | Portée | Côte d'Ivoire | Né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent ; interface FR/EN |
 | Projets GitHub | Répertoire par pays ; l'auteur déclare son URL GitHub | **Ressemblance reconnue** : Build permet aussi de publier un projet par URL GitHub, avec un pays. Notre apport : besoins de contributeurs, candidatures et liens vers questions, ressources et articles |
@@ -93,7 +93,7 @@ compliance_review: "CLOSED par le propriétaire le 2026-11-13 : confirmation con
 
 ### Constats du propriétaire (consignés le 2026-11-12)
 
-- Le nom **226os** se lit **« 226 Open Stack »** ; 226 est l'indicatif téléphonique **+226 du Burkina Faso**.
+- Le nom est **Open Stack** (décision du propriétaire, 2026-12-19), sans indicatif de pays. L'ancien nom, « 226os », se lisait « 226 Open Stack » ; il reste dans le domaine et le dépôt.
 - Positionnement : **né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent** (PRD, amendement 3.3).
 - Les références servent d'**inspiration** : comportements et principes étudiés, jamais de code, de texte, de visuels, de marque ni de données copiés.
 - Aucun contact avec 225 Open Source n'est jugé nécessaire.
@@ -103,6 +103,6 @@ compliance_review: "CLOSED par le propriétaire le 2026-11-13 : confirmation con
 
 *Confirmation : déclaration confirmée par le propriétaire du dépôt (`Y4NN777`) le 2026-11-13.*
 
-**Français.** 226os est un produit original, développé par notre équipe pendant la période du concours, sous licence Apache-2.0. Nous citons ouvertement 225 Open Source comme une source d'inspiration pour la découverte de projets et l'identité communautaire, comme les autres projets open source que nous avons étudiés. Nous avons étudié des comportements et des principes de conception, sans copier de code, de texte, de visuels ni de données. Chaque dépendance tierce est déclarée, épinglée et vérifiée côté licence. Notre orientation produit nous est propre : une plateforme qui part de l'Afrique de l'Ouest et s'ouvre à toute l'Afrique, avec un assistant d'apprentissage qui cite ses sources, un parcours pour apprendre et progresser à l'ère des agents, un annuaire d'API et d'intégrations africaines, et une mise en relation qui respecte la vie privée.
+**Français.** Open Stack est un produit original, développé par notre équipe pendant la période du concours, sous licence Apache-2.0. Nous citons ouvertement 225 Open Source comme une source d'inspiration pour la découverte de projets et l'identité communautaire, comme les autres projets open source que nous avons étudiés. Nous avons étudié des comportements et des principes de conception, sans copier de code, de texte, de visuels ni de données. Chaque dépendance tierce est déclarée, épinglée et vérifiée côté licence. Notre orientation produit nous est propre : une plateforme qui part de l'Afrique de l'Ouest et s'ouvre à toute l'Afrique, avec un assistant d'apprentissage qui cite ses sources, un parcours pour apprendre et progresser à l'ère des agents, un annuaire d'API et d'intégrations africaines, et une mise en relation qui respecte la vie privée.
 
-**English.** 226os is an original product, built by our team during the competition period, under the Apache-2.0 licence. We openly cite 225 Open Source as an inspiration for project discovery and community identity, as we cite other open source projects we studied. We studied behaviour and design principles only. We did not copy code, text, visual assets or data, and every third-party dependency is declared, pinned and licence-checked. Our product direction is our own: a platform that starts from West Africa and opens to all of Africa, with a grounded learning assistant that cites its sources, a learn-and-grow path for the agentic era, an African API and integration directory, and privacy-respecting people discovery.
+**English.** Open Stack is an original product, built by our team during the competition period, under the Apache-2.0 licence. We openly cite 225 Open Source as an inspiration for project discovery and community identity, as we cite other open source projects we studied. We studied behaviour and design principles only. We did not copy code, text, visual assets or data, and every third-party dependency is declared, pinned and licence-checked. Our product direction is our own: a platform that starts from West Africa and opens to all of Africa, with a grounded learning assistant that cites its sources, a learn-and-grow path for the agentic era, an African API and integration directory, and privacy-respecting people discovery.

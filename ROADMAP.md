@@ -1,4 +1,4 @@
-# 226os P0 roadmap to the CADEV submission
+# Open Stack P0 roadmap to the CADEV submission
 
 > **How to use this file.** It is the stable plan from Thu 2026-11-12 to Sun 2026-11-15. The live task state is in [TODO.md](TODO.md). Update this file in the same PR as the work that changes it, one line per change. Never rewrite someone else's entry. Add decisions only to the dated log at the end. People are named by GitHub login only.
 
@@ -433,4 +433,4 @@ Superseded entries (OpenAI provider, V1 to V4 findings note, E3/S11, pillars fir
 | 2026-11-14 | **Freeze moved twice (owner).** The `develop` feature freeze moves from Sat 18:00 to 20:00 GMT (~17:00), then to 22:00 GMT (~19:45). After it, only fixes for failing gates or smoke checks. | `Y4NN777` |
 | 2026-11-15 | **Freeze moved (owner).** The `develop` feature freeze is Sun 15 at 12:00 GMT at the latest, so staging and production can be deployed on separate servers before the 17:00 limit; one review batch runs before the freeze. | `Y4NN777` |
 | 2026-11-15 | Owner reverses correction B: demo seeds allowed in local-dev and staging-test (ADR-0005 point 17); production-live never. | `Y4NN777` |
-| 2026-11-15 | **DECIDED: positioning, PRD amendment 3.3.** 226os is born in Burkina Faso: first the reference for Burkinabè developers, engineers and techies, then the sub-region through partnerships (tech communities, hubs, schools), then Africa. Public line: "né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent". Product unchanged: open to all, West Africa stays the Discover default filter. The UI positioning copy (landing and Discover, FR and EN) follows in a web pull request. | `Y4NN777` |
+| 2026-11-15 | **DECIDED: positioning, PRD amendment 3.3.** Open Stack is born in Burkina Faso: first the reference for Burkinabè developers, engineers and techies, then the sub-region through partnerships (tech communities, hubs, schools), then Africa. Public line: "né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent". Product unchanged: open to all, West Africa stays the Discover default filter. The UI positioning copy (landing and Discover, FR and EN) follows in a web pull request. | `Y4NN777` |

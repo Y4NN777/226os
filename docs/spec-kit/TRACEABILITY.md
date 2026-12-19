@@ -1,4 +1,4 @@
-# 226os Requirements Traceability
+# Open Stack Requirements Traceability
 
 **Status:** SPECIFIED; execution evidence NOT RUN
 

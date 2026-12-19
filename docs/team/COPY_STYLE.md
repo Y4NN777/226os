@@ -1,4 +1,4 @@
-# 226os copy style guide (FR first, EN second)
+# Open Stack copy style guide (FR first, EN second)
 
 Owner-approved on 2026-11-15 (decisions: « Paramètres », shorter filter labels, no Connect spaces teaser text, « Déclaré », no « (démo) » suffix where the Démo badge shows). Every brief that writes UI copy points here. Related: [`OWNER_PREFERENCES.md`](OWNER_PREFERENCES.md).
 
@@ -8,7 +8,7 @@ The test of every string: would a francophone developer write it like this in a 
 - **Vouvoiement, everywhere.** The UI already uses it (50 strings use « votre / vos »). The audience runs from students to seniors in a professional setting across francophone Africa, and the Microsoft fr-FR guide uses « vous » too. One form across the product (owner rule). Use fewer pronouns: infinitive buttons and nominal labels (« Langue », « Message ») remove most of the « vous / votre ».
 - Direct and calm. No marketing (« une seule plateforme », « gratuitement »), no exclamation marks, no « simplement / facilement / rapidement », no « n’hésitez pas », « veuillez », « Soyez le premier », « Voici », « Ici ».
 - Avoid « il faut », « il y a », « c’est » and « on » as sentence openers (Microsoft fr-FR §2.1.4). Avoid formal verbs: « nécessiter » becomes « devoir », « avoir la possibilité de » becomes « pouvoir ».
-- Neutral without median dots: « Vous uniquement », not « Vous seul » ; « Connexion à 226os », not « Content de vous revoir ».
+- Neutral without median dots: « Vous uniquement », not « Vous seul » ; « Connexion à Open Stack », not « Content de vous revoir ».
 
 ## Length limits (FR words; EN about the same)
 | Element | Limit | Rule |
@@ -34,7 +34,7 @@ The test of every string: would a francophone developer write it like this in a 
 6. Safety and privacy facts stay, just shorter. These include the assistant disclosure (Google AI Studio; only the question and public content are sent), « jamais exécuté », « tous vos appareils seront déconnectés », the anti-enumeration conditionals (« Si un compte existe… », « Si l’inscription est valide… ») with « 30 minutes », and « Votre e-mail n’est jamais public ».
 7. No « (démo) » in names. The `state.demo` badge says it. The suffix lives in `db/seeds/00003_discover.sql` and `00004_build.sql`.
 8. Typography (FR, enforced by `translate.test.ts`): use U+00A0 before `: ; ? !`, inside « », between a number and its unit (`{seconds} s`), and in thousands (`2 000`). Use ’ for apostrophes and … for ellipses. EN: no NBSP; use “ ” and ’.
-9. Calques to avoid: « en ligne » for *live*, « afin de », « au sein de », « assurez-vous de », « Lancer la recherche » (use « Rechercher »), « Tout apprendre », « Voir en tant que ». In EN, avoid « Search on 226os » and « Everything to learn ».
+9. Calques to avoid: « en ligne » for *live*, « afin de », « au sein de », « assurez-vous de », « Lancer la recherche » (use « Rechercher »), « Tout apprendre », « Voir en tant que ». In EN, avoid « Search on Open Stack » and « Everything to learn ».
 10. One word per concept (glossary below). Never two labels for the same thing.
 
 ## Glossary (FR / EN)
@@ -60,7 +60,7 @@ Words to avoid: pour le moment, pour l’instant, momentanément, simplement, fa
 
 ## Sources
 Read directly:
-- Microsoft, *French (France) Localization Style Guide*, §2.1 voice (« clear, friendly, and concise »), §2.1.4 words to avoid (« il faut », « il y a », « c’est », « on », formal verbs), §4.1.5 capitalization, §5.5.1 error messages (period at the end, avoid parentheses, standard « Impossible de… »). Use of « vous » is from the sample text, p. 13. https://download.microsoft.com/download/c/7/9/c7921dbd-4531-4a4e-8490-e4656d739f3d/fra-fra-StyleGuide.pdf. Note that §2.1.4 discourages « Impossible de » while §5.5.1 makes it the standard phrase. 226os keeps it for failure titles because it is shorter.
+- Microsoft, *French (France) Localization Style Guide*, §2.1 voice (« clear, friendly, and concise »), §2.1.4 words to avoid (« il faut », « il y a », « c’est », « on », formal verbs), §4.1.5 capitalization, §5.5.1 error messages (period at the end, avoid parentheses, standard « Impossible de… »). Use of « vous » is from the sample text, p. 13. https://download.microsoft.com/download/c/7/9/c7921dbd-4531-4a4e-8490-e4656d739f3d/fra-fra-StyleGuide.pdf. Note that §2.1.4 discourages « Impossible de » while §5.5.1 makes it the standard phrase. Open Stack keeps it for failure titles because it is shorter.
 - GitHub Primer, Content: sentence case, no punctuation in labels and buttons, cut adjectives and adverbs, never say « easy », « quick » or « just ». https://primer.style/foundations/content
 - Google developer documentation style guide, Voice and tone: no « please », « simply », « easy » or « quickly », and no exclamation points. https://developers.google.com/style/tone
 - Atlassian, Voice and tone: « Tell people only what they need to know in the moment and nothing more. » https://atlassian.design/foundations/content/voice-tone

@@ -1,4 +1,4 @@
-# 226os Astryx Verification Protocol
+# Open Stack Astryx Verification Protocol
 
 **Status:** ACCEPTED (ADR-0007, 2026-11-11). The pin-and-verify decision is recorded in ADR-0007 and not repeated here. Executed at B0: see [docs/quality/ASTRYX_REPORT.md](../quality/ASTRYX_REPORT.md) (human review of its open gaps pending).
 

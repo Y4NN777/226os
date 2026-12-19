@@ -1,4 +1,4 @@
-# 226os Coverage Scope
+# Open Stack Coverage Scope
 
 **Status:** ACTIVE for the backend exclusion below (approved 2026-11-11); frontend exclusions remain OPEN
 

@@ -1,4 +1,4 @@
-# 226os — Claude Code Project Harness
+# Open Stack — Claude Code Project Harness
 
 > Project context, not a replacement for `AGENTS.md`, `docs/PRD.md`, or accepted ADRs.
 
