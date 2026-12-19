@@ -20,7 +20,7 @@ const CITY_MARKS = CITIES.map(
 const STAY_MS = 5200;
 
 /** Below this many projects on the map, entries of the catalogue keep it company. */
-const ENOUGH = 6;
+const ENOUGH = 8;
 
 const matches = (query: string) => typeof matchMedia === 'function' && matchMedia(query).matches;
 
