@@ -47,7 +47,10 @@ const (
 
 	nAlice = idp + "000000000121"
 
-	apBob = idp + "000000000131"
+	apBob  = idp + "000000000131"
+	chNews = idp + "000000000151"
+	chOwn  = idp + "000000000152"
+	msgBob = idp + "000000000153"
 
 	arAlice = idp + "000000000141"
 
@@ -130,6 +133,11 @@ INSERT INTO contribution_needs (id, project_id, title, description_md, language,
 INSERT INTO need_skills (need_id, tag_id) VALUES ('` + nAlice + `', '` + tGo + `');
 INSERT INTO applications (id, contribution_need_id, user_id, message, language) VALUES
   ('` + apBob + `', '` + nAlice + `', '` + uBob + `', 'I can help', 'en');
+INSERT INTO project_members (project_id, user_id, need_id) VALUES ('` + prAlice + `', '` + uBob + `', '` + nAlice + `');
+INSERT INTO project_channels (id, project_id, kind, name, audience, created_by) VALUES
+  ('` + chNews + `', '` + prAlice + `', 'announcements', NULL, 'public', '` + uAlice + `'),
+  ('` + chOwn + `', '` + prAlice + `', 'custom', 'Mobile', 'team', '` + uAlice + `');
+INSERT INTO channel_messages (id, channel_id, author_id, body_md) VALUES ('` + msgBob + `', '` + chOwn + `', '` + uBob + `', 'Hello');
 
 INSERT INTO learn_articles (id, author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at) VALUES
   ('` + arAlice + `', '` + uAlice + `', 'tutorial', 'Idempotence des webhooks', 'Résumé', 'Corps du tutoriel', 'fr', 'intermediate', 'payments', 'published', now());

@@ -153,6 +153,18 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "application status", stmt: `UPDATE applications SET status = 'maybe' WHERE id = '` + apBob + `'`, code: checkViol, constraint: "applications_status_ck"},
 		{name: "application message empty", stmt: `UPDATE applications SET message = '' WHERE id = '` + apBob + `'`, code: checkViol, constraint: "applications_message_ck"},
 
+		// collaboration (ADR-0017)
+		{name: "duplicate member", stmt: `INSERT INTO project_members (project_id, user_id) VALUES ('` + prAlice + `', '` + uBob + `')`, code: uniqueViol, constraint: "project_members_pk"},
+		{name: "second announcements channel", stmt: `INSERT INTO project_channels (project_id, kind, created_by) VALUES ('` + prAlice + `', 'announcements', '` + uAlice + `')`, code: uniqueViol, constraint: "project_channels_single_uq"},
+		{name: "channel name taken, whatever the case", stmt: `INSERT INTO project_channels (project_id, kind, name, created_by) VALUES ('` + prAlice + `', 'custom', 'MOBILE', '` + uAlice + `')`, code: uniqueViol, constraint: "project_channels_name_uq"},
+		{name: "channel audience", stmt: `UPDATE project_channels SET audience = 'friends' WHERE id = '` + chOwn + `'`, code: checkViol, constraint: "project_channels_audience_ck"},
+		{name: "custom channel needs a name", stmt: `UPDATE project_channels SET name = NULL WHERE id = '` + chOwn + `'`, code: checkViol, constraint: "project_channels_name_ck"},
+		{name: "announcements have no name", stmt: `UPDATE project_channels SET name = 'News' WHERE id = '` + chNews + `'`, code: checkViol, constraint: "project_channels_name_ck"},
+		{name: "need channel needs its need", stmt: `INSERT INTO project_channels (project_id, kind, created_by) VALUES ('` + prBob + `', 'need', '` + uBob + `')`, code: checkViol, constraint: "project_channels_need_ck"},
+		{name: "message without text", stmt: `UPDATE channel_messages SET body_md = '' WHERE id = '` + msgBob + `'`, code: checkViol, constraint: "channel_messages_body_ck"},
+		{name: "only a removed message is erased", stmt: `UPDATE channel_messages SET body_md = NULL WHERE id = '` + msgBob + `'`, code: checkViol, constraint: "channel_messages_erased_ck"},
+		{name: "removal names who did it", stmt: `UPDATE channel_messages SET removed_at = now() WHERE id = '` + msgBob + `'`, code: checkViol, constraint: "channel_messages_removed_ck"},
+
 		// learn
 		{name: "article level", stmt: `UPDATE learn_articles SET level = 'expert' WHERE id = '` + arAlice + `'`, code: checkViol, constraint: "learn_articles_level_ck"},
 		{name: "article language", stmt: `UPDATE learn_articles SET language = 'es' WHERE id = '` + arAlice + `'`, code: checkViol, constraint: "learn_articles_language_ck"},
