@@ -11,9 +11,11 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useSession } from '../../app/session';
+import { Djeli } from '../../components/Djeli';
 import { ErrorState } from '../../components/ErrorState';
-import { ArrowUpIcon, EditIcon, FileTextIcon, SparklesIcon, XIcon } from '../../components/icons';
+import { ArrowUpIcon, EditIcon, FileTextIcon, XIcon } from '../../components/icons';
 import { useI18n } from '../../i18n/I18nProvider';
+import { Weave } from '../landing/weave';
 import { signInHref } from '../solve/signIn';
 import { Answer, Refusal } from './Answer';
 import { useAssistant } from './AssistantProvider';
@@ -31,6 +33,13 @@ const MAX_PAGE = 200;
 const runes = (text: string) => Array.from(text);
 const cut = (text: string, max: number) => runes(text).slice(0, max).join('');
 
+/** Starting points from different trades; none is tied to a country or a product. */
+const EXAMPLES = [
+  'assistant.example.data',
+  'assistant.example.blockchain',
+  'assistant.example.agents',
+] as const;
+
 /** One exchange: the question, then either its answer or the error. Held in memory only; a reload clears it. */
 interface Turn {
   id: number;
@@ -47,9 +56,12 @@ function TurnView({ turn }: { turn: Turn }) {
     <li className="assistant-turn">
       <p className="assistant-question">{question}</p>
       {!answer && !error ? (
-        <Text as="p" type="supporting">
-          {t('assistant.loading')}
-        </Text>
+        <div className="assistant-face">
+          <Djeli state="thinking" />
+          <Text as="p" type="supporting">
+            {t('assistant.loading')}
+          </Text>
+        </div>
       ) : null}
       {unavailable ? <Text as="p">{t('assistant.unavailable')}</Text> : null}
       {error && !unavailable ? <ErrorState error={error} /> : null}
@@ -137,6 +149,14 @@ export default function AssistantDock() {
     };
   }, [close]);
 
+  // On a phone the panel covers the page: following a link must show where it leads.
+  const openedOn = useRef(address);
+  useEffect(() => {
+    if (openedOn.current === address) return;
+    openedOn.current = address;
+    if (window.matchMedia('(max-width: 767px)').matches) close();
+  }, [address, close]);
+
   const last = turns.at(-1)?.id;
   useEffect(() => {
     if (last !== undefined) log.current?.lastElementChild?.scrollIntoView({ block: 'start' });
@@ -147,12 +167,11 @@ export default function AssistantDock() {
   const closed = until > openedAt && turns.length === 0;
 
   return (
-    <aside ref={dock} className="assistant" aria-labelledby="assistant-title">
+    <aside ref={dock} className="assistant" aria-label={t('assistant.label')}>
       <header className="assistant-head">
-        <SparklesIcon />
-        <Heading level={2} id="assistant-title">
-          {t('assistant.title')}
-        </Heading>
+        <Weave name="Djéli" className="assistant-weave" width={260} height={90} />
+        <Djeli />
+        <Heading level={2}>{t('assistant.title')}</Heading>
         <Badge variant="neutral" label={t('assistant.ai')} />
         <span className="assistant-tools">
           {turns.length > 0 ? (
@@ -194,9 +213,34 @@ export default function AssistantDock() {
         </div>
       ) : (
         <>
-          <div className="assistant-log" aria-live="polite">
+          <div
+            className="assistant-log"
+            role="log"
+            aria-label={t('assistant.log')}
+            // Without a visible scrollbar, the keyboard still needs a way in to scroll.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+          >
             {turns.length === 0 ? (
-              <p>{t('assistant.intro')}</p>
+              <div className="assistant-hello">
+                <Djeli />
+                <Heading level={3}>{t('assistant.hello')}</Heading>
+                <ul aria-label={t('assistant.examples')}>
+                  {EXAMPLES.map((key) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          send(t(key));
+                          field.current?.focus();
+                        }}
+                      >
+                        {t(key)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : (
               <ol ref={log} className="assistant-turns">
                 {turns.map((turn) => (

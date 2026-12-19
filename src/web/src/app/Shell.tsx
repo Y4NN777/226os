@@ -23,7 +23,7 @@ import {
 } from '@astryxdesign/core/SideNav';
 import { TopNav } from '@astryxdesign/core/TopNav';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Brand } from '../components/Brand';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
@@ -40,7 +40,7 @@ import {
   UserIcon,
   UserPlusIcon,
 } from '../components/icons';
-import { AssistantButton } from '../features/assistant/AskAssistant';
+import { AssistantButton, AssistantPanel } from '../features/assistant/AssistantHost';
 import { AssistantProvider, useAssistant } from '../features/assistant/AssistantProvider';
 import { LandingLayout } from '../features/landing/LandingChrome';
 import { QuickSearch } from '../features/search/QuickSearch';
@@ -59,9 +59,6 @@ import {
 } from './navigation';
 import { readStorage, writeStorage } from './storage';
 import { useSession, useSignOut } from './session';
-
-// Loaded when it is first opened.
-const AssistantDock = lazy(() => import('../features/assistant/AssistantDock'));
 
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
 const themeModes: readonly ThemeMode[] = ['light', 'dark', 'system'];
@@ -551,7 +548,6 @@ function ShellFrame() {
             endContent={
               <span className="shell-actions">
                 <SearchSlot on="phone" />
-                <AssistantButton />
                 <ThemeToggle />
                 <AccountArea onSignOut={onSignOut} />
                 <AskButton />
@@ -581,11 +577,8 @@ function ShellFrame() {
         <BottomNav />
       </AppShell>
       <SiteFooter isCollapsed={isCollapsed} />
-      {assistant.isOpen ? (
-        <Suspense fallback={null}>
-          <AssistantDock key={session.data?.user?.id ?? 'visitor'} />
-        </Suspense>
-      ) : null}
+      <AssistantButton />
+      <AssistantPanel />
     </>
   );
 }
