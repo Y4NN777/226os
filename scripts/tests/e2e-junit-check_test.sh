@@ -49,7 +49,7 @@ U=ok@x.test P='mé"x' run "$tmp/jsutf8.xml"
 printf '%s\n' "<failure message=\"Expected: &quot;m${bs}u00e9${bs}&quot;x&quot;\"/>" >"$tmp/jsascii.xml"
 U=ok@x.test P='mé"x' run "$tmp/jsascii.xml"
 [ "$rc" -ne 0 ] && [ ! -e "$tmp/jsascii.xml" ] && ok "the same value with the non-ASCII character written \\\\uXXXX is still caught" || ko "js-escaped ascii (rc=$rc out=$out)"
-# Skeptic N4: other printings of a value. Uppercase \uXXXX, a JSON "\/" escape, a quote escaped while the backslash stays
+# Other printings of a value. Uppercase \uXXXX, a JSON "\/" escape, a quote escaped while the backslash stays
 # raw, and URL encoding (a value inside a logged URL).
 printf '%s\n' "<failure message=\"Expected: m${bs}u00E9x\"/>" >"$tmp/upper.xml"
 U=ok@x.test P='méx' run "$tmp/upper.xml"

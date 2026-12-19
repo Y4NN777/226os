@@ -12,6 +12,7 @@
 #   3. .env.<profile>                      a plain local env file (git-ignored)
 # Overrides for tests: SECRETS_DIR.
 # `down` / `rm` with -v or --volumes is refused (volumes hold the database).
+# Exit codes: 2 refused (guard or volume removal); 64 usage; otherwise the exit code of `docker compose`.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

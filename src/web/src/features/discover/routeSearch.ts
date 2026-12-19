@@ -17,6 +17,11 @@ export interface DiscoverSearch {
   view?: ListView;
 }
 
+/**
+ * Normalises the raw URL query into `DiscoverSearch`. Invalid values are dropped, never rejected, so a hand-edited
+ * URL still loads. `q` is cut to 100 characters, `region` keeps only "all", `country` must be two capital letters,
+ * `category` a slug of at most 64 characters, `type` one of api, sdk or tool, and `sort` only the non-default order.
+ */
 export function validateDiscoverSearch(raw: Record<string, unknown>): DiscoverSearch {
   const out: DiscoverSearch = {};
   if (typeof raw.q === 'string' && raw.q.trim()) out.q = raw.q.slice(0, 100);

@@ -23,7 +23,7 @@ const (
 // never echoed except the (truncated) name of an unknown field.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	if !isJSONContentType(r.Header.Get("Content-Type")) {
-		// C5: no dedicated code in the enum yet
+		// The ErrorCode enum has no dedicated code for an unsupported media type yet.
 		return apperr.New(apperr.CodeValidation, "Content-Type must be application/json.").
 			WithViolations(apperr.Violation{Field: "Content-Type", Code: "invalid_value"})
 	}
@@ -44,6 +44,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	}
 }
 
+// isJSONContentType accepts application/json, with no charset or an explicit utf-8 one.
 func isJSONContentType(ct string) bool {
 	mt, params, err := mime.ParseMediaType(ct)
 	if err != nil || mt != "application/json" {

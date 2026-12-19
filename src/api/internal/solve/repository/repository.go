@@ -38,7 +38,6 @@ type Repository struct {
 // New returns a repository over db.
 func New(db Beginner) *Repository { return &Repository{db: db, q: dbgen.New(db)} }
 
-// ListQuestions returns published questions with their active tags and visible links.
 // CountQuestions counts the published questions ListQuestions would page through for q, ignoring the
 // cursor (with q, inside the same 500-match bound).
 func (r *Repository) CountQuestions(ctx context.Context, q domain.QuestionQuery) (int, error) {
@@ -58,6 +57,8 @@ func (r *Repository) CountQuestions(ctx context.Context, q domain.QuestionQuery)
 	return int(n), nil
 }
 
+// ListQuestions returns one page of published questions with their active tags and visible
+// links, in the order of q.Sort. The cursor fields of q select the keyset position.
 func (r *Repository) ListQuestions(ctx context.Context, q domain.QuestionQuery) ([]domain.Question, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()

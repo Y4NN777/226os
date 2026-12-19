@@ -1,6 +1,7 @@
 import type { components } from '../../api/schema';
 import { callsTo, type mockApi } from '../../test/api';
 
+/* Test fixtures for the Discover screens: contract-shaped synthetic data and helpers over the API fake. */
 export type Resource = components['schemas']['Resource'];
 export type ResourceSource = components['schemas']['ResourceSource'];
 

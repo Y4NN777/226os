@@ -4,6 +4,7 @@ import type { components } from '../../api/schema';
 import { useIdempotencyKey } from '../solve/idempotency';
 import type { BuildSearch } from './routeSearch';
 
+/** Wire types of the projects API, re-exported from the generated schema. */
 export type Project = components['schemas']['Project'];
 export type ProjectCreate = components['schemas']['ProjectCreate'];
 export type ProjectUpdate = components['schemas']['ProjectUpdate'];
@@ -26,10 +27,15 @@ export const buildKeys = {
   applications: (id: string) => ['projects', 'applications', id] as const,
 };
 
+/** Retries a query once, and only when the request never reached the server (`NETWORK`). */
 function retryOnce(failures: number, error: unknown): boolean {
   return failures < 1 && error instanceof ApiError && error.code === 'NETWORK';
 }
 
+/**
+ * Infinite, cursor-paged project list. Only the filters that are set are sent (`open` becomes `open_needs`).
+ * Each filter combination has its own cache entry. Public: it works signed out.
+ */
 export function useProjectList(filters: ProjectFilters = {}) {
   return useInfiniteQuery({
     queryKey: buildKeys.listOf(filters),
@@ -67,6 +73,7 @@ export function useOwnedProjects(username: string, enabled: boolean) {
   });
 }
 
+/** Loads one project. Public; invalidated by `useCreateNeed` and replaced by `useUpdateProject`. */
 export function useProject(id: string) {
   return useQuery({
     queryKey: buildKeys.detail(id),
@@ -78,6 +85,7 @@ export function useProject(id: string) {
   });
 }
 
+/** Infinite, cursor-paged contribution needs of a project. Public. */
 export function useNeeds(id: string) {
   return useInfiniteQuery({
     queryKey: buildKeys.needs(id),
@@ -133,6 +141,7 @@ function idFromLocation(location: string | null, path: RegExp): string | undefin
 const PROJECT_PATH =
   /^\/api\/v1\/projects\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+/** The project id in a Location header, or undefined when it is missing or not a project of this API. */
 function projectIdOf(location: string | null): string | undefined {
   return idFromLocation(location, PROJECT_PATH);
 }
@@ -167,6 +176,10 @@ export function useCreateProject() {
   });
 }
 
+/**
+ * Edits a project. On success, the returned project replaces the cached detail and every list is invalidated, since
+ * the edit can change what a list shows or filters on. Owner only.
+ */
 export function useUpdateProject(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -181,6 +194,10 @@ export function useUpdateProject(projectId: string) {
   });
 }
 
+/**
+ * Adds a contribution need, with one Idempotency-Key per submission kept across retries. The key is released only
+ * on success. On success, refetches the needs and the project (its open-needs count changes).
+ */
 export function useCreateNeed(projectId: string) {
   const queryClient = useQueryClient();
   const { keyFor, settle } = useIdempotencyKey();
@@ -204,6 +221,11 @@ export function useCreateNeed(projectId: string) {
   });
 }
 
+/**
+ * Applies to a need with a message, under the same Idempotency-Key contract as `useCreateProject`. Resolves to the
+ * application id, or null when a replay omitted both the body and a usable Location. Caches nothing; the owner's list
+ * is read by `useApplications`.
+ */
 export function useCreateApplication(needId: string) {
   const { keyFor, settle } = useIdempotencyKey();
   return useMutation({
@@ -228,6 +250,10 @@ export function useCreateApplication(needId: string) {
   });
 }
 
+/**
+ * Moves an application to `accepted`, `declined` or `withdrawn`, then refetches the applications whether it
+ * succeeded or not, so the list never keeps a stale status after a conflict.
+ */
 export function useDecideApplication(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({

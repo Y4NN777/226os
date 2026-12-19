@@ -319,7 +319,7 @@ describe('Shell', () => {
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
-    // Connect went live with the E5 directory: it is a link now, and nothing is left disabled.
+    // Connect has a route: it is a link, and no navigation entry is left disabled.
     expect(within(primaryNav()).getByRole('link', { name: 'Connect' })).toHaveAttribute(
       'href',
       '/connect',

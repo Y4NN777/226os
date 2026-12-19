@@ -37,6 +37,7 @@ export function useResourceList(search: DiscoverSearch) {
   });
 }
 
+/** Loads one resource. Public; a 404 surfaces as an `ApiError`. */
 export function useResource(id: string) {
   return useQuery({
     queryKey: resourceKeys.detail(id),
@@ -48,6 +49,7 @@ export function useResource(id: string) {
   });
 }
 
+/** Loads the sources that back a resource's facts, each with its own verification status. Public. */
 export function useResourceSources(id: string) {
   return useQuery({
     queryKey: resourceKeys.sources(id),

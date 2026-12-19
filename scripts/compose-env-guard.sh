@@ -4,8 +4,12 @@
 # A profile selects services; it is not a safety boundary, so every wrapper
 # (scripts/compose.sh, Make up-/down- targets) calls this first.
 #
+# Checks: APP_ENV defined exactly once and equal to the profile (and equal to an ambient APP_ENV when one is set);
+# outside local-dev also no CHANGE_ME placeholder, a PUBLIC_HOST that is a DNS name and an ACME_EMAIL.
+#
 # Usage: scripts/compose-env-guard.sh <profile> <env-file>
-# Exit 0 when valid, 2 when refused. Read-only; the env file is parsed, never sourced.
+# Exit 0 when valid, 2 when refused (including an unknown profile or a missing file). Read-only; the env file is
+# parsed, never sourced.
 set -euo pipefail
 
 refuse() { printf 'REFUSED: %s\n' "$*" >&2; exit 2; }

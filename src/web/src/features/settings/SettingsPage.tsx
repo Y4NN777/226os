@@ -13,8 +13,10 @@ import { DisplayName } from './DisplayName';
 import { ProfileVisibility } from './ProfileVisibility';
 import './settings.css';
 
+/** Theme choices, in radio order. */
 const themeModes = ['light', 'dark', 'system'] as const satisfies readonly ThemeMode[];
 
+/** Narrows a radio value to a theme mode. */
 function isThemeMode(value: string): value is ThemeMode {
   return (themeModes as readonly string[]).includes(value);
 }

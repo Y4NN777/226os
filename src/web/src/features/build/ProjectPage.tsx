@@ -330,6 +330,10 @@ function Maintainer({ owner }: { owner: Project['owner'] }) {
   );
 }
 
+/**
+ * One project: its details, needs and links. Public to read; the owner also gets the edit form and the applications
+ * inbox. A 404 shows a not-found state.
+ */
 export function ProjectPage() {
   const { t } = useI18n();
   const { projectId } = useParams({ from: '/app/build/$projectId' });

@@ -115,7 +115,7 @@ dates_run --strict-dates
 [ "$rc" -eq 0 ] && ok "an older record is fine even in strict mode" || ko "older strict (rc=$rc out=$out)"
 
 # In CI the checked-out HEAD is a merge commit dated "now": the author's last real commit is the reference, otherwise a
-# future-dated record would pass whenever the merge happens later (review note on #114).
+# future-dated record would pass whenever the merge happens later.
 dated_tree 2026-11-13 2026-11-16
 (
   cd "$tmp/t"
@@ -148,8 +148,7 @@ dates_run
 dates_run --strict-dates
 [ "$rc" -eq 1 ] && ok "and --strict-dates fails on it" || ko "record file strict (rc=$rc out=$out)"
 
-# After `make ai-usage` the same record also sits in the generated block of AI_USAGE.md: it must warn once, from its file
-# (review note on #120), not twice.
+# After `make ai-usage` the same record also sits in the generated block of AI_USAGE.md: it must warn once, from its file, not twice.
 python3 -I "$root/scripts/ai-usage.py" build --root "$tmp/t" >/dev/null
 dates_run
 [ "$(grep -c 'WARN' <<<"$out")" -eq 1 ] && grep -q 'docs/ai-usage/2026-11-17-future.md' <<<"$out" && ok "a bad record date warns once after a rebuild (the generated block is not scanned twice)" || ko "double warning ($out)"

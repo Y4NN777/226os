@@ -9,6 +9,7 @@
 # Env:   QUALITY_FAIL_FAST=1   stop at the first failing step
 #        REPORTS_DIR           where logs and the summary go (default: reports)
 # Evidence: $REPORTS_DIR/logs/<step>.log per step and $REPORTS_DIR/<label>-summary.txt.
+# Exit codes: 0 every step passed; 1 a step failed or no step was given; 64 usage.
 set -euo pipefail
 
 [ $# -ge 2 ] || { printf 'usage: %s <make-command> <label> <step>...\n' "$0" >&2; exit 64; }

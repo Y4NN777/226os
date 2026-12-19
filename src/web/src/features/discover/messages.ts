@@ -106,6 +106,7 @@ export const fr = {
   'discover.report.err.body': 'Décrivez l’erreur, 2\u00A0000 caractères maximum.',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'discover.title': 'Discover',
   'discover.lede': 'APIs, SDKs and tools, with dated sources.',

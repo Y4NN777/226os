@@ -245,10 +245,12 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
+/** Builds the route tree's router; tests pass a memory `history`. */
 export function createAppRouter(options?: { history?: RouterHistory }) {
   return createRouter({ routeTree, ...(options?.history ? { history: options.history } : {}) });
 }
 
+/** The router type registered with TanStack Router for typed links and search params. */
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
 declare module '@tanstack/react-router' {

@@ -30,7 +30,7 @@ export function useInterests() {
   };
 }
 
-// The error state offers an explicit retry, so no automatic one here.
+/** The latest articles. Not retried automatically: the error state offers an explicit retry. */
 export function useHomeArticles() {
   return useQuery({
     queryKey: homeKeys.articles,
@@ -40,6 +40,7 @@ export function useHomeArticles() {
   });
 }
 
+/** Shared options of every home question list; `enabled` gates the request. */
 function questionsQuery(
   query: { tag?: string; author?: string; state?: 'open' },
   enabled: boolean,
@@ -55,11 +56,16 @@ function questionsQuery(
   };
 }
 
+/** The member's own questions; disabled until the username is known. */
 export function useMyQuestions(username: string | undefined) {
   return useQuery(questionsQuery({ author: username ?? '' }, username !== undefined));
 }
 
-/** Questions still without a solution on the member's subjects, asked by someone else. */
+/**
+ * Questions still without a solution on the member's subjects, asked by someone else: one
+ * request per skill, merged without duplicates and cut to the preview size. `isPending` stays
+ * true while any request is in flight.
+ */
 export function useQuestionsToHelp(skills: readonly string[], username: string | undefined) {
   return useQueries({
     queries: skills.map((tag) => questionsQuery({ tag }, true)),
@@ -80,10 +86,12 @@ export function useQuestionsToHelp(skills: readonly string[], username: string |
   });
 }
 
+/** The latest questions from everyone; `enabled` lets the page wait for the session. */
 export function useHomeQuestions(enabled: boolean) {
   return useQuery(questionsQuery({}, enabled));
 }
 
+/** Resources, narrowed to the member's country when known. */
 export function useHomeResources(country: string | undefined, enabled: boolean) {
   const query = { limit: LIMIT, ...(country ? { country: [country] } : {}) };
   return useQuery({
@@ -94,6 +102,7 @@ export function useHomeResources(country: string | undefined, enabled: boolean) 
   });
 }
 
+/** Projects, narrowed to the given skill when known. */
 export function useHomeProjects(skill: string | undefined, enabled: boolean) {
   const query = { limit: LIMIT, ...(skill ? { skill } : {}) };
   return useQuery({

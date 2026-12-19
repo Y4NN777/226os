@@ -28,13 +28,18 @@ function livePage<T>(page: Page<T>, isDemo: (item: T) => boolean): LivePage<T> {
 
 /** A total is shown from this many: a small number would read as a weak community. */
 export const MIN_TOTAL = 10;
+/** The total to display, or undefined when it is too small to show. */
 const shownTotal = (total: number | undefined) =>
   total !== undefined && total >= MIN_TOTAL ? total : undefined;
 
+/** Demo accounts are named `demo-*`. */
 const byDemoAccount = (username: string) => username.startsWith('demo-');
 
-// Every request is a public read. Failures are silent here on purpose: a block without data is
-// simply not rendered (a landing page never shows a skeleton that never resolves or a zero).
+/**
+ * The newest questions, demo accounts removed. Every landing request is a public read, and
+ * failures are silent on purpose: a block without data is simply not rendered (a landing page
+ * never shows a skeleton that never resolves or a zero). The same holds for the hooks below.
+ */
 export function useLandingQuestions(enabled = true) {
   return useQuery({
     enabled,
@@ -48,6 +53,7 @@ export function useLandingQuestions(enabled = true) {
   });
 }
 
+/** The newest articles, demo accounts removed. */
 export function useLandingArticles(enabled = true) {
   return useQuery({
     enabled,
@@ -59,6 +65,7 @@ export function useLandingArticles(enabled = true) {
   });
 }
 
+/** The newest projects, demo accounts removed. */
 export function useLandingProjects(enabled = true) {
   return useQuery({
     enabled,
@@ -72,6 +79,7 @@ export function useLandingProjects(enabled = true) {
   });
 }
 
+/** The newest resources, demo provenance removed. */
 export function useLandingResources(enabled = true) {
   return useQuery({
     enabled,

@@ -37,6 +37,7 @@ export interface QuestionDraft {
   links: LinkRef[];
 }
 
+/** The saved values an edit starts from, and the baseline that decides whether Save is enabled. */
 export interface QuestionInitial {
   title: string;
   body: string;
@@ -85,6 +86,7 @@ function serverFieldErrors(error: ApiError): ServerErrors {
   return result;
 }
 
+/** A link being added to a new question: the kind and UUID of the content it is about. */
 export interface LinkDraft {
   type: LinkType;
   id: string;

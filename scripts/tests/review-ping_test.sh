@@ -73,8 +73,8 @@ ledger CRITICAL fixed >"$tmp/fx.json"
 run dev
 ! grep -q 'POST' "$tmp/log" && ok "a fixed CRITICAL does not ping the owner" || ko "fixed ($(cat "$tmp/log"))"
 
-# H4 (independent review of #187): only `fixed` removes a HIGH or CRITICAL; an answered or accepted one still pings.
-# M1: an unknown status is open.
+# Only `fixed` removes a HIGH or CRITICAL; an answered or accepted one still pings.
+# An unknown status is open.
 ledger HIGH answered >"$tmp/fx.json"
 run dev
 grep -q 'POST.*issues/7/labels' "$tmp/log" && grep -q 'requested_reviewers' "$tmp/log" && ok "an answered HIGH still labels needs-owner and asks the owner (only fixed clears it)" || ko "answered high ($(cat "$tmp/log"))"
@@ -115,7 +115,7 @@ run dev
 ! grep -q 'requested_reviewers' "$tmp/log" && ! grep -q 'POST.*issues/7/labels' "$tmp/log" && ok "an open note never labels the pull request needs-owner nor asks the owner for a review" || ko "note ping ($(cat "$tmp/log"))"
 
 
-# L1 (#212): the label is removed only when the bot put it there; a label the owner or someone else added stays.
+# The label is removed only when the bot put it there; a label the owner or someone else added stays.
 ledger MEDIUM open >"$tmp/fx.json"
 for actor in Y4NN777 dev-user; do
   events "$actor"; run dev

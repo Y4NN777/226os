@@ -102,6 +102,7 @@ export const fr = {
   'solve.answer.yours': 'Votre réponse',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'solve.near.writing': 'Already on 226os',
   'solve.form.title.placeholder': 'E.g. My webhook signature changes',

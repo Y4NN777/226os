@@ -7,6 +7,7 @@
 # A PASS in one group never cancels a FAIL in another. A step beyond the expected list is allowed.
 #
 # Usage: scripts/check-quality-evidence.sh <evidence-dir> <commit-sha> <expected-step>...
+# Exit codes: 0 all evidence holds; 1 any problem (all problems are listed first); 64 usage.
 set -euo pipefail
 
 if [ $# -lt 3 ]; then

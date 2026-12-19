@@ -22,12 +22,14 @@ RUN pnpm --filter web build
 # differ; the final image is recorded by digest at build, and image-scan.sh gates it.
 FROM nginx:stable-alpine-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682 AS web
 USER root
+# Applies the OS-package fixes described above; --no-cache keeps the apk index out of the image.
 RUN apk upgrade --no-cache
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="226os-web" org.opencontainers.image.revision="${VCS_REF}"
 COPY src/web/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY src/web/nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /repo/src/web/dist /usr/share/nginx/html
+# uid:gid of the nginx user in the base image, not root; EXPOSE is documentation only, compose decides what is published.
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

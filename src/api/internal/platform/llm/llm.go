@@ -72,6 +72,7 @@ type StatusError struct {
 	Status int
 }
 
+// Error formats the sentinel and the HTTP status, never the provider body.
 func (e *StatusError) Error() string { return fmt.Sprintf("%v (http %d)", e.Kind, e.Status) }
 
 // Unwrap returns the sentinel.

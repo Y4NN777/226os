@@ -3,6 +3,7 @@
 # It only sequences the existing scripts; their guards stay in charge (compose-env-guard, migrate-up, backup, smoke).
 #
 # Usage: scripts/deploy-remote.sh <staging-test | production-live> <https://public-host>
+#   <https://public-host> is the bare origin (https://, lower-case host, no path); smoke.sh runs against it.
 #
 #   0. the server is tied to ONE profile (state/profile, written by the first deploy): another profile is refused
 #   1. pull the images (fails fast on registry access, before the database is touched). With REGISTRY_TOKEN_STDIN=1
@@ -18,8 +19,12 @@
 # A failure prints the stage, whether the migrations were applied, the backup file and the rollback hint.
 #
 # Env: DEPLOY_ROOT (default /opt/226os; holds env/.env.<profile> mode 600, backups/, state/), SMOKE_ATTEMPTS (8),
-# SMOKE_DELAY seconds (15), KEEP_BACKUPS (10). The env file is passed to every script through COMPOSE_ENV_FILE:
+# SMOKE_DELAY seconds (15), KEEP_BACKUPS (10), AGE_BIN (the age binary, default age), REGISTRY_TOKEN_STDIN (1 to read
+# a ghcr.io token from stdin, user github-actions). The env file is passed to every script through COMPOSE_ENV_FILE:
 # the server holds no age private key and no secrets/ directory (only the public recipients file).
+# Side effects: writes state/profile, state/dynamic.edge.sha256 and the encrypted backups, starts the containers,
+# applies the migrations. Exit codes: 0 deployed, 2 refused before or during the run (nothing rolled back), 64 usage,
+# 1 smoke never passed, otherwise the exit code of the failing step (the failure report above is printed).
 set -eEuo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

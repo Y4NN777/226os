@@ -9,6 +9,7 @@ import {
 } from '../components/icons';
 import type { MessageKey } from '../i18n/messages';
 
+/** One sidebar, drawer or bottom-bar entry. */
 export interface NavItem {
   label: MessageKey;
   /** Drawn before the label; decorative, the label names the link. */
@@ -17,6 +18,7 @@ export interface NavItem {
   to?: string;
 }
 
+/** A titled group of entries. */
 export interface NavSection {
   title: MessageKey;
   items: NavItem[];
@@ -25,6 +27,7 @@ export interface NavSection {
 /** A live navigation entry: one with a route. */
 export type LiveNavItem = NavItem & { to: string };
 
+/** The home entry, kept apart because it is not in any section. */
 export const homeItem: LiveNavItem = { label: 'nav.home', icon: HomeIcon, to: '/' };
 
 /** Whether `to` is the current area: the home only on `/`, any other area on its subpaths too. */

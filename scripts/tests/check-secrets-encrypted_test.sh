@@ -110,7 +110,7 @@ valid_file "$d" staging-test.enc.env
 printf 'not-an-age-key\n' >"$d/staging-test.recipients"
 expect "a malformed recipients line is refused" fail "recipients" "$d"
 
-# --- findings of the independent review ---
+# --- sops metadata that could carry plaintext ---
 d="$tmp/sopsjunk"
 valid_file "$d" staging-test.enc.env
 printf 'sops_foo=Xk9fQ2mZp7LwR4vT8nBy\n' >>"$d/staging-test.enc.env"

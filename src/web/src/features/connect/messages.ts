@@ -1,5 +1,6 @@
 // connect catalogue (people directory), merged by src/i18n/messages.ts. Keys start with 'connect.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
+/** French messages: the source catalogue, whose keys define `MessageKey`. */
 export const fr = {
   'connect.title': 'Connect',
   'connect.lede': 'Des développeurs ouverts à la collaboration.',
@@ -36,6 +37,7 @@ export const fr = {
   'connect.external.optout': 'Demander le retrait',
 } as const;
 
+/** English messages; the type forces the same keys as `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'connect.title': 'Connect',
   'connect.lede': 'Developers open to collaboration.',

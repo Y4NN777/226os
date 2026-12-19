@@ -45,8 +45,9 @@ type Limiter interface {
 
 // Request is the validated shape of GET /search. Nil optional fields mean "not given".
 // Anonymous and Client come from the transport: the resolved subject and the rate-limit key of
-// the caller's network. Fuzzy turns on the tag matches and the typo-tolerant fallback; GET /search sets it, the assistant's
-// retrieval does not, so the assistant never grounds an answer on a near match (AI-1).
+// the caller's network. Fuzzy turns on the tag matches and the typo-tolerant fallback; GET /search
+// sets it, the assistant's retrieval does not, so the assistant never grounds an answer on a near
+// match (AI-1).
 type Request struct {
 	Anonymous bool
 	Client    string
@@ -106,7 +107,7 @@ func (s *Service) allow(ctx context.Context, req Request) error {
 // Search runs one query per requested group (all four by default), each fetching per_group+1 rows.
 // With Fuzzy, the content tagged with the query follows the full-text hits, and a group where both find
 // nothing runs the trigram fallback (SPEC 6).
-// The text sent to the reader is truncated by C4 DECIDED option 1 (ADR-0005 point 6); the
+// The text sent to the reader is truncated by decision C4, option 1 (ADR-0005 point 6); the
 // response still echoes the original q.
 func (s *Service) Search(ctx context.Context, req Request) (Results, error) {
 	// The minimum counts the trimmed text, so a blank q is a 422 rather than an empty result (#95);

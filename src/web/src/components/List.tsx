@@ -27,6 +27,7 @@ export function List({
   );
 }
 
+/** Props of `ListRow`; only `title` and `href` are required. */
 export interface ListRowProps {
   title: string;
   /** The item page. The title link covers the whole row. */

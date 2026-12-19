@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** After a failed submit, moves focus to the first field the form marks as invalid. */
+/**
+ * Returns `formRef` for the form and `focusFirstInvalid` to call on a failed submit; focus moves
+ * after the render that sets `aria-invalid`, so the field is already marked.
+ */
 export function useInvalidFocus() {
   const formRef = useRef<HTMLFormElement>(null);
   const [requests, setRequests] = useState(0);

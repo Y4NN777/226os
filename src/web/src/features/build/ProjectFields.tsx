@@ -8,13 +8,16 @@ import { stageKey } from './present';
 import type { Project } from './queries';
 import { projectStages } from './routeSearch';
 
-/** The three optional project fields, shared by the create form and the owner edit form. */
 type FieldProps<T> = {
   value: T;
   onChange: (value: T) => void;
   error?: MessageKey | undefined;
 };
 
+/*
+ * StageField, LicenseField and CountryField are the three optional project fields, shared by the create form and
+ * the owner edit form.
+ */
 export function StageField({ value, onChange, error }: FieldProps<Project['stage']>) {
   const { t } = useI18n();
   return (

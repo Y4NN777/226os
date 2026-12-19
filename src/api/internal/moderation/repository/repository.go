@@ -18,23 +18,31 @@ import (
 
 const writeTimeout = 5 * time.Second
 
+// Beginner is a database handle that can start a transaction.
 type Beginner interface {
 	dbgen.DBTX
 	Begin(context.Context) (pgx.Tx, error)
 }
 
+// Repository applies moderation changes through dbgen queries.
 type Repository struct{ runner *platformdb.Runner }
 
+// New returns a Repository over db.
 func New(db Beginner) *Repository { return &Repository{runner: platformdb.NewRunner(db)} }
 
+// Hide hides the target and writes the audit row in the same transaction.
 func (r *Repository) Hide(ctx context.Context, kind, target, actor, reason, requestID string) error {
 	return r.change(ctx, kind, target, actor, reason, requestID, true)
 }
 
+// Restore reverses a hide and writes the audit row in the same transaction.
 func (r *Repository) Restore(ctx context.Context, kind, target, actor, reason, requestID string) error {
 	return r.change(ctx, kind, target, actor, reason, requestID, false)
 }
 
+// change locks the target row, checks it is in the state the action needs
+// (published to hide, removed to restore; active and hidden for relations),
+// then mutates it and audits it. A wrong state is ErrStateConflict.
 func (r *Repository) change(ctx context.Context, kind, target, actor, reason, requestID string, hide bool) error {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
@@ -82,6 +90,8 @@ func (r *Repository) change(ctx context.Context, kind, target, actor, reason, re
 	})
 }
 
+// ResolveReport locks the report, requires it to be received or triaged, then
+// sets the final status and audits the note. Otherwise it is ErrStateConflict.
 func (r *Repository) ResolveReport(ctx context.Context, report, actor, status, note, requestID string) (out domain.ErrorReport, err error) {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
@@ -124,6 +134,9 @@ func (r *Repository) ResolveReport(ctx context.Context, report, actor, status, n
 
 type mutation func(context.Context) error
 
+// targetOps locks the target of the given kind and returns its current state
+// with the matching hide or restore update. For an answer it first locks the
+// parent question. An unknown kind is ErrNotFound.
 func targetOps(ctx context.Context, q *dbgen.Queries, kind string, id pgtype.UUID, hide bool) (string, mutation, error) {
 	switch kind {
 	case "question":

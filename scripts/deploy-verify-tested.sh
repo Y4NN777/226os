@@ -11,7 +11,8 @@
 # signer workflow, repository, source ref and predicate type are pinned; then at least one verified attestation must
 # carry predicate.tree == <tree>. Anything else (no attestation, another tree, a gh error, unreadable output) exits 1
 # with an ::error:: line: fail closed, before the production approval is requested.
-# Env: ATTEST_REPO (default Y4NN777/226os), only for a fork's own pipeline.
+# Env: ATTEST_REPO (default Y4NN777/226os), only for a fork's own pipeline. Exit code 64 reports a usage error or an
+# invalid argument.
 set -euo pipefail
 
 predicate_type='https://226os.tech/attestations/tested-on-staging/v1'

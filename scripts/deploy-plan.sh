@@ -15,6 +15,7 @@
 #   EVENT_NAME, THIS_REPO; workflow_run: RUN_CONCLUSION, RUN_EVENT, RUN_BRANCH, RUN_REPO, RUN_SHA;
 #   push: PUSH_REF, PUSH_SHA; workflow_dispatch: DISPATCH_REF, DISPATCH_SHA, CONFIRM, EMERGENCY_REASON. Needs a checkout with origin/develop fetched (staging only).
 # Output (GITHUB_OUTPUT, or stdout when unset): proceed, reason, target, profile, sha, tree, emergency.
+# Exit codes: 0 planned or skipped (proceed says which); 2 refused (unexpected event, ref, SHA or input).
 set -euo pipefail
 
 die() { printf 'deploy-plan: REFUSED: %s\n' "$*" >&2; exit 2; }

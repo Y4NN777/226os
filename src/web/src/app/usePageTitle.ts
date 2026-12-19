@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 
-/** Keep WCAG 2.4.2 page titles synchronized with the localized visible page name. */
+/**
+ * Sets `document.title` to the localized page name followed by the product name, so each page
+ * has a title that describes it (WCAG 2.2 success criterion 2.4.2 Page Titled,
+ * https://www.w3.org/TR/WCAG22/#page-titled).
+ */
 export function usePageTitle(page: string) {
   useEffect(() => {
     document.title = `${page} · 226os`;

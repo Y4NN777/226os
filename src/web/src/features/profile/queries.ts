@@ -3,10 +3,12 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { meQueryKey } from '../settings/useMe';
 
+/** Contract shapes: a profile as others see it, a partial update, and the member's own profile. */
 export type PublicProfile = components['schemas']['PublicProfile'];
 export type ProfileUpdate = components['schemas']['ProfileUpdate'];
 export type MyProfile = components['schemas']['MyProfile'];
 
+/** Key root `profiles`, so it is dropped with the other private data on user change. */
 export const profileKeys = { detail: (username: string) => ['profiles', username] as const };
 
 /** A hidden, private or unknown profile (404) and a malformed name (422) all read as "not found". */
@@ -14,6 +16,7 @@ export function isProfileMissing(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 422);
 }
 
+/** A public profile by username; a network failure is retried once, API errors are not. */
 export function useProfile(username: string, enabled: boolean) {
   return useQuery({
     queryKey: profileKeys.detail(username),

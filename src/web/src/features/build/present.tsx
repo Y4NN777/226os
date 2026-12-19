@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
 import type { Project } from './queries';
 
+/** The message key for the open-needs count: none, one or many. */
 export function needsLabelKey(count: number) {
   if (count === 0) return 'build.needs.none' as const;
   return count === 1 ? ('build.needs.one' as const) : ('build.needs.many' as const);
@@ -21,6 +22,7 @@ const stageKeys = {
   maintained: 'build.stage.maintained',
 } as const satisfies Record<Project['stage'], MessageKey>;
 
+/** The message key naming a project stage. */
 export function stageKey(stage: Project['stage']) {
   return stageKeys[stage];
 }
@@ -30,6 +32,7 @@ export function PersonLink({ username, name }: { username: string; name: string 
   return <Link href={`/profils/${username}`}>{name}</Link>;
 }
 
+/** Formats an ISO timestamp as a medium date in UTC, so the day never shifts with the visitor's time zone. */
 export function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(iso),

@@ -6,6 +6,7 @@ import {
   type MessageKey,
 } from './messages';
 
+/** Values interpolated into a message's `{name}` placeholders. */
 export type Params = Record<string, string | number>;
 
 /** Message for `locale`, else the French one, else the key itself. */

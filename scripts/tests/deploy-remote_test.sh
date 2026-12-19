@@ -123,8 +123,8 @@ printf 'routes: v2\n' >"$app/deploy/traefik/dynamic.edge.yml"
 run "$deploy" staging-test https://staging.example.test
 grep -q 'up -d --wait --force-recreate traefik' "$log" && ok "a changed Traefik file recreates Traefik" || ko "no recreate after change ($(tr '\n' '|' <"$log"))"
 
-# --- findings of the security review -------------------------------------------------------------------------------
-# M3: the dump is encrypted to the recipients and the plaintext is gone; the evidence stays for migrate-up.
+# --- hardening: encrypted dump, server binding, registry token -------------------------------------------------------------------------------
+# The dump is encrypted to the recipients and the plaintext is gone; the evidence stays for migrate-up.
 run "$deploy" staging-test https://staging.example.test
 if [ "$rc" -eq 0 ] && grep -q "age -R $app/secrets/staging-test.recipients -o $dr/backups/staging-test-t.dump.age $dr/backups/staging-test-t.dump" "$log" &&
   [ -f "$dr/backups/staging-test-t.dump.age" ] && [ ! -e "$dr/backups/staging-test-t.dump" ] && [ -f "$dr/backups/staging-test-t.dump.evidence.txt" ]; then
@@ -143,13 +143,13 @@ run SMOKE_ATTEMPTS=1 "$deploy" staging-test https://staging.example.test
 [ "$rc" -eq 1 ] && grep -q 'migrations: APPLIED' <<<"$out" && grep -q 'stage: smoke' <<<"$out" && ok "a failed smoke reports that migrations were applied" || ko "smoke report (rc=$rc out=$out)"
 stub smoke.sh 'n=$(cat "$SMOKE_COUNT" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" >"$SMOKE_COUNT"; printf "smoke %s\n" "$*" >>"$CALLS"; [ "$n" -ge "${SMOKE_OK_AT:-1}" ]'
 
-# M2: a server is bound to the profile of its first deploy.
+# A server is bound to the profile of its first deploy.
 run "$deploy" staging-test https://staging.example.test
 [ "$(cat "$dr/state/profile")" = staging-test ] && ok "the first deploy records the profile in state/profile" || ko "profile state"
 KEEP_STATE=1 run "$deploy" production-live https://prod.example.test
 [ "$rc" -eq 2 ] && grep -q "bound to profile 'staging-test'" <<<"$out" && [ ! -s "$log" ] && ok "a server bound to staging-test refuses a production-live deploy before anything runs" || ko "profile binding (rc=$rc out=$out)"
 
-# M1: the registry token is read from stdin, used with a private DOCKER_CONFIG that is deleted before the deploy goes on.
+# The registry token is read from stdin, used with a private DOCKER_CONFIG that is deleted before the deploy goes on.
 : >"$tmp/token"
 rc=0
 : >"$log"
@@ -161,7 +161,7 @@ if [ "$rc" -eq 0 ] && [ "$(cat "$tmp/token")" = sekret-token ] && [ -n "$cfg" ] 
 else ko "registry login (rc=$rc cfg=$cfg out=$out)"; fi
 [ "$(grep -n 'docker login' "$log" | cut -d: -f1)" -lt "$(grep -n 'pull' "$log" | cut -d: -f1)" ] && ok "login happens before the pull" || ko "login order"
 
-# Review round 3: age is checked before anything runs; the failure report never claims a backup that is not encrypted;
+# The age tool is checked before anything runs; the failure report never claims a backup that is not encrypted;
 # leftover plaintext dumps are pruned, the evidence of the encrypted dump stays.
 run AGE_BIN=no-such-age-binary "$deploy" staging-test https://staging.example.test
 [ "$rc" -eq 2 ] && grep -q 'age is not installed' <<<"$out" && [ ! -s "$log" ] && ok "a missing age is refused before the pull, the backup or any change" || ko "age preflight (rc=$rc out=$out)"

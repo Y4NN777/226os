@@ -42,8 +42,9 @@ const ROW_TAGS = 3;
 
 /**
  * One dense project row (prototype `build.html`, `.list > .row`) on the shared ListRow: the
- * repository preview (monogram tile when there is none), title link, excerpt, technologies, a meta line, and the open-needs pill at the end. The
- * owner and origin-question links sit above the row link and keep their own names.
+ * repository preview (monogram tile when there is none), title link, excerpt, technologies, a meta
+ * line, and the open-needs pill at the end. The owner and origin-question links sit above the row
+ * link and keep their own names.
  */
 export function ProjectRow({
   project,
@@ -236,6 +237,10 @@ function Filters({
   );
 }
 
+/**
+ * The projects list with its filters and view (cards or list) kept in the URL. Reading is public; proposing a
+ * project needs a session.
+ */
 export function BuildPage() {
   const { t } = useI18n();
   const session = useSession();

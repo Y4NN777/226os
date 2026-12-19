@@ -1,3 +1,4 @@
+/** Body of GET /healthz. */
 export interface Health {
   status: 'ok';
 }
@@ -5,6 +6,9 @@ export interface Health {
 /**
  * GET /healthz is an infrastructure probe served outside /api/v1 and is not described in
  * api/openapi.yaml, so it has no generated type. The body is narrowed, never cast.
+ *
+ * @throws Error when the status is not 2xx or the body is not `{ "status": "ok" }`. This is not
+ * an ApiError: the probe does not go through the API client.
  */
 export async function fetchHealth(
   fetchImpl: typeof fetch = globalThis.fetch,

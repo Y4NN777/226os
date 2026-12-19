@@ -240,7 +240,7 @@ run
 reset
 
 # A Go regexp that differs from the OpenAPI pattern of the matching field is pointed at with both patterns side by side
-# (#94: the server accepted only 2-3 letter languages, the contract also fr-BF); an identical one stays quiet.
+# (the server accepted only 2-3 letter languages, the contract also fr-BF); an identical one stays quiet.
 reset
 REPO_DIR="$(scenario regexp 'api/openapi.yaml|oa.yaml|oa.yaml' 'src/api/internal/identity/service/profile.go||pattern.head.go.txt')"
 run
@@ -392,7 +392,7 @@ run
 grep -q "^Head commit: $(git -C "$tmp/repo" rev-parse HEAD)$" <<<"$out" && ok "without PR_HEAD_SHA (a local run) the Head commit is HEAD" || ko "local head ($out)"
 
 # ---------- the one review comment: the marker comment wins over a stale duplicate ----------
-# PRs #100-#102 had two bot Triage comments; the ledger must come from the marked one, never from a stale duplicate.
+# A pull request can end up with two bot Triage comments; the ledger must come from the marked one, never from a stale duplicate.
 reset
 REPO_DIR="$tmp/repo"
 add issue "{\"user\":{\"login\":\"$BOT\"},\"created_at\":\"2026-11-13T10:00:00Z\",\"updated_at\":\"2026-11-14T09:00:00Z\",\"body\":\"Triage: NONE | blast radius: x\\n<!-- 226os-ai-review -->\\n<details><summary>Review ledger</summary>\\n\\n\`\`\`json\\n{\\\"sha\\\":\\\"$first\\\",\\\"findings\\\":[{\\\"id\\\":\\\"marked\\\",\\\"status\\\":\\\"open\\\"}]}\\n\`\`\`\\n</details>\"}"
@@ -506,7 +506,7 @@ assert b["detail"] == "" and b["fix"] == "" and b["source"] == "review" and b["f
 EOF
 
 
-# H1 (independent review of #187): the deep review must cover every commit since its last PASS. When the previous ledger
+# The deep review must cover every commit since its last PASS. When the previous ledger
 # has no deep review PASS of its own sha (cancelled, NOT RUN or never run), the deep range is the whole pull request,
 # even when stage 1 reviews only the new commits; DEEP_DIFF_FILE gets that diff.
 deep_ledger() { # DEEP-JSON (or empty): the previous review comment, ledger sha = the first commit

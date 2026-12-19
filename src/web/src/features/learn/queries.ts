@@ -3,6 +3,7 @@ import { api, ApiError } from '../../api/http';
 import type { components, operations } from '../../api/schema';
 import type { LearnSearch } from './routeSearch';
 
+/** Wire types of the Learn API, re-exported from the generated schema. */
 export type ArticleSummary = components['schemas']['ArticleSummary'];
 export type Article = components['schemas']['Article'];
 export type SeriesSummary = components['schemas']['SeriesSummary'];
@@ -25,6 +26,7 @@ export function seriesFilters(search: LearnSearch): SeriesFilters {
   };
 }
 
+/** Article filters of a search: like `seriesFilters`, plus `q` and `type`; the `series` chip sends no type. */
 export function articleFilters(search: LearnSearch): ArticleFilters {
   return {
     ...(search.q ? { q: search.q } : {}),
@@ -41,6 +43,7 @@ export const learnKeys = {
   series: (id: string) => ['learn', 'series-detail', id] as const,
 };
 
+/** Retries a query once, and only when the request never reached the server (`NETWORK`). */
 function retryOnce(failures: number, error: unknown): boolean {
   return failures < 1 && error instanceof ApiError && error.code === 'NETWORK';
 }
@@ -61,6 +64,7 @@ export function useArticleList(filters: ArticleFilters, enabled = true) {
   });
 }
 
+/** Infinite, cursor-paged training series for the filters, with the same caching rules as `useArticleList`. Public. */
 export function useSeriesList(filters: SeriesFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: learnKeys.seriesList(filters),
@@ -76,6 +80,7 @@ export function useSeriesList(filters: SeriesFilters, enabled = true) {
   });
 }
 
+/** Loads one article. Public; a 404 surfaces as an `ApiError`. */
 export function useArticle(id: string) {
   return useQuery({
     queryKey: learnKeys.article(id),
@@ -87,6 +92,7 @@ export function useArticle(id: string) {
   });
 }
 
+/** Loads one training series with its lessons. Public. */
 export function useSeries(id: string) {
   return useQuery({
     queryKey: learnKeys.series(id),

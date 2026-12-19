@@ -6,6 +6,7 @@
 #          (which CI uses) is only a NOTE: ADR-0006 allows a newer or older local LTS above the floor.
 #   pnpm   exactly the `packageManager` version of package.json.
 #   Docker the docker CLI and the compose plugin must be present (a daemon is checked by the targets that use it).
+#   Also required: python3 (read package.json; used by the licence check and container verification) and git.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -13,6 +13,7 @@ import { useFailure } from './useFailure';
 import { useInvalidFocus } from './useInvalidFocus';
 import { checkEmail, errorStatus } from './validation';
 
+/** Asks for a reset mail; the outcome is the same whether or not the address has an account. */
 export function ForgotPasswordPage() {
   const { t } = useI18n();
   const [sent, setSent] = useState(false);

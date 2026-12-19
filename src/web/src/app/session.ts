@@ -9,12 +9,16 @@ import { useCallback } from 'react';
 import { api, ApiError } from '../api/http';
 import type { components } from '../api/schema';
 
+/** The body of GET /auth/session: the signed-in account, or none, plus the CSRF token. */
 export type SessionState = components['schemas']['SessionState'];
 
+/** Cache key of the session. Every other key must differ at index 0 so `forgetPrivateData` drops it. */
 export const sessionQueryKey = ['session'] as const;
 
-// Bumped whenever this tab changes the session itself (sign-in, sign-out, reset), so a
-// session read that started before cannot bring back the old token or the old user.
+/**
+ * Bumped whenever this tab changes the session itself (sign-in, sign-out, reset), so a
+ * session read that started before cannot bring back the old token or the old user.
+ */
 let sessionEpoch = 0;
 
 /** Marks a session change made by this tab: reads already in flight are now stale. */
@@ -42,6 +46,7 @@ export const sessionQuery = queryOptions({
   retry: false,
 });
 
+/** The cached session: fresh for 60 s, never retried; `data` is undefined until the first answer. */
 export function useSession() {
   return useQuery(sessionQuery);
 }
@@ -62,6 +67,7 @@ export function applySession(queryClient: QueryClient, state: SessionState) {
   queryClient.setQueryData(sessionQueryKey, state);
 }
 
+/** Stable callback form of `applySession` for components. */
 export function useApplySession() {
   const queryClient = useQueryClient();
   return useCallback(

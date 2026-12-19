@@ -35,8 +35,10 @@ import {
 import { ArticleRow, ProjectRow, QuestionRow, ResourceRow } from './rows';
 import './home.css';
 
+/** The search text is cut to this many characters (code points) before it is sent to the search page. */
 const SEARCH_MAX_LENGTH = 100;
 
+/** The slice of a TanStack query `LiveSection` needs. */
 interface LiveQuery<T> {
   data: { items: readonly T[] } | undefined;
   error: unknown;

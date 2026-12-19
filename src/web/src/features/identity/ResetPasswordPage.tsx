@@ -19,8 +19,10 @@ import { useInvalidFocus } from './useInvalidFocus';
 import { isRefusedToken, violationsByName } from './violations';
 import { checkNewPassword, checkToken, errorStatus } from './validation';
 
+/** `invalid` means the emailed token was refused: the form is replaced by a way to ask again. */
 type Phase = 'form' | 'done' | 'invalid';
 
+/** Sets a new password from the emailed token (fragment or pasted); every session ends on success. */
 export function ResetPasswordPage() {
   const { t } = useI18n();
   const queryClient = useQueryClient();

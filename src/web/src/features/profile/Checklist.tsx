@@ -33,6 +33,7 @@ import {
   type ChecklistItem,
 } from './validate';
 
+/** The inline form for one checklist item; saves with `useSaveProfileField`. */
 function ItemForm({ item, username }: { item: ChecklistItem; username: string }) {
   const { t, locale } = useI18n();
   const save = useSaveProfileField(username);

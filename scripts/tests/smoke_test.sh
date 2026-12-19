@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/smoke.sh with a fake curl and a fake compose wrapper: every check reports PASS or FAIL,
-# a failing check fails the run, a missing base URL is BLOCKED, and /readyz is never expected at the edge (B2).
+# a failing check fails the run, a missing base URL is BLOCKED, and /readyz is never expected at the edge.
 # Usage: scripts/tests/smoke_test.sh
 set -euo pipefail
 

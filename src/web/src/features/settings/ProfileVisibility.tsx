@@ -18,8 +18,10 @@ import { meQueryKey, useMe } from './useMe';
 
 type Visibility = components['schemas']['ProfileVisibility'];
 
+/** Visibility levels, most open first. */
 const options = ['public', 'members', 'private'] as const satisfies readonly Visibility[];
 
+/** Narrows a radio value to a contract visibility. */
 function isVisibility(value: string): value is Visibility {
   return (options as readonly string[]).includes(value);
 }

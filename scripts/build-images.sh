@@ -9,6 +9,8 @@
 # local store). The registry digest that G7 deploys by is assigned when the image is pushed to GHCR
 # (not done here: no push, no registry credentials).
 # Needs the Docker daemon and the pinned base images (pulled by digest on first build).
+# Env: REPORTS_DIR (default reports). Exit code: 1 when an image ID is not a sha256 digest, else the first failing
+# command's code.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

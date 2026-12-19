@@ -3,7 +3,7 @@
 #
 # Usage: scripts/deploy-conf.sh <staging | production> [file]      (file defaults to deploy/<target>.conf of this checkout)
 # Output (stdout, only when everything is valid): the four lines KEY=value, safe to append to $GITHUB_ENV.
-# Exit 2 (REFUSED, nothing on stdout) on anything else.
+# Exit 2 (REFUSED, nothing on stdout) on an invalid or missing file; exit 64 on a usage error.
 #
 # The file is data, never code: it is read line by line and never evaluated or sourced. Allowed lines: blank, a
 # `# comment`, and exactly one `KEY=value` for each of DEPLOY_HOST, DEPLOY_USER, PUBLIC_HOST, DEPLOY_KNOWN_HOSTS (the

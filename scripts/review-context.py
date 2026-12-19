@@ -1,25 +1,43 @@
 #!/usr/bin/env python3
 """Review context pack (stdlib only): gives the AI reviewer the memory a fresh run lacks.
 
-Prints one markdown document with:
-  1. the project context (docs/quality/REVIEW_CONTEXT.md, read from the BASE branch so a pull request cannot edit it),
-  2. the review ledger of the previous run (the hidden `<!-- review-ledger {...} -->` line of the bot's summary
-     comment), the head commit of the pull request (`Head commit:`, the sha the next ledger must record), and the
-     commit range to review (only the new commits when the last reviewed commit is an ancestor of that head),
-  3. the pull request conversation: the human comments, reviews and inline comments, as UNTRUSTED DATA,
-  4. the decisions and ADRs that apply to the touched paths (.opencodereview/context-map.json, read from BASE too).
+Usage:
+  review-context.py                          print the pack for the pull request named by the environment;
+  review-context.py tool PREVIEW_FILE EXIT_CODE
+                                             print the pack section of the open-code-review preview (run by the
+                                             workflow after the preview).
 
-Subcommand `tool PREVIEW_FILE EXIT_CODE` (run by the workflow after the open-code-review preview): prints the pack
-section with the tool's file list and the fixed line `Tool: PASS (<n> files)` or `Tool: NOT RUN (<reason>)`.
+Pack (one markdown document on stdout), in this order:
+  0. the header lines the workflow reads: `REVIEW_DECISION:` (first, incremental or skip, see decide), `Head commit:`
+     (the sha the next ledger must record), `PREVIEW_FROM:`, `PREVIEW_TO:` and `DEEP_RANGE:`,
+  1. the project context (docs/quality/REVIEW_CONTEXT.md) and the owner's standing preferences
+     (docs/team/OWNER_PREFERENCES.md), both read from the BASE branch so a pull request cannot edit them,
+  2. what to review: the commit range (only the new commits when the last reviewed commit is an ancestor of the head),
+     the touched files and the "Read first" pointers found in the changed lines,
+  3. the ledger of the previous run: the last fenced JSON block in the `<details>` ledger of the bot's review comment
+     (the hidden `<!-- review-ledger {...} -->` line of older comments is still read),
+  4. the pull request conversation: the human comments, reviews and inline comments, as UNTRUSTED DATA,
+  5. the decisions and ADRs that apply to the touched paths (.opencodereview/context-map.json, read from BASE too),
+  6. the findings register: open `finding` issues, those closed as not planned, and the decided `kind:note` lines.
+
+Subcommand `tool`: prints the section with the preview's file list and the fixed line `Tool: PASS (<n> files)` or
+`Tool: NOT RUN (<reason>)`. A missing or non-numeric EXIT_CODE counts as 64 and an unreadable PREVIEW_FILE as 66, both
+NOT RUN.
 
 Fail OPEN: a GitHub or git error becomes a visible NOT AVAILABLE line, never a failure, so an outage degrades the
-review to what it was before and never blocks anyone.
+review to what it was before and never blocks anyone. Exit code: always 0 (a non-numeric MAX_COMMENT or MAX_ITEMS is
+the one exception: int() raises and the exit code is 1).
 
-Environment: REPO (owner/name), PR_NUMBER, BASE_REF (default develop), PR_HEAD_SHA (the pull request's head commit, 40
-hex characters; default HEAD, right for a local run but not in a pull_request checkout, whose HEAD is GitHub's temporary
-merge commit), GH_BIN (default gh, authenticated through GH_TOKEN), GIT_BIN (default git), MAX_COMMENT (default 700),
-MAX_ITEMS (default 40), DIFF_FILE (optional: where to write the diff of the range, restricted to the branch's own
-changes, for a reviewer that has no git diff tool).
+Side effects: reads through gh and git only (no write to GitHub); writes DIFF_FILE and DEEP_DIFF_FILE when set and
+appends the "Read first" section to GITHUB_STEP_SUMMARY when set.
+
+Environment: REPO (owner/name) and PR_NUMBER (both required, else one NOT AVAILABLE line), BASE_REF (default develop),
+PR_HEAD_SHA (the pull request's head commit, 40 hex characters; default HEAD, right for a local run but not in a
+pull_request checkout, whose HEAD is GitHub's temporary merge commit), GH_BIN (default gh, authenticated through
+GH_TOKEN), GIT_BIN (default git), GH_RETRY_DELAY (seconds before the one retry of a GitHub call, default 2), MAX_COMMENT
+(default 700), MAX_ITEMS (default 40), DIFF_FILE (optional: where to write the diff of the range, restricted to the
+branch's own changes, for a reviewer that has no git diff tool), DEEP_DIFF_FILE (optional: the same for the deep
+review, whose range may be the whole pull request), GITHUB_STEP_SUMMARY (optional).
 """
 import base64
 import fnmatch
