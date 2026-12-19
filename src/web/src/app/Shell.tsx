@@ -34,7 +34,7 @@ import {
   MenuIcon,
   PanelLeftIcon,
   MoonIcon,
-  PlusIcon,
+  LightbulbIcon,
   SettingsIcon,
   SunIcon,
   UserIcon,
@@ -214,7 +214,7 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
 }
 
 /**
- * « Poser une question » for members (prototype `.header-create`): the solve page opens its ask
+ * « Trouver une solution » for members (prototype `.header-create`): the solve page opens its ask
  * view on `#ask`. Below 1024px only the plus icon shows; the label stays the accessible name.
  */
 function AskButton() {
@@ -227,7 +227,7 @@ function AskButton() {
       href="/solve#ask"
       variant="primary"
       className="shell-ask"
-      icon={<Icon icon={PlusIcon} size="md" />}
+      icon={<Icon icon={LightbulbIcon} size="md" />}
     >
       <span className="shell-ask-label">{t('shell.ask')}</span>
     </Button>

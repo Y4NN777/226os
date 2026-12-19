@@ -1,5 +1,6 @@
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -103,7 +104,7 @@ export function QuestionForm({
   failureNotice,
   initialLink,
   isUnchanged,
-  assistant,
+  solutions,
 }: {
   mode: 'create' | 'edit';
   initial: QuestionInitial;
@@ -115,8 +116,8 @@ export function QuestionForm({
   initialLink?: LinkDraft | undefined;
   /** When it says the draft equals the saved question, Save stays disabled (edit only). */
   isUnchanged?: (draft: Pick<QuestionDraft, 'title' | 'body_md' | 'tags'>) => boolean;
-  /** Rendered under the form with the current draft title and body (close content, assistant). */
-  assistant?: (draft: { title: string; body: string }) => ReactNode;
+  /** Rendered under the title with the current draft: what may already solve the problem. */
+  solutions?: (draft: { title: string; body: string }) => ReactNode;
 }) {
   const { t } = useI18n();
   const { failure, report, clear } = useFailure();
@@ -186,6 +187,7 @@ export function QuestionForm({
               return (
                 <TextInput
                   label={t('solve.form.title')}
+                  {...(mode === 'create' ? { placeholder: t('solve.form.title.placeholder') } : {})}
                   value={field.state.value}
                   htmlName={field.name}
                   onBlur={field.handleBlur}
@@ -198,6 +200,21 @@ export function QuestionForm({
               );
             }}
           </form.Field>
+          {solutions ? (
+            <>
+              <form.Subscribe
+                selector={(state) => ({ title: state.values.title, body: state.values.body })}
+              >
+                {(draft) => solutions(draft)}
+              </form.Subscribe>
+              <div className="solve-stuck">
+                <Heading level={2}>{t('solve.ask.stuck')}</Heading>
+                <Text as="p" type="supporting">
+                  {t('solve.ask.stuck.hint')}
+                </Text>
+              </div>
+            </>
+          ) : null}
           <form.Field
             name="body"
             validators={{
@@ -338,18 +355,5 @@ export function QuestionForm({
     </VStack>
   );
 
-  if (!assistant) return <div className="ui-panel solve-card">{content}</div>;
-  return (
-    <div className="solve-ask-layout">
-      <div className="ui-panel solve-card">{content}</div>
-      {/* Beside the form: content that may already answer, and the assistant. */}
-      <div className="ui-columns-aside solve-ask-aside">
-        <form.Subscribe
-          selector={(state) => ({ title: state.values.title, body: state.values.body })}
-        >
-          {(draft) => assistant(draft)}
-        </form.Subscribe>
-      </div>
-    </div>
-  );
+  return <div className="ui-panel solve-card">{content}</div>;
 }

@@ -580,6 +580,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 - [x] Member home: one composer (search or assistant), the member's questions, questions they can help with, then content by country and skill. Without a profile, the latest.
 - [x] Ask: close content and suggested tags while writing, code written in the text only (the separate snippet fields are gone; stored snippets still show). An empty search offers to ask, with the title filled in.
 - [x] Question page: a way on (« À lire aussi ») and a link to copy.
+- [x] « Trouver une solution » replaces « Poser une question » as the main action (owner, 2026-12-19): the published answers and the assistant come right after the title, publishing comes last.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 

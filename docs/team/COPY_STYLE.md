@@ -43,6 +43,7 @@ The test of every string: would a francophone developer write it like this in a 
 | Apprendre, Connect, Résoudre, Découvrir, Construire | Learn, Connect, Solve, Discover, Build | Pillar names, used in nav and titles only. Connect stays in English (proper noun). |
 | fiche | listing | An entry in the Discover catalogue. Replaces « API ou outil » as a content kind. |
 | catalogue | catalogue | The set of fiches. |
+| Trouver une solution | Find a solution | The main action (owner, 2026-12-19): describe a problem, see what already answers it, then publish. « Poser une question » stays for asking about one article. |
 | question, réponse, réponse acceptée | question, answer, accepted answer | Question states: « Sans réponse », « Avec réponse », « Résolue ». |
 | étiquette | tag | For questions and articles. Replaces « mot-clé ». |
 | article, tutoriel, formation, leçon | article, tutorial, course, lesson | A formation is a series. Replaces « série » and « parcours ». |

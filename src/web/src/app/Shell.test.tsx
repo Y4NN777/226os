@@ -220,26 +220,26 @@ describe('Shell', () => {
     expect(await screen.findByRole('link', { name: 'Créer un compte' })).toBeInTheDocument();
   });
 
-  it('offers « Poser une question » in the top bar to a signed-in member', async () => {
+  it('offers « Trouver une solution » in the top bar to a signed-in member', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /auth/session': () => jsonResponse(memberSession) });
     await renderApp('/parametres');
     await screen.findByRole('button', { name: /Awa Traoré/ });
     const ask = within(topBar()).getByRole('link', {
-      name: 'Poser une question',
+      name: 'Trouver une solution',
     });
     // The solve page opens its ask view on this fragment.
     expect(ask).toHaveAttribute('href', '/solve#ask');
     expect(ask.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('does not offer « Poser une question » to a visitor', async () => {
+  it('does not offer « Trouver une solution » to a visitor', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/parametres');
     await screen.findByRole('link', { name: 'Se connecter' });
     expect(
-      within(topBar()).queryByRole('link', { name: 'Poser une question' }),
+      within(topBar()).queryByRole('link', { name: 'Trouver une solution' }),
     ).not.toBeInTheDocument();
   });
 

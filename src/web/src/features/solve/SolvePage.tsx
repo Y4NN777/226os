@@ -9,7 +9,7 @@ import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { PlusIcon } from '../../components/icons';
+import { LightbulbIcon } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
@@ -189,7 +189,7 @@ function AskView({
         onSubmit={submit}
         onCancel={onClose}
         initialLink={link}
-        assistant={(draft) => (
+        solutions={(draft) => (
           <>
             <NearContent text={draft.title} title={t('solve.near.writing')} />
             <AskAssistant
@@ -215,7 +215,7 @@ export function SolvePage() {
   );
   const [fromLink, setFromLink] = useState(false);
   const firstHash = useRef<string | undefined>(hash);
-  // « Poser une question » links to /solve#ask: it must also work from the list itself.
+  // « Trouver une solution » links to /solve#ask: it must also work from the list itself.
   useEffect(() => {
     if (hash === 'ask' && hash !== firstHash.current) {
       setAsking(true);
@@ -253,7 +253,7 @@ export function SolvePage() {
     <Button
       variant="primary"
       label={t('solve.ask')}
-      icon={<Icon icon={PlusIcon} />}
+      icon={<Icon icon={LightbulbIcon} />}
       onClick={() => {
         setAsking(true);
       }}

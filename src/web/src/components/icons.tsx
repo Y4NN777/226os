@@ -223,3 +223,8 @@ export const ListIcon = stroke(<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01
 export const BracesIcon = stroke(
   <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />,
 );
+
+/** « Trouver une solution ». */
+export const LightbulbIcon = stroke(
+  <path d="M9 18h6M10 21.5h4M12 2.5a6.500 6.500 0 0 0-3.900 11.700c.6.5.9 1.200.9 1.900V18h6v-1.900c0-.7.3-1.400.9-1.900A6.500 6.500 0 0 0 12 2.500z" />,
+);

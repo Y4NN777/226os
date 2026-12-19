@@ -119,9 +119,9 @@ describe('SolvePage list', () => {
     member({ 'GET /questions': () => page([question()]) });
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Poser une question' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Trouver une solution' })).toHaveFocus();
     expect(screen.queryByRole('region', { name: 'Questions' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Questions' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('SolvePage list', () => {
 
     await act(() => router.navigate({ to: '/solve', hash: 'ask' }));
 
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Poser une question' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Trouver une solution' });
     expect(heading).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole('textbox', { name: /Titre/ })).toHaveFocus();
@@ -277,7 +277,7 @@ describe('SolvePage pre-filled link', () => {
     member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve?link=question:not-a-uuid');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     expect(screen.queryByRole('textbox', { name: /Identifiant/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ajouter le lien/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Retirer le lien/ })).not.toBeInTheDocument();
@@ -304,11 +304,11 @@ describe('SolvePage ask flow', () => {
     await renderApp('/solve');
     const link = await screen.findByRole('link', { name: 'Se connecter pour poser une question' });
     expect(link).toHaveAttribute('href', '/connexion?next=%2Fsolve');
-    expect(screen.queryByRole('button', { name: 'Poser une question' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trouver une solution' })).not.toBeInTheDocument();
   });
 
   async function fillAndOpen(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Voici le contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'Go, webhook');
@@ -471,7 +471,7 @@ describe('SolvePage ask flow', () => {
     });
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'a, b, c, d, e, f');
@@ -491,7 +491,7 @@ describe('SolvePage ask flow', () => {
     const fetchMock = member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Un titre valable');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
     await user.click(screen.getByRole('button', { name: 'Publier la question' }));
@@ -518,7 +518,7 @@ describe('SolvePage ask flow', () => {
     member({ 'GET /questions': () => page([]) });
     await renderApp('/solve');
     expect(await screen.findByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Ask a question' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Find a solution' })).toBeInTheDocument();
   });
 });
 
@@ -528,7 +528,7 @@ describe('SolvePage and the assistant', () => {
     const fetchMock = member({ 'GET /questions': () => page([]) });
     const user = userEvent.setup({ delay: null });
     await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Signature refusée');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Le HMAC change.');
     await user.click(screen.getByRole('button', { name: /^Demander à l’assistant/ }));
@@ -550,7 +550,7 @@ describe('SolvePage and the assistant', () => {
     });
     const user = userEvent.setup({ delay: null });
     const { router } = await renderApp('/solve');
-    await user.click(await screen.findByRole('button', { name: 'Poser une question' }));
+    await user.click(await screen.findByRole('button', { name: 'Trouver une solution' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Comment signer un webhook ?');
     await user.type(screen.getByRole('textbox', { name: 'Votre question' }), 'Contexte.');
     await fillTags(screen.getByRole('combobox', { name: /Étiquettes/ }), 'go');
