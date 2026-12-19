@@ -431,3 +431,88 @@ func TestFreeSeriesContentScript(t *testing.T) {
 		}
 	}
 }
+
+// scripts/content/starting-content.sql on a migrated database: signed by the team account only, real sources with a
+// licence and a date in the catalogue, every field of work of the home served, and a second run changes nothing, not
+// even what was edited or removed since.
+func TestStartingContentScript(t *testing.T) {
+	ctx := t.Context()
+	s := newS2Stack(ctx, t, nil)
+	sqlText, err := os.ReadFile(filepath.Join(repoRoot(t), "scripts", "content", "starting-content.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(owner string) error {
+		conn, err := s.pool.Acquire(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Release()
+		if _, err := conn.Exec(ctx, `SELECT set_config('content.owner_username', $1, false)`, owner); err != nil {
+			t.Fatal(err)
+		}
+		_, err = conn.Exec(ctx, string(sqlText))
+		return err
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := s.conn.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	s.signIn(t, "equipe-os", true, 49)
+	for _, owner := range []string{"", "nobody-here", "equipe-os"} { // the last one is not shown as the team
+		if err := run(owner); err == nil {
+			t.Fatalf("owner %q accepted", owner)
+		}
+	}
+	exec(`UPDATE profiles SET display_name = 'Équipe Open Stack' WHERE username = 'equipe-os'`)
+	// A question that is already there under the same title, as the demo seed has it, is not asked twice.
+	exec(`INSERT INTO questions (author_id, title, body_md, language) SELECT user_id, 'Un webhook peut-il arriver dans le désordre ?', 'x', 'fr' FROM profiles WHERE username = 'equipe-os'`)
+	if err := run("equipe-os"); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	const team = `(SELECT user_id FROM profiles WHERE username = 'equipe-os')`
+	check := func(name, query string, want int) {
+		t.Helper()
+		if got := scalarInt(ctx, t, s.conn, query); got != want {
+			t.Errorf("%s: %d, want %d", name, got, want)
+		}
+	}
+	counts := func() {
+		t.Helper()
+		check("entries", `SELECT count(*) FROM resources WHERE provenance = 'live' AND summary_language = 'fr' AND created_by = `+team, 12)
+		check("articles", `SELECT count(*) FROM learn_articles WHERE provenance = 'live' AND language = 'fr' AND author_id = `+team, 6)
+		check("questions", `SELECT count(*) FROM questions WHERE language = 'fr' AND author_id = `+team, 11)
+		check("answers", `SELECT count(*) FROM answers WHERE language = 'fr' AND author_id = `+team, 10)
+		check("links", `SELECT count(*) FROM content_relations WHERE created_by = `+team, 7)
+	}
+	counts()
+	check("answer counters", `SELECT count(*) FROM questions q WHERE q.answer_count <> (SELECT count(*) FROM answers a WHERE a.question_id = q.id)`, 0)
+	check("entries with a dated source and a licence", `SELECT count(*) FROM resources r JOIN resource_sources s ON s.id = r.verified_source_id
+	  WHERE r.verification_status = 'verified' AND r.verified_at = s.checked_at AND s.url LIKE 'https://github.com/%' AND r.version_note LIKE 'Licence %'
+	  AND EXISTS (SELECT 1 FROM resource_sources l WHERE l.resource_id = r.id AND l.title = r.version_note AND l.checked_at IS NOT NULL)`, 12)
+	check("items without a subject", `SELECT (SELECT count(*) FROM resources r WHERE r.created_by = `+team+` AND NOT EXISTS (SELECT 1 FROM resource_tags x WHERE x.resource_id = r.id))
+	  + (SELECT count(*) FROM learn_articles a WHERE a.author_id = `+team+` AND NOT EXISTS (SELECT 1 FROM learn_article_tags x WHERE x.article_id = a.id))
+	  + (SELECT count(*) FROM questions q WHERE q.author_id = `+team+` AND q.body_md <> 'x' AND NOT EXISTS (SELECT 1 FROM question_tags x WHERE x.question_id = q.id))`, 0)
+	check("fields of work without a question", `SELECT count(*) FROM unnest(ARRAY['ia', 'data', 'blockchain', 'webhooks', 'mobile', 'embarque', 'securite', 'infra']) AS f(slug)
+	  WHERE NOT EXISTS (SELECT 1 FROM question_tags x JOIN tags t ON t.id = x.tag_id WHERE t.slug = f.slug)`, 0)
+	check("words the site does not use, or its internal name", `SELECT count(*) FROM (SELECT title || summary || body_md AS words FROM learn_articles
+	  UNION ALL SELECT title || body_md FROM questions UNION ALL SELECT body_md FROM answers UNION ALL SELECT name || summary FROM resources) w
+	  WHERE words ~* '\m(leçon|lecon|formation|atelier)s?\M|226os'`, 0)
+	for _, path := range []string{"/api/v1/resources/01900000-0000-7000-8226-000000020001", "/api/v1/learn/articles/01900000-0000-7000-8226-000000030001"} {
+		if rec := s.do(t, http.MethodGet, path, "", nil); rec.Code != http.StatusOK {
+			t.Errorf("GET %s = %d: %s", path, rec.Code, rec.Body.String())
+		}
+	}
+
+	exec(`UPDATE learn_articles SET title = 'Corrigé' WHERE id = '01900000-0000-7000-8226-000000030002'`)
+	exec(`UPDATE questions SET status = 'removed', removed_at = now() WHERE id = '01900000-0000-7000-8226-000000040007'`)
+	exec(`DELETE FROM resource_tags WHERE resource_id = '01900000-0000-7000-8226-000000020003'`)
+	if err := run("equipe-os"); err != nil {
+		t.Fatalf("second run: %v", err)
+	}
+	counts()
+	check("what changed since the first run is kept", `SELECT (SELECT count(*) FROM learn_articles WHERE title = 'Corrigé')
+	  + (SELECT count(*) FROM questions WHERE status = 'removed' AND author_id = `+team+`) + (SELECT count(*) FROM resource_tags WHERE resource_id = '01900000-0000-7000-8226-000000020003')`, 2)
+}
