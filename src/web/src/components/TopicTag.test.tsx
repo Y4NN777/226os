@@ -61,6 +61,15 @@ describe('TopicTag', () => {
     ).toBe('#b23a2c');
   });
 
+  it('carries the AGENTS.md mark on the agents subject, in the colour of the text', () => {
+    setLanguages(['fr-FR']);
+    const { container } = renderWithProviders(<TopicTag id="agents" />);
+    expect(screen.getByText('Agents IA')).toBeInTheDocument();
+    const path = container.querySelector('svg path');
+    expect(path).toHaveAttribute('stroke', 'currentColor');
+    expect(path).toHaveAttribute('fill', 'none');
+  });
+
   it('guesses nothing about an unknown identifier', () => {
     setLanguages(['fr-FR']);
     const { container } = renderWithProviders(<TopicTag id="kalimba-x" />);
