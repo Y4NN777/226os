@@ -358,8 +358,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 21 {
-		t.Errorf("found %d uuid id columns, want 21", n)
+	if n != 23 {
+		t.Errorf("found %d uuid id columns, want 23", n)
 	}
 
 	var version int
