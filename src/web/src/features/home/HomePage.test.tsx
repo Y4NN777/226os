@@ -119,23 +119,20 @@ function section(name: string) {
 }
 
 describe('HomePage', () => {
-  it('greets the member and lists the sections in pillar order (FR)', async () => {
+  it('greets the member and lists the latest content when it knows nothing about them (FR)', async () => {
     setLanguages(['fr-FR']);
     signedIn(() => jsonResponse(page));
     await renderApp('/');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bonjour, Awa Traoré' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^Bonjour Awa Traoré. Sur quoi bloquez-vous/,
+      }),
     ).toBeInTheDocument();
     const names = screen
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
-    expect(names).toEqual([
-      'Apprendre',
-      'Connect',
-      'Dernières questions',
-      'API et outils',
-      'Projets',
-    ]);
+    expect(names).toEqual(['Dernières questions', 'À lire', 'API et outils', 'Projets']);
   });
 
   it('greets in English too', async () => {
@@ -143,19 +140,22 @@ describe('HomePage', () => {
     signedIn(() => jsonResponse(page));
     await renderApp('/');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Hello, Awa Traoré' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^Hello Awa Traoré. What are you stuck on/,
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Latest questions' })).toBeVisible();
-    expect(screen.getByRole('searchbox', { name: 'Search 226os' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Question, error or code' })).toBeVisible();
   });
 
   it('shows live articles, questions and projects with links, and no demo content', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = signedIn(() => jsonResponse(page));
     await renderApp('/');
-    await screen.findByRole('region', { name: 'Apprendre' });
+    await screen.findByRole('region', { name: 'À lire' });
     expect(
-      await within(section('Apprendre')).findByRole('link', {
+      await within(section('À lire')).findByRole('link', {
         name: 'Recevoir un webhook sans doublon',
       }),
     ).toHaveAttribute('href', '/apprendre/articles/a1000000-0000-4000-8000-000000000001');
@@ -168,9 +168,6 @@ describe('HomePage', () => {
       await within(section('Projets')).findByRole('link', { name: 'momo-sdk' }),
     ).toHaveAttribute('href', '/build/c1000000-0000-4000-8000-000000000001');
     expect(screen.queryByText('Démo')).not.toBeInTheDocument();
-    expect(
-      within(section('Connect')).getByRole('link', { name: 'Parcourir l’annuaire' }),
-    ).toHaveAttribute('href', '/connect');
     for (const key of ['GET /learn/articles', 'GET /questions', 'GET /projects']) {
       const [request] = callsTo(fetchMock, key);
       expect(new URL(request?.url ?? '').searchParams.get('limit')).toBe('4');
@@ -178,7 +175,7 @@ describe('HomePage', () => {
   });
 
   it.each([
-    ['Apprendre', 'articles', 'Aucun article.'],
+    ['À lire', 'articles', 'Aucun article.'],
     ['Dernières questions', 'questions', 'Aucune question.'],
     ['Projets', 'projects', 'Aucun projet.'],
   ] as const)('says so when %s is empty', async (name, key, text) => {
@@ -217,7 +214,7 @@ describe('HomePage', () => {
     setLanguages(['fr-FR']);
     signedIn(() => jsonResponse(page));
     await renderApp('/');
-    const learn = within(await screen.findByRole('region', { name: 'Apprendre' }));
+    const learn = within(await screen.findByRole('region', { name: 'À lire' }));
     await learn.findByRole('link', { name: 'Recevoir un webhook sans doublon' });
     expect(learn.getByText('Tutoriel')).toBeVisible();
     expect(learn.getByText('Intermédiaire')).toBeVisible();
@@ -313,33 +310,103 @@ describe('HomePage', () => {
     expect(within(region).getAllByRole('status')[0]).toHaveTextContent('Chargement…');
   });
 
-  it('searches with a trimmed, capped query and ignores an empty one', async () => {
+  it('searches what was typed, trimmed and capped at 100 characters', async () => {
     setLanguages(['fr-FR']);
     signedIn(() => jsonResponse(page));
     const { router } = await renderApp('/');
-    const field = await screen.findByRole('searchbox', { name: 'Rechercher dans 226os' });
-    await userEvent.setup({ delay: null }).type(field, '   {Enter}');
-    expect(router.state.location.pathname).toBe('/');
-    await userEvent.setup({ delay: null }).type(field, '  go api  {Enter}');
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/recherche');
-    });
-    expect(router.state.location.search).toEqual({ q: 'go api' });
-  });
-
-  it('caps the query at 100 characters', async () => {
-    setLanguages(['fr-FR']);
-    signedIn(() => jsonResponse(page));
-    const { router } = await renderApp('/');
-    const field = await screen.findByRole('searchbox', { name: 'Rechercher dans 226os' });
-    await userEvent.setup({ delay: null }).click(field);
-    await userEvent.setup({ delay: null }).paste('a'.repeat(120));
-    await userEvent
-      .setup({ delay: null })
-      .click(screen.getByRole('button', { name: 'Rechercher' }));
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole('textbox', { name: 'Question, erreur ou code' }));
+    await user.paste(`  ${'a'.repeat(120)}`);
+    await user.click(screen.getByRole('button', { name: 'Rechercher' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/recherche');
     });
     expect(router.state.location.search).toEqual({ q: 'a'.repeat(100) });
+  });
+
+  it('takes the question to the assistant with Enter, without sending it', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = signedIn(() => jsonResponse(page));
+    await renderApp('/');
+    const user = userEvent.setup({ delay: null });
+    const field = await screen.findByRole('textbox', { name: 'Question, erreur ou code' });
+    await user.type(field, 'Erreur 401{Shift>}{Enter}{/Shift}au webhook{Enter}');
+    const dock = within(await screen.findByRole('complementary', { name: 'Assistant' }));
+    expect(await dock.findByRole('textbox', { name: 'Votre message' })).toHaveValue(
+      'Erreur 401\nau webhook',
+    );
+    expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
+  });
+});
+
+describe('HomePage for a member with a profile', () => {
+  const [open] = questions.items;
+  const byMe = { ...open, id: 'b1000000-0000-4000-8000-0000000000m1', title: 'Ma question' };
+  const solved = { ...open, id: 'b2', title: 'Déjà résolue', state: 'resolved' };
+  const mineToo = { ...open, id: 'b3', title: 'De moi', author: { ...author, username: 'awa' } };
+
+  function withProfile(projectsFor: (skill: string | null) => unknown) {
+    return mockApi({
+      'GET /auth/session': () => jsonResponse(memberSession),
+      'GET /me': () =>
+        jsonResponse({
+          account: memberSession.user,
+          profile: {
+            username: 'awa',
+            display_name: 'Awa Traoré',
+            intent: null,
+            skills: ['go', 'webhooks'],
+            country: 'SN',
+            languages: [],
+            github: null,
+            bio: null,
+            open_to_collab: false,
+            field_visibility: {},
+            profile_visibility: 'public',
+            checklist_missing: [],
+          },
+        }),
+      'GET /resources': () => jsonResponse(page),
+      'GET /learn/articles': () => jsonResponse(articles),
+      'GET /projects': (request) =>
+        jsonResponse(projectsFor(new URL(request.url).searchParams.get('skill'))),
+      'GET /questions': (request) => {
+        const query = new URL(request.url).searchParams;
+        if (query.get('author') === 'awa')
+          return jsonResponse({ items: [byMe], next_cursor: null });
+        // The same question under two subjects, a solved one and one of the member's own.
+        return jsonResponse({ items: [open, solved, mineToo], next_cursor: null });
+      },
+    });
+  }
+
+  it('shows their questions, where they can help, their country and their skill', async () => {
+    setLanguages(['fr-FR']);
+    const fetchMock = withProfile(() => projects);
+    await renderApp('/');
+    const help = within(await screen.findByRole('region', { name: 'Vous pouvez aider' }));
+    expect(help.getAllByRole('listitem').length).toBeGreaterThan(0);
+    expect(help.getAllByRole('link', { name: open?.title ?? '' })).toHaveLength(1);
+    expect(help.queryByText('Déjà résolue')).not.toBeInTheDocument();
+    expect(help.queryByText('De moi')).not.toBeInTheDocument();
+    expect(
+      await within(section('Vos questions')).findByRole('link', { name: 'Ma question' }),
+    ).toBeVisible();
+    expect(section('API disponibles au Sénégal')).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Projets qui cherchent go' })).toBeVisible();
+    const tags = callsTo(fetchMock, 'GET /questions').map((request) =>
+      new URL(request.url).searchParams.get('tag'),
+    );
+    expect(tags).toEqual(expect.arrayContaining(['go', 'webhooks']));
+    const [resources] = callsTo(fetchMock, 'GET /resources');
+    expect(new URL(resources?.url ?? '').searchParams.get('country')).toBe('SN');
+  });
+
+  it('falls back to every project when none needs their skill', async () => {
+    setLanguages(['fr-FR']);
+    withProfile((skill) => (skill ? { items: [], next_cursor: null } : projects));
+    await renderApp('/');
+    const region = await screen.findByRole('region', { name: 'Projets' });
+    expect(await within(region).findByRole('link', { name: 'momo-sdk' })).toBeVisible();
   });
 });

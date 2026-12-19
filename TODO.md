@@ -577,6 +577,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
 
 - [x] Search finds content by its tag (`Tagged*` queries, after the full-text hits; never for the assistant's retrieval).
 - [x] The assistant is a panel beside the page: opened from the top bar, a search, the ask form or a code block, with the public page being read. The Google notice stays above every send, and nothing is sent by itself.
+- [x] Member home: one composer (search or assistant), the member's questions, questions they can help with, then content by country and skill. Without a profile, the latest.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
