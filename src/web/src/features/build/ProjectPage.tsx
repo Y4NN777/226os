@@ -5,12 +5,13 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
-import { useParams } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
@@ -28,6 +29,8 @@ import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagList } from '../../components/Tag';
 import { useI18n } from '../../i18n/I18nProvider';
+import { Channels } from '../collab/Channels';
+import { Team } from '../collab/Team';
 import { relatedPath } from '../related';
 import type { MessageKey } from '../../i18n/messages';
 import { FailureNotice } from '../identity/notices';
@@ -40,6 +43,7 @@ import { Needs } from './Needs';
 import { DateText, needsKind, needsLabelKey, PersonLink, stageKey } from './present';
 import { ProjectThumb } from './ProjectThumb';
 import { CountryField, LicenseField, StageField } from './ProjectFields';
+import { projectTabs } from './routeSearch';
 import { useProject, useUpdateProject, type Project, type ProjectUpdate } from './queries';
 import { checkDescription, checkLicense, checkTechnologies, parseTags } from './validate';
 
@@ -330,9 +334,39 @@ function Maintainer({ owner }: { owner: Project['owner'] }) {
   );
 }
 
+const tabKey = {
+  about: 'collab.tab.about',
+  channels: 'collab.tab.channels',
+  team: 'collab.tab.team',
+} as const satisfies Record<string, MessageKey>;
+
+/** The pages of a project, as links: each has its own address (`?tab=`). */
+function ProjectTabs({ projectId, current }: { projectId: string; current: keyof typeof tabKey }) {
+  const { t } = useI18n();
+  return (
+    <TabList
+      aria-label={t('collab.tabs')}
+      value={current}
+      hasDivider
+      size="lg"
+      onChange={() => undefined}
+    >
+      {(['about', ...projectTabs] as const).map((tab) => (
+        <Tab
+          key={tab}
+          value={tab}
+          label={t(tabKey[tab])}
+          href={`/build/${projectId}${tab === 'about' ? '' : `?tab=${tab}`}`}
+        />
+      ))}
+    </TabList>
+  );
+}
+
 export function ProjectPage() {
   const { t } = useI18n();
   const { projectId } = useParams({ from: '/app/build/$projectId' });
+  const { tab = 'about', channel } = useSearch({ from: '/app/build/$projectId' });
   const session = useSession();
   const query = useProject(projectId);
   const [editing, setEditing] = useState(false);
@@ -405,50 +439,57 @@ export function ProjectPage() {
                 variant="primary"
                 label={t('project.jump')}
                 icon={<Icon icon={UsersIcon} />}
-                href="#besoins"
+                href={tab === 'about' ? '#besoins' : `/build/${project.id}#besoins`}
               />
             )}
           </>
         }
       />
-      <div className="ui-columns">
-        <div className="ui-columns-main">
-          <Related links={project.related} />
-          {editing ? (
-            <div className="ui-panel">
-              <EditProject project={project} onDone={done} />
-            </div>
-          ) : project.description ? (
-            <Section
-              title={t('project.description')}
-              isPanel
-              titleAside={
-                <LangCode
-                  lang={project.lang}
-                  title={t('project.lang.label', {
-                    lang: t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr'),
-                  })}
-                />
-              }
-            >
-              <p className="build-prose" lang={project.lang}>
-                {project.description}
-              </p>
-            </Section>
-          ) : null}
-          {viewer === 'none' ? null : <Needs projectId={project.id} viewer={viewer} />}
-          {isOwner ? <Applications projectId={project.id} /> : null}
+      <ProjectTabs projectId={project.id} current={tab} />
+      {tab === 'channels' ? (
+        <Channels projectId={project.id} channelId={channel} isOwner={isOwner} />
+      ) : null}
+      {tab === 'team' ? <Team projectId={project.id} isOwner={isOwner} /> : null}
+      {tab === 'about' ? (
+        <div className="ui-columns">
+          <div className="ui-columns-main">
+            <Related links={project.related} />
+            {editing ? (
+              <div className="ui-panel">
+                <EditProject project={project} onDone={done} />
+              </div>
+            ) : project.description ? (
+              <Section
+                title={t('project.description')}
+                isPanel
+                titleAside={
+                  <LangCode
+                    lang={project.lang}
+                    title={t('project.lang.label', {
+                      lang: t(project.lang === 'en' ? 'build.lang.en' : 'build.lang.fr'),
+                    })}
+                  />
+                }
+              >
+                <p className="build-prose" lang={project.lang}>
+                  {project.description}
+                </p>
+              </Section>
+            ) : null}
+            {viewer === 'none' ? null : <Needs projectId={project.id} viewer={viewer} />}
+            {isOwner ? <Applications projectId={project.id} /> : null}
+          </div>
+          <aside className="ui-columns-aside">
+            <About project={project} />
+            {project.technologies.length > 0 ? (
+              <Section title={t('project.technologies')} isPanel>
+                <TagList tags={project.technologies} />
+              </Section>
+            ) : null}
+            <Maintainer owner={project.owner} />
+          </aside>
         </div>
-        <aside className="ui-columns-aside">
-          <About project={project} />
-          {project.technologies.length > 0 ? (
-            <Section title={t('project.technologies')} isPanel>
-              <TagList tags={project.technologies} />
-            </Section>
-          ) : null}
-          <Maintainer owner={project.owner} />
-        </aside>
-      </div>
+      ) : null}
     </div>
   );
 }
