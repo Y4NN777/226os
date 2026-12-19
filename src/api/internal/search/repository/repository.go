@@ -21,8 +21,10 @@ type Repository struct{ q *dbgen.Queries }
 // New returns a repository over db.
 func New(db dbgen.DBTX) *Repository { return &Repository{q: dbgen.New(db)} }
 
-// Search returns at most q.Limit ranked hits of one group. Each group applies only the filters its
-// table supports: learn articles have no country, so q.Country is ignored for them.
+// Search returns at most q.Limit hits of one group, ordered by ts_rank then id (a stable tie-breaker).
+// Only the first 500 matching rows are ranked, and a query with no positive term matches nothing.
+// Each group applies only the filters its table supports: learn articles have no country, so
+// q.Country is ignored for them.
 func (r *Repository) Search(ctx context.Context, group domain.Group, q domain.Query) ([]domain.Hit, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -150,8 +152,8 @@ func (r *Repository) Tagged(ctx context.Context, group domain.Group, q domain.Qu
 	return hits, nil
 }
 
-// similarRow is any of the trigram and tag rows: sqlc gives each query its own type, all with the fields of
-// SearchQuestionsRow, so each converts to it.
+// similarRow is any of the trigram and tag rows: sqlc gives each query its own type, all with the
+// fields of SearchQuestionsRow, so each converts to it.
 type similarRow interface {
 	dbgen.SimilarQuestionsRow | dbgen.SimilarResourcesRow | dbgen.SimilarProjectsRow | dbgen.SimilarLearnRow |
 		dbgen.TaggedQuestionsRow | dbgen.TaggedResourcesRow | dbgen.TaggedProjectsRow | dbgen.TaggedLearnRow
