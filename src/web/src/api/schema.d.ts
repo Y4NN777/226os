@@ -1724,6 +1724,17 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /**
+         * @description A family of subjects. Its colour and its motif replace those of the content's own subjects.
+         * @enum {string}
+         */
+        CoverFamily: "payment" | "messaging" | "maps" | "api" | "security" | "code" | "agents" | "field" | "data" | "blockchain" | "devices" | "infrastructure";
+        /** @description The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects. */
+        Cover: {
+            /** @description Which cloth, for this title. 0 is the one woven without a choice. */
+            variant: number;
+            family?: components["schemas"]["CoverFamily"];
+        };
         Project: {
             id: components["schemas"]["Uuid"];
             name: string;
@@ -1746,6 +1757,7 @@ export interface components {
             license_spdx: components["schemas"]["LicenseSpdx"] | null;
             /** @description Country the project serves first; null when not declared. */
             country_code: components["schemas"]["CountryCode"] | null;
+            cover?: components["schemas"]["Cover"];
             related: components["schemas"]["RelatedLink"][];
             created_at: components["schemas"]["Timestamp"];
             updated_at: components["schemas"]["Timestamp"];
@@ -1763,8 +1775,9 @@ export interface components {
             license_spdx?: components["schemas"]["LicenseSpdx"];
             /** @description Must be a known country (422 otherwise). */
             country_code?: components["schemas"]["CountryCode"];
+            cover?: components["schemas"]["Cover"];
         };
-        /** @description JSON Merge Patch. github_url immutable. null clears license_spdx or country_code. */
+        /** @description JSON Merge Patch. github_url immutable. null clears license_spdx, country_code or cover. */
         ProjectUpdate: {
             description?: string;
             visibility?: components["schemas"]["ProjectVisibility"];
@@ -1772,6 +1785,8 @@ export interface components {
             license_spdx?: components["schemas"]["LicenseSpdx"] | null;
             /** @description Must be a known country (422 otherwise); null clears it. */
             country_code?: components["schemas"]["CountryCode"] | null;
+            /** @description Replaced as a whole; null goes back to the cloth woven from the title and the subjects. */
+            cover?: components["schemas"]["Cover"] | null;
             technologies?: components["schemas"]["TagSlug"][];
             links?: components["schemas"]["LinkRef"][];
         };

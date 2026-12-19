@@ -5832,6 +5832,50 @@ components:
           maxLength: 512
           description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
+    CoverFamily:
+      type: string
+      description: A family of subjects. Its colour and its motif replace those of the content's own subjects.
+      enum:
+      - payment
+      - messaging
+      - maps
+      - api
+      - security
+      - code
+      - agents
+      - field
+      - data
+      - blockchain
+      - devices
+      - infrastructure
+      x-enum-varnames:
+      - CoverFamilyPayment
+      - CoverFamilyMessaging
+      - CoverFamilyMaps
+      - CoverFamilyAPI
+      - CoverFamilySecurity
+      - CoverFamilyCode
+      - CoverFamilyAgents
+      - CoverFamilyField
+      - CoverFamilyData
+      - CoverFamilyBlockchain
+      - CoverFamilyDevices
+      - CoverFamilyInfrastructure
+    Cover:
+      type: object
+      description: The cover its author chose. Absent from a response when there is no choice; the page then weaves the
+        cloth from the title and the subjects.
+      required:
+      - variant
+      properties:
+        variant:
+          type: integer
+          minimum: 0
+          maximum: 999
+          description: Which cloth, for this title. 0 is the one woven without a choice.
+        family:
+          $ref: '#/components/schemas/CoverFamily'
+      additionalProperties: false
     Project:
       type: object
       required:
@@ -5908,6 +5952,8 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CountryCode'
           - type: 'null'
+        cover:
+          $ref: '#/components/schemas/Cover'
         related:
           type: array
           items:
@@ -5956,10 +6002,12 @@ components:
         country_code:
           $ref: '#/components/schemas/CountryCode'
           description: Must be a known country (422 otherwise).
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     ProjectUpdate:
       type: object
-      description: JSON Merge Patch. github_url immutable. null clears license_spdx or country_code.
+      description: JSON Merge Patch. github_url immutable. null clears license_spdx, country_code or cover.
       properties:
         description:
           type: string
@@ -5977,6 +6025,11 @@ components:
           description: Must be a known country (422 otherwise); null clears it.
           anyOf:
           - $ref: '#/components/schemas/CountryCode'
+          - type: 'null'
+        cover:
+          description: Replaced as a whole; null goes back to the cloth woven from the title and the subjects.
+          anyOf:
+          - $ref: '#/components/schemas/Cover'
           - type: 'null'
         technologies:
           type: array

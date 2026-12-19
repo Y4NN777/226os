@@ -17,6 +17,7 @@ import (
 
 	"github.com/Y4NN777/226os/src/api/internal/build/domain"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -93,6 +94,7 @@ type CreateProjectRequest struct {
 	GitHubURL, Lang         string
 	Description, Visibility *string
 	Stage, License, Country *string
+	Cover                   *cover.Cover
 	Technologies            []string
 	Links                   []domain.LinkRef
 }
@@ -101,6 +103,7 @@ type CreateProjectRequest struct {
 type UpdateProjectRequest struct {
 	Description, Visibility, Stage *string
 	License, Country               *domain.Clearable
+	Cover                          cover.Patch
 	Technologies                   *[]string
 	Links                          []domain.LinkRef
 }
@@ -295,7 +298,7 @@ func (s *Service) CreateProject(ctx context.Context, sub subject.Subject, req Cr
 	id, err := s.store.CreateProject(ctx, domain.NewProject{
 		OwnerID: sub.UserID, Name: repo.Name, Summary: summary(repo), Description: description, Lang: req.Lang,
 		GitHubURL: url, Visibility: visibility, Technologies: dedupe(req.Technologies), Links: links,
-		Stage: stage, License: deref(req.License), Country: deref(req.Country),
+		Stage: stage, License: deref(req.License), Country: deref(req.Country), Cover: req.Cover,
 	})
 	if err != nil {
 		return domain.Project{}, storeErr(err)
@@ -318,7 +321,7 @@ func (s *Service) UpdateProject(ctx context.Context, sub subject.Subject, id str
 	}
 	patch := domain.ProjectPatch{
 		Description: req.Description, Visibility: req.Visibility, Stage: req.Stage, Links: links,
-		License: req.License, Country: req.Country,
+		License: req.License, Country: req.Country, Cover: req.Cover,
 	}
 	if req.Technologies != nil {
 		techs := dedupe(*req.Technologies)

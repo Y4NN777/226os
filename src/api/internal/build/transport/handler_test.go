@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/build/domain"
 	"github.com/Y4NN777/226os/src/api/internal/build/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -377,6 +379,37 @@ func TestProjectFactsOnTheWire(t *testing.T) {
 	handler(t, st).ListProjects(rec, req(t, bob, http.MethodGet, ""), apigen.ListProjectsParams{Owner: &owner})
 	if rec.Code != http.StatusOK || st.query.Owner != "alice" || st.query.ViewerID != bobID {
 		t.Fatalf("owner %d %+v", rec.Code, st.query)
+	}
+}
+
+// The cover is written on create, replaced or cleared by a patch, and left out of a project that has none.
+func TestProjectCoverOnTheWire(t *testing.T) {
+	chosen := cover.Cover{Variant: 14, Family: "data"}
+	p := project()
+	p.Cover = &chosen
+	st := &fakeStore{projects: []domain.Project{p}, access: domain.Access{OwnerID: aliceID, Visibility: "public"}}
+	rec := httptest.NewRecorder()
+	handler(t, st).CreateProject(rec, req(t, alice, http.MethodPost, `{"github_url":"https://github.com/o/r","lang":"fr","cover":{"variant":14,"family":"data"}}`), apigen.CreateProjectParams{})
+	if rec.Code != http.StatusCreated || *st.created[0].Cover != chosen || !strings.Contains(rec.Body.String(), `"cover":{"family":"data","variant":14}`) {
+		t.Fatalf("create %d %s", rec.Code, rec.Body)
+	}
+	for body, want := range map[string]cover.Patch{
+		`{"stage":"idea"}`:        {},
+		`{"cover":null}`:          {Present: true},
+		`{"cover":{"variant":3}}`: {Present: true, Cover: &cover.Cover{Variant: 3}},
+	} {
+		st.patched = nil
+		rec = httptest.NewRecorder()
+		handler(t, st).UpdateProject(rec, req(t, alice, http.MethodPatch, body), uuid.MustParse(projID))
+		if rec.Code != http.StatusOK || !reflect.DeepEqual(st.patched[0].Cover, want) {
+			t.Errorf("%s: %d %+v", body, rec.Code, st.patched)
+		}
+	}
+	st.projects[0].Cover = nil
+	rec = httptest.NewRecorder()
+	handler(t, st).GetProject(rec, req(t, bob, http.MethodGet, ""), uuid.MustParse(projID))
+	if strings.Contains(rec.Body.String(), "cover") {
+		t.Fatalf("no choice: %s", rec.Body)
 	}
 }
 

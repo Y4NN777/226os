@@ -19,7 +19,8 @@ func TestBuildQueries(t *testing.T) {
 	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
 	ts := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
 	text := pgtype.Text{String: "go", Valid: true}
-	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence"}
+	cloth := pgtype.Int2{Int16: 14, Valid: true}
+	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence", cloth, text}
 	mit, bf := pgtype.Text{String: "MIT", Valid: true}, pgtype.Text{String: "BF", Valid: true}
 
 	db := &fakeDB{rowVals: []any{true}}
@@ -32,12 +33,12 @@ func TestBuildQueries(t *testing.T) {
 	db = &fakeDB{rowVals: []any{id}}
 	newID, err := dbgen.New(db).InsertProject(ctx, dbgen.InsertProjectParams{
 		OwnerID: other, Name: "Repo", Summary: "S", DescriptionMd: text, Language: "fr", GithubUrl: "u", Visibility: "public",
-		Stage: "active", LicenseSpdx: mit, CountryCode: bf,
+		Stage: "active", LicenseSpdx: mit, CountryCode: bf, CoverVariant: cloth, CoverFamily: text,
 	})
 	if err != nil || newID != id {
 		t.Fatalf("InsertProject = %v, %v", newID, err)
 	}
-	assertCall(t, db, "INSERT INTO projects", []any{other, "Repo", "S", text, "fr", "u", "public", "active", mit, bf})
+	assertCall(t, db, "INSERT INTO projects", []any{other, "Repo", "S", text, "fr", "u", "public", "active", mit, bf, cloth, text})
 
 	db = &fakeDB{}
 	if err := dbgen.New(db).InsertProjectTags(ctx, dbgen.InsertProjectTagsParams{ProjectID: id, Slugs: []string{"go"}}); err != nil {
@@ -65,15 +66,15 @@ func TestBuildQueries(t *testing.T) {
 
 	db = &fakeDB{}
 	if err := dbgen.New(db).UpdateProject(ctx, dbgen.UpdateProjectParams{
-		SetDescription: true, DescriptionMd: text, Stage: text, SetLicense: true, LicenseSpdx: mit, SetCountry: true, ID: id,
+		SetDescription: true, DescriptionMd: text, Stage: text, SetLicense: true, LicenseSpdx: mit, SetCountry: true, SetCover: true, CoverVariant: cloth, ID: id,
 	}); err != nil {
 		t.Fatal(err)
 	}
-	assertCall(t, db, "UPDATE projects SET", []any{true, text, pgtype.Text{}, text, true, mit, true, pgtype.Text{}, id})
+	assertCall(t, db, "UPDATE projects SET", []any{true, text, pgtype.Text{}, text, true, mit, true, pgtype.Text{}, true, cloth, pgtype.Text{}, id})
 
 	db = &fakeDB{rowVals: projectRow}
 	p, err := dbgen.New(db).GetProject(ctx, dbgen.GetProjectParams{ID: id, ViewerID: other})
-	if err != nil || p.Name != "Repo" || p.OpenNeeds != 2 || p.Technologies[0] != "go" || p.Stage != "active" || p.LicenseSpdx != "MIT" || p.CountryCode != "BF" {
+	if err != nil || p.Name != "Repo" || p.OpenNeeds != 2 || p.Technologies[0] != "go" || p.Stage != "active" || p.LicenseSpdx != "MIT" || p.CountryCode != "BF" || p.CoverVariant != cloth || p.CoverFamily != text {
 		t.Fatalf("GetProject = %+v, %v", p, err)
 	}
 	assertCall(t, db, "p.owner_id = $2::uuid", []any{id, other})

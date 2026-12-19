@@ -679,6 +679,7 @@ People
 
 Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] The database keeps the cover an author chose for a project, an article or a setup: a cloth from 0 to 999 and one of twelve families (migration 00026). Tests: `pgtest/covers_integration_test.go`.
+- [x] A project carries its cover: written when it is created, replaced or cleared by its owner, in the page and in the list. Tests: `platform/cover`, `build/transport`, `TestProjectCover`.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.

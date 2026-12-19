@@ -112,6 +112,22 @@ const (
 	ContentReportReasonSpam        ContentReportReason = "spam"
 )
 
+// Defines values for CoverFamily.
+const (
+	CoverFamilyAPI            CoverFamily = "api"
+	CoverFamilyAgents         CoverFamily = "agents"
+	CoverFamilyBlockchain     CoverFamily = "blockchain"
+	CoverFamilyCode           CoverFamily = "code"
+	CoverFamilyData           CoverFamily = "data"
+	CoverFamilyDevices        CoverFamily = "devices"
+	CoverFamilyField          CoverFamily = "field"
+	CoverFamilyInfrastructure CoverFamily = "infrastructure"
+	CoverFamilyMaps           CoverFamily = "maps"
+	CoverFamilyMessaging      CoverFamily = "messaging"
+	CoverFamilyPayment        CoverFamily = "payment"
+	CoverFamilySecurity       CoverFamily = "security"
+)
+
 // Defines values for ErrorCode.
 const (
 	ACCOUNTCLOSING        ErrorCode = "ACCOUNT_CLOSING"
@@ -985,6 +1001,18 @@ type ContributionNeed struct {
 // Examples: BF
 type CountryCode = string
 
+// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+type Cover struct {
+	// Family A family of subjects. Its colour and its motif replace those of the content's own subjects.
+	Family *CoverFamily `json:"family,omitempty"`
+
+	// Variant Which cloth, for this title. 0 is the one woven without a choice.
+	Variant int `json:"variant"`
+}
+
+// CoverFamily A family of subjects. Its colour and its motif replace those of the content's own subjects.
+type CoverFamily string
+
 // CsrfToken defines model for CsrfToken.
 type CsrfToken struct {
 	CsrfToken string `json:"csrf_token"`
@@ -1411,6 +1439,9 @@ type Project struct {
 	// CountryCode Country the project serves first; null when not declared.
 	CountryCode *CountryCode `json:"country_code"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
@@ -1461,8 +1492,11 @@ type ProjectCreate struct {
 	//
 	// Examples: BF
 	CountryCode *CountryCode `json:"country_code,omitempty"`
-	Description *string      `json:"description,omitempty"`
-	GithubUrl   string       `json:"github_url"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover       *Cover  `json:"cover,omitempty"`
+	Description *string `json:"description,omitempty"`
+	GithubUrl   string  `json:"github_url"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang Lang `json:"lang"`
@@ -1527,10 +1561,13 @@ type ProjectSort string
 // Examples: prototype
 type ProjectStage string
 
-// ProjectUpdate JSON Merge Patch. github_url immutable. null clears license_spdx or country_code.
+// ProjectUpdate JSON Merge Patch. github_url immutable. null clears license_spdx, country_code or cover.
 type ProjectUpdate struct {
 	// CountryCode Must be a known country (422 otherwise); null clears it.
 	CountryCode *CountryCode `json:"country_code,omitempty"`
+
+	// Cover Replaced as a whole; null goes back to the cloth woven from the title and the subjects.
+	Cover       *Cover       `json:"cover,omitempty"`
 	Description *string      `json:"description,omitempty"`
 	LicenseSpdx *LicenseSpdx `json:"license_spdx,omitempty"`
 	Links       *[]LinkRef   `json:"links,omitempty"`
