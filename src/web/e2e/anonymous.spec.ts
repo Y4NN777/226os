@@ -94,6 +94,31 @@ test.describe('Anonymous visitor', () => {
     await expect(page.getByRole('heading', { name: /Aucun résultat/ })).toHaveCount(0);
   });
 
+  for (const path of ['/solve', '/discover', '/apprendre', '/connect']) {
+    test(`nothing of ${path} passes over the top bar while it scrolls`, async ({ page }) => {
+      await page.goto(path);
+      const list = page.getByRole('main').getByRole('listitem').first();
+      await expect(list).toBeVisible();
+      const over = await page.evaluate(async () => {
+        const main = document.querySelector('[role=main]');
+        const found = new Set<string>();
+        const end = Math.min(document.documentElement.scrollHeight - innerHeight, 900);
+        for (let y = 0; y <= end; y += 20) {
+          scrollTo({ top: y, behavior: 'instant' });
+          await new Promise(requestAnimationFrame);
+          for (let x = 8; x < innerWidth; x += 24) {
+            const top = document.elementFromPoint(x, 28);
+            if (top && y > 0 && main?.querySelector('.shell-page')?.contains(top)) {
+              found.add(top.tagName);
+            }
+          }
+        }
+        return [...found];
+      });
+      expect(over).toEqual([]);
+    });
+  }
+
   test('the language switches to English and back to French', async ({ page }) => {
     await page.goto('/discover');
     const nav = page.getByRole('navigation', { name: fr.nav.label });

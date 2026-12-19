@@ -214,6 +214,8 @@
 
 /* ---------- Content column ---------- */
 .shell-page {
+  /* A layer of its own: whatever a page stacks inside stays under the bars. */
+  isolation: isolate;
   box-sizing: border-box;
   width: 100%;
   max-width: calc(var(--shell-content-max) + var(--shell-gutter) * 2);
