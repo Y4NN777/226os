@@ -21,14 +21,17 @@ import { useUnavailable } from './useUnavailable';
 
 type AssistantAnswer = components['schemas']['AssistantAnswer'];
 
+/* Limits mirrored from api/openapi.yaml (AssistantQuestion.question 3 to 1000), counted in code points. */
 const MAX_QUESTION = 1000;
 /** `question` has minLength 3 in api/openapi.yaml: a shorter one would only earn a 422. */
 const MIN_QUESTION = 3;
+/* Longest page title appended to a question as context. */
 const MAX_PAGE = 200;
 
 const runes = (text: string) => Array.from(text);
 const cut = (text: string, max: number) => runes(text).slice(0, max).join('');
 
+/** One exchange: the question, then either its answer or the error. Held in memory only; a reload clears it. */
 interface Turn {
   id: number;
   question: string;
