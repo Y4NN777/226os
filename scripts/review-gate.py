@@ -2,7 +2,7 @@
 """Review gate (stdlib only): the one required check that lets the AI review stop a CRITICAL change and lets the
 owner review only the sensitive paths, without making everyone wait for a review.
 
-It checks two things on a pull request:
+It checks four things on a pull request (the last two are the "newer checks", see GATE_NEW below):
   1. Triage verdict. The review comment of the Actions bot (the one with the marker `<!-- 226os-ai-review -->`, else
      the most recently updated one) whose first line is exactly
      `Triage: <CRITICAL|HIGH|MEDIUM|NONE> | blast radius: <phrase>` is the verdict. Only a CRITICAL that cites OBSERVED
@@ -11,7 +11,12 @@ It checks two things on a pull request:
      are ignored.
   2. Sensitive paths. If the pull request touches a path listed in `.github/sensitive-paths.txt` (read from the BASE
      branch, so a pull request cannot edit the list to escape it), the owner must have approved it (the owner's
-     latest review state is APPROVED) unless the owner wrote the pull request.
+     latest review state is APPROVED) or must have opened it and authored every commit on it, each one verified
+     (owner_authored).
+  3. Stray paths (`.github/stray-paths.txt`, read from the base branch): files that do not belong in a product pull
+     request are refused unless the label `stray-ok` is present.
+  4. Finding to test: a pull request that closes a `finding` issue must change a test file unless it has the label
+     `no-test`.
 
 Fail OPEN: a missing verdict, an unreadable GitHub answer or a missing list is NOT RUN, never a failure. An outage of
 the review is not a verdict.
@@ -22,8 +27,12 @@ only when the ledger sha is PR_HEAD_SHA: a stale ledger is NOT RUN, except that 
 that does not match the pull request's own count (3000 files) or a pull request with more than 250 commits fails CLOSED;
 renames count with their old path.
 
-Environment: REPO (owner/name), PR_NUMBER, PR_HEAD_SHA, PR_AUTHOR, OWNER (default Y4NN777), BASE_REF (default develop), GH_BIN (default gh,
-authenticated through GH_TOKEN). Exit codes: 0 pass, 1 failure in enforce mode.
+GATE_NEW (`off`, `report` by default, `enforce`) is the switch of checks 3 and 4 alone: it does not depend on GATE_MODE.
+
+Environment: REPO (owner/name), PR_NUMBER, PR_HEAD_SHA, PR_AUTHOR (read but not used by any check), OWNER (default
+Y4NN777), BASE_REF (default develop), GATE_MODE, GATE_NEW, GH_BIN (default gh, authenticated through GH_TOKEN).
+Exit codes: 0 pass, report mode or NOT RUN; 1 failure in enforce mode (GATE_MODE=enforce, or GATE_NEW=enforce for checks 3
+and 4).
 """
 import base64
 import fnmatch
@@ -52,6 +61,7 @@ TEST_FILE = re.compile(r"(_test\.go$|\.test\.tsx?$|^scripts/tests/)")
 
 
 def load(name, filename):
+    """Load a sibling script by path (their file names contain a dash, so they cannot be imported normally)."""
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, filename))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -84,6 +94,7 @@ def parse_pages(text):
 
 
 def gh_api(gh, endpoint):
+    """All pages of a GitHub REST endpoint as one list (gh api --paginate). Raises GitHubError on any failure."""
     try:
         done = subprocess.run([gh, "api", endpoint, "--paginate"], capture_output=True, text=True, timeout=60, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -100,8 +111,8 @@ def latest_verdict(comments):
     """(level, body) of the review comment's verdict, or None. The bot comment with the marker MARKER (the one review
     comment, scripts/review-comment.py) wins; without one (an older pull request), the most recently UPDATED bot
     verdict, so a stale duplicate created later never wins. When marker comments exist (one per run), the newest
-    created one is the only candidate: its
-    `Triage: NOT RUN` (the review gave no result) is no verdict, and an older duplicate is never used instead."""
+    created one is the only candidate: its `Triage: NOT RUN` (the review gave no result) is no verdict, and an older
+    duplicate is never used instead."""
     bots = [c for c in comments if (c.get("user") or {}).get("login") in BOT_LOGINS]
     marked = [c for c in bots if MARKER in (c.get("body") or "")]
     if marked:
@@ -122,6 +133,7 @@ def latest_verdict(comments):
 
 
 def owner_override(events, owner):
+    """True when the last `owner-override` label event is a `labeled` one made by the owner."""
     last = None
     for e in events:
         if e.get("event") in ("labeled", "unlabeled") and (e.get("label") or {}).get("name") == OVERRIDE_LABEL:
@@ -160,6 +172,7 @@ def check_verdict(gh, repo, pr, owner, head=""):
 
 
 def sensitive_patterns(gh, repo, base):
+    """The patterns of .github/sensitive-paths.txt at the base branch, or None when the file cannot be read."""
     try:
         items = gh_api(gh, "repos/%s/contents/%s?ref=%s" % (repo, LIST_PATH, base))
         raw = base64.b64decode(items[0]["content"]).decode("utf-8")
@@ -169,6 +182,7 @@ def sensitive_patterns(gh, repo, base):
 
 
 def owner_state(reviews, owner):
+    """The state (APPROVED, CHANGES_REQUESTED or DISMISSED) of the owner's latest decisive review, or None."""
     last = None
     for r in reviews:
         if (r.get("user") or {}).get("login") == owner and r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
@@ -228,6 +242,8 @@ def owner_authored(gh, repo, number, pull, owner):
 
 
 def check_sensitive(gh, repo, pr, author, owner, base):
+    """(failure or None, note) for the sensitive-path rule. Fails closed once the list exists but the file list, the
+    commits or the reviews cannot be read. The author parameter is unused: owner_authored reads the author itself."""
     patterns = sensitive_patterns(gh, repo, base)
     if patterns is None:
         return None, "sensitive paths: NOT RUN (no sensitive-paths list on %s)" % base
@@ -256,10 +272,12 @@ def check_sensitive(gh, repo, pr, author, owner, base):
 
 
 def label_names(obj):
+    """The label names of an issue or pull request API object, whether the labels are strings or objects."""
     return [x if isinstance(x, str) else (x or {}).get("name", "") for x in obj.get("labels") or []]
 
 
 def fetch_pull(gh, repo, pr):
+    """The pull request API object, or an empty dict when GitHub returns nothing."""
     items = gh_api(gh, "repos/%s/pulls/%s" % (repo, pr))
     return items[0] if items else {}
 
@@ -305,6 +323,7 @@ def check_stray(gh, repo, base, pull):
 
 
 def pr_number(pull):
+    """The pull request number from its API object, falling back to the PR_NUMBER environment variable."""
     return pull.get("number") or os.environ.get("PR_NUMBER", "")
 
 
@@ -390,7 +409,7 @@ def main():
             elif failure:
                 print("review-gate: NOTE (report only, GATE_NEW=report): WOULD FAIL: " + failure)
 
-    # GATE_NEW=enforce blocks on its own: promoting it does not depend on GATE_MODE (review note on #114).
+    # GATE_NEW=enforce blocks on its own: promoting it does not depend on GATE_MODE.
     if new_failures:
         for f in failures:  # what the main checks found is still shown, with the verdict their own mode gives
             print("review-gate: %s: %s" % ("FAIL" if mode == "enforce" else "WOULD FAIL", f))

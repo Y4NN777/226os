@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Findings register (stdlib only): the AI review's findings become GitHub issues when a pull request merges, and one
-dashboard says what to fix next. Nobody files a finding by hand: classifying one is closing its issue.
+"""Findings register (Python standard library only): turns the AI review's findings into GitHub issues when a pull
+request merges, and keeps one dashboard that says what to fix next. Nobody files a finding by hand: classifying one is
+closing its issue.
 
-  harvest    (run on a merged pull request) read the ledger of the review's comment; each finding still `open`
+Usage (REPO is always required, see "Environment" below):
+  findings.py harvest | dashboard [--print] | batch [--print] | settle PR | digest | digest-apply
+
+  harvest   (run on a merged pull request) read the ledger of the review's comment; each finding still `open`
              becomes an issue: CRITICAL and HIGH one issue each (at most 5 per pull request), everything else (and the
              overflow) one "PR<N> follow-ups" checklist issue. Idempotent: every issue carries a marker
              `<!-- finding:PR<N>#<id> -->` and a second run files nothing twice. A malformed ledger is skipped and
@@ -21,18 +25,23 @@ dashboard says what to fix next. Nobody files a finding by hand: classifying one
              frozen when the batch is created (a new CRITICAL or HIGH joins it), with a count of the rest. A batch is the
              scope of ONE fix pull request (branch fix/review/batch-YYYY-MM-DD, its body names the batch issue). An
              update never unticks a box; when that pull request is merged into develop, or every source is closed or
-             decided, the batch is closed as completed and the next run starts a new one. It never writes to a source issue and never mentions anyone. `--print` writes nothing.
+             decided, the batch is closed as completed and the next run starts a new one. It never writes to a source
+             issue and never mentions anyone. `--print` writes nothing.
              A batch closed by the no-commit path (review-autofix.py `nothing`, marker batch-handled) holds its ticked
              items: they got a verdict and stay open for the owner, so they stay out of new batches (and never join one as
              urgent) while their row text is unchanged; the next batch moves on to the waiting items.
   settle PR  when the batch fix pull request PR (fix/review/batch-*) is merged into develop, its results table settles
              each source. Only FIXED and FIXED ELSEWHERE act: they close a finding issue as completed or tick a note's
              box. NOT A DEFECT and DECIDED never close a finding (a model verdict is not a decision): their reason is
-             posted as a comment and a human closes it. For a NOTE outside the P0 paths (sensitive and deep-review lists) they tick its box when the reason cites a reference
-             that the script checks at the tip of develop: a docs/decisions/NNNN-*.md file whose Status line says ACCEPTED and whose text names the
-             note's own file as a whole path AND the note's own ledger id written as code, `id` in backticks (as written in the notes issue, outside the file mentions) (a `path:line` citation must exist but never counts, not even in the note's own file); without it they only comment. OWNER stays open (AFTER FREEZE, retired, is still read from an old table, like OWNER). One comment per touched source ("Settled by #PR (review batch #N): ..."), once (marker); a
-             notes issue whose boxes are all ticked is closed (as not planned when a verdict ticked one, else as completed);
-             the batch issue closes last. Fails CLOSED like
+             posted as a comment and a human closes it. For a NOTE outside the P0 paths (sensitive and deep-review
+             lists) they tick its box when the reason cites a reference that the script checks at the tip of develop:
+             a docs/decisions/NNNN-*.md file whose Status line says ACCEPTED and whose text names the note's own file
+             as a whole path AND the note's own ledger id written as code, `id` in backticks (as written in the notes
+             issue, outside the file mentions). A `path:line` citation must exist but never counts, not even in the
+             note's own file; without a counting reference they only comment. OWNER stays open (AFTER FREEZE, retired,
+             is still read from an old table, like OWNER). One comment per touched source ("Settled by #PR (review
+             batch #N): ..."), written once (marker); a notes issue whose boxes are all ticked is closed (as not
+             planned when a verdict ticked one, else as completed); the batch issue closes last. Fails CLOSED like
              `batch`.
   digest     the owner-decision loop: ONE open issue "Décisions en attente (revue IA)" (marker `<!-- review-digest -->`,
              label review-digest) lists the items held for the owner (as `batch` holds them) that are still open, grouped
@@ -54,9 +63,23 @@ requests) in ONE row that lists every source (`<!-- batch-also:... -->`); `settl
 Labels (created on first use by the issue API): finding, sev:*, src:ai, area:*, due:before-freeze|due:after-freeze,
 review-batch.
 Fail OPEN (harvest, dashboard): a GitHub error is printed as NOT RUN and the exit code stays 0, so the register never
-fails a workflow. Fail CLOSED (batch): a GitHub error is printed as FAILED and the exit code is 1, because a batch built
-from a partial read would lie about what is left.
-Environment: REPO (owner/name), PR_NUMBER (harvest), PR_AUTHOR, GH_BIN (default gh, GH_TOKEN auth).
+fails a workflow. Fail CLOSED (batch, settle, digest, digest-apply): a GitHub error is printed as FAILED and the exit
+code is 1, because a batch built from a partial read would lie about what is left.
+
+Environment:
+  REPO               owner/name of the repository. Required; without it every subcommand does nothing (batch, settle
+                     and digest print FAILED and exit 2; the others print the usage line and exit 0).
+  PR_NUMBER          harvest: the merged pull request to read (NOT RUN without it).
+  PR_AUTHOR          harvest: assignee of the issues; defaults to the pull request author. A name ending in "[bot]"
+                     is never assigned.
+  GH_BIN             the gh executable (default gh); authentication is gh's own (GH_TOKEN).
+  OWNER              digest-apply: the only GitHub login whose ticks are applied (default Y4NN777).
+  GITHUB_EVENT_PATH  digest-apply: the JSON payload of the `issues: edited` event.
+  FINDINGS_NOW       optional ISO UTC time (YYYY-MM-DDTHH:MM:SSZ) that replaces the clock; for tests.
+Side effects: GitHub issue API writes only (create or edit issues, labels and comments, close issues) through
+`gh api`; `batch --print` and `dashboard --print` write nothing. Nothing is written locally.
+Exit codes: 0 done, nothing to do, or fail-open NOT RUN (also the usage line); 1 GitHub or other failure of a fail-closed
+subcommand; 2 REPO (or the pull request number of settle) missing or invalid.
 """
 import base64
 import datetime
@@ -481,7 +504,7 @@ def one_line(text, width=120):
 def defect_id(ident, where):
     """The key under which items are one defect: the id, the file AND the line, all three. A generic id on the same file at
     another line, or with no known line, is another defect and stays its own row (settling one must never close the other).
-    The title is deliberately NOT part of the key (#212 L8, accepted trade-off): a note's text has no `<id>: ` prefix and a
+    The title is deliberately NOT part of the key (an accepted trade-off): a note's text has no `<id>: ` prefix and a
     finding's title is cut, so a title key would split the same defect raised on several pull requests."""
     if not ident or not where or where.group(1) in ("", "?") or not re.fullmatch(r"\d+", where.group(2) or ""):
         return None
@@ -594,12 +617,15 @@ def batch_write(binary, method, endpoint, fields):
 
 def merged_fix(ctx, binary, repo, issue):
     """The first pull request merged into develop after the batch was created whose body names the batch issue
-    (`#N` or its URL), or None. Since ADR-0013 `develop` is the default branch, so `Closes #N` closes an issue natively on a merge into develop (needs-owner ones included); `close-merged-issues.py` stays as the idempotent backstop, and this check settles the batch whichever way the issue closed."""
+    (`#N` or its URL), or None. Since ADR-0013 `develop` is the default branch, so `Closes #N` closes an issue natively
+    on a merge into develop (needs-owner ones included); `close-merged-issues.py` stays as the idempotent backstop, and
+    this check settles the batch whichever way the issue closed."""
     number = issue.get("number")
     # Only a pull request that says it IS the batch's fix counts: a `Batch: #N` line (the body written for the batch fix
-    # pull request), a closing keyword before the reference, A bare mention does not, and the pull request's head branch must be a `fix/review/batch-` one.
+    # pull request) or a closing keyword before the reference. A bare mention does not count, and the head branch must
+    # start with `fix/review/batch-`.
     ref_n = r"(?:#%s(?!\d)|https://github\.com/[\w.-]+/[\w.-]+/issues/%s(?!\d))" % (number, number)
-    # (No bare "review batch #N" match: anyone can write those words; and the head must be the batch branch, #212 L7.)
+    # No bare "review batch #N" match: anyone can write those words, so the head branch check above is also required.
     ref = re.compile(r"^Batch:\s*%s|\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:the\s+)?(?:review\s+)?(?:batch\s+)?%s" % (ref_n, ref_n), re.I | re.M)
     created = issue.get("created_at", "")
     pulls = ctx.gh_api(binary, "repos/%s/pulls?state=closed&base=develop&sort=updated&direction=desc&per_page=100" % repo)
@@ -709,7 +735,7 @@ def names_file(text, path):
 
 def names_id(text, note_id):
     """True when TEXT writes NOTE_ID as code, exactly `note_id` between backticks, case-sensitive. A plain word equal to
-    the id is a passing mention, not a decision, and never counts (owner, 2026-11-15); `note-x-2`, `a-note-x`, `n1.go`
+    the id is a passing mention, not a decision, and never counts (the owner's rule); `note-x-2`, `a-note-x`, `n1.go`
     and `n1.2` are other tokens and never match `note-x` or `n1`."""
     return bool(note_id) and ("`%s`" % note_id) in text
 
@@ -733,7 +759,7 @@ def verified_reference(ctx, binary, repo, reason, own_file, own_line="", note_id
     path (repo_path form; not inside a longer path or a URL) AND names NOTE_ID, the note's ledger id (raw, before slug), written
     as code, exactly `id` between backticks, case-sensitive (a plain word never counts; `note-x` is not `note-x-2`). An ADR that does not name the file and the id
     proves nothing about the note; an empty NOTE_ID counts nothing (fail closed). A `path:line` citation never counts, in the note's own file or any other: it only
-    has to exist (existence is not evidence; owner, 2026-11-15). A note whose own file is missing or "?" is never ticked.
+    has to exist (existence is not evidence). A note whose own file is missing or "?" is never ticked.
     OWN_LINE is not used: no line citation counts, so an unparsable own line cannot let one through."""
     own_file = repo_path(own_file)
     if not own_file or own_file == "?":
@@ -765,7 +791,7 @@ P0_LISTS = (".github/sensitive-paths.txt", ".github/deep-review-paths.txt")
 def p0_path(ctx, binary, repo, path):
     """True when PATH matches a P0 pattern (sensitive or deep-review paths, read at the tip of develop), or when a list
     cannot be read (fails closed), or when PATH itself is not a file at the tip of develop (a note on a path we cannot
-    place is treated as P0). A note there is never closed by a model verdict: a human decides (#266 review)."""
+    place is treated as P0). A note there is never closed by a model verdict: a human decides."""
     path = repo_path(path)
     if not path or trunk_file(ctx, binary, repo, path) is None:
         return True
