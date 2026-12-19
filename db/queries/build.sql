@@ -63,7 +63,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = sqlc.arg('id')::uuid AND p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = sqlc.narg('viewer_id')::uuid);
 
@@ -81,7 +81,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
   SELECT count(*)::int AS open_needs FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'
 ) nc
@@ -124,7 +124,7 @@ LIMIT sqlc.arg('row_limit');
 -- cannot return (another user's private project included). Keep both predicates identical.
 SELECT count(*)::int AS total
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = sqlc.narg('viewer_id')::uuid)
   AND (sqlc.narg('stage')::text IS NULL OR p.stage = sqlc.narg('stage')::text)
@@ -329,7 +329,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
        a.status, a.created_at, a.decided_at
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE a.id = sqlc.arg('id')::uuid;
 
 -- name: ListProjectApplications :many
@@ -339,7 +339,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
 JOIN projects p ON p.id = n.project_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE n.project_id = sqlc.arg('project_id')::uuid AND p.owner_id = sqlc.arg('owner_id')::uuid
   AND (sqlc.narg('status')::text IS NULL OR a.status = sqlc.narg('status')::text)
   AND (sqlc.narg('after_created')::timestamptz IS NULL

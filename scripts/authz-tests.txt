@@ -12,6 +12,8 @@
 # The test must reject unauthenticated and wrong-role requests for that route (AUTHORIZATION_MATRIX).
 # The change that implements a route adds its line here in the same change.
 POST /api/v1/auth/sign-out TestAuthzSignOutAnonymous   # member only: anonymous callers get 401
+POST /api/v1/me/deletion TestAuthzRequestAccountDeletionAnonymous   # member only + CSRF + current password (ADR-0019): no live session 401, no account closed
+GET /api/v1/me/export TestAuthzExportMyDataAnonymous   # member only, own data only (ADR-0019): no live session 401, nothing read
 GET /api/v1/me TestAuthzGetMeAnonymous   # member only: anonymous callers get 401
 PATCH /api/v1/me/profile TestAuthzUpdateMyProfileAnonymous   # member only + CSRF: anonymous callers get 401
 POST /api/v1/resources/{resourceId}/error-reports TestAuthzCreateResourceErrorReportAnonymous   # member with a verified email: anonymous 401, unverified 403

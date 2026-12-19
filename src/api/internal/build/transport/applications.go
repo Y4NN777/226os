@@ -6,6 +6,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/build/domain"
 	"github.com/Y4NN777/226os/src/api/internal/build/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -65,7 +66,7 @@ func applicationJSON(a domain.Application) apigen.Application {
 	out := apigen.Application{
 		Id: mustID(a.ID), NeedId: mustID(a.NeedID), ProjectId: mustID(a.ProjectID), Message: a.Message,
 		Status: apigen.ApplicationStatus(a.Status), CreatedAt: a.CreatedAt.UTC(),
-		Applicant: apigen.AuthorRef{Id: mustID(a.Applicant.ID), Username: a.Applicant.Username, DisplayName: a.Applicant.DisplayName},
+		Applicant: byline.Ref(mustID(a.Applicant.ID), a.Applicant.Username, a.Applicant.DisplayName, ""),
 	}
 	if a.DecidedAt != nil {
 		at := a.DecidedAt.UTC()

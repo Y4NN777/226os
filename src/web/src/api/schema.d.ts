@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep an account that is closing */
+        post: operations["cancelAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -166,6 +183,40 @@ export interface paths {
         };
         /** Current account and own profile */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for the deletion of the own account */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download what the caller gave and wrote */
+        get: operations["exportMyData"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1018,7 +1069,7 @@ export interface components {
          * @description Stable machine code; see x-error-catalogue for the status mapping.
          * @enum {string}
          */
-        ErrorCode: "MALFORMED_REQUEST" | "INVALID_CURSOR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "CSRF_FAILED" | "FORBIDDEN" | "EMAIL_NOT_VERIFIED" | "SELF_VOTE_FORBIDDEN" | "REAUTH_REQUIRED" | "NOT_FOUND" | "DUPLICATE_APPLICATION" | "DUPLICATE_REVIEW" | "VOTE_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "STATE_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "VALIDATION_ERROR" | "INVALID_TOKEN" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_GITHUB_URL" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "UPSTREAM_UNAVAILABLE";
+        ErrorCode: "MALFORMED_REQUEST" | "INVALID_CURSOR" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "CSRF_FAILED" | "FORBIDDEN" | "EMAIL_NOT_VERIFIED" | "SELF_VOTE_FORBIDDEN" | "REAUTH_REQUIRED" | "ACCOUNT_CLOSING" | "NOT_FOUND" | "DUPLICATE_APPLICATION" | "DUPLICATE_REVIEW" | "VOTE_CONFLICT" | "IDEMPOTENCY_IN_PROGRESS" | "STATE_CONFLICT" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE" | "VALIDATION_ERROR" | "INVALID_TOKEN" | "IDEMPOTENCY_KEY_REUSED" | "INVALID_GITHUB_URL" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "UPSTREAM_UNAVAILABLE";
         Violation: {
             /** @description JSON pointer or query parameter name. */
             field: string;
@@ -1105,6 +1156,32 @@ export interface components {
         Me: {
             account: components["schemas"]["Account"];
             profile: components["schemas"]["MyProfile"];
+        };
+        AccountDeletionRequest: {
+            /** Format: password */
+            password: string;
+        };
+        AccountDeletion: {
+            erase_after: components["schemas"]["Timestamp"];
+        };
+        AccountExport: {
+            exported_at: components["schemas"]["Timestamp"];
+            account: components["schemas"]["Account"];
+            profile: components["schemas"]["MyProfile"];
+            /** @description Oldest first. */
+            entries: components["schemas"]["ExportEntry"][];
+            /** @description False when there is more than the list can hold. */
+            complete: boolean;
+        };
+        ExportEntry: {
+            /** @enum {string} */
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "error_report";
+            id: components["schemas"]["Uuid"];
+            created_at: components["schemas"]["Timestamp"];
+            /** @description The fields the caller filled in, by name. */
+            data: {
+                [key: string]: unknown;
+            };
         };
         MyProfile: {
             username: components["schemas"]["Username"];
@@ -1209,11 +1286,14 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /** @description Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019). */
         AuthorRef: {
             id: components["schemas"]["Uuid"];
             username: components["schemas"]["Username"];
             display_name: string;
             country?: components["schemas"]["CountryCode"] | null;
+            /** @description True when the account is closing or deleted; absent otherwise. */
+            deleted?: boolean;
         };
         /** @description Typed contextual link (write side). The server accepts only the source and target pairs it can store; an unsupported pair (for example an article linking to an article) is 422 with the field pointer of the link. */
         LinkRef: {
@@ -2281,6 +2361,37 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    cancelAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description The account is active again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2302,6 +2413,63 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted. The account is closing; an e-mail gives the date. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's data, as a file to save. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountExport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     updateMyProfile: {

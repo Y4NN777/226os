@@ -13,6 +13,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/build/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -192,7 +193,7 @@ func projectJSON(p domain.Project) apigen.Project {
 	return apigen.Project{
 		Id: mustID(p.ID), Name: p.Name, GithubUrl: p.GitHubURL, Description: p.Description, Lang: apigen.Lang(p.Lang),
 		Technologies: p.Technologies, Visibility: apigen.ProjectVisibility(p.Visibility),
-		Owner:          apigen.AuthorRef{Id: mustID(p.Owner.ID), Username: p.Owner.Username, DisplayName: p.Owner.DisplayName},
+		Owner:          byline.Ref(mustID(p.Owner.ID), p.Owner.Username, p.Owner.DisplayName, ""),
 		OpenNeedsCount: p.OpenNeeds, Related: related, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 		Stage: apigen.ProjectStage(p.Stage), LicenseSpdx: orNull(p.License), CountryCode: orNull(p.Country),
 	}

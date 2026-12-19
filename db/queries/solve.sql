@@ -75,7 +75,7 @@ SELECT c.id, c.title, c.body_md, c.language, COALESCE(c.snippet, '')::text AS sn
        c.rank, c.sort_key,
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = sqlc.narg('viewer_id')::uuid AND v.target_type = 'question' AND v.target_id = c.id), 0)::int AS viewer_vote
 FROM candidates c
-JOIN profiles pr ON pr.user_id = c.author_id
+JOIN bylines pr ON pr.user_id = c.author_id
 WHERE (sqlc.narg('after_created')::timestamptz IS NULL
        OR (c.rank, c.sort_key, c.created_at, c.id)
           < (sqlc.arg('after_rank')::real, sqlc.arg('after_sort_key')::int, sqlc.narg('after_created')::timestamptz,
@@ -130,7 +130,7 @@ candidates AS (
 )
 SELECT count(*)::int AS total
 FROM candidates c
-JOIN profiles pr ON pr.user_id = c.author_id;
+JOIN bylines pr ON pr.user_id = c.author_id;
 
 -- name: GetSolveQuestion :one
 -- viewer_vote is the caller's own vote (0 without a vote or without a caller): one primary-key probe of
@@ -143,7 +143,7 @@ SELECT q.id, q.title, q.body_md, q.language, COALESCE(q.snippet, '')::text AS sn
              THEN pr.country_code END, '')::text AS author_country,
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = sqlc.narg('viewer_id')::uuid AND v.target_type = 'question' AND v.target_id = q.id), 0)::int AS viewer_vote
 FROM questions q
-JOIN profiles pr ON pr.user_id = q.author_id
+JOIN bylines pr ON pr.user_id = q.author_id
 WHERE q.id = sqlc.arg('id')::uuid AND q.status = 'published';
 
 -- name: SolveQuestionTags :many
@@ -313,7 +313,7 @@ SELECT a.id, a.question_id, a.body_md, a.language, a.vote_score, a.created_at, a
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = sqlc.narg('viewer_id')::uuid AND v.target_type = 'answer' AND v.target_id = a.id), 0)::int AS viewer_vote
 FROM answers a
 JOIN questions q ON q.id = a.question_id
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.id = sqlc.arg('id')::uuid AND a.status = 'published' AND q.status = 'published';
 
 -- name: ListSolveAnswers :many
@@ -327,7 +327,7 @@ SELECT a.id, a.question_id, a.body_md, a.language, a.vote_score, a.created_at, a
        COALESCE((SELECT v.value FROM votes v WHERE v.user_id = sqlc.narg('viewer_id')::uuid AND v.target_type = 'answer' AND v.target_id = a.id), 0)::int AS viewer_vote
 FROM answers a
 JOIN questions q ON q.id = a.question_id
-JOIN profiles pr ON pr.user_id = a.author_id
+JOIN bylines pr ON pr.user_id = a.author_id
 WHERE a.question_id = sqlc.arg('question_id')::uuid AND a.status = 'published' AND q.status = 'published'
   AND (sqlc.narg('after_id')::uuid IS NULL
        OR ((CASE WHEN q.accepted_answer_id IS NOT DISTINCT FROM a.id THEN 0 ELSE 1 END), -a.vote_score, a.created_at, a.id)

@@ -13,6 +13,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/learn/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -155,12 +156,7 @@ func articleJSON(a domain.Article) apigen.Article {
 }
 
 func authorJSON(a domain.Author) apigen.AuthorRef {
-	out := apigen.AuthorRef{Id: mustID(a.ID), Username: a.Username, DisplayName: a.DisplayName}
-	if a.Country != "" {
-		c := a.Country
-		out.Country = &c
-	}
-	return out
+	return byline.Ref(mustID(a.ID), a.Username, a.DisplayName, a.Country)
 }
 
 // mustID parses an id the repository formatted from a uuid column; it cannot fail.

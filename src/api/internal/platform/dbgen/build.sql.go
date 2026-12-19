@@ -14,7 +14,7 @@ import (
 const countProjects = `-- name: CountProjects :one
 SELECT count(*)::int AS total
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = $1::uuid)
   AND ($2::text IS NULL OR p.stage = $2::text)
@@ -114,7 +114,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
        a.status, a.created_at, a.decided_at
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE a.id = $1::uuid
 `
 
@@ -159,7 +159,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = $1::uuid AND p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = $2::uuid)
 `
@@ -529,7 +529,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
 JOIN projects p ON p.id = n.project_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE n.project_id = $1::uuid AND p.owner_id = $2::uuid
   AND ($3::text IS NULL OR a.status = $3::text)
   AND ($4::timestamptz IS NULL
@@ -609,7 +609,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
   SELECT count(*)::int AS open_needs FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'
 ) nc

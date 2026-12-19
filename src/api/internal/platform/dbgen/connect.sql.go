@@ -102,7 +102,7 @@ WHERE ($1::text IS NULL OR g.country_code = $1::text)
   AND NOT EXISTS (
     SELECT 1 FROM profiles p JOIN users u ON u.id = p.user_id
     WHERE lower(p.github_username) = lower(g.login)
-      AND u.status = 'active'
+      AND u.status IN ('active','closing') -- somebody who asks to leave must not come back as an external entry
       AND ($5::boolean OR u.provenance <> 'demo')
       AND (p.profile_visibility = 'public' OR ($6::boolean AND p.profile_visibility = 'members'))
       AND p.open_to_collab

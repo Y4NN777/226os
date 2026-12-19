@@ -80,3 +80,16 @@ type IssuedToken struct {
 	Plaintext string
 	Hash      [32]byte
 }
+
+// Account states (users_status_ck) the service tells apart; anything else is signed out and hidden.
+const (
+	StatusActive  = "active"
+	StatusClosing = "closing" // waits for its erasure, can still be cancelled (ADR-0019)
+)
+
+// ExportEntry is one thing a member gave or wrote. Data is a JSON object of its own fields.
+type ExportEntry struct {
+	Kind, ID  string
+	CreatedAt time.Time
+	Data      []byte
+}

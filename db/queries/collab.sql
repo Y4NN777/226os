@@ -87,7 +87,7 @@ SELECT m.id, m.channel_id, m.author_id, pr.username, pr.display_name, m.body_md:
 FROM channel_messages m
 JOIN project_channels c ON c.id = m.channel_id
 JOIN projects p ON p.id = c.project_id
-JOIN profiles pr ON pr.user_id = m.author_id
+JOIN bylines pr ON pr.user_id = m.author_id
 LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = m.author_id
 WHERE m.channel_id = sqlc.arg('channel_id')::uuid AND m.removed_at IS NULL
   AND (sqlc.narg('only_id')::uuid IS NULL OR m.id = sqlc.narg('only_id')::uuid)
@@ -122,10 +122,11 @@ FROM (
   FROM projects p WHERE p.id = sqlc.arg('project_id')::uuid
   UNION ALL
   SELECT m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
-  FROM project_members m LEFT JOIN contribution_needs n ON n.id = m.need_id
+  FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
+       LEFT JOIN contribution_needs n ON n.id = m.need_id
   WHERE m.project_id = sqlc.arg('project_id')::uuid AND (m.listed OR sqlc.arg('in_team')::boolean)
 ) x
-JOIN profiles pr ON pr.user_id = x.user_id
+JOIN bylines pr ON pr.user_id = x.user_id
 ORDER BY (x.role = 'owner') DESC, x.joined_at, x.user_id
 LIMIT 200;
 

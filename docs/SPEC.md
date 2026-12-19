@@ -245,6 +245,38 @@ Feature: Portfolio d'un membre
     Then la réponse est 422 sur le champ portfolio_url et rien n'est enregistré
 ```
 
+**Extension : supprimer son compte et télécharger ses données (ADR-0019, PROPOSÉ, 2026-12-19).** Fermé partout tant que `ACCOUNT_DELETION` ne vaut pas `true`.
+
+```gherkin
+Feature: Quitter Open Stack
+  Scenario: Demander la suppression
+    Given Alice est connectée
+    When elle demande la suppression avec son mot de passe
+    Then ses sessions se ferment et son profil n'est plus visible
+    And ses textes publiés restent, signés « Membre supprimé »
+    And un e-mail lui donne la date de l'effacement, 14 jours plus tard
+
+  Scenario: Changer d'avis
+    Given le compte d'Alice attend son effacement
+    When elle se connecte avec le bon mot de passe
+    Then la réponse dit que le compte attend son effacement et n'annule rien
+    And elle peut annuler, et tout redevient comme avant
+
+  Scenario: Effacer pour de bon
+    Given les 14 jours sont passés
+    When le traitement passe, une ou plusieurs fois
+    Then aucune colonne personnelle ne garde une valeur d'Alice
+    And les contributions des autres sont intactes
+
+  Scenario: Ne rien révéler
+    When quelqu'un essaie d'annuler avec une adresse inconnue, un mauvais mot de passe ou un compte actif
+    Then la réponse est la même
+
+  Scenario: Télécharger ses données
+    When Alice demande ses données
+    Then elle reçoit un fichier de ce qu'elle a donné et écrit, sans donnée d'une autre personne ni secret
+```
+
 ### US-CONNECT-001 — Annuaire des membres (VALIDÉ le 2026-11-12, PRD amendement 3.2)
 
 Opération en lecture seule `listProfiles` (`GET /profiles`), présente dans `api/openapi.yaml` et livrée (backend PR #193, page `connect` PR #213). Un profil est listé pour un appelant seulement si le compte est actif, si `profile_visibility` l'autorise pour cet appelant (`private` jamais, `members` pour les membres seulement), si `open_to_collab` vaut vrai et si `open_to_collab_visibility` l'autorise pour cet appelant. Les comptes de démonstration (`provenance = 'demo'`) ne sont listés qu'en `local-dev`. Un champ masqué compte comme absent, y compris pour les filtres.

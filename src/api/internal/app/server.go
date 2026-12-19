@@ -213,6 +213,33 @@ func (s *Server) ConfirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 	s.auth.ConfirmPasswordReset(w, r)
 }
 
+// RequestAccountDeletion closes the caller's account (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.RequestAccountDeletion(w, r)
+		return
+	}
+	s.auth.RequestAccountDeletion(w, r)
+}
+
+// CancelAccountDeletion keeps an account that is closing (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.CancelAccountDeletion(w, r)
+		return
+	}
+	s.auth.CancelAccountDeletion(w, r)
+}
+
+// ExportMyData serves the caller's own data (ADR-0019). A server built without WithIdentity stays unimplemented.
+func (s *Server) ExportMyData(w http.ResponseWriter, r *http.Request) {
+	if s.auth == nil {
+		s.Unimplemented.ExportMyData(w, r)
+		return
+	}
+	s.auth.ExportMyData(w, r)
+}
+
 // GetMe serves the caller's account and own profile. A server built without WithIdentity stays unimplemented.
 func (s *Server) GetMe(w http.ResponseWriter, r *http.Request) {
 	if s.auth == nil {

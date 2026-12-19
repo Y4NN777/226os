@@ -19,6 +19,7 @@ const (
 	CodeEmailNotVerified     Code = "EMAIL_NOT_VERIFIED"
 	CodeSelfVoteForbidden    Code = "SELF_VOTE_FORBIDDEN"
 	CodeReauthRequired       Code = "REAUTH_REQUIRED"
+	CodeAccountClosing       Code = "ACCOUNT_CLOSING"
 	CodeNotFound             Code = "NOT_FOUND"
 	CodeDuplicateApplication Code = "DUPLICATE_APPLICATION"
 	CodeDuplicateReview      Code = "DUPLICATE_REVIEW"
@@ -43,7 +44,7 @@ func Codes() []Code {
 	return []Code{
 		CodeMalformedRequest, CodeInvalidCursor, CodeUnauthenticated, CodeInvalidCredentials,
 		CodeCSRFFailed, CodeForbidden, CodeEmailNotVerified, CodeSelfVoteForbidden,
-		CodeReauthRequired, CodeNotFound, CodeDuplicateApplication, CodeDuplicateReview,
+		CodeReauthRequired, CodeAccountClosing, CodeNotFound, CodeDuplicateApplication, CodeDuplicateReview,
 		CodeVoteConflict, CodeIdempotencyInProg, CodeStateConflict, CodePreconditionFailed,
 		CodePayloadTooLarge, CodeValidation, CodeInvalidToken, CodeIdempotencyReused,
 		CodeInvalidGitHubURL, CodePreconditionRequired, CodeRateLimited, CodeInternal,
