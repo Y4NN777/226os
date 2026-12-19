@@ -648,7 +648,7 @@ describe('on the public landing page', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('navigation', { name: 'Barre du site' })).not.toBeInTheDocument();
     expect(
-      within(screen.getByRole('banner')).getByRole('navigation', { name: 'Sections de la page' }),
+      within(screen.getByRole('banner')).getByRole('navigation', { name: 'Rubriques' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect(
@@ -675,9 +675,10 @@ describe('on the public landing page', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('navigation', { name: 'Navigation rapide' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Plus' })).not.toBeInTheDocument();
-    // The landing header's own menu button opens its section links, not the app drawer.
-    const menu = screen.getByRole('button', { name: 'Ouvrir le menu' });
-    expect(document.getElementById(menu.getAttribute('aria-controls') ?? '')).not.toBeNull();
+    // Its header keeps both account entries in view: there is no menu to open.
+    const banner = within(screen.getByRole('banner'));
+    expect(banner.getByRole('link', { name: 'Se connecter' })).toBeInTheDocument();
+    expect(banner.getByRole('link', { name: 'Créer un compte' })).toBeInTheDocument();
   });
 
   it('keeps the full shell for a member at the same address', async () => {

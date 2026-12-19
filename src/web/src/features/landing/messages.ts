@@ -52,6 +52,26 @@ export const fr = {
   'landing.nav.signin': 'Se connecter',
   'landing.nav.signup': 'Créer un compte',
 
+  'landing.welcome.label': 'Djéli vous accueille',
+  'landing.welcome.close': 'Fermer l’accueil de Djéli',
+  'landing.welcome.hello': 'Bonjour, moi c’est Djéli.',
+  'landing.welcome.helloText':
+    'Ici, on construit à plusieurs, depuis l’Afrique et au-delà. Je vous fais visiter\u00A0?',
+  'landing.welcome.yes': 'Oui, montrez-moi',
+  'landing.welcome.problem': 'J’ai un problème',
+  'landing.welcome.step': '{n} sur {total}',
+  'landing.welcome.projects': 'De vrais projets ouverts. En vert, ceux qui cherchent du monde.',
+  'landing.welcome.people':
+    'Les personnes derrière les projets. Chacune choisit ce qu’elle montre.',
+  'landing.welcome.answers':
+    'Des réponses avec leurs sources. Et si je ne sais pas, je vous le dis.',
+  'landing.welcome.next': 'Suite',
+  'landing.welcome.finish': 'Terminer',
+  'landing.welcome.alone': 'Je continue sans vous',
+  'landing.welcome.end': 'Vous êtes chez vous.',
+  'landing.welcome.endText': 'On commence par quoi\u00A0?',
+  'landing.welcome.browse': 'Parcourir les projets',
+
   'landing.footer.source': 'Code source',
   'landing.footer.licence': 'Licence Apache 2.0',
   'landing.footer.language': 'Langue',
@@ -107,6 +127,24 @@ export const en: Record<keyof typeof fr, string> = {
   'landing.nav.themeDark': 'Dark theme',
   'landing.nav.signin': 'Sign in',
   'landing.nav.signup': 'Create an account',
+
+  'landing.welcome.label': 'Djéli welcomes you',
+  'landing.welcome.close': 'Close Djéli’s welcome',
+  'landing.welcome.hello': 'Hello, I’m Djéli.',
+  'landing.welcome.helloText':
+    'People build together here, from Africa and beyond. Shall I show you around?',
+  'landing.welcome.yes': 'Yes, show me',
+  'landing.welcome.problem': 'I have a problem',
+  'landing.welcome.step': '{n} of {total}',
+  'landing.welcome.projects': 'Real, open projects. In green, those looking for people.',
+  'landing.welcome.people': 'The people behind the projects. Each one chooses what they show.',
+  'landing.welcome.answers': 'Answers with their sources. And if I don’t know, I tell you.',
+  'landing.welcome.next': 'Next',
+  'landing.welcome.finish': 'Finish',
+  'landing.welcome.alone': 'I’ll carry on without you',
+  'landing.welcome.end': 'Make yourself at home.',
+  'landing.welcome.endText': 'Where do we start?',
+  'landing.welcome.browse': 'Browse the projects',
 
   'landing.footer.source': 'Source code',
   'landing.footer.licence': 'Apache 2.0 licence',

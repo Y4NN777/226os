@@ -3,7 +3,7 @@ import { RouterAnchor } from '../../components/RouterAnchor';
 import { useI18n } from '../../i18n/I18nProvider';
 import { locales, type Locale, type MessageKey } from '../../i18n/messages';
 import { useResolvedTheme, useThemePreference } from '../../theme/ThemeProvider';
-import { AssistantButton, AssistantPanel } from '../assistant/AssistantHost';
+import { DjeliWelcome } from './DjeliWelcome';
 import './landing.css';
 import { Weave } from './weave';
 
@@ -146,8 +146,17 @@ function LandingFooter({ legal }: { legal?: ReactNode }) {
 /**
  * The page frame of `/` for a visitor: its own header, closing band and footer around the content.
  * `legal` takes the links and buttons of the privacy pages, as direct children of the footer line.
+ * `consentDecided` is false while the choice about optional cookies is still asked on the page.
  */
-export function LandingLayout({ legal, children }: { legal?: ReactNode; children: ReactNode }) {
+export function LandingLayout({
+  legal,
+  consentDecided,
+  children,
+}: {
+  legal?: ReactNode;
+  consentDecided?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="lp">
       <LandingHeader />
@@ -157,8 +166,7 @@ export function LandingLayout({ legal, children }: { legal?: ReactNode; children
         <Closing />
         <LandingFooter legal={legal} />
       </div>
-      <AssistantButton />
-      <AssistantPanel />
+      <DjeliWelcome {...(consentDecided === undefined ? {} : { consentDecided })} />
     </div>
   );
 }
