@@ -158,7 +158,14 @@ export function ArticleRow({ article }: { article: Article }) {
   return (
     <ListRow
       title={article.title}
-      lead={<Thumbnail name={article.title} tags={article.tags} kind={angleOf(article.type)} />}
+      lead={
+        <Thumbnail
+          name={article.title}
+          tags={article.tags}
+          cover={article.cover}
+          kind={angleOf(article.type)}
+        />
+      }
       href={`/apprendre/articles/${article.id}`}
       lang={article.lang}
       excerpt={article.summary}

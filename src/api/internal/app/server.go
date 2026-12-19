@@ -381,6 +381,15 @@ func (s *Server) GetSetup(w http.ResponseWriter, r *http.Request, setupID apigen
 	s.setups.GetSetup(w, r, setupID)
 }
 
+// UpdateSetup changes a setup its author published. A server built without WithSetups stays unimplemented.
+func (s *Server) UpdateSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.UpdateSetup(w, r, setupID)
+		return
+	}
+	s.setups.UpdateSetup(w, r, setupID)
+}
+
 // DeleteSetup takes back a setup its author published. A server built without WithSetups stays unimplemented.
 func (s *Server) DeleteSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
 	if s.setups == nil {

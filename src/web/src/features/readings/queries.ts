@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+  keepPreviousData,
+} from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useIdempotencyKey } from '../learn/idempotency';
@@ -20,6 +25,8 @@ function retryOnce(failures: number, error: unknown): boolean {
 export function useReadings(theme?: Theme) {
   return useInfiniteQuery({
     queryKey: [...root, theme ?? 'all'],
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     retry: retryOnce,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>

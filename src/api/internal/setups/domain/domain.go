@@ -4,6 +4,8 @@ package domain
 import (
 	"errors"
 	"time"
+
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 )
 
 var (
@@ -53,6 +55,7 @@ type Setup struct {
 	FileCount          int
 	Files              []File
 	CreatedAt          time.Time
+	Cover              *cover.Cover // nil when the member chose none
 }
 
 // Draft is what a member asks to publish, before any check. Kind is never read from it.
@@ -61,14 +64,30 @@ type Draft struct {
 	Professions, Tools, Steps               []string
 	Source                                  Source
 	Files                                   []File
+	Cover                                   *cover.Cover
+	// KeepFiles leaves the stored files as they are: Files and Text then say nothing about them.
+	KeepFiles bool
 }
 
-// NewSetup is a checked setup to store, with the kind of each file.
+// Change is what a member asks to change in a setup they published. Nil changes nothing; an empty Lesson or GitHubURL
+// removes it. Files and Text replace every stored file.
+type Change struct {
+	Title, Summary, Lesson, GitHubURL, Text *string
+	Professions, Tools, Steps               *[]string
+	Source                                  *Source
+	Files                                   *[]File
+	Cover                                   cover.Patch
+}
+
+// NewSetup is a checked setup to store, with the kind of each file. With KeepFiles, Files is empty and the stored ones
+// stay.
 type NewSetup struct {
 	AuthorID, Title, Summary, Lesson, GitHubURL string
 	Professions, Tools, Steps                   []string
 	Source                                      Source
 	Files                                       []File
+	Cover                                       *cover.Cover
+	KeepFiles                                   bool
 }
 
 // Query is one page request. An empty Viewer is a visitor; an empty Author or Repository means all of them; a zero

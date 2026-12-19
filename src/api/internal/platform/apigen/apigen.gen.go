@@ -112,6 +112,22 @@ const (
 	ContentReportReasonSpam        ContentReportReason = "spam"
 )
 
+// Defines values for CoverFamily.
+const (
+	CoverFamilyAPI            CoverFamily = "api"
+	CoverFamilyAgents         CoverFamily = "agents"
+	CoverFamilyBlockchain     CoverFamily = "blockchain"
+	CoverFamilyCode           CoverFamily = "code"
+	CoverFamilyData           CoverFamily = "data"
+	CoverFamilyDevices        CoverFamily = "devices"
+	CoverFamilyField          CoverFamily = "field"
+	CoverFamilyInfrastructure CoverFamily = "infrastructure"
+	CoverFamilyMaps           CoverFamily = "maps"
+	CoverFamilyMessaging      CoverFamily = "messaging"
+	CoverFamilyPayment        CoverFamily = "payment"
+	CoverFamilySecurity       CoverFamily = "security"
+)
+
 // Defines values for ErrorCode.
 const (
 	ACCOUNTCLOSING        ErrorCode = "ACCOUNT_CLOSING"
@@ -672,6 +688,9 @@ type Article struct {
 	Author AuthorRef `json:"author"`
 	BodyMd string    `json:"body_md"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
 
@@ -699,6 +718,9 @@ type Article struct {
 // ArticleCreate defines model for ArticleCreate.
 type ArticleCreate struct {
 	BodyMd string `json:"body_md"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang  Lang       `json:"lang"`
@@ -743,6 +765,9 @@ type ArticleStatus string
 type ArticleSummary struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
 
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
@@ -984,6 +1009,18 @@ type ContributionNeed struct {
 //
 // Examples: BF
 type CountryCode = string
+
+// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+type Cover struct {
+	// Family A family of subjects. Its colour and its motif replace those of the content's own subjects.
+	Family *CoverFamily `json:"family,omitempty"`
+
+	// Variant Which cloth, for this title. 0 is the one woven without a choice.
+	Variant int `json:"variant"`
+}
+
+// CoverFamily A family of subjects. Its colour and its motif replace those of the content's own subjects.
+type CoverFamily string
 
 // CsrfToken defines model for CsrfToken.
 type CsrfToken struct {
@@ -1411,6 +1448,9 @@ type Project struct {
 	// CountryCode Country the project serves first; null when not declared.
 	CountryCode *CountryCode `json:"country_code"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
@@ -1461,8 +1501,11 @@ type ProjectCreate struct {
 	//
 	// Examples: BF
 	CountryCode *CountryCode `json:"country_code,omitempty"`
-	Description *string      `json:"description,omitempty"`
-	GithubUrl   string       `json:"github_url"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover       *Cover  `json:"cover,omitempty"`
+	Description *string `json:"description,omitempty"`
+	GithubUrl   string  `json:"github_url"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang Lang `json:"lang"`
@@ -1527,10 +1570,13 @@ type ProjectSort string
 // Examples: prototype
 type ProjectStage string
 
-// ProjectUpdate JSON Merge Patch. github_url immutable. null clears license_spdx or country_code.
+// ProjectUpdate JSON Merge Patch. github_url immutable. null clears license_spdx, country_code or cover.
 type ProjectUpdate struct {
 	// CountryCode Must be a known country (422 otherwise); null clears it.
 	CountryCode *CountryCode `json:"country_code,omitempty"`
+
+	// Cover Replaced as a whole; null goes back to the cloth woven from the title and the subjects.
+	Cover       *Cover       `json:"cover,omitempty"`
 	Description *string      `json:"description,omitempty"`
 	LicenseSpdx *LicenseSpdx `json:"license_spdx,omitempty"`
 	Links       *[]LinkRef   `json:"links,omitempty"`
@@ -1918,6 +1964,9 @@ type Setup struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
@@ -1946,6 +1995,9 @@ type Setup struct {
 
 // SetupCreate defines model for SetupCreate.
 type SetupCreate struct {
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// Files Required for a files source, refused for another one. 2 000 000 bytes of content in all.
 	Files *[]SetupFileCreate `json:"files,omitempty"`
 
@@ -2013,6 +2065,9 @@ type SetupSummary struct {
 	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// CreatedAt RFC 3339, UTC (suffix Z).
 	//
 	// Examples: 2026-11-11T09:30:00Z
@@ -2031,6 +2086,30 @@ type SetupSummary struct {
 	Summary     string       `json:"summary"`
 	Title       string       `json:"title"`
 	Tools       []string     `json:"tools"`
+}
+
+// SetupUpdate JSON Merge Patch. An absent member stays as it is; null removes lesson, github_url or cover.
+type SetupUpdate struct {
+	// Cover Replaced as a whole; null goes back to the pieces drawn on the cloth of the title.
+	Cover *Cover `json:"cover,omitempty"`
+
+	// Files Replaces every file. Without it the files stay, unless the source changes. Required to change to a files source, refused for another one. 2 000 000 bytes of content in all.
+	Files *[]SetupFileCreate `json:"files,omitempty"`
+
+	// GithubUrl https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source.
+	GithubUrl   *string       `json:"github_url,omitempty"`
+	Lesson      *string       `json:"lesson,omitempty"`
+	Professions *[]Profession `json:"professions,omitempty"`
+	Source      *SetupSource  `json:"source,omitempty"`
+	Steps       *[]string     `json:"steps,omitempty"`
+
+	// Summary What it changes for the member.
+	Summary *string `json:"summary,omitempty"`
+
+	// Text For a text source only, and replaces its text. Without it the text stays, unless the source changes.
+	Text  *string   `json:"text,omitempty"`
+	Title *string   `json:"title,omitempty"`
+	Tools *[]string `json:"tools,omitempty"`
 }
 
 // SharedReading A page published elsewhere that a member recommends. Title and reason are the member's words.
@@ -2716,6 +2795,9 @@ type CreateResourceReviewJSONRequestBody = ReviewCreate
 // CreateSetupJSONRequestBody defines body for CreateSetup for application/json ContentType.
 type CreateSetupJSONRequestBody = SetupCreate
 
+// UpdateSetupJSONRequestBody defines body for UpdateSetup for application/json ContentType.
+type UpdateSetupJSONRequestBody = SetupUpdate
+
 // ReportSetupJSONRequestBody defines body for ReportSetup for application/json ContentType.
 type ReportSetupJSONRequestBody = ContentReportCreate
 
@@ -3106,6 +3188,9 @@ type ServerInterface interface {
 	// GetSetup One setup with its steps and files
 	// (GET /setups/{setupId})
 	GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
+	// UpdateSetup Edit a setup one published (JSON Merge Patch)
+	// (PATCH /setups/{setupId})
+	UpdateSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
 	// ReportSetup Report a setup to the moderators
 	// (POST /setups/{setupId}/reports)
 	ReportSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
@@ -3556,6 +3641,12 @@ func (_ Unimplemented) DeleteSetup(w http.ResponseWriter, r *http.Request, setup
 // GetSetup One setup with its steps and files
 // (GET /setups/{setupId})
 func (_ Unimplemented) GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSetup Edit a setup one published (JSON Merge Patch)
+// (PATCH /setups/{setupId})
+func (_ Unimplemented) UpdateSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6466,6 +6557,32 @@ func (siw *ServerInterfaceWrapper) GetSetup(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateSetup operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReportSetup operation middleware
 func (siw *ServerInterfaceWrapper) ReportSetup(w http.ResponseWriter, r *http.Request) {
 
@@ -6724,6 +6841,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/setups/{setupId}", wrapper.GetSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/setups/{setupId}", wrapper.UpdateSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/setups/{setupId}/reports", wrapper.ReportSetup)

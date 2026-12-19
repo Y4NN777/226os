@@ -978,3 +978,10 @@ a.ui-tag:hover {
     outline-offset: -1px;
   }
 }
+
+/* ---------- A list that waits for its next filter ---------- */
+/* Nothing moves on a fast answer; a slow one fades the old rows a little, so the click is seen. */
+[data-refreshing] :is(.ui-list, .ui-card-grid, .build-grid, .connect-grid) {
+  opacity: 0.55;
+  transition: opacity 200ms linear 180ms;
+}

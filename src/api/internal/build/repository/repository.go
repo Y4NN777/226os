@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Y4NN777/226os/src/api/internal/build/domain"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 )
 
@@ -86,10 +87,12 @@ func (r *Repository) CreateProject(ctx context.Context, in domain.NewProject) (s
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	q := dbgen.New(tx)
+	variant, family := in.Cover.Columns()
 	id, err := q.InsertProject(ctx, dbgen.InsertProjectParams{
 		OwnerID: owner, Name: in.Name, Summary: in.Summary, DescriptionMd: text(in.Description),
 		Language: in.Lang, GithubUrl: in.GitHubURL, Visibility: in.Visibility,
 		Stage: in.Stage, LicenseSpdx: text(in.License), CountryCode: text(in.Country),
+		CoverVariant: variant, CoverFamily: family,
 	})
 	if err != nil {
 		if mapped := constraintErr(err); mapped != nil {
@@ -148,6 +151,8 @@ func (r *Repository) UpdateProject(ctx context.Context, id, actorID string, p do
 	}
 	params.SetLicense, params.LicenseSpdx = clearable(p.License)
 	params.SetCountry, params.CountryCode = clearable(p.Country)
+	params.SetCover = p.Cover.Present
+	params.CoverVariant, params.CoverFamily = p.Cover.Cover.Columns()
 	if err := q.UpdateProject(ctx, params); err != nil {
 		if mapped := constraintErr(err); mapped != nil {
 			return mapped
@@ -510,6 +515,7 @@ func project(row dbgen.ListProjectsRow) domain.Project {
 		OpenNeeds:   int(row.OpenNeeds),
 		PublishedAt: row.PublishedAt.Time, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 		Stage: row.Stage, License: row.LicenseSpdx, Country: row.CountryCode, Summary: row.Summary,
+		Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
 	}
 }
 

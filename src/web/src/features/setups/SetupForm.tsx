@@ -2,9 +2,9 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { useNavigate } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/http';
+import { CoverField } from '../../components/CoverField';
 import { ErrorState } from '../../components/ErrorState';
 import { FilterChips } from '../../components/FilterChips';
 import { TagField } from '../../components/TagField';
@@ -14,14 +14,19 @@ import { FocusRegion } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
 import { useInvalidFocus } from '../identity/useInvalidFocus';
 import { errorStatus } from '../identity/validation';
-import { useCreateSetup } from './api';
+import { useCreateSetup, useUpdateSetup } from './api';
+import { countPieces } from './classify';
 import { FilesField } from './FilesField';
-import type { SetupSource } from './types';
+import { setupSubjects, SetupTile } from './SetupTile';
+import type { Setup, SetupSource } from './types';
 import {
   checkDraft,
+  keepsFiles,
   secretErrors,
   serverErrors,
   toCreate,
+  toDraft,
+  toUpdate,
   type SetupDraft,
   type SetupErrors,
   type SetupField,
@@ -57,25 +62,82 @@ const emptyDraft: SetupDraft = {
   professions: [],
   steps: '',
   lesson: '',
+  cover: null,
 };
 
-/**
- * The form of a setup. The draft stays in the page after any failure, so that publishing again is one click. A key or a
- * password is pointed out while typing; the other problems only after a first try.
- */
-export function SetupForm() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
+/** Publishes a new setup, then gives its id. */
+export function NewSetupForm({ onDone }: { onDone: (id: string) => void }) {
   const create = useCreateSetup();
+  return (
+    <SetupForm
+      isPending={create.isPending}
+      onSend={(draft, onError) => {
+        const body = toCreate(draft);
+        create.mutate(body, {
+          onSuccess: ({ id }) => {
+            onDone(id);
+          },
+          onError: (error) => {
+            onError(error, body.files ?? []);
+          },
+        });
+      }}
+    />
+  );
+}
+
+/** The same form, filled in with a setup its author published. */
+export function EditSetupForm({ setup, onDone }: { setup: Setup; onDone: () => void }) {
+  const { t } = useI18n();
+  const update = useUpdateSetup(setup.id);
+  return (
+    <SetupForm
+      published={setup}
+      isPending={update.isPending}
+      onSend={(draft, onError) => {
+        const body = toUpdate(draft, setup);
+        update.mutate(body, {
+          onSuccess: onDone,
+          onError: (error) => {
+            onError(error, body.files ?? []);
+          },
+        });
+      }}
+      cancel={<Button variant="ghost" label={t('setups.cancel')} onClick={onDone} />}
+    />
+  );
+}
+
+/**
+ * The form of a setup, new or published. The draft stays in the page after any failure, so that sending it again is one
+ * click. A key or a password is pointed out while typing; the other problems only after a first try.
+ */
+function SetupForm({
+  published,
+  isPending,
+  onSend,
+  cancel,
+}: {
+  /** The setup being edited; none when it is a new one. */
+  published?: Setup;
+  isPending: boolean;
+  /** Sends a draft without known problem, and tells a refusal with the files that were sent. */
+  onSend: (
+    draft: SetupDraft,
+    onError: (error: Error, sent: readonly { path: string }[]) => void,
+  ) => void;
+  cancel?: ReactNode;
+}) {
+  const { t } = useI18n();
   const { failure, report, clear } = useFailure();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
   const filesRef = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState(emptyDraft);
+  const [draft, setDraft] = useState(() => (published ? toDraft(published) : emptyDraft));
   const [isChecked, setChecked] = useState(false);
   const [refused, setRefused] = useState<SetupErrors>({});
   const [refusedPaths, setRefusedPaths] = useState<string[]>([]);
 
-  const problems = { ...checkDraft(draft), ...secretErrors(draft) };
+  const problems = { ...checkDraft(draft, published), ...secretErrors(draft) };
   const errors: SetupErrors = {
     ...refused,
     ...(isChecked ? problems : secretErrors(draft)),
@@ -97,6 +159,18 @@ export function SetupForm() {
     ...status(field),
   });
 
+  /** The pieces the server will count, for the beads of the thumbnail: a text is one rule, a link is not read. */
+  const pieces = countPieces(
+    draft.source === 'text' && draft.text.trim()
+      ? ['rules']
+      : draft.source === 'files'
+        ? (keepsFiles(draft, published)
+            ? (published?.files ?? [])
+            : (draft.imported?.kept ?? [])
+          ).map(({ kind }) => kind)
+        : [],
+  );
+
   /** The source comes first in the form, and a group of buttons cannot be marked invalid: it is focused by hand. */
   const focusProblem = (found: SetupErrors) => {
     if (found.files) filesRef.current?.focus();
@@ -104,7 +178,7 @@ export function SetupForm() {
   };
 
   const submit = () => {
-    if (create.isPending) return;
+    if (isPending) return;
     clear();
     setChecked(true);
     setRefused({});
@@ -113,18 +187,12 @@ export function SetupForm() {
       focusProblem(problems);
       return;
     }
-    const body = toCreate(draft);
-    create.mutate(body, {
-      onSuccess: ({ id }) => {
-        void navigate({ to: '/connect/facons/$setupId', params: { setupId: id } });
-      },
-      onError: (error) => {
-        const answer = serverErrors(error, body.files ?? []);
-        setRefused(answer.errors);
-        setRefusedPaths(answer.refusedPaths);
-        if (Object.keys(answer.errors).length > 0) focusProblem(answer.errors);
-        else report(error);
-      },
+    onSend(draft, (error, sent) => {
+      const answer = serverErrors(error, sent);
+      setRefused(answer.errors);
+      setRefusedPaths(answer.refusedPaths);
+      if (Object.keys(answer.errors).length > 0) focusProblem(answer.errors);
+      else report(error);
     });
   };
 
@@ -151,7 +219,10 @@ export function SetupForm() {
               />
             </div>
           ) : (
-            <ErrorState error={failure.error} title="setups.publish.failed" />
+            <ErrorState
+              error={failure.error}
+              title={published ? 'setups.edit.failed' : 'setups.publish.failed'}
+            />
           )}
         </FocusRegion>
       ) : null}
@@ -180,6 +251,8 @@ export function SetupForm() {
         {draft.source === 'files' ? (
           <FilesField
             result={draft.imported}
+            isEdit={published !== undefined}
+            published={keepsFiles(draft, published) ? (published?.files ?? []) : []}
             error={errors.files}
             refusedPaths={refusedPaths}
             zoneRef={filesRef}
@@ -207,6 +280,21 @@ export function SetupForm() {
         {...text('title')}
       />
       <TextInput label={t('setups.summary')} {...text('summary')} />
+      <CoverField
+        name={draft.title}
+        subjects={setupSubjects(draft.professions)}
+        width={168}
+        height={126}
+        value={draft.cover}
+        onChange={(cover) => {
+          change({ cover });
+        }}
+        fallback={
+          <SetupTile
+            setup={{ title: draft.title.trim(), professions: draft.professions, pieces }}
+          />
+        }
+      />
       <div className="setups-two">
         <TagField
           label={t('setups.tools')}
@@ -247,13 +335,14 @@ export function SetupForm() {
         description={t('setups.lesson.hint')}
         {...text('lesson')}
       />
-      <div>
+      <div className="setups-buttons">
         <Button
           type="submit"
           variant="primary"
-          label={t('setups.publish')}
-          isLoading={create.isPending}
+          label={t(published ? 'setups.save' : 'setups.publish')}
+          isLoading={isPending}
         />
+        {cancel}
       </div>
     </form>
   );

@@ -246,7 +246,7 @@ export function ConnectPage() {
         seenCountries={seenCountries}
         end={empty || !list.data ? null : <ViewToggle value={view} onChange={setView} />}
       />
-      <div className="connect-results">
+      <div className="connect-results" data-refreshing={list.isPlaceholderData || undefined}>
         {showMembers ? (
           <Section title={t('connect.results.label')}>
             {status}

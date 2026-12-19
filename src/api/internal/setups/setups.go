@@ -6,13 +6,12 @@ import (
 	"log/slog"
 
 	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 	"github.com/Y4NN777/226os/src/api/internal/setups/repository"
 	"github.com/Y4NN777/226os/src/api/internal/setups/service"
 	"github.com/Y4NN777/226os/src/api/internal/setups/transport"
 )
 
 // NewHandler wires the setups. A nil logger discards logs.
-func NewHandler(db dbgen.DBTX, codec *cursor.Codec, limiter service.Limiter, logger *slog.Logger) *transport.Handler {
+func NewHandler(db repository.Beginner, codec *cursor.Codec, limiter service.Limiter, logger *slog.Logger) *transport.Handler {
 	return transport.New(service.New(repository.New(db), codec, limiter), logger)
 }

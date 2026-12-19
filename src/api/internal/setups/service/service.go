@@ -22,7 +22,7 @@ const (
 	// PerMember is how many setups one member keeps. It also bounds what the download of their data can weigh.
 	PerMember = 10
 
-	// Publishing has an hourly budget, counted before the check: reading 2 MB of files for secrets costs a fraction of a
+	// Publishing and changing share an hourly budget, counted before the check: reading 2 MB of files for secrets costs a fraction of a
 	// second, whether or not they are accepted.
 	publishScope, publishLimit, publishWindow = "setup:user", 20, time.Hour
 	// Removing draws on the shared write:user budget (ADR-0003).
@@ -37,6 +37,9 @@ type Store interface {
 	List(ctx context.Context, q domain.Query) ([]domain.Setup, error)
 	Get(ctx context.Context, id, viewer string) (domain.Setup, error)
 	Create(ctx context.Context, in domain.NewSetup, most int) (string, error)
+	// Update locks the setup of authorID and stores what change makes of it; an error from change stores nothing and is
+	// returned as it is.
+	Update(ctx context.Context, id, authorID string, change func(domain.Setup) (domain.NewSetup, error)) error
 	Delete(ctx context.Context, id, authorID string) error
 	Report(ctx context.Context, in domain.NewReport) error
 }
@@ -105,13 +108,7 @@ func (s *Service) Get(ctx context.Context, sub subject.Subject, id string) (doma
 
 // Publish checks and stores how a verified member works.
 func (s *Service) Publish(ctx context.Context, sub subject.Subject, draft domain.Draft) (domain.Setup, error) {
-	if sub.Anonymous() {
-		return domain.Setup{}, unauthenticated()
-	}
-	if !sub.EmailVerified {
-		return domain.Setup{}, apperr.New(apperr.CodeEmailNotVerified, "Verify your email address to publish.")
-	}
-	if err := s.hit(ctx, publishScope, sub.UserID, publishLimit, publishWindow); err != nil {
+	if err := s.mayPublish(ctx, sub); err != nil {
 		return domain.Setup{}, err
 	}
 	in, err := check(draft)
@@ -124,6 +121,17 @@ func (s *Service) Publish(ctx context.Context, sub subject.Subject, draft domain
 		return domain.Setup{}, mapped(err)
 	}
 	return s.Get(ctx, sub, id)
+}
+
+// mayPublish asks for a verified member and counts a try, whether or not what follows is accepted.
+func (s *Service) mayPublish(ctx context.Context, sub subject.Subject) error {
+	if sub.Anonymous() {
+		return unauthenticated()
+	}
+	if !sub.EmailVerified {
+		return apperr.New(apperr.CodeEmailNotVerified, "Verify your email address to publish.")
+	}
+	return s.hit(ctx, publishScope, sub.UserID, publishLimit, publishWindow)
 }
 
 // Remove takes back a setup the caller published. Somebody else's is answered like one that does not exist.

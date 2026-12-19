@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { knownNeeds, needs, type Need } from './needs';
@@ -41,6 +41,8 @@ function bySort(sort: DiscoverSearch['sort']) {
 export function useResourceList(search: DiscoverSearch) {
   return useInfiniteQuery({
     queryKey: resourceKeys.list(search),
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     retry: retryOnce,
     initialPageParam: firstPage(search),
     queryFn: async ({ pageParam }) => {

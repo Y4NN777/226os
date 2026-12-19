@@ -47,7 +47,7 @@ Une seule recherche couvre les projets, les questions, le catalogue et les artic
 
 ## État du projet
 
-Open Stack est en développement actif sur la branche `develop` et n'est pas encore ouvert au public. Le plan est dans [ROADMAP.md](ROADMAP.md), le suivi détaillé dans [TODO.md](TODO.md).
+Open Stack est en développement actif sur la branche `develop` et n'est pas encore ouvert au public. Le suivi est dans [TODO.md](TODO.md) ; la section S18 liste ce qu'il reste avant l'ouverture. Le plan d'origine est dans [ROADMAP.md](ROADMAP.md).
 
 Trois fonctions sont écrites mais désactivées par défaut : l'assistant, le fil d'actualité technique et la suppression du compte.
 

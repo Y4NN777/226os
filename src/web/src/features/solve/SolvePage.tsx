@@ -298,7 +298,10 @@ export function SolvePage() {
           ? ''
           : t(total === 1 ? 'solve.count.one' : 'solve.count.many', { n: total })}
       </VisuallyHidden>
-      <section aria-label={t('solve.results.label')}>
+      <section
+        aria-label={t('solve.results.label')}
+        data-refreshing={list.isPlaceholderData || undefined}
+      >
         {list.isPending ? <LoadingState rows={4} /> : null}
         {list.isError && !list.data ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />

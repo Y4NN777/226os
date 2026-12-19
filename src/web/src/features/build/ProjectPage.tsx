@@ -33,13 +33,14 @@ import { FailureNotice } from '../identity/notices';
 import { useFailure } from '../identity/useFailure';
 import { errorStatus } from '../identity/validation';
 import { violationName } from '../identity/violations';
+import type { Cover } from '../landing/weave';
 import { Applications } from './Applications';
 import { SetupsOfProject } from '../setups/placements';
 import './build.css';
 import { Needs, OpenNeeds } from './Needs';
 import { DateText, stageKey } from './present';
 import { ProjectCover } from './ProjectCard';
-import { CountryField, LicenseField, StageField } from './ProjectFields';
+import { CountryField, LicenseField, ProjectCoverField, StageField } from './ProjectFields';
 import { projectTabs } from './routeSearch';
 import { useProject, useUpdateProject, type Project, type ProjectUpdate } from './queries';
 import { checkDescription, checkLicense, checkTechnologies, parseTags } from './validate';
@@ -56,6 +57,7 @@ function diffOf(
     stage: Project['stage'];
     license: string;
     country: string | null;
+    cover: Cover | null;
   },
 ): ProjectUpdate {
   const patch: ProjectUpdate = {};
@@ -64,6 +66,10 @@ function diffOf(
   const license = draft.license === '' ? null : draft.license;
   if (license !== project.license_spdx) patch.license_spdx = license;
   if (draft.country !== project.country_code) patch.country_code = draft.country;
+  const { cover } = project;
+  if (draft.cover?.variant !== cover?.variant || draft.cover?.family !== cover?.family) {
+    patch.cover = draft.cover;
+  }
   if (draft.description !== project.description) patch.description = draft.description;
   if (draft.technologies.join(',') !== project.technologies.join(',')) {
     patch.technologies = draft.technologies;
@@ -94,6 +100,7 @@ function EditProject({ project, onDone }: { project: Project; onDone: () => void
       stage: project.stage,
       license: project.license_spdx ?? '',
       country: project.country_code,
+      cover: project.cover ?? null,
     },
     onSubmit: async ({ value }) => {
       clear();
@@ -105,6 +112,7 @@ function EditProject({ project, onDone }: { project: Project; onDone: () => void
         stage: value.stage,
         license: value.license.trim(),
         country: value.country,
+        cover: value.cover,
       });
       if (Object.keys(patch).length === 0) {
         onDone();
@@ -181,6 +189,20 @@ function EditProject({ project, onDone }: { project: Project; onDone: () => void
               );
             }}
           </form.Field>
+          <form.Subscribe selector={(state) => state.values.technologies}>
+            {(technologies) => (
+              <form.Field name="cover">
+                {(field) => (
+                  <ProjectCoverField
+                    name={project.name}
+                    technologies={parseTags(technologies)}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            )}
+          </form.Subscribe>
           <form.Field name="stage">
             {(field) => (
               <StageField

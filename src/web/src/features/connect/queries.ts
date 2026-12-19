@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import type { ConnectSearch } from './routeSearch';
@@ -25,6 +25,8 @@ function retryOnce(failures: number, error: unknown): boolean {
 export function useProfileDirectory(filters: ConnectSearch) {
   return useInfiniteQuery({
     queryKey: connectKeys.list(filters),
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     retry: retryOnce,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {

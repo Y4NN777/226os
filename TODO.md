@@ -72,7 +72,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
   - 2026-11-15 (`Y4NN777`, #266, owner: "fix it deep"): existence is not evidence. A reference now ticks a note only when it is a `docs/decisions/NNNN-*.md` file at the tip of `develop` whose first Status line says ACCEPTED (not superseded or conditional) and whose text names the note's own file as a whole path (not inside a longer path or URL) AND the note's own ledger id (as written in the notes issue, not its slug) as a whole case-sensitive token outside the mentions of the file (the path never supplies the id; an ADR that only mentions the file in passing, or an id inside a longer one, counts nothing; an empty id counts nothing); a `path:line` citation (own file or not) must still exist but never counts, a note whose file is missing or `?` is never ticked, and one missing citation still blocks everything. The ADR must write the note's id as code, `id` between backticks: a plain word equal to the id is a passing mention and never counts. Closes the review items note-ref-existence-only and line-range-unparsable-own-line. Tests: `scripts/tests/findings-settle-notes_test.sh`. NOT RUN on a real runner.
   - 2026-11-15 (`Y4NN777`, `feature/review/adr-0015-phase-0`, #264): ADR-0015 phase 0. Attempts count per (finding, head SHA) in one status comment per pull request, written by `review-autofix.py record` when the run ends (a cancelled run, a moved head or an infrastructure failure consumes nothing; `autofix-N` labels stay as provenance only); a finding outside the fixer allowlist goes to the owner before any attempt; the trusted push locks existing tests and fixtures (any change, deletion or rename is refused; under `src/api/internal` a test-helper directory is one whose non-test Go file imports `testing` at the base commit, not a name ending in `test`) and scans NEW test files lexically for skip-like tokens, nolint, eslint-disable, ts-ignore, coverage exclusions and timeout options (best effort); aborted runs are counted too (2 per finding and head, then the owner; 7 fix runs in total per pull request, completed and aborted together, then autofix-stopped); a missing push token is refused before the model (preflight job); routing per finding (only the findings a guard refusal or the fixer names go to the owner; aborts are per head, never a route; an owner finding is never fixed again; the fixable ones keep being fixed); `needs-owner` is informational, `autofix-stopped` (removing it restarts the cap for 7 runs (the reset marker is saved only with a real stop and its label, a label already there is never written again, and a state too large is saved compacted with the label so its removal resets too); 7 runs, failed record, two dead runs, state too large) stops the fixer until a human removes it, auto-merge refuses both; a pending attempt is written before the fixer runs; `NO-OP` / `NOT RUN` wording; the batch also runs after `Review merged` (`workflow_run`), the cron stays as fallback. Tests `review-autofix_test.sh`, `review-autofix-record_test.sh`, `review-batch-trigger_test.sh`. NOT RUN on GitHub; actionlint NOT RUN.
   - 2026-11-15 (`Y4NN777`, `feature/review/adr-0015-phase-1`, #264): ADR-0015 phase 1, units 1 and 2 (owner decisions D1 to D4). Each ledger entry has a `class` (executable, static, prose) and, for static, a `rule`; `review-comment.py` validates it (a downgrade only, missing is prose, carried forward with the re-list); a prose finding never blocks unless CRITICAL, and an answered or accepted prose HIGH is filed for the batch. Owner answers (a) and (b): a classless ledger and a prose HIGH on a P0 path keep blocking. Units 3 to 5: reproducer job and read-only repro check (red three times, else owner), reproducer hash rule at the push, static oracle before and after the fix. Units 6 and 7: status rows with class, repro state and hash prefix; `decide_pr` routes by class (executable red x3 and static that fires to the fixer, prose to the batch, phase 0 caps kept).
-  - 2026-11-18 (`Y4NN777`, `feature/review/owner-digest`, owner request « ajoute ce qui manque »): the owner-decision loop of the review batch: `findings.py digest` keeps ONE issue « Décisions en attente (revue IA) » (label `review-digest`) of the items a no-commit batch held for the owner, grouped by verdict; `findings.py digest-apply` acts only on rows the owner ticked (sender and previous body of the `issues: edited` event); workflow `.github/workflows/review-digest.yml` (Monday 06:00 UTC, manual, on edit). NOT RUN on GitHub.
+  - 2026-11-18 (`Y4NN777`, `feature/review/owner-digest`, owner request): the owner-decision loop of the review batch: `findings.py digest` keeps ONE issue « Décisions en attente (revue IA) » (label `review-digest`) of the items a no-commit batch held for the owner, grouped by verdict; `findings.py digest-apply` acts only on rows the owner ticked (sender and previous body of the `issues: edited` event); workflow `.github/workflows/review-digest.yml` (Monday 06:00 UTC, manual, on edit). NOT RUN on GitHub.
   - 2026-11-18 (`Y4NN777`, `fix/review/owner-notes`, owner-approved, 34 notes the batch routed OWNER): `weakening` names every refused file, not only the first (`refused-first-path-only`); `compact_state` cuts only string row values (`compact-row-slice-types`); `e2e-junit-check.sh` also matches a JS-escaped value whose non-ASCII characters stay literal; the users insert of the committers seed skips an email already taken (`users_email_uq`); a pgtest case proves a hyphenated word keeps the typo fallback; the `search.sql` comment no longer claims a lexeme never holds '!'; the review-pipeline skill map lists today's subcommands. Owner decisions of 2026-11-18 recorded: ADR-0003 (the #290 residual risk confirmed), ADR-0008 (exception for migration 00014 of #329), ADR-0011 (production model); the committers seed sets no invented attribute (intent NULL; open_to_collab stays true, so the local-dev member directory still lists those people, which is what the seed is for); `e2e-junit-check.sh` also matches uppercase `\uXXXX`, the JSON `\/` escape, a raw-backslash quote form and URL encoding. The other notes are justified in the results table of `docs/ai-usage/2026-11-18-owner-notes.md`. NOT RUN on GitHub.
   - 2026-11-19 (CI fixer, batch 385): seed-collab-doc-drift and seed-directory-claim-contradiction fixed, the line above and the open_risks of `docs/ai-usage/2026-11-18-owner-notes.md` now say what the committers seed does (intent NULL, open_to_collab true, listed in the local-dev directory).
 - [ ] **Project agent for pipeline work (owner, 2026-11-14):** `.claude/agents/ci-implementer.md` implements one approved change to workflows, Make targets, gate and review scripts and their tests; the CI fixer routes `.github/**`, `scripts/**`, `mk/**` and `Makefile` to it, only for files the push guard allows (the rest are owner paths).
@@ -594,7 +594,7 @@ Server (this branch)
 - [x] The access rule in one place (`collab/domain`), tested as a matrix.
 - [x] Channels and messages: list, open, change audience, archive, write, take back.
 - [x] Team: joined by an accepted application, chosen visibility, leave, remove.
-- [x] Reporting a message, server side: a moderator reads only what was reported, hides it or dismisses the report (ADR-0021, proposed). Tests: `pgtest/content_reports_integration_test.go`, `moderation/**`, `collab/**`.
+- [x] Reporting a message, server side: a moderator reads only what was reported, hides it or dismisses the report (ADR-0021). Tests: `pgtest/content_reports_integration_test.go`, `moderation/**`, `collab/**`.
 
 Web (`feature/build/channels-page`)
 - [x] « Canaux » tab of a project: list, messages, writing, audience shown and changed, warning before more people can read. Tests: `collab/Channels.test.tsx`.
@@ -604,11 +604,10 @@ Web (`feature/build/channels-page`)
 
 ## S14 — The validated mockup in the site (owner request 2026-12-19)
 
-- Owner: `Y4NN777` · Status: PLANNED · Reference: the mockup frozen on 2026-12-19
+- Owner: `Y4NN777` · Status: IN PROGRESS, first part merged into `develop` on 2026-12-19 (#403) · What stays before the opening: S18
 
 Look
-- [ ] Round shapes and tokens, weave by subject, official technology logos, content-type pills.
-- [ ] The assistant named 226, with the ribbons of the logo.
+- [x] Round shapes and tokens, weave by subject, official technology logos, content-type pills. Tests: `components/ui.test.tsx`, `components/TopicTag.test.tsx`.
 - [x] Djéli, the face of the agent: normal, thinking, doubt, and a small form. Tests: `components/Djeli.test.tsx`.
 - [x] Djéli's panel: round button, one question and three examples, « Je cherche », no visible scrollbar, focus back to the button. Tests: `assistant/Assistant.test.tsx`.
 - [x] Weave drawn from a name and its subjects. Tests: `landing/weave.test.tsx`.
@@ -633,7 +632,7 @@ Look
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects
-- [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
+- [x] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
 - [x] Projects page: grid of four, woven covers, purpose, people, country, green badge, filters by name, country, skill and technology in the address.
 - [x] Project page: cover, presentation, needs, channels and team.
 - [x] Signed-in home: the problem in words, a trade that changes the order and is kept on the device, your projects, projects to join. Tests: `home/HomePage.test.tsx`.
@@ -645,10 +644,10 @@ Projects
 - [x] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 - [x] A way of working, reading in the browser: a folder or a zip gives its text files, with what stays out and why; a hostile zip is refused. Tests: `setups/readImport.test.ts`.
-- [x] A way of working, its page: steps, files as inert text with copy, source, « Reprendre », report or removal. Tests: `setups/SetupPage.test.tsx`.
+- [x] A way of working, its page: steps, files in an explorer, rendered safely, to copy or download, source, « Reprendre », report or removal. Tests: `setups/SetupPage.test.tsx`.
 - [x] « Ma façon de travailler »: link, folder, zip or text, what is kept and set aside before publishing, secrets pointed out while typing, the draft kept after a failure. Tests: `setups/WriteSetupPage.test.tsx`, `setups/validate.test.ts`.
 - [x] « Comment ils travaillent » in Connect, three at most, only an invitation when there is none. Tests: `setups/LatestSetups.test.tsx`.
-- [ ] A way of working on the profile and on the project: `SetupsOfMember` and `SetupsOfProject` are ready (`setups/placements.test.tsx`), to be placed in their pages.
+- [x] A way of working on the profile and on the project. Tests: `setups/placements.test.tsx`.
 
 Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.
@@ -671,11 +670,26 @@ People
 - [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
 - [x] A person without an account is shown by login only, in the API and in the import (ADR-0018).
 - [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019). Off until `ACCOUNT_DELETION=true`.
-- [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
+- [x] The screens of account deletion and of the download; the privacy page says what backups keep. Tests: `settings/YourData.test.tsx`.
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 - [x] How a member works (agents, skills, rules, steps), server side: text files or a GitHub address that is never opened, secrets refused, read when the profile is, reported, moderated, downloaded and erased (ADR-0023, proposed). Tests: `setups/**`, `platform/bodylimit`, `pgtest/setups_integration_test.go`.
+
+Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
+- [x] The database keeps the cover an author chose for a project, an article or a setup: a cloth from 0 to 999 and one of twelve families (migration 00026). Tests: `pgtest/covers_integration_test.go`.
+- [x] A project carries its cover: written when it is created, replaced or cleared by its owner, in the page and in the list. Tests: `platform/cover`, `build/transport`, `TestProjectCover`.
+- [x] An article carries the cover chosen when it was written, in the page and in the lists. Tests: `learn/transport`, `TestArticleCover`.
+- [x] A setup carries the cover chosen when it was published, in the page and in the lists. Tests: `setups/**`, `TestSetupCover`.
+- [x] A cover is in the download of the data, and goes with the drafts, projects and setups that an erasure empties. Tests: `TestCoversInTheDownloadAndTheErasure`.
+- [x] A setup is edited by its author only, with the rules of a publication; its files change only when files are sent (ADR-0023). Tests: `setups/**`, `platform/bodylimit`, `TestSetupsAreEditedByTheirAuthor`.
+- [x] A chosen cover is worn wherever the content is drawn: lists, cards, pages, home, landing and profile; a setup shows its cloth in place of its beads. Tests: `features/covers.test.tsx`, `landing/weave.test.tsx`, `components/Thumbnail.test.tsx`, `setups/placements.test.tsx`.
+- [x] `CoverField`: one button opens six cloths, twelve colours, « D’autres tissus » and « Par défaut », with the preview; keyboard, names and 44 px targets on a phone. Tests: `components/CoverField.test.tsx`.
+- [x] The cover in the forms of a project, new and edited: the preview is the cloth its page shows. Tests: `build/ProjectForm.data.test.tsx`, `build/ProjectPage.data.test.tsx`.
+- [x] The cover in the form of an article. Tests: `learn/WritePage.test.tsx`.
+- [x] « Modifier » on the page of one's own setup: the same form filled in, the published files kept until others are chosen, and the cover in both forms. Tests: `setups/SetupPage.test.tsx`, `setups/WriteSetupPage.test.tsx`.
+- [ ] Search results carry no cover in the contract: they keep the cloth of their title. Needs `cover` on `SearchHit`.
+- [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
@@ -689,7 +703,7 @@ Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] « Trouver une solution »: what already exists and Djéli beside the form. Tests: `solve/SolvePage.test.tsx`.
 - [x] One question: small vote, « À voir aussi », « Adapter à mon cas », the next question. Tests: `solve/QuestionPage.test.tsx`.
 - [x] No banned word in any message catalogue. Tests: `i18n/vocabulary.test.ts`.
-- [ ] `experiment` as an article type in the contract: then send it in `articleFilters` and offer it in `ArticleForm`.
+- [x] `experiment` as an article type in the contract, in the filters and in the form.
 
 Around
 - [ ] Notifications in the site, with a setting per kind.
@@ -743,6 +757,33 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] DESIGN.md forbids decorative bars and edges.
 - [ ] The site: page titles, texts, logo (the ribbons and « Open Stack »), e-mails.
 - Kept on purpose: the repository, the domain `226os.tech`, package and image names, storage keys, cookies, problem types.
+
+## S18 — Before the opening to the public (2026-12-19)
+
+State: the interface of S14 is on `develop`. Staging waits for a deployment, production has not moved. Account deletion and « À suivre » are accepted (ADR-0019, ADR-0020) and stay off until they are switched on.
+
+Owner
+- [ ] Approve the staging deployment of the current `develop`; a waiting run of an older commit is rejected, not approved.
+- [ ] The name: a trademark search on « Open Stack », close to the existing OpenStack, before any announcement.
+- [ ] Legal texts read by a competent person: controller, applicable law, retention, host, contact.
+- [ ] Open `support@226os.tech` (also in S14, Connect).
+- [ ] Name who reads the reports (ADR-0021) and give that account the moderator role.
+- [ ] Decide ADR-0023: a way of working follows the visibility of its author's profile.
+- [ ] Say when account deletion and « À suivre » are switched on, staging first.
+
+Checks
+- [ ] The journeys on a real phone with a slow connection, and with a screen reader.
+- [ ] The starting content on staging, then in production (`docs/runbooks/starting-content.md`).
+
+Product, in this order
+- [x] Covers chosen by the author (cloth and colour), and the edition of a way of working by its author.
+- [x] The files of a way of working as an explorer: groups that fold, one file open and in the address, Markdown read as a page without HTML nor images, one file or all of them to download, « Reprendre » with the zip. Tests: `setups/FilesExplorer.test.tsx`, `setups/FileText.test.tsx`, `setups/tree.test.ts`, `setups/frontMatter.test.ts`, `setups/splitText.test.ts`, `setups/writeZip.test.ts`.
+- [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
+- [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
+- [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
+- [ ] Follow and notifications.
+- [ ] README and activity of a project.
+- [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.
 
 ## S16 — One standard for the comments (owner request 2026-12-19)
 

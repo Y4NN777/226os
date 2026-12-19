@@ -76,6 +76,32 @@ describe('BuildPage create form: stage, licence and country', () => {
     });
   });
 
+  it('sends the cover that the preview shows, woven from the repository', async () => {
+    setLanguages(['fr-FR']);
+    const chosen = { variant: 2, family: 'data' } as const;
+    const stored = project({ id: created.id, technologies: ['go'], cover: chosen });
+    const fetchMock = member({
+      ...routes(() => jsonResponse(stored, { status: 201 })),
+      [`GET /projects/${created.id}`]: () => jsonResponse(stored),
+    });
+    const user = await openForm();
+    await user.click(screen.getByRole('button', { name: 'Changer' }));
+    await user.click(screen.getByRole('button', { name: 'Tissu 3' }));
+    await user.click(screen.getByRole('button', { name: 'Données' }));
+    const cloth = (selector: string) =>
+      document.querySelector(`${selector} svg`)?.outerHTML.replace(/weave-[\w-]+/g, '');
+    const preview = cloth('.cover-preview');
+    await user.click(screen.getByRole('button', { name: 'Publier le projet' }));
+    await waitFor(() => {
+      expect(callsTo(fetchMock, 'POST /projects')).toHaveLength(1);
+    });
+    expect(await callsTo(fetchMock, 'POST /projects')[0]?.clone().json()).toMatchObject({
+      cover: chosen,
+    });
+    await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
+    expect(cloth('.build-cover-page')).toBe(preview);
+  });
+
   it('sends none of the three when they are left alone', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member(routes(() => jsonResponse(created, { status: 201 })));

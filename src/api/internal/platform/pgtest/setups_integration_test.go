@@ -189,6 +189,90 @@ func TestSetupsRefuseWhatMustNotBePublished(t *testing.T) {
 	status(t, "2 MB", rec, http.StatusCreated)
 }
 
+// Its author edits a setup, and only its author: the files change when files are sent, and never otherwise.
+func TestSetupsAreEditedByTheirAuthor(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice, bob, mod := s.signIn(t, "edit-alice", true, 191), s.signIn(t, "edit-bob", true, 192), s.moderator(t, "edit-mod", 193)
+	made := s.publishSetup(t, &alice, map[string]any{
+		"source": "files", "text": nil, "lesson": "Trop long.", "github_url": "https://github.com/org/repo",
+		"files": setupFiles("agents/lead.md", "Tu coordonnes.", "AGENTS.md", "Lis."),
+	})
+	one := setupsPath + "/" + made.Id.String()
+	edit := func(body string) apigen.Setup {
+		t.Helper()
+		status(t, body, s.write(t, &alice, http.MethodPatch, one, body, nil), http.StatusOK)
+		return decodeAs[apigen.Setup](t, s.read(t, nil, one))
+	}
+	sizes := func() (count, bytes, rows int) {
+		t.Helper()
+		if err := s.conn.QueryRow(t.Context(), `SELECT file_count, file_bytes, (SELECT count(*) FROM setup_files WHERE setup_id = setups.id) FROM setups WHERE id = $1`, made.Id.String()).Scan(&count, &bytes, &rows); err != nil {
+			t.Fatal(err)
+		}
+		return count, bytes, rows
+	}
+
+	got := edit(`{"title":"Un chef et des relecteurs","lesson":null,"cover":{"variant":8,"family":"agents"}}`)
+	if got.Title != "Un chef et des relecteurs" || got.Summary != made.Summary || got.Lesson != nil || *got.GithubUrl != "https://github.com/org/repo" ||
+		coverText(got.Cover) != "8 agents" || len(got.Files) != 2 || got.Files[0].Content != "Tu coordonnes." || !got.CreatedAt.Equal(made.CreatedAt) {
+		t.Fatalf("fields alone: %+v", got)
+	}
+	// The same paths again, in another order and with other contents.
+	got = edit(`{"cover":null,"files":[{"path":"AGENTS.md","content":"Relis."},{"path":"hooks/stop.sh","content":"exit 0"},{"path":"agents/lead.md","content":""}]}`)
+	if count, bytes, rows := sizes(); len(got.Files) != 3 || got.Files[0].Content != "Relis." || got.Pieces != (apigen.SetupPieces{Agents: 1, Rules: 1, Hooks: 1}) ||
+		got.Cover != nil || count != 3 || bytes != 12 || rows != 3 {
+		t.Fatalf("files: %+v, %d files, %d bytes, %d rows", got, count, bytes, rows)
+	}
+
+	// Nobody else changes it, and nobody else learns more than from an unknown one.
+	take := `{"title":"Pris par quelqu’un d’autre"}`
+	status(t, "anonymous", s.write(t, nil, http.MethodPatch, one, take, nil), http.StatusUnauthorized)
+	status(t, "no CSRF token", s.write(t, &alice, http.MethodPatch, one, take, map[string]string{"X-CSRF-Token": "x"}), http.StatusForbidden)
+	for _, m := range []*member{&bob, &mod} {
+		assertProblem(t, s.write(t, m, http.MethodPatch, one, take, nil), http.StatusNotFound, "NOT_FOUND")
+	}
+	key := "ghp_" + strings.Repeat("a1", 12)
+	for body, field := range map[string]string{
+		`{"files":[{"path":"a.md","content":"token=` + key + `"}]}`: "/files/0/content", `{"files":[{"path":"../a.md","content":""}]}`: "/files/0/path",
+		`{"lesson":"` + key + `"}`: "/lesson", `{"files":[]}`: "/files", `{"source":"text"}`: "/text", `{"title":"Court"}`: "/title", `{"pieces":{"skills":9}}`: "/pieces",
+		`{"cover":{"variant":1000}}`: "/cover", `{"title":null}`: "/title",
+	} {
+		rec := s.write(t, &alice, http.MethodPatch, one, body, nil)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), `"`+field) || strings.Contains(rec.Body.String(), key) {
+			t.Errorf("%s: %d %s", body, rec.Code, rec.Body)
+		}
+	}
+	status(t, "empty", s.write(t, &alice, http.MethodPatch, one, `{}`, nil), http.StatusUnprocessableEntity)
+	assertProblem(t, s.write(t, &alice, http.MethodPatch, one, `{"lesson":"`+strings.Repeat("a", 5<<20)+`"}`, nil), http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE")
+	if got := decodeAs[apigen.Setup](t, s.read(t, nil, one)); got.Title != "Un chef et des relecteurs" || len(got.Files) != 3 {
+		t.Fatalf("a refusal changed it: %+v", got)
+	}
+
+	// 2 MB of line breaks passes here as it does at publication.
+	var big []string
+	for i := range 10 {
+		big = append(big, fmt.Sprintf("%d.md", i), strings.Repeat("a\n", 100_000))
+	}
+	raw, err := json.Marshal(map[string]any{"files": setupFiles(big...)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	status(t, "2 MB", s.write(t, &alice, http.MethodPatch, one, string(raw), nil), http.StatusOK)
+
+	// A link has no file left.
+	if got := edit(`{"source":"github"}`); len(got.Files) != 0 || got.FileCount != 0 || got.Pieces != (apigen.SetupPieces{}) {
+		t.Fatalf("a link: %+v", got)
+	}
+	if count, bytes, rows := sizes(); count+bytes+rows != 0 {
+		t.Fatalf("a link keeps %d files, %d bytes, %d rows", count, bytes, rows)
+	}
+
+	// Out of reach of its author once hidden.
+	if _, err := s.conn.Exec(t.Context(), `UPDATE setups SET status = 'removed', removed_at = now() WHERE id = $1`, made.Id.String()); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, s.write(t, &alice, http.MethodPatch, one, take, nil), http.StatusNotFound, "NOT_FOUND")
+}
+
 // A setup is read exactly when the profile of its author is.
 func TestSetupsFollowTheProfileOfTheirAuthor(t *testing.T) {
 	s := newBuildStack(t, &fakeGitHub{})

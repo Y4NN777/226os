@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
 	"github.com/Y4NN777/226os/src/api/internal/setups/domain"
 )
@@ -21,11 +22,20 @@ const (
 	filesTimeout = 10 * time.Second
 )
 
+// Beginner is a DBTX that can also open a transaction (*pgxpool.Pool, *pgx.Conn).
+type Beginner interface {
+	dbgen.DBTX
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 // Repository implements the store of the service.
-type Repository struct{ q *dbgen.Queries }
+type Repository struct {
+	db Beginner
+	q  *dbgen.Queries
+}
 
 // New returns a repository over db.
-func New(db dbgen.DBTX) *Repository { return &Repository{q: dbgen.New(db)} }
+func New(db Beginner) *Repository { return &Repository{db: db, q: dbgen.New(db)} }
 
 // List returns one page of the setups q.Viewer may read, newest first, without their files.
 func (r *Repository) List(ctx context.Context, q domain.Query) ([]domain.Setup, error) {
@@ -98,7 +108,7 @@ func (r *Repository) list(ctx context.Context, params dbgen.ListSetupsParams) ([
 				Agents: int(row.Agents), Skills: int(row.Skills), Rules: int(row.Rules),
 				Hooks: int(row.Hooks), MCP: int(row.Mcp), Commands: int(row.Commands),
 			},
-			FileCount: int(row.FileCount), CreatedAt: row.CreatedAt.Time,
+			FileCount: int(row.FileCount), CreatedAt: row.CreatedAt.Time, Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
 		}
 	}
 	return out, nil
@@ -112,15 +122,15 @@ func (r *Repository) Create(ctx context.Context, in domain.NewSetup, most int) (
 	if err != nil {
 		return "", err
 	}
+	variant, family := in.Cover.Columns()
 	params := dbgen.InsertSetupParams{
 		AuthorID: author, Title: in.Title, Summary: in.Summary, Professions: in.Professions, Tools: in.Tools,
 		Steps:  append([]string{}, in.Steps...), // nil would be stored as NULL
 		Lesson: in.Lesson, Source: string(in.Source), GithubUrl: in.GitHubURL,
+		CoverVariant: variant, CoverFamily: family,
 		MaxSetups: int32(most), //nolint:gosec // the service passes a constant
 	}
-	for _, f := range in.Files {
-		params.Paths, params.Kinds, params.Contents = append(params.Paths, f.Path), append(params.Kinds, string(f.Kind)), append(params.Contents, f.Content)
-	}
+	params.Paths, params.Kinds, params.Contents = columns(in.Files)
 	id, err := r.q.InsertSetup(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", domain.ErrTooMany
@@ -129,6 +139,72 @@ func (r *Repository) Create(ctx context.Context, in domain.NewSetup, most int) (
 		return "", fmt.Errorf("setups create: %w", err)
 	}
 	return idString(id), nil
+}
+
+// Update locks a published setup of authorID, lets change say what it becomes, and stores that with its files in one
+// transaction. domain.ErrNotFound when there is none; an error from change stores nothing and is returned as it is.
+func (r *Repository) Update(ctx context.Context, id, authorID string, change func(domain.Setup) (domain.NewSetup, error)) error {
+	ctx, cancel := context.WithTimeout(ctx, filesTimeout)
+	defer cancel()
+	setup, err := parseID(id)
+	if err != nil {
+		return err
+	}
+	author, err := parseID(authorID)
+	if err != nil {
+		return err
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("setups update begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := dbgen.New(tx)
+	row, err := q.LockSetup(ctx, dbgen.LockSetupParams{ID: setup, AuthorID: author})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("setups lock: %w", err)
+	}
+	in, err := change(domain.Setup{
+		ID: id, Title: row.Title, Summary: row.Summary, Professions: row.Professions, Tools: row.Tools, Steps: row.Steps,
+		Lesson: row.Lesson, Source: domain.Source(row.Source), GitHubURL: row.GithubUrl, FileCount: int(row.FileCount),
+		Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
+	})
+	if err != nil {
+		return err
+	}
+	paths, kinds, contents := columns(in.Files)
+	variant, family := in.Cover.Columns()
+	if err := q.UpdateSetup(ctx, dbgen.UpdateSetupParams{
+		ID: setup, Title: in.Title, Summary: in.Summary, Professions: in.Professions, Tools: in.Tools, Steps: append([]string{}, in.Steps...),
+		Lesson: in.Lesson, Source: string(in.Source), GithubUrl: in.GitHubURL, KeepFiles: in.KeepFiles, Contents: contents,
+		CoverVariant: variant, CoverFamily: family,
+	}); err != nil {
+		return fmt.Errorf("setups update: %w", err)
+	}
+	if !in.KeepFiles {
+		if err := q.DeleteSetupFiles(ctx, setup); err != nil {
+			return fmt.Errorf("setups update, old files: %w", err)
+		}
+		if err := q.InsertSetupFiles(ctx, dbgen.InsertSetupFilesParams{SetupID: setup, Paths: paths, Kinds: kinds, Contents: contents}); err != nil {
+			return fmt.Errorf("setups update, new files: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("setups update commit: %w", err)
+	}
+	return nil
+}
+
+// columns is the files as one list per column, empty and never nil: nil would be stored as NULL.
+func columns(files []domain.File) (paths, kinds, contents []string) {
+	paths, kinds, contents = make([]string, len(files)), make([]string, len(files)), make([]string, len(files))
+	for i, f := range files {
+		paths[i], kinds[i], contents[i] = f.Path, string(f.Kind), f.Content
+	}
+	return paths, kinds, contents
 }
 
 // Delete removes a published setup of authorID with its files; domain.ErrNotFound when there is none.

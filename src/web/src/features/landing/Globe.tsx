@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { countryName } from '../../components/CountryCode';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { byPseudonym } from '../../components/personName';
 import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
+import { categoryLabel } from '../discover/categories';
 import { ARCS, CITIES } from './globeData';
 import { countryPoint, placeCard, VIEW, wovenBands } from './mapPlaces';
-import type { Project } from './useLandingData';
+import type { Project, Resource } from './useLandingData';
 import { subjectsOf, Weave } from './weave';
 
 const BANDS = wovenBands();
@@ -17,6 +18,9 @@ const CITY_MARKS = CITIES.map(
 ).join('');
 /** How long the card stays on one project. */
 const STAY_MS = 5200;
+
+/** Below this many projects on the map, entries of the catalogue keep it company. */
+const ENOUGH = 8;
 
 const matches = (query: string) => typeof matchMedia === 'function' && matchMedia(query).matches;
 
@@ -82,15 +86,73 @@ function OwnerName({ owner }: { owner: Project['owner'] }) {
   return usePerson(byPseudonym(owner)).name;
 }
 
+/** A place the card stops at. */
+interface Stop {
+  id: string;
+  name: string;
+  href: string;
+  country: string;
+  /** What follows the country: who makes the project, or what the tool is for. */
+  detail: ReactNode;
+  tags: readonly string[];
+  /** The cloth its author chose, if any. */
+  cover?: Project['cover'];
+}
+
+/** The projects that name a country first, then tools of other countries until the map is lively. */
+function stopsOf(
+  projects: readonly Project[],
+  tools: readonly Resource[],
+  t: ReturnType<typeof useI18n>['t'],
+): Stop[] {
+  const stops = projects.flatMap((project): Stop[] =>
+    project.country_code && countryPoint(project.country_code)
+      ? [
+          {
+            id: project.id,
+            name: project.name,
+            href: `/build/${project.id}`,
+            country: project.country_code,
+            detail: <OwnerName owner={project.owner} />,
+            tags: project.technologies,
+            ...(project.cover ? { cover: project.cover } : {}),
+          },
+        ]
+      : [],
+  );
+  const taken = new Set(stops.map((stop) => stop.country));
+  for (const tool of tools) {
+    const country = tool.countries[0];
+    if (stops.length >= ENOUGH) break;
+    if (country === undefined || taken.has(country) || !countryPoint(country)) continue;
+    taken.add(country);
+    stops.push({
+      id: tool.id,
+      name: tool.name,
+      href: `/discover/${tool.id}`,
+      country,
+      detail: categoryLabel(tool.category, t),
+      tags: [tool.category, ...tool.sdk_languages.map((sdk) => sdk.language)],
+    });
+  }
+  return stops;
+}
+
 /**
  * The hero's map (Natural Earth land, generated offline into `globeData.ts`), woven, with a card
- * that shows the given projects one at a time and a thread to the country each one names. The
- * country is the project's, never its owner's. The drawing is decorative; the card is a link. It
+ * that shows the given projects, then a few tools, one at a time, and a thread to the country each
+ * one names. The country is the project's, never its owner's. The drawing is decorative; the card is a link. It
  * waits under the pointer or the focus, off screen and in a hidden tab, and does not travel under
  * reduced motion.
  */
-export function Globe({ projects }: { projects: readonly Project[] }) {
-  const { locale } = useI18n();
+export function Globe({
+  projects,
+  tools,
+}: {
+  projects: readonly Project[];
+  tools: readonly Resource[];
+}) {
+  const { locale, t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const drawing = useRef<SVGSVGElement>(null);
   const card = useRef<HTMLAnchorElement>(null);
@@ -100,12 +162,12 @@ export function Globe({ projects }: { projects: readonly Project[] }) {
   const [isFree, setFree] = useState(false);
   useTilt(drawing);
 
-  const placed = projects.filter((project) => countryPoint(project.country_code) !== null);
-  const countries = [...new Set(placed.map((project) => project.country_code))];
+  const placed = stopsOf(projects, tools, t);
+  const countries = [...new Set(placed.map((stop) => stop.country))];
   const count = placed.length;
   const index = count > 0 ? turn % count : 0;
   const current = placed[index];
-  const country = current?.country_code;
+  const country = current?.country;
 
   useLayoutEffect(() => {
     const point = countryPoint(country);
@@ -188,7 +250,7 @@ export function Globe({ projects }: { projects: readonly Project[] }) {
       {current ? (
         <RouterAnchor
           ref={card}
-          href={`/build/${current.id}`}
+          href={current.href}
           className="lp-map-card"
           data-placed={place ? (isFree ? 'free' : 'first') : 'no'}
           style={
@@ -210,15 +272,15 @@ export function Globe({ projects }: { projects: readonly Project[] }) {
           <span key={current.id} className="lp-map-card-in">
             <Weave
               name={current.name}
-              subjects={subjectsOf(current.technologies)}
+              subjects={subjectsOf(current.tags)}
+              cover={current.cover}
               width={160}
               height={160}
             />
             <span>
               <b>{current.name}</b>
               <small>
-                {countryName(current.country_code ?? '', locale)} ·{' '}
-                <OwnerName owner={current.owner} />
+                {countryName(current.country, locale)} · {current.detail}
               </small>
             </span>
           </span>

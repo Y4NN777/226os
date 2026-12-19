@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { motifPath, subjectsOf, Weave, weaveBands } from './weave';
+import { chosenCloth, motifPath, subjectsOf, Weave, weaveBands } from './weave';
 
 describe('weave', () => {
   it('gives one name one cloth, and another name another', () => {
@@ -28,6 +28,30 @@ describe('weave', () => {
       );
     expect(chain('A')).toEqual(chain('B'));
     expect(chain('A').size).toBe(1);
+  });
+
+  it('is the same as ever without a choice, and with the first cloth alone', () => {
+    const own = { name: 'kora-sdk', subjects: ['code', 'payment'] };
+    expect(chosenCloth('kora-sdk', ['code', 'payment'], undefined)).toEqual(own);
+    expect(chosenCloth('kora-sdk', ['code', 'payment'], null)).toEqual(own);
+    expect(chosenCloth('kora-sdk', ['code', 'payment'], { variant: 0 })).toEqual(own);
+  });
+
+  it('gives another cloth per number, and the chosen colour in place of the subjects', () => {
+    const cloth = (variant: number) => {
+      const { name, subjects } = chosenCloth('kora-sdk', ['code'], { variant });
+      return JSON.stringify(weaveBands(name, subjects));
+    };
+    expect(new Set([0, 1, 2, 3, 4, 5, 998, 999].map(cloth)).size).toBe(8);
+    expect(chosenCloth('kora-sdk', ['code'], { variant: 3, family: 'maps' }).subjects).toEqual([
+      'maps',
+    ]);
+  });
+
+  it('keeps a chosen cloth when only the capitals of the name differ', () => {
+    expect(chosenCloth('Kora-SDK', [], { variant: 3 })).toEqual(
+      chosenCloth('kora-sdk', [], { variant: 3 }),
+    );
   });
 
   it('reads the subjects of known tags once each, and ignores the others', () => {

@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  keepPreviousData,
 } from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
@@ -40,6 +41,8 @@ function retryOnce(failures: number, error: unknown): boolean {
 export function useQuestionList(search: SolveSearch) {
   return useInfiniteQuery({
     queryKey: solveKeys.list(search),
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     retry: retryOnce,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {

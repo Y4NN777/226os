@@ -216,6 +216,9 @@ export const BracesIcon = stroke(
   <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />,
 );
 
+/** Saving a file on the reader's device. */
+export const DownloadIcon = stroke(<path d="M12 4v11M12 15l4.5-4.5M12 15l-4.5-4.5M5 20h14" />);
+
 /** « Trouver une solution ». */
 export const FlagIcon = stroke(<path d="M5 22V4M5 4h13l-2.5 4.5L18 13H5" />);
 export const LightbulbIcon = stroke(

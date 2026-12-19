@@ -14,6 +14,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -48,7 +49,7 @@ func (h *Handler) ListLearnArticles(w http.ResponseWriter, r *http.Request, para
 		items[i] = apigen.ArticleSummary{
 			Id: mustID(a.ID), Type: apigen.ArticleType(a.Kind), Title: a.Title, Summary: a.Summary,
 			Lang: apigen.Lang(a.Lang), Level: apigen.Level(a.Level), Tags: a.Tags,
-			Author: authorJSON(a.Author), PublishedAt: a.PublishedAt.UTC(),
+			Author: authorJSON(a.Author), PublishedAt: a.PublishedAt.UTC(), Cover: a.Cover.JSON(),
 		}
 	}
 	writeJSON(w, http.StatusOK, apigen.ArticlePage{Items: items, NextCursor: next(page.NextCursor), Total: page.Total})
@@ -75,6 +76,7 @@ func (h *Handler) CreateLearnArticle(w http.ResponseWriter, r *http.Request, _ a
 	req := service.CreateRequest{
 		Kind: string(body.Type), Title: body.Title, BodyMD: body.BodyMd, Lang: string(body.Lang),
 		Level: string(body.Level), Summary: body.Summary, Topic: body.Topic, Tags: body.Tags,
+		Cover: cover.FromJSON(body.Cover),
 	}
 	if body.Status != nil {
 		s := string(*body.Status)
@@ -147,6 +149,7 @@ func articleJSON(a domain.Article) apigen.Article {
 		Id: mustID(a.ID), Type: apigen.ArticleType(a.Kind), Title: a.Title, Summary: a.Summary, BodyMd: a.BodyMD,
 		Lang: apigen.Lang(a.Lang), Level: apigen.Level(a.Level), Tags: a.Tags, Author: authorJSON(a.Author),
 		Related: related, Status: apigen.ArticleStatus(a.Status), UpdatedAt: a.UpdatedAt.UTC(),
+		Cover: a.Cover.JSON(),
 	}
 	if a.PublishedAt != nil {
 		t := a.PublishedAt.UTC()

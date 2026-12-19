@@ -14,6 +14,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
+	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -63,7 +64,7 @@ func (h *Handler) CreateProject(w http.ResponseWriter, r *http.Request, _ apigen
 	p, err := h.svc.CreateProject(r.Context(), subject.From(r.Context()), service.CreateProjectRequest{
 		GitHubURL: body.GithubUrl, Lang: string(body.Lang), Description: body.Description,
 		Visibility: (*string)(body.Visibility), Technologies: slice(body.Technologies), Links: links(body.Links),
-		Stage: (*string)(body.Stage), License: body.LicenseSpdx, Country: body.CountryCode,
+		Stage: (*string)(body.Stage), License: body.LicenseSpdx, Country: body.CountryCode, Cover: cover.FromJSON(body.Cover),
 	})
 	if err != nil {
 		h.fail(w, r, err)
@@ -94,7 +95,7 @@ func (h *Handler) UpdateProject(w http.ResponseWriter, r *http.Request, projectI
 	p, err := h.svc.UpdateProject(r.Context(), subject.From(r.Context()), projectID.String(), service.UpdateProjectRequest{
 		Description: body.Description, Visibility: (*string)(body.Visibility), Technologies: body.Technologies,
 		Links: links(body.Links), Stage: (*string)(body.Stage),
-		License: body.License.patch(), Country: body.Country.patch(),
+		License: body.License.patch(), Country: body.Country.patch(), Cover: body.Cover,
 	})
 	if err != nil {
 		h.fail(w, r, err)
@@ -159,12 +160,13 @@ func (h *Handler) UpdateContributionNeed(w http.ResponseWriter, r *http.Request,
 	writeJSON(w, http.StatusOK, needJSON(n))
 }
 
-// projectPatch is the updateProject body: the generated ProjectUpdate, with the two nullable members
+// projectPatch is the updateProject body: the generated ProjectUpdate, with the nullable members
 // shadowed so a merge patch can tell null (clear) from absent (unchanged).
 type projectPatch struct {
 	apigen.ProjectUpdate
-	License nullable `json:"license_spdx"`
-	Country nullable `json:"country_code"`
+	License nullable    `json:"license_spdx"`
+	Country nullable    `json:"country_code"`
+	Cover   cover.Patch `json:"cover"`
 }
 
 // nullable records whether a JSON member was present and its value, nil for null.
@@ -202,7 +204,7 @@ func projectJSON(p domain.Project) apigen.Project {
 		Technologies: p.Technologies, Visibility: apigen.ProjectVisibility(p.Visibility),
 		Owner:          byline.Ref(mustID(p.Owner.ID), p.Owner.Username, p.Owner.DisplayName, ""),
 		OpenNeedsCount: p.OpenNeeds, Related: related, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
-		Stage: apigen.ProjectStage(p.Stage), LicenseSpdx: orNull(p.License), CountryCode: orNull(p.Country),
+		Stage: apigen.ProjectStage(p.Stage), LicenseSpdx: orNull(p.License), CountryCode: orNull(p.Country), Cover: p.Cover.JSON(),
 	}
 }
 

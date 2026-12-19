@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import { useIdempotencyKey } from '../solve/idempotency';
-import type { SetupCreate, SetupFilters } from './types';
+import type { Setup, SetupCreate, SetupFilters, SetupUpdate } from './types';
 
 const setupKeys = {
   all: ['setups'] as const,
@@ -76,6 +76,22 @@ export function useCreateSetup() {
       return { id };
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: setupKeys.all }),
+  });
+}
+
+/** Changes a setup of the signed-in member; its page and every list then show the answer of the server. */
+export function useUpdateSetup(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: (body: SetupUpdate): Promise<Setup> =>
+      api.call(() =>
+        api.client.PATCH('/setups/{setupId}', { params: { path: { setupId: id } }, body }),
+      ),
+    onSuccess: (setup) => {
+      queryClient.setQueryData(setupKeys.detail(id), setup);
+      return queryClient.invalidateQueries({ queryKey: ['setups', 'list'] });
+    },
   });
 }
 

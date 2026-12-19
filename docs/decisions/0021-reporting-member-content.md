@@ -1,6 +1,6 @@
 # ADR-0021: a member reports a message or a reading, and a moderator reads only what was reported
 
-- **Status:** PROPOSED (for the owner `Y4NN777` to accept)
+- **Status:** ACCEPTED (owner `Y4NN777`, 2026-12-19)
 - **Date:** 2026-12-19
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** reports on channel messages and on shared readings, the moderator's queue, and how long the texts of a report are kept. Reports on the catalogue (`error_reports`) are about a mistake in an entry and do not change.

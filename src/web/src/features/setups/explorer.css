@@ -1,0 +1,333 @@
+/* The files of a setup: a tree and a reader in one card, side by side on a wide screen, one above the other on a phone. */
+
+.fx {
+  --fx-line: inset 0 -1px color-mix(in srgb, var(--color-border) 60%, transparent);
+
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
+}
+.fx-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 18px 22px;
+  box-shadow: var(--fx-line);
+}
+.fx-title {
+  margin-inline-end: auto;
+}
+.fx-title h2 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 680;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.fx p {
+  margin: 0;
+}
+.fx-quiet {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+.fx-title p {
+  margin-top: 3px;
+}
+.fx-columns {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  height: 640px;
+}
+
+/* A few files may be short: the card follows them up to the same height. With more, it never moves. */
+.fx-columns[data-few] {
+  grid-template-rows: minmax(0, 1fr);
+  height: auto;
+  min-height: 240px;
+  max-height: 640px;
+}
+
+/* ---------- The tree ---------- */
+.fx-tree {
+  overflow: auto;
+  padding: var(--sp-3);
+  background: color-mix(
+    in srgb,
+    var(--color-background-surface),
+    var(--color-background-muted) 38%
+  );
+}
+.fx-tree > div + div {
+  margin-top: var(--sp-1);
+}
+.fx-tree ul {
+  margin: 0;
+  padding: 2px 0 var(--sp-2) 18px;
+  list-style: none;
+}
+.fx-tree ul ul {
+  padding: 2px 0 2px 14px;
+}
+.fx-tree button {
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  /* Under the sticky bar of the site when the focus comes back here. */
+  scroll-margin-block: 96px;
+  transition: background-color var(--duration-fast);
+}
+.fx-tree button:hover {
+  background: var(--color-background-muted);
+}
+.fx-tree button:focus-visible,
+.fx-body:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
+}
+.fx-tree .fx-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font: 650 0.90625rem / 1.3 var(--font-product);
+}
+.fx-group > :last-child {
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  transition: transform var(--duration-fast);
+}
+.fx-group[aria-expanded='false'] > :last-child {
+  transform: rotate(-90deg);
+}
+.fx-count {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.fx-bead {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--bead);
+  box-shadow: 0 0 0 3px #141c15;
+}
+.fx-tree .fx-file {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px var(--sp-3);
+  border-radius: 10px;
+  font: 500 0.84375rem / 1.4 var(--font-family-code);
+  overflow-wrap: anywhere;
+}
+.fx-tree ul ul .fx-file {
+  font-size: 0.78125rem;
+}
+.fx-file small {
+  display: block;
+  color: var(--color-text-secondary);
+  font: 0.75rem / 1.4 var(--font-product);
+}
+.fx-tree .fx-file[aria-current] {
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
+  color: var(--color-text-accent);
+  font-weight: 650;
+}
+
+/* ---------- The reader ---------- */
+.fx-reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  scroll-margin-top: 72px;
+}
+.fx-empty {
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+}
+.fx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  min-height: 54px;
+  padding: 6px 10px 6px 22px;
+  box-shadow: var(--fx-line);
+}
+/* A path keeps a readable width: the buttons go under it when there is no room. */
+.fx .fx-path {
+  flex: 1 0 min(240px, 100%);
+  font: 600 0.84375rem / 1.4 var(--font-family-code);
+  overflow-wrap: anywhere;
+}
+.fx-path small {
+  margin-inline-start: 6px;
+  color: var(--color-text-secondary);
+  font: 500 0.78125rem / 1.4 var(--font-product);
+}
+.fx-body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: auto;
+  padding: var(--sp-5) 30px 40px;
+}
+.fx-front {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--sp-5);
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--color-background-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fx-front h3 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 680;
+}
+.fx-plain {
+  margin: 0;
+  font: 0.84375rem / 1.65 var(--font-family-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Only the parts in view are laid out; the estimate keeps the scrollbar steady until then. */
+.fx-plain > span {
+  display: block;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4400px;
+}
+.fx-part:not(:only-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2400px;
+}
+
+.fx-body .astryx-code-block code {
+  font-size: 0.84375rem;
+  line-height: 1.65;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Markdown read as a page ---------- */
+.fx-prose {
+  max-width: 74ch;
+  font-size: 0.96875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.fx-prose :is(p, li, [role='paragraph']) {
+  font-size: inherit;
+  line-height: inherit;
+}
+.fx-prose :is(h3, h4, h5, h6) {
+  margin: 1.4em 0 0.5em;
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.3;
+}
+.fx-prose h3 {
+  font-size: 1.3125rem;
+}
+.fx-prose h4 {
+  font-size: 1.125rem;
+}
+.fx-part:first-child > :first-child {
+  margin-top: 0;
+}
+.fx-prose a {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+}
+.fx-prose :not(pre) > code {
+  font-size: 0.875em;
+}
+.fx-prose blockquote {
+  margin: var(--sp-4) 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--color-background-muted);
+}
+/* Rows told apart by one hairline, without the grid that Astryx draws. */
+.fx-prose .astryx-table,
+.fx-prose .astryx-table :is(th, td) {
+  border-width: 0;
+}
+.fx-prose .astryx-table tr {
+  box-shadow: var(--fx-line);
+}
+.fx-image {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .fx-tree .fx-group,
+  .fx-tree .fx-file {
+    min-height: 44px;
+  }
+  .fx-bar .astryx-segmented-control-item {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .fx-head {
+    padding: var(--sp-4);
+  }
+  .fx-title {
+    flex: 1 0 100%;
+  }
+  .fx-columns,
+  .fx-columns[data-few] {
+    display: block;
+    height: auto;
+    max-height: none;
+  }
+  .fx-tree {
+    padding: 10px;
+  }
+  .fx-bar {
+    padding: var(--sp-2) 6px var(--sp-2) var(--sp-4);
+  }
+  .fx .fx-path {
+    flex: 1 0 100%;
+  }
+  .fx-bar > .astryx-segmented-control {
+    margin-inline-end: auto;
+  }
+  .fx-bar > .fx-path + button {
+    margin-inline-start: auto;
+  }
+  .fx-body {
+    max-height: 75vh;
+    padding: 18px var(--sp-4) 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-tree button,
+  .fx-group > :last-child {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .fx-tree .fx-file[aria-current] {
+    outline: 2px solid Highlight;
+  }
+}

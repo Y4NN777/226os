@@ -223,6 +223,8 @@ type LearnArticle struct {
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
 	SearchDocument interface{}
+	CoverVariant   pgtype.Int2
+	CoverFamily    pgtype.Text
 }
 
 type LearnArticleTag struct {
@@ -293,6 +295,8 @@ type Project struct {
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
 	SearchDocument interface{}
+	CoverVariant   pgtype.Int2
+	CoverFamily    pgtype.Text
 }
 
 type ProjectChannel struct {
@@ -468,22 +472,24 @@ type Session struct {
 }
 
 type Setup struct {
-	ID          pgtype.UUID
-	AuthorID    pgtype.UUID
-	Title       string
-	Summary     string
-	Professions []string
-	Tools       []string
-	Steps       []string
-	Lesson      pgtype.Text
-	Source      string
-	GithubUrl   pgtype.Text
-	Repository  pgtype.Text
-	FileCount   int32
-	FileBytes   int32
-	Status      string
-	CreatedAt   pgtype.Timestamptz
-	RemovedAt   pgtype.Timestamptz
+	ID           pgtype.UUID
+	AuthorID     pgtype.UUID
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       pgtype.Text
+	Source       string
+	GithubUrl    pgtype.Text
+	Repository   pgtype.Text
+	FileCount    int32
+	FileBytes    int32
+	Status       string
+	CreatedAt    pgtype.Timestamptz
+	RemovedAt    pgtype.Timestamptz
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 type SetupFile struct {

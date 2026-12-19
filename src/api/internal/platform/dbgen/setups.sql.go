@@ -29,6 +29,16 @@ func (q *Queries) DeleteSetup(ctx context.Context, arg DeleteSetupParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const deleteSetupFiles = `-- name: DeleteSetupFiles :exec
+DELETE FROM setup_files WHERE setup_id = $1::uuid
+`
+
+// Before InsertSetupFiles, in its own statement: the two share their keys.
+func (q *Queries) DeleteSetupFiles(ctx context.Context, setupID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSetupFiles, setupID)
+	return err
+}
+
 const insertSetup = `-- name: InsertSetup :one
 WITH f AS (
   SELECT p.position, p.path, k.kind, c.content
@@ -36,11 +46,13 @@ WITH f AS (
   JOIN unnest($2::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
   JOIN unnest($3::text[]) WITH ORDINALITY AS c(content, position) USING (position)
 ), ins AS (
-  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes)
+  INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes,
+                      cover_variant, cover_family)
   SELECT $4::uuid, $5::text, $6::text, $7::text[],
          $8::text[], $9::text[], NULLIF($10::text, ''), $11::text,
-         NULLIF($12::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f)
-  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $13::int
+         NULLIF($12::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f),
+         $13::smallint, $14::text
+  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $15::int
   RETURNING id
 ), stored AS (
   INSERT INTO setup_files (setup_id, position, path, kind, content)
@@ -50,19 +62,21 @@ SELECT id FROM ins
 `
 
 type InsertSetupParams struct {
-	Paths       []string
-	Kinds       []string
-	Contents    []string
-	AuthorID    pgtype.UUID
-	Title       string
-	Summary     string
-	Professions []string
-	Tools       []string
-	Steps       []string
-	Lesson      string
-	Source      string
-	GithubUrl   string
-	MaxSetups   int32
+	Paths        []string
+	Kinds        []string
+	Contents     []string
+	AuthorID     pgtype.UUID
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+	MaxSetups    int32
 }
 
 // The setup and its files in one statement. No row when the member already has max_setups, hidden ones included.
@@ -80,11 +94,38 @@ func (q *Queries) InsertSetup(ctx context.Context, arg InsertSetupParams) (pgtyp
 		arg.Lesson,
 		arg.Source,
 		arg.GithubUrl,
+		arg.CoverVariant,
+		arg.CoverFamily,
 		arg.MaxSetups,
 	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const insertSetupFiles = `-- name: InsertSetupFiles :exec
+INSERT INTO setup_files (setup_id, position, path, kind, content)
+SELECT $1::uuid, p.position, p.path, k.kind, c.content
+FROM unnest($2::text[]) WITH ORDINALITY AS p(path, position)
+JOIN unnest($3::text[]) WITH ORDINALITY AS k(kind, position) USING (position)
+JOIN unnest($4::text[]) WITH ORDINALITY AS c(content, position) USING (position)
+`
+
+type InsertSetupFilesParams struct {
+	SetupID  pgtype.UUID
+	Paths    []string
+	Kinds    []string
+	Contents []string
+}
+
+func (q *Queries) InsertSetupFiles(ctx context.Context, arg InsertSetupFilesParams) error {
+	_, err := q.db.Exec(ctx, insertSetupFiles,
+		arg.SetupID,
+		arg.Paths,
+		arg.Kinds,
+		arg.Contents,
+	)
+	return err
 }
 
 const listSetupFiles = `-- name: ListSetupFiles :many
@@ -123,7 +164,7 @@ const listSetups = `-- name: ListSetups :many
 SELECT s.id, s.title, s.summary, s.professions, s.tools, s.steps, COALESCE(s.lesson, '')::text AS lesson, s.source,
        COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at, s.author_id, b.username, b.display_name,
        COALESCE(CASE WHEN b.profile_visibility = 'public' AND b.country_visibility = 'public' THEN b.country_code END, '')::text AS country,
-       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands
+       n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands, s.cover_variant, s.cover_family
 FROM setups s
 JOIN users u ON u.id = s.author_id AND u.status = 'active'
 JOIN bylines b ON b.user_id = s.author_id
@@ -157,27 +198,29 @@ type ListSetupsParams struct {
 }
 
 type ListSetupsRow struct {
-	ID          pgtype.UUID
-	Title       string
-	Summary     string
-	Professions []string
-	Tools       []string
-	Steps       []string
-	Lesson      string
-	Source      string
-	GithubUrl   string
-	FileCount   int32
-	CreatedAt   pgtype.Timestamptz
-	AuthorID    pgtype.UUID
-	Username    string
-	DisplayName string
-	Country     string
-	Agents      int32
-	Skills      int32
-	Rules       int32
-	Hooks       int32
-	Mcp         int32
-	Commands    int32
+	ID           pgtype.UUID
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	FileCount    int32
+	CreatedAt    pgtype.Timestamptz
+	AuthorID     pgtype.UUID
+	Username     string
+	DisplayName  string
+	Country      string
+	Agents       int32
+	Skills       int32
+	Rules        int32
+	Hooks        int32
+	Mcp          int32
+	Commands     int32
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
 }
 
 // How a member works (ADR-0023). A setup is part of the profile of its author: it is read under the rule of getProfile
@@ -221,6 +264,8 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 			&i.Hooks,
 			&i.Mcp,
 			&i.Commands,
+			&i.CoverVariant,
+			&i.CoverFamily,
 		); err != nil {
 			return nil, err
 		}
@@ -230,6 +275,53 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockSetup = `-- name: LockSetup :one
+SELECT title, summary, professions, tools, steps, COALESCE(lesson, '')::text AS lesson, source, COALESCE(github_url, '')::text AS github_url,
+       file_count, cover_variant, cover_family
+FROM setups WHERE id = $1::uuid AND author_id = $2::uuid AND status = 'published'
+FOR UPDATE
+`
+
+type LockSetupParams struct {
+	ID       pgtype.UUID
+	AuthorID pgtype.UUID
+}
+
+type LockSetupRow struct {
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	FileCount    int32
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+}
+
+// A published setup of its author, locked for the transaction that changes it. No row for anybody else, nor for a hidden
+// one.
+func (q *Queries) LockSetup(ctx context.Context, arg LockSetupParams) (LockSetupRow, error) {
+	row := q.db.QueryRow(ctx, lockSetup, arg.ID, arg.AuthorID)
+	var i LockSetupRow
+	err := row.Scan(
+		&i.Title,
+		&i.Summary,
+		&i.Professions,
+		&i.Tools,
+		&i.Steps,
+		&i.Lesson,
+		&i.Source,
+		&i.GithubUrl,
+		&i.FileCount,
+		&i.CoverVariant,
+		&i.CoverFamily,
+	)
+	return i, err
 }
 
 const reportSetup = `-- name: ReportSetup :one
@@ -279,4 +371,51 @@ func (q *Queries) ReportSetup(ctx context.Context, arg ReportSetupParams) (Repor
 	var i ReportSetupRow
 	err := row.Scan(&i.Found, &i.Own, &i.Created)
 	return i, err
+}
+
+const updateSetup = `-- name: UpdateSetup :exec
+UPDATE setups SET title = $1::text, summary = $2::text, professions = $3::text[],
+  tools = $4::text[], steps = $5::text[], lesson = NULLIF($6::text, ''),
+  source = $7::text, github_url = NULLIF($8::text, ''),
+  file_count = CASE WHEN $9::boolean THEN file_count ELSE cardinality($10::text[]) END,
+  file_bytes = CASE WHEN $9::boolean THEN file_bytes
+    ELSE (SELECT COALESCE(sum(octet_length(c)), 0) FROM unnest($10::text[]) AS c) END,
+  cover_variant = $11::smallint, cover_family = $12::text
+WHERE id = $13::uuid
+`
+
+type UpdateSetupParams struct {
+	Title        string
+	Summary      string
+	Professions  []string
+	Tools        []string
+	Steps        []string
+	Lesson       string
+	Source       string
+	GithubUrl    string
+	KeepFiles    bool
+	Contents     []string
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+	ID           pgtype.UUID
+}
+
+// The whole row as it is after the change; LockSetup has checked who asks.
+func (q *Queries) UpdateSetup(ctx context.Context, arg UpdateSetupParams) error {
+	_, err := q.db.Exec(ctx, updateSetup,
+		arg.Title,
+		arg.Summary,
+		arg.Professions,
+		arg.Tools,
+		arg.Steps,
+		arg.Lesson,
+		arg.Source,
+		arg.GithubUrl,
+		arg.KeepFiles,
+		arg.Contents,
+		arg.CoverVariant,
+		arg.CoverFamily,
+		arg.ID,
+	)
+	return err
 }
