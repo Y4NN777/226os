@@ -647,6 +647,7 @@ Around
 - [x] The workflows that call a model or only serve it are removed, with their scripts, tests, path lists and commands. `review-gate.yml` reports the required check "Review gate" and says that no review is done (`required-check_test.sh`).
 - [x] Closing the issues a merged pull request names stays, alone, in `close-merged-issues.yml` (was `review-merged.yml`).
 - [x] `.claude`: the agent and the skill of the review pipeline are removed; the development helpers stay.
+- [x] ADR-0022 records the decision; ADR-0014 and ADR-0015 are superseded, ADR-0013 in part.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
