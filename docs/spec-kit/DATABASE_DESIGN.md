@@ -498,6 +498,8 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00017_account_closing` | `users.erase_after`, the `closing` status, `users_closing_ck`, `users_erase_after_idx`, view `bylines` (ADR-0019) | `ACCESS EXCLUSIVE` on `users` for two checks that scan it, small at P0. No row is written. |
 | `00018_username_reservations` | `username_reservations` (ADR-0019): keyed hash of the username of an erased account and its end date, one year | New table, no foreign key. |
 | `00019_profile_private_defaults` | Defaults of the six field audiences of `profiles`: `private` | Catalogue change only. No row is written: existing profiles keep their choices. |
+| `00020_industry_links` | `industry_links` (title, address, source key, date) and `industry_sources` (last try and validators), ADR-0020 | Two new tables, no lock on an existing one. A cache of public data: rows are deleted 90 days after publication. |
+| `00021_shared_readings` | `shared_readings` (ADR-0020 part B), and `audit_log_target_type_ck` accepts `reading` | New table; `ACCESS EXCLUSIVE` on `audit_log` while its check reads the rows, small at P0. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. `00011` and `00012` are the taxonomy and profile-visibility files; `00013` is the error-report source. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 

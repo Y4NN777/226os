@@ -175,6 +175,21 @@ type IdempotencyKey struct {
 	ExpiresAt      pgtype.Timestamptz
 }
 
+type IndustryLink struct {
+	ID          pgtype.UUID
+	Url         string
+	Title       string
+	Source      string
+	PublishedAt pgtype.Timestamptz
+}
+
+type IndustrySource struct {
+	Source       string
+	TriedAt      pgtype.Timestamptz
+	Etag         string
+	LastModified string
+}
+
 type LearnArticle struct {
 	ID             pgtype.UUID
 	AuthorID       pgtype.UUID
@@ -434,6 +449,19 @@ type Session struct {
 	RevokedReason     pgtype.Text
 	IpPrefix          *netip.Prefix
 	UserAgentSummary  pgtype.Text
+}
+
+type SharedReading struct {
+	ID        pgtype.UUID
+	MemberID  pgtype.UUID
+	Url       string
+	Title     string
+	Reason    string
+	Language  string
+	Theme     string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+	RemovedAt pgtype.Timestamptz
 }
 
 type Tag struct {

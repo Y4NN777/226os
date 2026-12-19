@@ -8,10 +8,12 @@ import (
 	collabtransport "github.com/Y4NN777/226os/src/api/internal/collab/transport"
 	"github.com/Y4NN777/226os/src/api/internal/discover/transport"
 	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
+	industrytransport "github.com/Y4NN777/226os/src/api/internal/industry/transport"
 	learntransport "github.com/Y4NN777/226os/src/api/internal/learn/transport"
 	moderationtransport "github.com/Y4NN777/226os/src/api/internal/moderation/transport"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	readingstransport "github.com/Y4NN777/226os/src/api/internal/readings/transport"
 	searchtransport "github.com/Y4NN777/226os/src/api/internal/search/transport"
 	solvetransport "github.com/Y4NN777/226os/src/api/internal/solve/transport"
 )
@@ -34,6 +36,8 @@ type Server struct {
 	assistant  *assistanttransport.Handler
 	solve      *solvetransport.Handler
 	collab     *collabtransport.Handler
+	industry   *industrytransport.Handler
+	readings   *readingstransport.Handler
 }
 
 // Option configures NewServer.
@@ -73,6 +77,12 @@ func WithSolve(h *solvetransport.Handler) Option { return func(s *Server) { s.so
 
 // WithCollab sets the project team and channel operations (ADR-0017). Without it those routes stay 501.
 func WithCollab(h *collabtransport.Handler) Option { return func(s *Server) { s.collab = h } }
+
+// WithIndustry sets the links of « À suivre » (ADR-0020). Without it that route stays 501.
+func WithIndustry(h *industrytransport.Handler) Option { return func(s *Server) { s.industry = h } }
+
+// WithReadings sets the readings members share (ADR-0020). Without it those routes stay 501.
+func WithReadings(h *readingstransport.Handler) Option { return func(s *Server) { s.readings = h } }
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -301,6 +311,42 @@ func (s *Server) GetLearnArticle(w http.ResponseWriter, r *http.Request, article
 		return
 	}
 	s.learn.GetLearnArticle(w, r, articleID)
+}
+
+// ListIndustryLinks serves the links of « À suivre ». A server built without WithIndustry stays unimplemented.
+func (s *Server) ListIndustryLinks(w http.ResponseWriter, r *http.Request, params apigen.ListIndustryLinksParams) {
+	if s.industry == nil {
+		s.Unimplemented.ListIndustryLinks(w, r, params)
+		return
+	}
+	s.industry.ListIndustryLinks(w, r, params)
+}
+
+// ListSharedReadings serves the pages members recommend. A server built without WithReadings stays unimplemented.
+func (s *Server) ListSharedReadings(w http.ResponseWriter, r *http.Request, params apigen.ListSharedReadingsParams) {
+	if s.readings == nil {
+		s.Unimplemented.ListSharedReadings(w, r, params)
+		return
+	}
+	s.readings.ListSharedReadings(w, r, params)
+}
+
+// ShareReading saves a page a member recommends. A server built without WithReadings stays unimplemented.
+func (s *Server) ShareReading(w http.ResponseWriter, r *http.Request, params apigen.ShareReadingParams) {
+	if s.readings == nil {
+		s.Unimplemented.ShareReading(w, r, params)
+		return
+	}
+	s.readings.ShareReading(w, r, params)
+}
+
+// RemoveSharedReading takes back a page its member recommended. A server built without WithReadings stays unimplemented.
+func (s *Server) RemoveSharedReading(w http.ResponseWriter, r *http.Request, readingID apigen.Uuid) {
+	if s.readings == nil {
+		s.Unimplemented.RemoveSharedReading(w, r, readingID)
+		return
+	}
+	s.readings.RemoveSharedReading(w, r, readingID)
 }
 
 // ListTrainingSeries serves published series. A server built without WithLearn stays unimplemented.

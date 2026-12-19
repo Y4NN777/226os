@@ -7,6 +7,7 @@ import * as discover from '../features/discover/messages';
 import * as help from '../features/help/messages';
 import * as home from '../features/home/messages';
 import * as identity from '../features/identity/messages';
+import * as industry from '../features/industry/messages';
 import * as landing from '../features/landing/messages';
 import * as learn from '../features/learn/messages';
 import * as legal from '../features/legal/messages';
@@ -343,6 +344,7 @@ const fr = {
   ...identity.fr,
   ...discover.fr,
   ...learn.fr,
+  ...industry.fr,
   ...search.fr,
   ...landing.fr,
   ...home.fr,
@@ -366,6 +368,7 @@ const en: Record<MessageKey, string> = {
   ...identity.en,
   ...discover.en,
   ...learn.en,
+  ...industry.en,
   ...search.en,
   ...landing.en,
   ...home.en,
@@ -390,6 +393,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   identity.fr,
   discover.fr,
   learn.fr,
+  industry.fr,
   search.fr,
   landing.fr,
   home.fr,

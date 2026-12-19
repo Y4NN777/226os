@@ -53,6 +53,7 @@ const (
 	msgBob = idp + "000000000153"
 
 	arAlice = idp + "000000000141"
+	shAlice = idp + "000000000161"
 
 	seAlice = idp + "000000000151"
 
@@ -99,6 +100,8 @@ INSERT INTO github_developers (country_code, login, rank, name, avatar_url, cont
   ('BF', 'fixture-dev', 1, 'Fixture Dev', 'https://avatars.githubusercontent.com/u/1', 10, '{acme}', now());
 INSERT INTO github_developer_optouts (login) VALUES ('fixture-optout');
 INSERT INTO username_reservations (name_hash, expires_at) VALUES (decode(repeat('04', 32), 'hex'), now() + interval '1 year');
+INSERT INTO industry_links (url, title, source, published_at) VALUES ('https://example.org/post', 'Fixture post', 'fixture', now());
+INSERT INTO industry_sources (source, tried_at) VALUES ('fixture', now());
 
 INSERT INTO questions (id, author_id, title, body_md, language, country_code) VALUES
   ('` + qAlice + `', '` + uAlice + `', 'Webhook signature fails', 'HMAC mismatch on retry', 'en', 'BF'),
@@ -142,6 +145,8 @@ INSERT INTO channel_messages (id, channel_id, author_id, body_md) VALUES ('` + m
 
 INSERT INTO learn_articles (id, author_id, kind, title, summary, body_md, language, level, topic_code, status, published_at) VALUES
   ('` + arAlice + `', '` + uAlice + `', 'tutorial', 'Idempotence des webhooks', 'Résumé', 'Corps du tutoriel', 'fr', 'intermediate', 'payments', 'published', now());
+INSERT INTO shared_readings (id, member_id, url, title, reason, language, theme) VALUES
+  ('` + shAlice + `', '` + uAlice + `', 'https://example.org/reading', 'Une lecture', 'Une raison de la lire, assez longue', 'fr', 'data');
 INSERT INTO learn_article_tags (article_id, tag_id) VALUES ('` + arAlice + `', '` + tWebhook + `');
 INSERT INTO training_series (id, author_id, origin, title, summary, language, level, topic_code) VALUES
   ('` + seAlice + `', '` + uAlice + `', 'platform', 'Introduction à l''IA', 'Série gratuite', 'fr', 'beginner', 'ai');

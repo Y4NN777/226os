@@ -17,6 +17,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
 	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/226os/src/api/internal/readings"
 )
 
 // newBuildStack is the S2 stack's database and identity with the Build handler wired over the real
@@ -33,6 +34,7 @@ func newBuildStack(t *testing.T, gh *fakeGitHub) *s2Stack {
 		Server: app.NewServer(
 			app.WithIdentity(identitytransport.New(svc, false, nil)),
 			app.WithBuild(build.NewHandler(s.pool, gh, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithReadings(readings.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithCollab(collab.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 		),
 		Ready:       s.pool,

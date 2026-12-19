@@ -141,6 +141,58 @@ Feature: Apprendre
     And sa langue d'origine est indiquée
 ```
 
+**Extension : « À suivre », des liens vers ce que l'industrie publie (ADR-0020, PROPOSÉ, 2026-12-19).** Fermé partout tant que `INDUSTRY_FEED` ne vaut pas `true`.
+
+```gherkin
+Feature: À suivre
+  Scenario: Lire les liens récents
+    Given des sources ouvertes ont publié des articles
+    When un visiteur ouvre « À suivre »
+    Then il voit le titre, la source, sa licence, la date et la langue de chaque lien, du plus récent au plus ancien
+    And aucun texte, aucune image et aucun nom d'auteur
+
+  Scenario: Choisir un thème
+    When il choisit un thème
+    Then seuls les liens de ce thème sont listés et l'adresse de la page garde son choix
+    And un thème sans lien n'est pas proposé
+
+  Scenario: Une source tombe en panne
+    Given une source ne répond plus ou envoie un document invalide
+    When le serveur rafraîchit les liens
+    Then les liens de cette source restent et les autres sources sont mises à jour
+
+  Scenario: Une source malveillante
+    When un flux contient du balisage, un traceur, une adresse d'un autre site ou une entité externe
+    Then le balisage et le traceur sont retirés et le reste est refusé
+
+  Scenario: Fermé par défaut
+    Given `INDUSTRY_FEED` n'est pas réglé
+    Then le serveur ne contacte aucune source et la liste est vide
+```
+
+```gherkin
+Feature: Lectures partagées
+  Scenario: Recommander une page
+    Given Alice est connectée et son e-mail est vérifié
+    When elle donne une adresse https, un titre, une phrase qui dit pourquoi la lire, un thème et une langue
+    Then la page apparaît dans « À suivre », recommandée par Alice, avec le nom de domaine visible
+    And le serveur n'a pas ouvert l'adresse
+
+  Scenario: Une page déjà partagée
+    Given la page a déjà été partagée
+    When Bob donne la même adresse
+    Then la première reste et Bob en est averti
+
+  Scenario: Reprendre sa recommandation
+    When Alice retire sa lecture
+    Then la ligne et ses textes sont supprimés
+    And Bob, lui, ne peut pas retirer celle d'Alice
+
+  Scenario: Refuser
+    When l'adresse est en http, une adresse IP, ou contient un mot de passe, ou quand la phrase est trop courte
+    Then la réponse est 422 et rien n'est enregistré
+```
+
 ### US-LEARN-002 — Poser une question sur une leçon et suivre un thème (VALIDÉ le 2026-11-12, PRD amendement 3.2)
 
 Aucune nouvelle table : la question réutilise `links[]` de la création de question, et la paire question vers article est déjà autorisée. Les fils par thème s'appuient sur le filtre `topic` typé comme code de thème (première PR de contrat, #79, fusionnée le 2026-11-13) ; les questions n'ont pas de thème et sont filtrées par le tag qui porte le même nom que le code du thème.
