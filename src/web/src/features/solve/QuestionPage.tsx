@@ -1,39 +1,33 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
-import { IconButton } from '@astryxdesign/core/IconButton';
 import { Link } from '@astryxdesign/core/Link';
 import { Text } from '@astryxdesign/core/Text';
 import { useParams } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { useSession } from '../../app/session';
 import { ApiError } from '../../api/http';
-import { Breadcrumbs } from '../../components/Breadcrumbs';
-import { CountryCode } from '../../components/CountryCode';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { EditIcon, LinkIcon, MessageIcon } from '../../components/icons';
-import { LangCode } from '../../components/LangCode';
-import { LinkedItems } from '../../components/LinkedItems';
+import { CheckCircleIcon, EditIcon, LinkIcon } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
-import { Meta, MetaItem } from '../../components/Meta';
-import { PageHeader } from '../../components/PageHeader';
-import { Section } from '../../components/Section';
-import { StatusBadge } from '../../components/StatusBadge';
+import { Meta } from '../../components/Meta';
+import { NextCard } from '../../components/NextCard';
 import { TopicList } from '../../components/TopicTag';
+import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
-import { NearContent } from '../search/NearContent';
-import { relatedPath } from '../related';
 import { AnswerForm } from './AnswerForm';
+import { AssistantButton } from './AssistantButton';
 import { AcceptButton, useVote, VoteColumn, VoteError } from './Interactions';
-import { DateText, Person, QuestionState } from './present';
+import { SeeAlso } from './Near';
+import { DateText, Person, QuestionState, useAnswerCount } from './present';
 import { QuestionForm, type QuestionDraft } from './QuestionForm';
 import {
   useAnswers,
   useInteractions,
   useQuestion,
+  useQuestionList,
   useUpdateQuestion,
   type Answer,
   type Question,
@@ -41,6 +35,7 @@ import {
   type QuestionWithTag,
 } from './queries';
 import { RichText } from './RichText';
+import { ShareLink } from './ShareLink';
 import { signInHref } from './signIn';
 import './solve.css';
 
@@ -54,14 +49,6 @@ function diffOf(
   if (draft.body_md !== question.body_md) patch.body_md = draft.body_md;
   if (draft.tags.join(',') !== question.tags.join(',')) patch.tags = draft.tags;
   return patch;
-}
-
-/** "1 réponse", "2 réponses" (French counts 0 and 1 as singular; Intl knows the rule). */
-function useAnswerCount() {
-  const { t, locale } = useI18n();
-  const rules = new Intl.PluralRules(locale);
-  return (n: number) =>
-    rules.select(n) === 'one' ? t('solve.answers.one', { n }) : t('solve.answers.many', { n });
 }
 
 function EditQuestion({
@@ -159,15 +146,19 @@ function Sources({ sources }: { sources: readonly string[] }) {
 
 function AnswerItem({
   answer,
+  title,
   questionId,
   interactive,
   canAccept,
 }: {
   answer: Answer;
+  /** Title of the question, which Djéli gets with the answer to adapt. */
+  title: string;
   questionId: string;
   interactive: boolean;
   canAccept: boolean;
 }) {
+  const { t } = useI18n();
   const vote = useVote({
     target: 'answer',
     id: answer.id,
@@ -176,26 +167,30 @@ function AnswerItem({
     questionId: answer.question_id,
   });
   return (
-    <li className="ui-panel solve-answer-card">
-      {answer.is_accepted ? (
-        <div className="solve-answer-head">
-          <StatusBadge kind="accepted" />
+    <li className="solve-card solve-post">
+      <VoteColumn vote={vote} interactive={interactive} />
+      <div className="solve-post-main">
+        <div className="solve-prose" lang={answer.lang}>
+          <RichText markdown={answer.body_md} snippets={answer.snippets} />
         </div>
-      ) : null}
-      <div className="solve-post">
-        <VoteColumn vote={vote} interactive={interactive} />
-        <div className="solve-post-main">
-          <div lang={answer.lang}>
-            <RichText markdown={answer.body_md} snippets={answer.snippets} />
-          </div>
-          <VoteError vote={vote} />
-          <Sources sources={answer.sources} />
-          <div className="solve-answer-foot">
-            <Meta>
-              <Person author={answer.author} />
-              <DateText iso={answer.created_at} />
-              <LangCode lang={answer.lang} />
-            </Meta>
+        <VoteError vote={vote} />
+        <Sources sources={answer.sources} />
+        <div className="solve-by">
+          <Meta>
+            <Person author={answer.author} />
+            <DateText iso={answer.created_at} />
+            {answer.is_accepted ? (
+              <span className="solve-state is-solved">
+                <CheckCircleIcon />
+                {t('solve.answer.kept')}
+              </span>
+            ) : null}
+          </Meta>
+          <div className="solve-by-actions">
+            <AssistantButton
+              label={t('solve.adapt')}
+              question={t('solve.adapt.question', { title })}
+            />
             {canAccept ? (
               <AcceptButton
                 questionId={questionId}
@@ -212,20 +207,23 @@ function AnswerItem({
 
 function Answers({
   questionId,
+  title,
   count,
   interactive,
   canAccept,
 }: {
   questionId: string;
+  title: string;
   count: number;
   interactive: boolean;
   canAccept: boolean;
 }) {
   const { t } = useI18n();
+  const headingId = useId();
   const answerCount = useAnswerCount();
   const answers = useAnswers(questionId);
   // The server already sends the accepted answer first; sorting keeps it so across pages. A vote between two pages can
-  // move an answer into the next page: it is shown once, at its first position (#155 note-answers-cursor-dup).
+  // move an answer into the next page: it is shown once, at its first position.
   const seen = new Set<string>();
   const items = (answers.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((answer) => !seen.has(answer.id) && Boolean(seen.add(answer.id)))
@@ -234,19 +232,29 @@ function Answers({
       (a, b) => Number(b.answer.is_accepted) - Number(a.answer.is_accepted) || a.index - b.index,
     )
     .map(({ answer }) => answer);
+  if (answers.data && items.length === 0) {
+    return (
+      <section className="solve-card solve-waiting" aria-labelledby={headingId}>
+        <h2 id={headingId}>{t('solve.answers.none')}</h2>
+        <p className="solve-note">{t('solve.answers.none.hint')}</p>
+        <AssistantButton label={t('solve.askDjeli')} question={title} />
+      </section>
+    );
+  }
   return (
-    <Section title={count > 0 ? answerCount(count) : t('solve.answers.title')}>
+    <section className="solve-answers" aria-labelledby={headingId}>
+      <h2 id={headingId}>{count > 0 ? answerCount(count) : t('solve.answers.title')}</h2>
       {answers.isPending ? <LoadingState /> : null}
       {answers.isError && !answers.data ? (
         <ErrorState error={answers.error} onRetry={() => void answers.refetch()} />
       ) : null}
-      {answers.data && items.length === 0 ? <Text as="p">{t('solve.answers.none')}</Text> : null}
       {items.length > 0 ? (
         <ul className="solve-answer-list" aria-label={t('solve.answers.title')}>
           {items.map((answer) => (
             <AnswerItem
               key={answer.id}
               answer={answer}
+              title={title}
               questionId={questionId}
               interactive={interactive}
               canAccept={canAccept}
@@ -255,91 +263,36 @@ function Answers({
         </ul>
       ) : null}
       {answers.hasNextPage ? (
-        <HStack hAlign="center">
+        <div className="solve-more">
           <Button
             label={t('solve.more')}
             isLoading={answers.isFetchingNextPage}
             onClick={() => void answers.fetchNextPage()}
           />
-        </HStack>
+        </div>
       ) : null}
-    </Section>
+    </section>
   );
 }
 
-const kindKey = {
-  question: 'solve.kind.question',
-  resource: 'solve.kind.resource',
-  project: 'solve.kind.project',
-  article: 'solve.kind.article',
-  series: 'solve.kind.series',
-} as const;
+/** The question after this one in the list of recent questions, then back to the first. */
+function useNextQuestion(id: string): Question | undefined {
+  const recent = useQuestionList({}).data?.pages[0]?.items ?? [];
+  const next = recent[(recent.findIndex((item) => item.id === id) + 1) % recent.length];
+  return next?.id === id ? undefined : next;
+}
 
-/** Context and linked items, the prototype's side column (only what the contract carries). */
-function Aside({ question }: { question: Question }) {
+function QuestionPost({
+  question,
+  interactive,
+  onEdit,
+}: {
+  question: Question;
+  interactive: boolean;
+  /** Only for the author. */
+  onEdit: (() => void) | undefined;
+}) {
   const { t } = useI18n();
-  return (
-    <div className="ui-columns-aside">
-      {question.country ? (
-        <Section as="aside" title={t('solve.question.context')} isPanel>
-          <dl className="ui-facts">
-            <dt>{t('solve.question.country')}</dt>
-            <dd>
-              <CountryCode code={question.country} withName />
-            </dd>
-          </dl>
-        </Section>
-      ) : null}
-      {question.related.length > 0 ? (
-        <Section as="aside" title={t('solve.question.linked')} isPanel>
-          <LinkedItems
-            items={question.related.map((link) => ({
-              key: `${link.type}-${link.id}`,
-              kind: t(kindKey[link.type]),
-              title: link.title,
-              href: relatedPath(link),
-              lang: link.lang,
-            }))}
-          />
-        </Section>
-      ) : null}
-      <NearContent
-        text={`${question.tags.join(' ')} ${question.title}`}
-        title={t('solve.near.next')}
-        exclude={[question.id, ...question.related.map((link) => link.id)]}
-      />
-    </div>
-  );
-}
-
-/** Copies the address of the question; says so to everyone, not only by the icon. */
-function CopyLink() {
-  const { t } = useI18n();
-  const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        globalThis.location.origin + globalThis.location.pathname,
-      );
-      setState('done');
-    } catch {
-      setState('failed');
-    }
-  };
-  return (
-    <span className="solve-copy">
-      <span role="status">{state === 'idle' ? '' : t(`solve.copyLink.${state}`)}</span>
-      <IconButton
-        variant="ghost"
-        label={t('solve.copyLink')}
-        icon={<Icon icon={LinkIcon} />}
-        onClick={() => void copy()}
-      />
-    </span>
-  );
-}
-
-function QuestionPost({ question, interactive }: { question: Question; interactive: boolean }) {
   const vote = useVote({
     target: 'question',
     id: question.id,
@@ -348,14 +301,27 @@ function QuestionPost({ question, interactive }: { question: Question; interacti
     questionId: question.id,
   });
   return (
-    <article className="ui-panel solve-post solve-question-card">
+    <article className="solve-card solve-post">
       <VoteColumn vote={vote} interactive={interactive} />
       <div className="solve-post-main">
-        <div lang={question.lang}>
+        <div className="solve-prose" lang={question.lang}>
           <RichText markdown={question.body_md} snippets={question.snippets} />
         </div>
         <VoteError vote={vote} />
         {question.tags.length > 0 ? <TopicList ids={question.tags} /> : null}
+        <div className="solve-by">
+          <div className="solve-by-actions">
+            {onEdit ? (
+              <Button
+                variant="ghost"
+                label={t('solve.question.edit')}
+                icon={<Icon icon={EditIcon} />}
+                onClick={onEdit}
+              />
+            ) : null}
+            <ShareLink />
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -368,7 +334,6 @@ function QuestionPost({ question, interactive }: { question: Question; interacti
  */
 export function QuestionPage() {
   const { t } = useI18n();
-  const answerCount = useAnswerCount();
   const { questionId } = useParams({ from: '/app/questions/$questionId' });
   const session = useSession();
   const query = useQuestion(questionId);
@@ -377,6 +342,7 @@ export function QuestionPage() {
   const user = session.data?.authenticated ? session.data.user : null;
   const { available } = useInteractions();
   const interactive = user !== null && available;
+  const next = useNextQuestion(questionId);
 
   if (query.isPending) {
     return (
@@ -407,17 +373,12 @@ export function QuestionPage() {
   const { question, etag } = query.data;
   const isAuthor = user !== null && user.id === question.author.id;
 
-  const crumbs = [
-    { label: t('nav.home'), href: '/' },
-    { label: t('nav.solve'), href: '/solve' },
-    { label: question.title },
-  ];
-
   return (
-    <div className="ui-page solve-page solve-question-page">
+    <div className="solve-page">
+      <Trail steps={[{ label: t('nav.solve'), href: '/solve' }]} />
       {editing ? (
-        <>
-          <Breadcrumbs items={crumbs} />
+        <div className="solve-question-head">
+          <h1>{t('solve.question.edit')}</h1>
           <EditQuestion
             data={query.data}
             onDone={() => {
@@ -425,56 +386,45 @@ export function QuestionPage() {
             }}
             onReload={() => void query.refetch()}
           />
-        </>
+        </div>
       ) : (
-        <PageHeader
-          title={question.title}
-          titleLang={question.lang}
-          breadcrumbs={crumbs}
-          actions={
-            <>
-              <CopyLink />
-              {isAuthor && etag ? (
-                <IconButton
-                  variant="ghost"
-                  label={t('solve.question.edit')}
-                  icon={<Icon icon={EditIcon} />}
-                  onClick={() => {
-                    setEditing(true);
-                  }}
-                />
-              ) : null}
-            </>
-          }
-          meta={
-            <>
-              <QuestionState state={question.state} />
-              <Person author={question.author} />
-              <DateText iso={question.created_at} />
-              <MetaItem icon={MessageIcon}>{answerCount(question.answer_count)}</MetaItem>
-              <LangCode lang={question.lang} />
-            </>
-          }
-        />
+        <header className="solve-question-head">
+          <h1 lang={question.lang}>{question.title}</h1>
+          <Meta>
+            <QuestionState question={question} />
+            <Person author={question.author} />
+            <DateText iso={question.created_at} />
+          </Meta>
+        </header>
       )}
-      <div className="ui-columns">
-        <div className="ui-columns-main">
+      <div className="solve-cols">
+        <div className="solve-main">
           {editing ? null : (
-            <QuestionPost question={question} interactive={interactive && !isAuthor} />
+            <QuestionPost
+              question={question}
+              interactive={interactive && !isAuthor}
+              onEdit={
+                isAuthor && etag
+                  ? () => {
+                      setEditing(true);
+                    }
+                  : undefined
+              }
+            />
           )}
           <Answers
             questionId={question.id}
+            title={question.title}
             count={question.answer_count}
             interactive={interactive}
             canAccept={interactive && isAuthor}
           />
           {user ? (
-            <Section title={t('solve.answer.yours')} titleId="solve-answer-h" isPanel>
+            <section className="solve-card" aria-label={t('solve.answer.field')}>
               <AnswerForm questionId={question.id} />
-            </Section>
+            </section>
           ) : session.isPending ? null : (
-            <div className="solve-compose-cta">
-              <MessageIcon width={20} height={20} />
+            <div>
               <Button
                 variant="primary"
                 label={t('solve.answer.signIn')}
@@ -482,8 +432,18 @@ export function QuestionPage() {
               />
             </div>
           )}
+          {next ? (
+            <NextCard
+              href={`/questions/${next.id}`}
+              kicker={t('solve.question.next')}
+              title={next.title}
+              lang={next.lang}
+            />
+          ) : null}
         </div>
-        <Aside question={question} />
+        <aside className="solve-aside">
+          <SeeAlso question={question} exclude={next ? [next.id] : []} />
+        </aside>
       </div>
     </div>
   );

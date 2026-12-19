@@ -6,6 +6,7 @@ import { jsonResponse } from '../../test/render';
 export type Question = components['schemas']['Question'];
 export type Answer = components['schemas']['Answer'];
 
+/** Ids shared by the fixtures and the addresses under test. */
 export const questionId = 'b0000000-0000-4000-8000-000000000001';
 export const otherAuthorId = 'b0000000-0000-4000-8000-0000000000aa';
 
@@ -31,6 +32,7 @@ export function question(overrides: Partial<Question> = {}): Question {
   };
 }
 
+/** Contract-shaped answer to `question()`; synthetic data only. */
 export function answer(overrides: Partial<Answer> = {}): Answer {
   return {
     id: 'c0000000-0000-4000-8000-000000000001',
@@ -67,4 +69,5 @@ export function member(routes = {}) {
   return mockApi({ 'GET /auth/session': () => jsonResponse(memberSession), ...routes });
 }
 
+/** Id of the signed-in member, for content they wrote. */
 export const memberId = memberAccount.id;
