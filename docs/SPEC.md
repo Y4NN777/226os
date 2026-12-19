@@ -57,6 +57,18 @@ Feature: Collaboration
     Given Charlie n'est pas responsable du projet
     When Charlie demande la liste privée des candidatures
     Then le serveur refuse l'accès (403 si le projet est visible pour lui, 404 s'il est privé)
+
+  Scenario: Dire le niveau et le temps d'un besoin
+    When Alice publie un besoin avec un niveau et un temps par semaine
+    Then le besoin les montre à tous
+    And un besoin publié avant cette question ne montre ni l'un ni l'autre
+
+  Scenario: Fermer un besoin puis le rouvrir
+    Given Alice a trouvé quelqu'un pour un besoin
+    When elle le marque comme pourvu
+    Then il ne compte plus dans les besoins ouverts et ne reçoit plus de candidature
+    And elle peut le rouvrir
+    And toute autre personne est refusée (403 si le projet est visible, 404 s'il est privé)
 ```
 
 ### US-COLLAB-001 — Travailler à plusieurs dans les canaux d'un projet (ADR-0017)
@@ -231,6 +243,38 @@ Feature: Portfolio d'un membre
     Given Alice est authentifiée
     When elle enregistre une adresse http, javascript, data, une adresse IP, localhost ou une adresse avec un mot de passe
     Then la réponse est 422 sur le champ portfolio_url et rien n'est enregistré
+```
+
+**Extension : supprimer son compte et télécharger ses données (ADR-0019, PROPOSÉ, 2026-12-19).** Fermé partout tant que `ACCOUNT_DELETION` ne vaut pas `true`.
+
+```gherkin
+Feature: Quitter Open Stack
+  Scenario: Demander la suppression
+    Given Alice est connectée
+    When elle demande la suppression avec son mot de passe
+    Then ses sessions se ferment et son profil n'est plus visible
+    And ses textes publiés restent, signés « Membre supprimé »
+    And un e-mail lui donne la date de l'effacement, 14 jours plus tard
+
+  Scenario: Changer d'avis
+    Given le compte d'Alice attend son effacement
+    When elle se connecte avec le bon mot de passe
+    Then la réponse dit que le compte attend son effacement et n'annule rien
+    And elle peut annuler, et tout redevient comme avant
+
+  Scenario: Effacer pour de bon
+    Given les 14 jours sont passés
+    When le traitement passe, une ou plusieurs fois
+    Then aucune colonne personnelle ne garde une valeur d'Alice
+    And les contributions des autres sont intactes
+
+  Scenario: Ne rien révéler
+    When quelqu'un essaie d'annuler avec une adresse inconnue, un mauvais mot de passe ou un compte actif
+    Then la réponse est la même
+
+  Scenario: Télécharger ses données
+    When Alice demande ses données
+    Then elle reçoit un fichier de ce qu'elle a donné et écrit, sans donnée d'une autre personne ni secret
 ```
 
 ### US-CONNECT-001 — Annuaire des membres (VALIDÉ le 2026-11-12, PRD amendement 3.2)

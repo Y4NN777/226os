@@ -50,13 +50,17 @@ func TestParseReadsUsersWithUnicodeEscapes(t *testing.T) {
 		t.Fatalf("developers %+v", snap.Developers)
 	}
 	a := snap.Developers[0]
-	if a.Name != "Adé Ouédraogo" || a.Login != "ade-dev" || a.Rank != 1 || a.Contributions != 4321 ||
+	if a.Login != "ade-dev" || a.Rank != 1 || a.Contributions != 4321 ||
 		a.Country != "BF" || a.AvatarURL != "https://avatars.githubusercontent.com/u/1?v=4" ||
 		strings.Join(a.Organizations, "|") != "acme|open-bf" || !a.GeneratedAt.Equal(snap.Generated) {
 		t.Fatalf("first %+v", a)
 	}
-	if b := snap.Developers[1]; b.Name != "NoName" || len(b.Organizations) != 0 {
-		t.Fatalf("an empty name falls back to the login, empty organisations are none: %+v", b)
+	if b := snap.Developers[1]; b.Login != "NoName" || len(b.Organizations) != 0 {
+		t.Fatalf("empty organisations are none: %+v", b)
+	}
+	// The file carries real names of people who never signed up: the importer keeps none (ADR-0018).
+	if got := fmt.Sprintf("%+v", snap); strings.Contains(got, "Ouédraogo") {
+		t.Fatalf("a real name was read: %s", got)
 	}
 }
 
@@ -94,23 +98,19 @@ func TestParseSkipsInvalidUsers(t *testing.T) {
 	}
 }
 
-func TestParseBoundsNameAndOrganizations(t *testing.T) {
-	orgs := strings.Repeat("org,", 80) + strings.Repeat("o", 200)
-	src := fmt.Sprintf("users:\n- rank: 1\n  name: %q\n  login: \"a\"\n  avatarUrl: \"https://avatars.githubusercontent.com/u/1\"\n  contributions: 1\n  organizations: %q\ngenerated: 2026-11-14T06:12:44Z\n",
-		strings.Repeat("é", 300)+"\x00", orgs)
+func TestParseBoundsOrganizations(t *testing.T) {
+	orgs := strings.Repeat("é", 200) + "\x00," + strings.Repeat("org,", 80)
+	src := fmt.Sprintf("users:\n- rank: 1\n  login: \"a\"\n  avatarUrl: \"https://avatars.githubusercontent.com/u/1\"\n  contributions: 1\n  organizations: %q\ngenerated: 2026-11-14T06:12:44Z\n", orgs)
 	snap, err := Parse([]byte(src), "BF")
 	if err != nil {
 		t.Fatal(err)
 	}
 	d := snap.Developers[0]
-	if n := len([]rune(d.Name)); n != maxNameRunes || strings.ContainsRune(d.Name, 0) {
-		t.Fatalf("name runes %d", n)
-	}
 	if len(d.Organizations) != maxOrganizations {
 		t.Fatalf("organizations %d", len(d.Organizations))
 	}
 	for _, o := range d.Organizations {
-		if len([]rune(o)) > maxOrganizationRunes {
+		if len([]rune(o)) > maxOrganizationRunes || strings.ContainsRune(o, 0) {
 			t.Fatalf("organization %q", o)
 		}
 	}

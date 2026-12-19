@@ -45,8 +45,8 @@ func (r *Repository) ReplaceGitHubDevelopers(ctx context.Context, country string
 		for _, d := range devs {
 			if err := q.InsertGitHubDeveloper(ctx, dbgen.InsertGitHubDeveloperParams{
 				CountryCode: country, Login: d.Login,
-				Rank: int32(d.Rank), //nolint:gosec // the importer bounds rank to 1..500
-				Name: d.Name, AvatarUrl: d.AvatarURL,
+				Rank:          int32(d.Rank), //nolint:gosec // the importer bounds rank to 1..500
+				AvatarUrl:     d.AvatarURL,
 				Contributions: int32(d.Contributions), //nolint:gosec // the importer bounds it to int32
 				Organizations: nonEmpty(d.Organizations),
 				GeneratedAt:   pgtype.Timestamptz{Time: d.GeneratedAt, Valid: true},
@@ -84,7 +84,7 @@ func (r *Repository) ListExternal(ctx context.Context, q domain.ExternalQuery) (
 	out := make([]domain.GitHubDeveloper, len(rows))
 	for i, row := range rows {
 		out[i] = domain.GitHubDeveloper{
-			Country: row.CountryCode, Login: row.Login, Rank: int(row.Rank), Name: row.Name,
+			Country: row.CountryCode, Login: row.Login, Rank: int(row.Rank),
 			AvatarURL: row.AvatarUrl, Contributions: int(row.Contributions),
 			Organizations: nonEmpty(row.Organizations), GeneratedAt: row.GeneratedAt.Time,
 		}

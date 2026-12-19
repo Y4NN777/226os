@@ -612,11 +612,15 @@ Look
 Projects
 - [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
 - [ ] Project page: presentation, needs, channels, team, activity.
-- [ ] Close and reopen a need; time and level of a need in the contract.
+- [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
+- [ ] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
+- [x] A person without an account is shown by login only, in the API and in the import (ADR-0018, proposed).
+- [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019, proposed). Off until `ACCOUNT_DELETION=true`.
+- [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.

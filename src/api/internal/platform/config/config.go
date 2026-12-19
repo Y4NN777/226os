@@ -25,6 +25,8 @@ type Config struct {
 	AppBaseURL string
 	// GitHubImport runs the daily committers.top import of the Connect directory (CONNECT_GITHUB_IMPORT, ADR-0016).
 	GitHubImport bool
+	// AccountDeletion opens account deletion and runs the erasure job (ACCOUNT_DELETION, ADR-0019). Off by default.
+	AccountDeletion bool
 }
 
 const (
@@ -78,7 +80,11 @@ func Load(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	return Config{GitHubImport: ghImport, GitHubToken: ghToken, AppEnv: env, Addr: addr, DatabaseURL: dbURL, CursorKey: key, SMTP: smtp, AI: ai, AppBaseURL: baseURL}, nil
+	deletion, err := LoadAccountDeletion(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+	return Config{AccountDeletion: deletion, GitHubImport: ghImport, GitHubToken: ghToken, AppEnv: env, Addr: addr, DatabaseURL: dbURL, CursorKey: key, SMTP: smtp, AI: ai, AppBaseURL: baseURL}, nil
 }
 
 func checkDatabaseURL(raw string) error {

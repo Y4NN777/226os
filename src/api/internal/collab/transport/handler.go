@@ -12,6 +12,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/collab/domain"
 	"github.com/Y4NN777/226os/src/api/internal/collab/service"
 	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/226os/src/api/internal/platform/byline"
 	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
@@ -182,7 +183,7 @@ func messageJSON(m domain.Message) apigen.ChannelMessage {
 }
 
 func person(p domain.Person) apigen.AuthorRef {
-	return apigen.AuthorRef{Id: mustID(p.ID), Username: p.Username, DisplayName: p.DisplayName}
+	return byline.Ref(mustID(p.ID), p.Username, p.DisplayName, "")
 }
 
 func utc(t *time.Time) *time.Time {

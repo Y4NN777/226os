@@ -30,14 +30,14 @@ func TestConnectQueries(t *testing.T) {
 	assertCall(t, db, "DELETE FROM github_developers WHERE country_code = $1", []any{"BF"})
 
 	db = &fakeDB{}
-	in := dbgen.InsertGitHubDeveloperParams{CountryCode: "BF", Login: "ada", Rank: 1, Name: "Ada", AvatarUrl: "a",
+	in := dbgen.InsertGitHubDeveloperParams{CountryCode: "BF", Login: "ada", Rank: 1, AvatarUrl: "a",
 		Contributions: 2, Organizations: []string{"o"}, GeneratedAt: ts, ImportedAt: ts}
 	if err := dbgen.New(db).InsertGitHubDeveloper(ctx, in); err != nil {
 		t.Fatal(err)
 	}
-	assertCall(t, db, "INSERT INTO github_developers", []any{"BF", "ada", int32(1), "Ada", "a", int32(2), []string{"o"}, ts, ts})
+	assertCall(t, db, "INSERT INTO github_developers", []any{"BF", "ada", int32(1), "a", int32(2), []string{"o"}, ts, ts})
 
-	row := []any{"BF", "ada", int32(1), "Ada", "a", int32(2), []string{"o"}, ts}
+	row := []any{"BF", "ada", int32(1), "a", int32(2), []string{"o"}, ts}
 	db = &fakeDB{many: [][]any{row}}
 	text := func(s string) pgtype.Text { return pgtype.Text{String: s, Valid: true} }
 	got, err := dbgen.New(db).ListExternalDevelopers(ctx, dbgen.ListExternalDevelopersParams{

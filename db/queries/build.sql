@@ -63,7 +63,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.id = sqlc.arg('id')::uuid AND p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = sqlc.narg('viewer_id')::uuid);
 
@@ -81,7 +81,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.published_at, p.created_at, p.updated_at,
        p.stage, COALESCE(p.license_spdx, '')::text AS license_spdx, COALESCE(p.country_code, '')::text AS country_code
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 CROSS JOIN LATERAL (
   SELECT count(*)::int AS open_needs FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'
 ) nc
@@ -124,7 +124,7 @@ LIMIT sqlc.arg('row_limit');
 -- cannot return (another user's private project included). Keep both predicates identical.
 SELECT count(*)::int AS total
 FROM projects p
-JOIN profiles pr ON pr.user_id = p.owner_id
+JOIN bylines pr ON pr.user_id = p.owner_id
 WHERE p.status = 'published'
   AND (p.visibility = 'public' OR p.owner_id = sqlc.narg('viewer_id')::uuid)
   AND (sqlc.narg('stage')::text IS NULL OR p.stage = sqlc.narg('stage')::text)
@@ -219,10 +219,14 @@ WITH target AS (
 )
 SELECT EXISTS (SELECT 1 FROM target)::boolean;
 
+-- A level is only known when a time is: every need written before both were asked holds the column default
+-- 'beginner' and no time, so a read gives neither rather than a level nobody chose. The service writes both or none.
+
 -- name: InsertNeed :one
-INSERT INTO contribution_needs (project_id, title, description_md, language, created_by)
+INSERT INTO contribution_needs (project_id, title, description_md, language, created_by, level, time_commitment)
 VALUES (sqlc.arg('project_id')::uuid, sqlc.arg('title')::text, sqlc.arg('description_md')::text,
-        sqlc.arg('language')::text, sqlc.arg('created_by')::uuid)
+        sqlc.arg('language')::text, sqlc.arg('created_by')::uuid,
+        COALESCE(sqlc.narg('level')::text, 'beginner'), sqlc.narg('time_commitment')::text)
 RETURNING id, status, created_at;
 
 -- name: InsertNeedSkills :exec
@@ -237,6 +241,8 @@ ON CONFLICT DO NOTHING;
 -- row, so the join never multiplies a need); no caller or no application gives NULLs, and no other
 -- applicant's row can match.
 SELECT n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
        ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
              WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills,
        va.id AS viewer_application_id, va.status AS viewer_application_status
@@ -247,6 +253,28 @@ WHERE n.project_id = sqlc.arg('project_id')::uuid
        OR (n.created_at, n.id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::uuid))
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT sqlc.arg('row_limit');
+
+-- name: LockNeedAccess :one
+-- The need, locked for the writing transaction, with its project's owner and visibility. A removed project or a
+-- missing need is no row.
+SELECT p.owner_id, p.visibility
+FROM contribution_needs n
+JOIN projects p ON p.id = n.project_id AND p.status = 'published'
+WHERE n.id = sqlc.arg('need_id')::uuid
+FOR UPDATE OF n;
+
+-- name: SetNeedStatus :one
+-- closed_at follows the status (contribution_needs_closed_ck) and keeps the first closing date.
+UPDATE contribution_needs n SET
+  status = sqlc.arg('status')::text,
+  closed_at = CASE WHEN sqlc.arg('status')::text = 'open' THEN NULL ELSE COALESCE(n.closed_at, now()) END,
+  updated_at = CASE WHEN n.status = sqlc.arg('status')::text THEN n.updated_at ELSE now() END
+WHERE n.id = sqlc.arg('need_id')::uuid
+RETURNING n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
+       ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+             WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills;
 
 -- Applications (US-BUILD-001). Transitions are guarded on the locked row (DATABASE_DESIGN 3.5):
 -- pending -> accepted | declined | withdrawn; withdrawn -> pending (the applicant re-applies, the row is
@@ -301,7 +329,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
        a.status, a.created_at, a.decided_at
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE a.id = sqlc.arg('id')::uuid;
 
 -- name: ListProjectApplications :many
@@ -311,7 +339,7 @@ SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.di
 FROM applications a
 JOIN contribution_needs n ON n.id = a.contribution_need_id
 JOIN projects p ON p.id = n.project_id
-JOIN profiles pr ON pr.user_id = a.user_id
+JOIN bylines pr ON pr.user_id = a.user_id
 WHERE n.project_id = sqlc.arg('project_id')::uuid AND p.owner_id = sqlc.arg('owner_id')::uuid
   AND (sqlc.narg('status')::text IS NULL OR a.status = sqlc.narg('status')::text)
   AND (sqlc.narg('after_created')::timestamptz IS NULL
