@@ -147,10 +147,11 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
-.setups-files {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+.setups-zip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
 }
 .setups-dialog {
   display: grid;

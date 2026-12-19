@@ -31,8 +31,8 @@ People share how they work with coding agents as folders, archives or links. Suc
 | Threat | Answer |
 |---|---|
 | A key published by mistake | refused by the browser, then again by the server with the same pattern |
-| Path traversal in whatever writes the files later | only relative paths without `..`, checked by the service and by the database |
-| A script or markup in a file | content is data in JSON; pages show it as text |
+| Path traversal in whatever writes the files later | only relative paths without `..`, checked by the service, by the database, and by the browser before it writes a zip |
+| A script or markup in a file | content is data in JSON; the page shows it as text, or reads Markdown without HTML, scripts or images, and links only to web addresses |
 | A harmful instruction in a skill | a person reports it; the page says to read before using |
 | Finding out that a hidden person published | same empty page and same 404 as for nothing |
 | Publishing something harmless, then changing it | every rule of a publication applies again; a report can be made at any time |

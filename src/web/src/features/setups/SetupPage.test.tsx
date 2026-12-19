@@ -5,6 +5,7 @@ import { callsTo, memberAccount, mockApi, problemResponse } from '../../test/api
 import { stubDialog } from '../../test/dialog';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 import { selectOption } from '../../test/select';
+import { catchDownloads } from './testDownloads';
 import { member, setup, setupId } from './testFixtures';
 
 const PAGE = `/connect/facons/${setupId}`;
@@ -41,29 +42,6 @@ describe('the page of a setup', () => {
     expect(screen.queryByRole('button', { name: 'Retirer' })).toBeNull();
   });
 
-  it('shows the files as text: neither HTML nor Markdown is rendered', async () => {
-    mockApi({ [GET]: () => jsonResponse(setup()) });
-    await renderApp(PAGE);
-    const files = await screen.findByRole('region', { name: 'Les fichiers' });
-    expect(files).toHaveTextContent('<img src=x onerror=alert(1)> **QA**');
-    expect(files.querySelector('img, strong')).toBeNull();
-    expect(within(files).getByText('agents/qa.md')).toBeVisible();
-  });
-
-  it('draws twelve files at first, the others on demand', async () => {
-    const files = Array.from({ length: 14 }, (_, i) => ({
-      path: `rules/${String(i)}.md`,
-      kind: 'rules' as const,
-      content: 'Rule',
-    }));
-    mockApi({ [GET]: () => jsonResponse(setup({ files, file_count: 14 })) });
-    await renderApp(PAGE);
-    await screen.findByText('rules/11.md');
-    expect(screen.queryByText('rules/12.md')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Afficher 2 fichiers de plus' }));
-    expect(screen.getByText('rules/13.md')).toBeVisible();
-  });
-
   it('explains that nothing installs itself, and gives the command of a repository', async () => {
     mockApi({
       [GET]: () =>
@@ -86,6 +64,42 @@ describe('the page of a setup', () => {
     expect(dialog).toHaveTextContent('Rien ne s’installe tout seul.');
     expect(dialog).toHaveTextContent('git clone https://github.com/nom/depot');
     expect(dialog).not.toHaveTextContent('tree/main');
+    expect(within(dialog).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
+  });
+
+  it('offers the files in one zip, and one text to copy when there is a single file or none', async () => {
+    const saved = catchDownloads();
+    mockApi({ [GET]: () => jsonResponse(setup()) });
+    const view = await renderApp(PAGE);
+    const take = async () => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Reprendre cette façon de faire' }),
+      );
+      return screen.findByRole('dialog', { name: 'Reprendre cette façon de faire' });
+    };
+    const dialog = await take();
+    expect(dialog).toHaveTextContent('Rien ne s’installe tout seul. Téléchargez les fichiers');
+    await user.click(within(dialog).getByRole('button', { name: 'Tout télécharger' }));
+    expect(saved.map(({ name }) => name)).toEqual(['un-agent-relit-une-personne-decide.zip']);
+    expect(await within(dialog).findByText('Zip prêt')).toBeVisible();
+    view.unmount();
+
+    const only = [{ path: 'AGENTS.md', kind: 'rules' as const, content: 'Un test d’abord.' }];
+    mockApi({
+      [GET]: () => jsonResponse(setup({ source: 'text', files: only, file_count: 1 })),
+    });
+    const single = await renderApp(PAGE);
+    const text = await take();
+    expect(text).toHaveTextContent('Copiez le texte et adaptez-le.');
+    expect(text).toHaveTextContent('Un test d’abord.');
+    expect(within(text).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
+    single.unmount();
+
+    mockApi({ [GET]: () => jsonResponse(setup({ source: 'text', files: [], file_count: 0 })) });
+    await renderApp(PAGE);
+    const steps = await take();
+    expect(steps).toHaveTextContent('1. Je décris la tâche');
+    expect(within(steps).queryByRole('button', { name: 'Tout télécharger' })).toBeNull();
   });
 
   it('makes no link of an address that is not a GitHub repository', async () => {

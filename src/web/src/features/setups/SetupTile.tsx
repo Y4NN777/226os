@@ -3,6 +3,7 @@ import '../../components/thumbnail.css';
 import type { TopicFamily } from '../../components/tagOptions';
 import { trades, type TradeId } from '../home/trades';
 import { subjectsOf, Weave } from '../landing/weave';
+import { beadColors } from './beads';
 import { pieceKinds, type PieceKind, type SetupSummary } from './types';
 
 const WIDTH = 168;
@@ -10,15 +11,6 @@ const HEIGHT = 126;
 /** A few pieces of a kind are enough to tell it: one big family must not hide the others. */
 const PER_KIND = 12;
 const MOST = 28;
-
-const beadColors: Record<PieceKind, string> = {
-  agents: '#b8e04a',
-  skills: '#ecdfc2',
-  rules: '#e39a4c',
-  hooks: '#d987b8',
-  mcp: '#7fb3e6',
-  commands: '#8fd0c4',
-};
 
 /** The families that colour the cloth of a setup: agents first, then the fields of work of its author. */
 export function setupSubjects(professions: readonly TradeId[]): TopicFamily[] {
