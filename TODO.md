@@ -646,7 +646,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] A deleted author is « Membre supprimé » / « Deleted member », without a link, in solve, learn and the channels. Tests: `PersonLabel.test.tsx`, `ArticlePage.test.tsx`.
 - [x] Settings, « Vos données »: the download as a JSON file, then the deletion of the account with the password, its date, the 14 days and what stays. Where the server has it switched off, the page says so and nothing is promised. Tests: `YourData.test.tsx`.
 - [x] Sign-in of an account that is closing: explained, and kept only on request. Tests: `ClosingAccount.test.tsx`.
-- [ ] Privacy page: the download and the deletion as they behave.
+- [x] Privacy page: the download and the deletion as they behave, where the deletion is open and where it is not. Tests: `LegalPages.test.tsx`.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 

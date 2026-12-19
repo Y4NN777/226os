@@ -65,10 +65,16 @@ describe('the legal pages', () => {
     ]);
   });
 
-  it('promises neither an account export nor a deletion: the site does not do them', async () => {
-    await open('/confidentialite');
-    const main = document.body.textContent;
-    expect(main).not.toMatch(/14 jours|téléchargez|supprimez votre compte/i);
-    expect(main).toMatch(/À compléter/);
-  });
+  it.each([
+    ['fr-FR', /14 jours/, /Membre supprimé/, /sauvegardes/, /pas encore ouverte/, /fichier JSON/],
+    ['en-US', /14 days/, /Deleted member/, /backups/, /not open yet/, /JSON file/],
+  ])(
+    'states the download and the deletion as they behave, open or not (%s)',
+    async (language, ...facts) => {
+      await open('/confidentialite', language);
+      for (const fact of facts) expect(document.body.textContent).toMatch(fact);
+      // A real name is never asked for: the pseudonym is enough.
+      expect(document.body.textContent).toMatch(/pseudo suffit|username is enough/);
+    },
+  );
 });

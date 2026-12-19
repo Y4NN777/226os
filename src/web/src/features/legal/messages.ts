@@ -48,6 +48,7 @@ export const fr = {
   'legal.privacy.public': 'Ce qui est public',
   'legal.privacy.public.default':
     'Au départ, votre profil est public. Vous pouvez le réserver aux membres ou le garder pour vous.',
+  'legal.privacy.public.pseudonym': 'Un pseudo suffit\u00A0: un vrai nom n’est jamais demandé.',
   'legal.privacy.public.email': 'Votre adresse e-mail n’apparaît jamais.',
   'legal.privacy.public.directory':
     'Dans l’annuaire des membres, vous n’apparaissez que si vous le demandez.',
@@ -64,8 +65,17 @@ export const fr = {
   'legal.privacy.rights': 'Vos choix',
   'legal.privacy.rights.settings':
     'Votre nom affiché et la visibilité de votre profil se changent dans les paramètres.',
+  'legal.privacy.rights.export':
+    'Vous téléchargez vos données depuis les paramètres, dans un fichier JSON\u00A0: compte, profil et ce que vous avez écrit.',
+  'legal.privacy.rights.delete':
+    'Vous y demandez aussi la suppression du compte. Votre nom et votre profil disparaissent tout de suite. Vous avez 14 jours pour changer d’avis, puis l’adresse e-mail, le profil et les brouillons sont effacés.',
+  'legal.privacy.rights.stays':
+    'Vos textes publiés restent, signés «\u00A0Membre supprimé\u00A0». Un projet public auquel d’autres ont participé reste aussi, avec l’adresse de son dépôt.',
+  'legal.privacy.rights.backups': 'Les sauvegardes gardent une copie jusqu’à leur expiration.',
+  'legal.privacy.rights.off':
+    'Si la suppression n’est pas encore ouverte, les paramètres vous le disent et rien n’est supprimé. Écrivez alors à l’équipe.',
   'legal.privacy.todo':
-    'Responsable du traitement, loi applicable, durées de conservation, hébergeur, adresse de contact, accès à vos données et suppression du compte.',
+    'Responsable du traitement, loi applicable, durées de conservation, hébergeur, adresse de contact et durée de vie des sauvegardes.',
   'legal.privacy.cookies': 'Voir les cookies',
   'legal.privacy.settings': 'Ouvrir les paramètres',
 
@@ -133,6 +143,7 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.public': 'What is public',
   'legal.privacy.public.default':
     'Your profile starts public. You can limit it to members or keep it to yourself.',
+  'legal.privacy.public.pseudonym': 'A username is enough: a real name is never asked for.',
   'legal.privacy.public.email': 'Your email address never shows.',
   'legal.privacy.public.directory': 'You are in the member directory only if you ask to be.',
   'legal.privacy.ai': 'Djéli and artificial intelligence',
@@ -147,8 +158,17 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.rights': 'Your choices',
   'legal.privacy.rights.settings':
     'Your display name and the visibility of your profile are changed in the settings.',
+  'legal.privacy.rights.export':
+    'You download your data from the settings, as a JSON file: account, profile and what you wrote.',
+  'legal.privacy.rights.delete':
+    'You ask for the deletion of your account there too. Your name and profile disappear at once. You have 14 days to change your mind, then the email address, the profile and the drafts are erased.',
+  'legal.privacy.rights.stays':
+    'What you published stays, signed “Deleted member”. A public project others took part in stays too, with the address of its repository.',
+  'legal.privacy.rights.backups': 'Backups keep a copy until they expire.',
+  'legal.privacy.rights.off':
+    'If deletion is not open yet, the settings say so and nothing is deleted. Write to the team then.',
   'legal.privacy.todo':
-    'Data controller, applicable law, retention periods, hosting provider, contact address, access to your data and account deletion.',
+    'Data controller, applicable law, retention periods, hosting provider, contact address and lifetime of the backups.',
   'legal.privacy.cookies': 'See the cookies',
   'legal.privacy.settings': 'Open the settings',
 

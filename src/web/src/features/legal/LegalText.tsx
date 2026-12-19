@@ -62,8 +62,8 @@ function LegalText({
 }
 
 /**
- * `/confidentialite`. Each sentence describes what the code does today: there is no account export
- * and no account deletion, so the page promises neither.
+ * `/confidentialite`. Each sentence describes what the code does today. The deletion of an account is
+ * switched on per environment (ADR-0019), so the page says what happens in both cases.
  */
 export function PrivacyPage() {
   return (
@@ -83,6 +83,7 @@ export function PrivacyPage() {
         {
           title: 'legal.privacy.public',
           lines: [
+            'legal.privacy.public.pseudonym',
             'legal.privacy.public.default',
             'legal.privacy.public.email',
             'legal.privacy.public.directory',
@@ -93,7 +94,17 @@ export function PrivacyPage() {
           title: 'legal.privacy.github',
           lines: ['legal.privacy.github.directory', 'legal.privacy.github.images'],
         },
-        { title: 'legal.privacy.rights', lines: ['legal.privacy.rights.settings'] },
+        {
+          title: 'legal.privacy.rights',
+          lines: [
+            'legal.privacy.rights.settings',
+            'legal.privacy.rights.export',
+            'legal.privacy.rights.delete',
+            'legal.privacy.rights.stays',
+            'legal.privacy.rights.backups',
+            'legal.privacy.rights.off',
+          ],
+        },
         { title: 'legal.todo', lines: ['legal.privacy.todo'] },
       ]}
       links={[
