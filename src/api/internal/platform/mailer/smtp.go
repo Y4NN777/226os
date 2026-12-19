@@ -70,7 +70,8 @@ func WithDialer(d func(ctx context.Context, network, addr string) (net.Conn, err
 }
 
 // WithTLSConfig sets the base TLS configuration (for example RootCAs). ServerName is always the
-// configured host and the minimum version is at least TLS 1.2. A nil c means the defaults. Certificate verification cannot be turned off.
+// configured host and the minimum version is at least TLS 1.2. A nil c means the defaults.
+// Certificate verification cannot be turned off.
 func WithTLSConfig(c *tls.Config) Option {
 	return func(s *smtpMailer) {
 		if c != nil {
@@ -127,6 +128,8 @@ func NewSMTP(cfg SMTPConfig, opts ...Option) Mailer {
 	return s
 }
 
+// checkConfig validates cfg and returns the parsed sender. Every refusal wraps ErrNotConfigured,
+// including credentials without TLS, so a password is never sent in clear text.
 func checkConfig(cfg SMTPConfig) (*mail.Address, error) {
 	bad := func(why string) error { return fmt.Errorf("%w: %s", ErrNotConfigured, why) }
 	if cfg.Host == "" || cfg.Port < 1 || cfg.Port > 65535 {
@@ -270,6 +273,8 @@ type cappedConn struct {
 	exceeded  bool
 }
 
+// Read reads at most the remaining allowance. Once it is spent the connection is closed and Read
+// fails, which deliver reports as ErrTemporary.
 func (c *cappedConn) Read(p []byte) (int, error) {
 	if c.remaining <= 0 {
 		c.exceeded = true
