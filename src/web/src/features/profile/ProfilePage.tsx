@@ -15,11 +15,13 @@ import {
   EditIcon,
   GitBranchIcon,
   LanguagesIcon,
+  LinkIcon,
   LockIcon,
   MapPinIcon,
 } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta, MetaItem } from '../../components/Meta';
+import { personName } from '../../components/personName';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagList } from '../../components/Tag';
@@ -30,6 +32,7 @@ import { inCountry } from '../connect/place';
 import { Activity } from './Activity';
 import { Checklist } from './Checklist';
 import { githubProfileUrl } from './github';
+import { portfolioLink } from './portfolio';
 import { isProfileMissing, useProfile, type PublicProfile } from './queries';
 import './profile.css';
 
@@ -41,7 +44,9 @@ import './profile.css';
 function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
   const { t, locale } = useI18n();
   const headingId = useId();
+  const { name, handle } = personName(profile);
   const githubUrl = profile.github ? githubProfileUrl(profile.github) : null;
+  const portfolio = portfolioLink(profile.portfolio_url);
   const languages =
     profile.languages && profile.languages.length > 0
       ? profile.languages.map((code) => languageName(code, locale)).join(', ')
@@ -50,6 +55,7 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
     !profile.bio &&
     !profile.country &&
     !githubUrl &&
+    !portfolio &&
     languages === null &&
     !(profile.skills && profile.skills.length > 0);
   const joined = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(
@@ -59,10 +65,10 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
     // The prototype's hero card (`.id-hero`): the shared header on the panel surface.
     <section aria-labelledby={headingId} className="ui-panel profile-hero">
       <PageHeader
-        title={profile.display_name}
+        title={name}
         headingId={headingId}
-        media={<ProfilePhoto name={profile.display_name} github={profile.github} size="xl" />}
-        subtitle={`@${profile.username}`}
+        media={<ProfilePhoto name={name} github={profile.github} size="xl" />}
+        subtitle={handle}
         meta={
           <>
             {profile.country ? (
@@ -98,12 +104,12 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
         {/* A visitor sees why the page is bare; the member sees the checklist instead. */}
         {isEmpty && !isOwn ? (
           <Text as="p" type="supporting">
-            {t('profile.empty', { name: profile.display_name })}
+            {t('profile.empty', { name })}
           </Text>
         ) : null}
         {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
         {profile.skills && profile.skills.length > 0 ? <TagList tags={profile.skills} /> : null}
-        {profile.open_to_collab || githubUrl ? (
+        {profile.open_to_collab || githubUrl || portfolio ? (
           <Meta>
             {profile.open_to_collab ? (
               <StatusBadge kind="open" label={t('profile.collab')} />
@@ -111,6 +117,19 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
             {githubUrl ? (
               <Link href={githubUrl} isExternalLink newTabLabel={t('discover.newTab')}>
                 <MetaItem icon={GitBranchIcon}>{profile.github}</MetaItem>
+              </Link>
+            ) : null}
+            {portfolio ? (
+              // A member's own site: opened outside, not vouched for, and nothing is fetched from it.
+              <Link
+                href={portfolio.href}
+                isExternalLink
+                rel="noopener noreferrer nofollow ugc"
+                newTabLabel={t('discover.newTab')}
+              >
+                <MetaItem icon={LinkIcon}>
+                  {t('profile.portfolio')} · {portfolio.host}
+                </MetaItem>
               </Link>
             ) : null}
           </Meta>
@@ -175,7 +194,7 @@ export function ProfilePage() {
         items={[
           { label: t('nav.home'), href: '/' },
           { label: t('connect.title'), href: '/connect' },
-          { label: query.data.display_name },
+          { label: personName(query.data).name },
         ]}
       />
       {/* Who the page is about first; the member's own checklist follows. */}

@@ -7,6 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import type { ReactNode } from 'react';
 import type { components } from '../../api/schema';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { countryName, formatDate } from '../discover/present';
 import { BookIcon, CodeIcon, FileTextIcon, type SvgIcon } from './icons';
@@ -53,18 +54,23 @@ export function CodeTags({ tags, label }: { tags: readonly string[]; label: stri
 /** Display name only, as in lists. */
 export function Byline({ author }: { author: Author }) {
   const { t } = useI18n();
-  return <Text type="supporting">{t('learn.by', { name: author.display_name })}</Text>;
+  const { name } = usePerson(author);
+  return <Text type="supporting">{t('learn.by', { name })}</Text>;
 }
 
-/** Display name and a link to the profile by username. */
+/** The name, then the handle as a link to the profile; a pseudonym is the link itself. */
 export function AuthorLine({ author }: { author: Author }) {
   const { t } = useI18n();
+  const { name, handle, href } = usePerson(author);
+  const isLinkedName = href !== null && handle === null;
   return (
     <HStack gap={2} wrap="wrap" vAlign="center">
-      <Text type="supporting">{t('learn.by', { name: author.display_name })}</Text>
-      <Link href={`/profils/${author.username}`} type="supporting">
-        @{author.username}
-      </Link>
+      <Text type="supporting">{t('learn.by', { name: isLinkedName ? '' : name }).trim()}</Text>
+      {href ? (
+        <Link href={href} type="supporting">
+          {handle ?? name}
+        </Link>
+      ) : null}
     </HStack>
   );
 }
@@ -72,11 +78,12 @@ export function AuthorLine({ author }: { author: Author }) {
 /** Byline of a page: avatar, name and profile link, country code, publication date. */
 export function AuthorByline({ author, date }: { author: Author; date?: string | null }) {
   const { locale } = useI18n();
+  const { name } = usePerson(author);
   return (
     <div className="learn-by">
       <span className="learn-by-who">
         {/* Decorative: the name follows in text, so it is not read twice. */}
-        <Avatar name={author.display_name} size={32} tooltip={false} aria-hidden="true" />
+        <Avatar name={name} size={32} tooltip={false} aria-hidden="true" />
         <AuthorLine author={author} />
       </span>
       {author.country ? (

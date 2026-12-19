@@ -20,6 +20,7 @@ import { LoadingState } from '../../components/LoadingState';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { useListView, type ListView } from '../../components/useListView';
 import { ViewToggle } from '../../components/ViewToggle';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { formatDate } from '../discover/present';
@@ -181,6 +182,7 @@ const emptyKey = {
 
 function ArticleRow({ article }: { article: ArticleSummary }) {
   const { t, locale } = useI18n();
+  const author = usePerson(article.author);
   return (
     <ItemRow
       lead={<KindThumb kind={article.type} id={article.id} />}
@@ -191,7 +193,7 @@ function ArticleRow({ article }: { article: ArticleSummary }) {
       excerpt={article.summary}
       meta={
         <>
-          <span className="learn-meta-item">{article.author.display_name}</span>
+          <span className="learn-meta-item">{author.name}</span>
           <span className="learn-meta-item">{t(`learn.level.${article.level}`)}</span>
           <LangCode lang={article.lang} />
         </>
@@ -206,6 +208,7 @@ function ArticleRow({ article }: { article: ArticleSummary }) {
 function SeriesRow({ series }: { series: SeriesSummary }) {
   const { t } = useI18n();
   const count = useCount();
+  const author = usePerson(series.author);
   return (
     <ItemRow
       lead={<KindThumb kind="series" id={series.id} />}
@@ -216,7 +219,7 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
       excerpt={series.summary}
       meta={
         <>
-          <span className="learn-meta-item">{series.author.display_name}</span>
+          <span className="learn-meta-item">{author.name}</span>
           <span className="learn-meta-item">{t(`learn.level.${series.level}`)}</span>
           <LangCode lang={series.lang} />
         </>
@@ -233,6 +236,7 @@ function SeriesRow({ series }: { series: SeriesSummary }) {
 function FeaturedSeries({ series }: { series: SeriesSummary }) {
   const { t } = useI18n();
   const count = useCount();
+  const author = usePerson(series.author);
   const detail = useSeries(series.id);
   const titleId = useId();
   const stepsId = useId();
@@ -247,7 +251,7 @@ function FeaturedSeries({ series }: { series: SeriesSummary }) {
       <div className="learn-feature-main">
         <p className="learn-kicker">
           <Icon icon={SparklesIcon} size="sm" />
-          <span>{t('learn.feature.kicker', { name: series.author.display_name })}</span>
+          <span>{t('learn.feature.kicker', { name: author.name })}</span>
         </p>
         <h2 className="learn-feature-title" id={titleId} lang={series.lang}>
           <Link href={href} type="inherit" color="inherit">

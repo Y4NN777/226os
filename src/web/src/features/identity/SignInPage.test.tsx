@@ -30,7 +30,7 @@ describe('SignInPage', () => {
     await renderApp('/connexion?next=/recherche');
     // The card greets like the prototype; the document title stays « Connexion ».
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Connexion à 226os' }),
+      await screen.findByRole('heading', { level: 1, name: 'Connexion à Open Stack' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Adresse e-mail')).toHaveAttribute('autocomplete', 'username');
     expect(screen.getByLabelText('Mot de passe')).toHaveAttribute(
@@ -265,7 +265,7 @@ describe('SignInPage', () => {
     const user = userEvent.setup({ delay: null });
     await renderApp('/connexion');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Sign in to 226os' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sign in to Open Stack' }),
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText('Email address'), 'awa@example.org');
     await user.type(screen.getByLabelText('Password'), 'wrong password!');

@@ -1,12 +1,17 @@
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Link } from '@astryxdesign/core/Link';
+import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useForm } from '@tanstack/react-form';
+import { useMutation } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 import { api, ApiError } from '../../api/http';
-import { useApplySession } from '../../app/session';
+import type { components } from '../../api/schema';
+import { useApplySession, type SessionState } from '../../app/session';
+import { ErrorState } from '../../components/ErrorState';
 import { useI18n } from '../../i18n/I18nProvider';
 import { CardHead, SwitchLine } from './AuthCard';
 import { FailureNotice, FocusRegion, RateLimitNotice } from './notices';
@@ -17,9 +22,26 @@ import { useFailure } from './useFailure';
 import { useInvalidFocus } from './useInvalidFocus';
 import { checkEmail, checkPasswordPresent, errorStatus } from './validation';
 
+type Credentials = components['schemas']['SignInRequest'];
+
+/** Keeping the account failed for good: erased, or already kept from another window. */
+class AccountNotKept extends Error {}
+
 /** The failure notice of the sign-in form. */
 function SignInNotice({ error }: { error: unknown }) {
   const { t } = useI18n();
+  if (error instanceof AccountNotKept) {
+    return (
+      <FocusRegion role="alert">
+        <Banner
+          status="error"
+          title={t('identity.closing.gone.title')}
+          description={t('identity.closing.gone.body')}
+          collapsible={false}
+        />
+      </FocusRegion>
+    );
+  }
   if (error instanceof ApiError) {
     if (error.code === 'INVALID_CREDENTIALS' || error.code === 'UNAUTHENTICATED') {
       // One message for every credential failure: it never says which part was wrong.
@@ -39,6 +61,66 @@ function SignInNotice({ error }: { error: unknown }) {
   return <FailureNotice error={error} />;
 }
 
+/**
+ * The right password of an account that is closing (403 ACCOUNT_CLOSING, ADR-0019). Nothing is
+ * cancelled until the person says so. `credentials` live in memory, for that one action.
+ */
+function ClosingAccount({
+  credentials,
+  onKept,
+  onLeave,
+}: {
+  credentials: Credentials;
+  onKept: (state: SessionState) => void;
+  /** Back to the empty form, with what went wrong if anything. */
+  onLeave: (error?: unknown) => void;
+}) {
+  const { t } = useI18n();
+  const keep = useMutation({
+    gcTime: 0, // the finished request, and the password in it, is dropped at once
+    mutationFn: async () => {
+      try {
+        await api.call(() => api.client.POST('/auth/deletion/cancel', { body: credentials }));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) throw new AccountNotKept();
+        throw error;
+      }
+      return api.call(() => api.client.POST('/auth/sign-in', { body: credentials }));
+    },
+    onSuccess: onKept,
+    onError: (error) => {
+      if (error instanceof AccountNotKept) onLeave(error);
+    },
+  });
+  return (
+    <VStack gap={5}>
+      <FocusRegion>
+        <CardHead title={t('identity.closing.title')} />
+      </FocusRegion>
+      <Text as="p">{t('identity.closing.body')}</Text>
+      {keep.isError ? <ErrorState error={keep.error} title="identity.error.title" /> : null}
+      <Button
+        variant="primary"
+        width="100%"
+        label={t('identity.closing.keep')}
+        isLoading={keep.isPending}
+        onClick={() => {
+          keep.mutate();
+        }}
+      />
+      <Button
+        variant="ghost"
+        width="100%"
+        label={t('identity.closing.leave')}
+        isDisabled={keep.isPending}
+        onClick={() => {
+          onLeave();
+        }}
+      />
+    </VStack>
+  );
+}
+
 /** Sign-in; on success returns to `next` when it is a safe same-origin path. */
 export function SignInPage() {
   const { t } = useI18n();
@@ -48,6 +130,12 @@ export function SignInPage() {
   const { failure, report, clear } = useFailure();
   const countdown = useCountdown();
   const { formRef, focusFirstInvalid } = useInvalidFocus();
+  const [closing, setClosing] = useState<Credentials | null>(null);
+
+  const enter = (state: SessionState) => {
+    applySession(state);
+    router.history.push(next ?? '/');
+  };
 
   const form = useForm({
     defaultValues: { email: '', password: '' },
@@ -55,15 +143,15 @@ export function SignInPage() {
     onSubmit: async ({ value, formApi }) => {
       if (countdown.seconds > 0) return;
       clear();
+      const credentials = { email: value.email.trim(), password: value.password };
       try {
-        const state = await api.call(() =>
-          api.client.POST('/auth/sign-in', {
-            body: { email: value.email.trim(), password: value.password },
-          }),
-        );
-        applySession(state);
-        router.history.push(next ?? '/');
+        enter(await api.call(() => api.client.POST('/auth/sign-in', { body: credentials })));
       } catch (error) {
+        if (error instanceof ApiError && error.code === 'ACCOUNT_CLOSING') {
+          formApi.setFieldValue('password', '');
+          setClosing(credentials);
+          return;
+        }
         if (error instanceof ApiError) {
           if (error.code === 'RATE_LIMITED') countdown.start(error.retryAfter ?? 0);
           if (error.status === 401) formApi.setFieldValue('password', '');
@@ -74,6 +162,19 @@ export function SignInPage() {
   });
 
   const withNext = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
+
+  if (closing) {
+    return (
+      <ClosingAccount
+        credentials={closing}
+        onKept={enter}
+        onLeave={(error) => {
+          setClosing(null);
+          if (error) report(error);
+        }}
+      />
+    );
+  }
 
   return (
     <VStack gap={5}>

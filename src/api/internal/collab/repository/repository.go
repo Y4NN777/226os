@@ -232,6 +232,9 @@ func (r *Repository) RemoveMessage(ctx context.Context, messageID, actorID strin
 	return nil
 }
 
+// maxTeam bounds the members operation.
+const maxTeam = 200
+
 // ListMembers returns the team, owner first; unlisted members only when inTeam.
 func (r *Repository) ListMembers(ctx context.Context, projectID string, inTeam bool) ([]domain.Member, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -240,7 +243,7 @@ func (r *Repository) ListMembers(ctx context.Context, projectID string, inTeam b
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.q.ListMembers(ctx, dbgen.ListMembersParams{ProjectID: ids[0], InTeam: inTeam})
+	rows, err := r.q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: ids, InTeam: inTeam, PerProject: maxTeam})
 	if err != nil {
 		return nil, mapped("list members", err)
 	}

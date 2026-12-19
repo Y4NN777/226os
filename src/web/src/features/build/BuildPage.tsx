@@ -11,7 +11,6 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSession } from '../../app/session';
-import { CardGrid } from '../../components/CardGrid';
 import { countryOptions } from '../../components/countries';
 import { CountryCode } from '../../components/CountryCode';
 import { ResultsMeta } from '../../components/ResultsMeta';
@@ -25,16 +24,18 @@ import { Meta, MetaItem } from '../../components/Meta';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
-import { TagList } from '../../components/Tag';
+import { topicOf, topicOptions } from '../../components/tagOptions';
+import { TopicList, TopicTag } from '../../components/TopicTag';
 import { useListView, type ListView } from '../../components/useListView';
 import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
+import type { Locale } from '../../i18n/messages';
 import { relatedPath } from '../related';
 import { signInHref } from '../solve/signIn';
 import './build.css';
-import { DateText, needsKind, needsLabelKey, stageKey } from './present';
+import { DateText, PersonLink, stageKey } from './present';
+import { NeedsBadge, ProjectCover, ProjectGrid } from './ProjectCard';
 import { ProjectForm } from './ProjectForm';
-import { ProjectThumb } from './ProjectThumb';
 import {
   useCreateNeed,
   useCreateProject,
@@ -49,18 +50,10 @@ const ROW_TAGS = 3;
 
 /**
  * One dense project row (prototype `build.html`, `.list > .row`) on the shared ListRow: the
- * repository preview (monogram tile when there is none), title link, excerpt, technologies, a meta
- * line, and the open-needs pill at the end. The owner and origin-question links sit above the row
+ * woven cover, title link, excerpt, technologies, a meta line, and the needs badge at the end. The owner and origin-question links sit above the row
  * link and keep their own names.
  */
-export function ProjectRow({
-  project,
-  view = 'list',
-}: {
-  project: Project;
-  /** In the card view the preview takes the card's width, 2:1, at the top. */
-  view?: ListView;
-}) {
+export function ProjectRow({ project }: { project: Project }) {
   const { t } = useI18n();
   const shown = project.technologies.slice(0, ROW_TAGS);
   const more = project.technologies.length - shown.length;
@@ -70,28 +63,27 @@ export function ProjectRow({
       title={project.name}
       href={`/build/${project.id}`}
       titleLang={project.lang}
-      lead={
-        <ProjectThumb
-          name={project.name}
-          githubUrl={project.github_url}
-          size={view === 'cards' ? 'card' : 'md'}
-        />
-      }
+      lead={<ProjectCover project={project} size="mini" />}
       {...(project.description ? { excerpt: project.description } : {})}
       {...(shown.length > 0
         ? {
             tags: (
-              <TagList
-                tags={shown}
-                more={{ count: more, label: t('build.row.moreTags', { n: more }) }}
-              />
+              <>
+                <TopicList ids={shown} />
+                {more > 0 ? (
+                  <>
+                    <span aria-hidden="true">+{more}</span>
+                    <VisuallyHidden>{t('build.row.moreTags', { n: more })}</VisuallyHidden>
+                  </>
+                ) : null}
+              </>
             ),
           }
         : {})}
       meta={
         <Meta>
           <MetaItem>
-            <Link href={`/profils/${project.owner.username}`}>{project.owner.display_name}</Link>
+            <PersonLink username={project.owner.username} name={project.owner.display_name} />
           </MetaItem>
           <MetaItem>{t(stageKey(project.stage))}</MetaItem>
           {project.country_code ? (
@@ -115,10 +107,7 @@ export function ProjectRow({
       }
       aside={
         <>
-          <StatusBadge
-            kind={needsKind(project.open_needs_count)}
-            label={t(needsLabelKey(project.open_needs_count), { n: project.open_needs_count })}
-          />
+          <NeedsBadge count={project.open_needs_count} />
           {project.visibility === 'private' ? (
             <StatusBadge kind="private" label={t('build.private')} />
           ) : null}
@@ -172,7 +161,47 @@ function without(search: BuildSearch, key: keyof BuildSearch): BuildSearch {
   return Object.fromEntries(Object.entries(search).filter(([name]) => name !== key));
 }
 
-/** The filters the contract serves (q, open_needs, stage, country), all held in the address. */
+/** The known skills, plus the one in the address when nobody described it, so the field never looks empty. */
+function skillOptions(current: string | undefined, locale: Locale) {
+  const known = topicOptions(locale);
+  return current && !known.some((option) => option.value === current)
+    ? [{ value: current, label: current }, ...known]
+    : known;
+}
+
+/** The technologies of the projects on the page that have an official logo, the chosen one first. One at a time. */
+function Technologies({
+  items,
+  chosen,
+  onChoose,
+}: {
+  items: readonly Project[];
+  chosen: string | undefined;
+  onChoose: (technology: string | undefined) => void;
+}) {
+  const { t } = useI18n();
+  const seen = items.flatMap((project) => project.technologies).filter((id) => topicOf(id)?.logo);
+  const ids = [...new Set([...(chosen ? [chosen] : []), ...seen])];
+  if (ids.length === 0) return null;
+  return (
+    <div className="build-techs" role="group" aria-label={t('build.filter.technology')}>
+      {ids.map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={id === chosen}
+          onClick={() => {
+            onChoose(id === chosen ? undefined : id);
+          }}
+        >
+          <TopicTag id={id} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The filters the contract serves (q, country, skill, stage, open_needs), all held in the address. */
 function Filters({
   value,
   seenCountries,
@@ -193,7 +222,7 @@ function Filters({
     apply(text ? { ...value, q: text } : without(value, 'q'));
   };
   // The raw value goes through the same validation as the address, so only a known one stays.
-  const withKey = (key: 'stage' | 'country', picked: string | null): BuildSearch =>
+  const withKey = (key: 'stage' | 'country' | 'skill', picked: string | null): BuildSearch =>
     picked ? validateBuildSearch({ ...value, [key]: picked }) : without(value, key);
   return (
     <form
@@ -222,16 +251,6 @@ function Filters({
       <div className="build-filters-bar">
         <HStack gap={3} vAlign="center" wrap="wrap">
           <Selector
-            label={t('build.filter.stage')}
-            placeholder={t('build.filter.stage.any')}
-            hasClear
-            options={projectStages.map((stage) => ({ value: stage, label: t(stageKey(stage)) }))}
-            value={value.stage ?? null}
-            onChange={(picked) => {
-              apply(withKey('stage', picked));
-            }}
-          />
-          <Selector
             label={t('build.filter.country')}
             placeholder={t('build.filter.country.any')}
             hasClear
@@ -243,6 +262,27 @@ function Filters({
             value={value.country ?? null}
             onChange={(picked) => {
               apply(withKey('country', picked));
+            }}
+          />
+          <Selector
+            label={t('build.filter.skill')}
+            placeholder={t('build.filter.skill.any')}
+            hasClear
+            hasSearch
+            options={skillOptions(value.skill, locale)}
+            value={value.skill ?? null}
+            onChange={(picked) => {
+              apply(withKey('skill', picked));
+            }}
+          />
+          <Selector
+            label={t('build.filter.stage')}
+            placeholder={t('build.filter.stage.any')}
+            hasClear
+            options={projectStages.map((stage) => ({ value: stage, label: t(stageKey(stage)) }))}
+            value={value.stage ?? null}
+            onChange={(picked) => {
+              apply(withKey('stage', picked));
             }}
           />
           <CheckboxInput
@@ -289,7 +329,9 @@ export function BuildPage() {
     filters.q !== undefined ||
     filters.open !== undefined ||
     filters.stage !== undefined ||
-    filters.country !== undefined;
+    filters.country !== undefined ||
+    filters.skill !== undefined ||
+    filters.technology !== undefined;
   // The view stays in the address when the address already holds it.
   const go = (next: BuildSearch) => {
     void navigate({ to: '/build', search: addressView ? { ...next, view: addressView } : next });
@@ -341,6 +383,13 @@ export function BuildPage() {
         </div>
       ) : null}
       <Filters key={filters.q ?? ''} value={filters} seenCountries={seenCountries} onChange={go} />
+      <Technologies
+        items={items}
+        chosen={filters.technology}
+        onChoose={(technology) => {
+          go(technology ? { ...filters, technology } : without(filters, 'technology'));
+        }}
+      />
       {/* The prototype shows « Projets » above the list, as Connect shows « Membres ». */}
       <Section title={t('build.results.label')} titleId="build-results-heading">
         {/* Always mounted, so a count that appears later is announced. */}
@@ -384,11 +433,7 @@ export function BuildPage() {
         {items.length > 0 ? (
           <>
             {view === 'cards' ? (
-              <CardGrid label={t('build.results.label')}>
-                {items.map((project) => (
-                  <ProjectRow key={project.id} project={project} view="cards" />
-                ))}
-              </CardGrid>
+              <ProjectGrid label={t('build.results.label')} projects={items} />
             ) : (
               <List label={t('build.results.label')}>
                 {items.map((project) => (

@@ -1,5 +1,4 @@
 import { Link } from '@astryxdesign/core/Link';
-import type { StatusKind } from '../../components/StatusBadge';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale, MessageKey } from '../../i18n/messages';
 import type { Need, Project } from './queries';
@@ -8,11 +7,6 @@ import type { Need, Project } from './queries';
 export function needsLabelKey(count: number) {
   if (count === 0) return 'build.needs.none' as const;
   return count === 1 ? ('build.needs.one' as const) : ('build.needs.many' as const);
-}
-
-/** The shared state pill for a project's open needs: open while any is open. */
-export function needsKind(count: number): StatusKind {
-  return count > 0 ? 'open' : 'closed';
 }
 
 const stageKeys = {
@@ -50,6 +44,14 @@ export function timeKey(time: NonNullable<Need['time_commitment']>) {
 
 /** The username the API gives for an account that is closing or deleted (ADR-0019): it has no profile. */
 const DELETED_USERNAME = 'deleted-account';
+
+/** The name to show for a person: a deleted member is named as such, in the language of the interface. */
+export function personName(
+  person: Pick<Project['owner'], 'username' | 'display_name'>,
+  t: (key: MessageKey) => string,
+): string {
+  return person.username === DELETED_USERNAME ? t('project.person.deleted') : person.display_name;
+}
 
 /**
  * Person link to the public profile; the profile itself decides what the caller may see. A deleted member is named

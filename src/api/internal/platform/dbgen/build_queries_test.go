@@ -19,7 +19,7 @@ func TestBuildQueries(t *testing.T) {
 	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
 	ts := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
 	text := pgtype.Text{String: "go", Valid: true}
-	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF"}
+	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence"}
 	mit, bf := pgtype.Text{String: "MIT", Valid: true}, pgtype.Text{String: "BF", Valid: true}
 
 	db := &fakeDB{rowVals: []any{true}}

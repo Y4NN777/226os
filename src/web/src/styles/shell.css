@@ -1,7 +1,7 @@
 /*
  * App shell, after the HTML prototype shell (prototypes/html/assets/css/layout.css):
- * a white top bar with one hairline, the sidebar on the page background, content on the page
- * background on the shared 1200px product frame. Shared layout tokens and Astryx semantic tokens
+ * the top bar and the sidebar on the page background, without a line between them, content
+ * on the shared 1200px product frame. Shared layout tokens and Astryx semantic tokens
  * only; selectors use the documented Astryx theming classes of the components in the shell.
  */
 .shell,
@@ -17,8 +17,8 @@
 
 /* ---------- Top bar ---------- */
 .shell .astryx-app-shell-header {
-  background: var(--color-background-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-body);
+  border-bottom: 0;
 }
 .shell-topnav {
   position: relative;
@@ -33,10 +33,45 @@
   min-height: var(--size-element-md);
   border-radius: var(--radius-card);
 }
-.shell-brand-logo {
-  display: block;
-  height: 32px;
-  width: auto;
+/* The logo: the ribbons and the name as text (mockup `.brand`). */
+.shell-brand {
+  gap: var(--sp-2);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.brand-mark {
+  flex: none;
+  width: 29px;
+  height: 31px;
+}
+.brand-mark-middle {
+  fill: var(--color-brand-middle);
+}
+.brand-mark-base {
+  fill: var(--color-brand-base);
+}
+.brand-name {
+  font-size: 1.1875rem;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (max-width: 389px) {
+  .brand-mark {
+    width: 24px;
+    height: 26px;
+  }
+  .brand-name {
+    font-size: 1rem;
+  }
+}
+/* A visitor's narrow phone: the ribbons alone, so « Créer un compte » fits (mockup). The link keeps
+   its accessible name. */
+@media (max-width: 430px) {
+  .shell-topnav:has(.shell-sign-up) .brand-name {
+    display: none;
+  }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   /* Aligned with the rail, as in the prototype. */
@@ -45,6 +80,16 @@
   }
 }
 @media (min-width: 1024px) {
+  /* One row: the search gives way before the account actions wrap under it. */
+  .shell-topnav {
+    flex-wrap: nowrap;
+  }
+  .shell-topnav > * {
+    min-width: 0;
+  }
+  .shell-topnav > :last-child {
+    flex: none;
+  }
   /* The search starts where the content column starts, as in the prototype. */
   .shell-topnav .shell-brand {
     min-width: calc(var(--shell-sidebar-width) - var(--shell-gutter) - 4px);
@@ -219,6 +264,7 @@
 .shell-footer-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-1) var(--sp-4);
   margin: 0;
   padding: 0;

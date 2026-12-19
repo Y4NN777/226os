@@ -677,6 +677,42 @@ func TestIdentityProfilesEndToEnd(t *testing.T) {
 	}
 }
 
+// A member who filled in everything and chose no audience shows a username and a name to others, and is not listed.
+func TestIdentityNewProfileIsPrivateByDefault(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	s := newIdentityStack(ctx, t)
+	if _, err := s.conn.Exec(ctx, `INSERT INTO tags (slug, label, status, provenance) VALUES ('go', 'Go', 'active', 'live')`); err != nil {
+		t.Fatal(err)
+	}
+	s.signUp(t, "quiet@example.com", "quiet")
+	s.signUp(t, "curious@example.com", "curious")
+	owner, csrf := s.signInMember(t, "quiet@example.com")
+	other, _ := s.signInMember(t, "curious@example.com")
+	rec := s.do(t, http.MethodPatch, "/api/v1/me/profile",
+		`{"country":"BJ","languages":["fr"],"skills":["go"],"bio":"hello","github":"octocat","portfolio_url":"https://quiet.example.org"}`,
+		map[string]string{"X-CSRF-Token": csrf}, owner)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch %d %s", rec.Code, rec.Body.String())
+	}
+	fields := []string{`"country"`, `"languages"`, `"skills"`, `"bio"`, `"github"`, `"portfolio_url"`}
+	for who, cookies := range map[string][]*http.Cookie{"anonymous": nil, "member": {other}, "owner": {owner}} {
+		rec := s.do(t, http.MethodGet, "/api/v1/profiles/quiet", "", nil, cookies...)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"username":"quiet"`) {
+			t.Fatalf("%s: %d %s", who, rec.Code, rec.Body.String())
+		}
+		for _, f := range fields {
+			if got := strings.Contains(rec.Body.String(), f); got != (who == "owner") {
+				t.Errorf("%s sees %s = %t", who, f, got)
+			}
+		}
+	}
+	listed, err := repository.New(s.conn).ListProfiles(ctx, domain.DirectoryQuery{Member: true, Limit: 50})
+	if err != nil || len(listed) != 0 {
+		t.Fatalf("listed without asking: %+v %v", listed, err)
+	}
+}
+
 // The portfolio link through the real contract, router and database: refused addresses name the field, and the
 // stored link follows its own audience for an anonymous visitor, another member and the owner.
 func TestIdentityProfilePortfolio(t *testing.T) {
@@ -819,6 +855,11 @@ func TestIdentityProfileHiddenTagFiltered(t *testing.T) {
 		 SELECT u.id, t.id FROM users u, tags t
 		 WHERE u.email = 'hid@example.com' AND t.slug IN ('go', 'secret')`); err != nil {
 		t.Fatalf("link skills: %v", err)
+	}
+
+	// A visitor only sees skills that the member made public.
+	if _, err := conn.Exec(ctx, `UPDATE profiles SET skills_visibility = 'public' WHERE username = 'hiduser'`); err != nil {
+		t.Fatal(err)
 	}
 
 	wantSkills := func(path string, cookies ...*http.Cookie) {

@@ -78,6 +78,13 @@ describe('ProjectPage read view', () => {
       'href',
       '/profils/kofi',
     );
+    // The presentation shows what is still open; the page of the needs shows everything.
+    const seeks = await screen.findByRole('region', { name: 'On cherche quelqu’un' });
+    expect(within(seeks).getByText('Tests d’intégration')).toBeVisible();
+    expect(within(seeks).queryByText('Docs')).not.toBeInTheDocument();
+    const user = userEvent.setup({ delay: null });
+    const pages = screen.getByRole('navigation', { name: 'Pages du projet' });
+    await user.click(within(pages).getByRole('link', { name: /^Besoins/ }));
     const needs = await screen.findByRole('region', { name: 'Besoins' });
     expect(within(needs).getByText('Tests d’intégration')).toBeVisible();
     // An open need shows what it asks for; only a settled one carries a state.
@@ -107,7 +114,7 @@ describe('ProjectPage read view', () => {
       [`GET ${base}`]: () => jsonResponse(project()),
       [`GET ${base}/contribution-needs`]: () => page([]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     expect(await screen.findByText('Aucun besoin.')).toBeVisible();
   });
 
@@ -121,7 +128,7 @@ describe('ProjectPage read view', () => {
           : page([need()], 'c2'),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'Afficher plus' }));
     expect(await screen.findByText('Traduction')).toBeVisible();
   });
@@ -145,20 +152,17 @@ describe('ProjectPage layout', () => {
     await renderApp(`/build/${projectId}`);
     const heading = await screen.findByRole('heading', { level: 1, name: 'kora-sdk' });
     const crumbs = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(within(crumbs).getByRole('link', { name: 'Construire' })).toHaveAttribute(
-      'href',
-      '/build',
-    );
+    expect(within(crumbs).getByRole('link', { name: 'Projets' })).toHaveAttribute('href', '/build');
     expect(within(crumbs).getByText('kora-sdk')).toHaveAttribute('aria-current', 'page');
     const header = heading.closest<HTMLElement>('.ui-page-header');
     expect(header).not.toBeNull();
-    expect(within(header as HTMLElement).getByText('2 besoins ouverts')).toBeVisible();
+    expect(within(header as HTMLElement).getByText('Cherche 2 personnes')).toBeVisible();
     expect(within(header as HTMLElement).getByText('Privé')).toBeVisible();
     expect(
-      within(header as HTMLElement).getByRole('link', { name: 'Voir les besoins' }),
-    ).toHaveAttribute('href', '#besoins');
+      within(header as HTMLElement).getByRole('link', { name: 'Rejoindre le projet' }),
+    ).toHaveAttribute('href', `/build/${projectId}?tab=needs`);
 
-    const description = screen.getByRole('region', { name: 'Description' });
+    const description = screen.getByRole('region', { name: 'Le projet' });
     expect(within(description).getByText('Un SDK pour les paiements mobiles.')).toHaveAttribute(
       'lang',
       'fr',
@@ -168,9 +172,9 @@ describe('ProjectPage layout', () => {
     const facts = screen.getByRole('region', { name: 'À propos' });
     expect(within(facts).getByText('8 nov. 2026')).toBeVisible();
     expect(within(facts).getByText('Français')).toBeVisible();
-    const technologies = screen.getByRole('region', { name: 'Technologies' });
-    expect(within(technologies).getByText('mobile-money')).toBeVisible();
-    const maintainer = screen.getByRole('region', { name: 'Mainteneur' });
+    const technologies = within(header as HTMLElement).getByRole('list', { name: 'Technologies' });
+    expect(within(technologies).getByText('Mobile money')).toBeVisible();
+    const maintainer = screen.getByRole('region', { name: 'Responsable' });
     expect(within(maintainer).getByRole('link', { name: 'Kofi Mensah' })).toBeVisible();
     expect(within(maintainer).getByText('Burkina Faso')).toBeVisible();
   });
@@ -189,7 +193,7 @@ describe('ProjectPage layout', () => {
       [`GET ${base}/contribution-needs`]: () => page([]),
     });
     await renderApp(`/build/${projectId}`);
-    const related = await screen.findByRole('region', { name: 'Contenus liés' });
+    const related = await screen.findByRole('region', { name: 'À voir aussi' });
     expect(within(related).getByText('Question')).toBeVisible();
     expect(within(related).getByRole('link', { name: 'Pourquoi ?' })).toHaveAttribute(
       'href',
@@ -215,7 +219,7 @@ describe('ProjectPage layout', () => {
       [`GET ${base}/contribution-needs`]: () =>
         page([need(), need({ id: 'e1000000-0000-4000-8000-000000000002', title: 'Docs' })]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     const needs = await screen.findByRole('region', { name: 'Besoins' });
     expect(await within(needs).findByText('Lecture libre.')).toBeVisible();
     expect(
@@ -246,7 +250,7 @@ describe('ProjectPage visibility of controls', () => {
   it('hides every owner-only control from a non-owner and never asks for applications', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = member(routes);
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await screen.findByText('Tests d’intégration');
     expect(screen.queryByRole('button', { name: 'Modifier le projet' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ajouter un besoin' })).not.toBeInTheDocument();
@@ -257,7 +261,7 @@ describe('ProjectPage visibility of controls', () => {
   it('shows the owner controls and hides the apply form from the owner', async () => {
     setLanguages(['fr-FR']);
     owner({ ...routes, [`GET ${base}/applications`]: () => page([]) });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     expect(await screen.findByRole('button', { name: 'Modifier le projet' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ajouter un besoin' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
@@ -266,7 +270,7 @@ describe('ProjectPage visibility of controls', () => {
   it('invites an anonymous visitor to sign in to apply, with a safe next', async () => {
     setLanguages(['fr-FR']);
     mockApi(routes);
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     expect(
       await screen.findByRole('link', { name: 'Se connecter pour proposer son aide' }),
     ).toHaveAttribute('href', `/connexion?next=${encodeURIComponent(`/build/${projectId}`)}`);
@@ -278,7 +282,7 @@ describe('ProjectPage visibility of controls', () => {
       ...routes,
       [`GET ${base}/contribution-needs`]: () => page([need({ status: 'closed' })]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await screen.findByText('Fermé');
     expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
   });
@@ -291,7 +295,7 @@ describe('ProjectPage apply', () => {
   };
   const apply = async () => {
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'Proposer mon aide' }));
     return user;
   };
@@ -414,7 +418,7 @@ describe('ProjectPage apply', () => {
         jsonResponse(application(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    const { router } = await renderApp(`/build/${projectId}`);
+    const { router } = await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'Proposer mon aide' }));
     await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Bonjour');
     await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
@@ -437,7 +441,7 @@ describe('ProjectPage apply', () => {
         jsonResponse(application({ status: 'withdrawn' })),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     expect(await screen.findByText(/Demande envoyée/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
 
@@ -460,7 +464,7 @@ describe('ProjectPage apply', () => {
         [`GET ${base}/contribution-needs`]: () =>
           page([need({ viewer_application: { id: applicationId, status } })]),
       });
-      await renderApp(`/build/${projectId}`);
+      await renderApp(`/build/${projectId}?tab=needs`);
       expect(await screen.findByText(text)).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Proposer mon aide' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Retirer ma demande' })).not.toBeInTheDocument();
@@ -603,7 +607,7 @@ describe('ProjectPage owner writes', () => {
           : jsonResponse(need(), { status: 201 }),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(await screen.findByRole('button', { name: 'Ajouter un besoin' }));
     await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Traduction');
     await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'Traduire la doc.');
@@ -631,7 +635,7 @@ describe('ProjectPage owner writes', () => {
         jsonResponse(application({ status: 'accepted' })),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     const section = await screen.findByRole('region', { name: 'Demandes reçues' });
     expect(await within(section).findByText('Je connais bien ce domaine.')).toBeVisible();
     expect(
@@ -655,7 +659,7 @@ describe('ProjectPage owner writes', () => {
       [`PATCH /applications/${applicationId}`]: () => problemResponse(409, 'STATE_CONFLICT'),
     });
     const user = userEvent.setup({ delay: null });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     await user.click(
       await screen.findByRole('button', { name: 'Décliner la demande de Awa Traoré' }),
     );
@@ -668,7 +672,7 @@ describe('ProjectPage owner writes', () => {
       ...routes,
       [`GET ${base}/applications`]: () => page([application({ status: 'declined' })]),
     });
-    await renderApp(`/build/${projectId}`);
+    await renderApp(`/build/${projectId}?tab=needs`);
     const section = await screen.findByRole('region', { name: 'Demandes reçues' });
     expect(await within(section).findByText('Déclinée')).toBeVisible();
     expect(within(section).queryByRole('button')).not.toBeInTheDocument();

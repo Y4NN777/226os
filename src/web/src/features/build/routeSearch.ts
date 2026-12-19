@@ -19,6 +19,9 @@ export const projectSorts = [
   'needs',
 ] as const satisfies readonly ProjectSort[];
 
+/** The shape of a tag slug in the contract (`TagSlug`). */
+const SLUG = /^[a-z0-9][a-z0-9.+#-]{0,31}$/;
+
 /** Build filters kept in the URL (shareable, back-button friendly). No personal data. */
 export interface BuildSearch {
   q?: string;
@@ -26,6 +29,10 @@ export interface BuildSearch {
   open?: true;
   stage?: ProjectStage;
   country?: string;
+  /** A skill an open need asks for, as a tag slug. */
+  skill?: string;
+  /** A technology of the project, as a tag slug. */
+  technology?: string;
   /** Absent means « updated », the default. */
   sort?: Exclude<ProjectSort, 'updated'>;
   /** Cards or list; absent means the browser's remembered choice, then cards. Not a filter. */
@@ -35,7 +42,7 @@ export interface BuildSearch {
 /**
  * Normalises the raw URL query into `BuildSearch`. Invalid values are dropped, never rejected, so a hand-edited URL
  * still loads. `q` is trimmed and cut to 200 characters, `open` accepts `true` or "true", `country` must be two
- * capital letters, and `sort` keeps only the non-default orders.
+ * capital letters, `skill` and `technology` a tag slug, and `sort` keeps only the non-default orders.
  */
 export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
   const out: BuildSearch = {};
@@ -44,6 +51,10 @@ export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
   const stage = projectStages.find((candidate) => candidate === raw.stage);
   if (stage) out.stage = stage;
   if (typeof raw.country === 'string' && /^[A-Z]{2}$/.test(raw.country)) out.country = raw.country;
+  if (typeof raw.skill === 'string' && SLUG.test(raw.skill)) out.skill = raw.skill;
+  if (typeof raw.technology === 'string' && SLUG.test(raw.technology)) {
+    out.technology = raw.technology;
+  }
   if (raw.sort === 'created' || raw.sort === 'needs') out.sort = raw.sort;
   const view = parseView(raw.view);
   if (view) out.view = view;
@@ -51,7 +62,7 @@ export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
 }
 
 /** The pages of a project beside its presentation. */
-export const projectTabs = ['channels', 'team'] as const;
+export const projectTabs = ['needs', 'channels', 'team'] as const;
 
 /** The open page of a project and, on the channels page, the open channel. Kept in the URL so it can be shared. */
 export interface ProjectSearch {

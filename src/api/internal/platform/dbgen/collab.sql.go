@@ -193,6 +193,7 @@ func (q *Queries) InsertMessage(ctx context.Context, arg InsertMessageParams) (p
 }
 
 const joinProject = `-- name: JoinProject :exec
+
 INSERT INTO project_members (project_id, user_id, need_id)
 SELECT n.project_id, a.user_id, n.id
 FROM applications a JOIN contribution_needs n ON n.id = a.contribution_need_id
@@ -200,6 +201,7 @@ WHERE a.id = $1::uuid
 ON CONFLICT (project_id, user_id) DO NOTHING
 `
 
+// one project of 200 people, or a page of 51 cards of 4
 // Called in the transaction that accepts an application. Someone accepted again keeps their choice.
 func (q *Queries) JoinProject(ctx context.Context, applicationID pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, joinProject, applicationID)
@@ -274,40 +276,64 @@ func (q *Queries) ListChannels(ctx context.Context, arg ListChannelsParams) ([]L
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role, x.listed::boolean AS listed,
-       x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title
+SELECT x.project_id::uuid AS project_id, x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role,
+       x.listed::boolean AS listed, x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title,
+       x.visible_members::int AS visible_members
 FROM (
-  SELECT p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
-  FROM projects p WHERE p.id = $1::uuid
-  UNION ALL
-  SELECT m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
-  FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
-       LEFT JOIN contribution_needs n ON n.id = m.need_id
-  WHERE m.project_id = $1::uuid AND (m.listed OR $2::boolean)
+  SELECT y.project_id, y.user_id, y.role, y.listed, y.joined_at, y.need_title, row_number() OVER (PARTITION BY y.project_id ORDER BY (y.role = 'owner') DESC, y.joined_at, y.user_id) AS n,
+         count(*) FILTER (WHERE y.role = 'member') OVER (PARTITION BY y.project_id) AS visible_members
+  FROM (
+    SELECT p.id AS project_id, p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
+    FROM projects p WHERE p.id = ANY ($1::uuid[])
+    UNION ALL
+    SELECT m.project_id, m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
+    FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
+         JOIN profiles mp ON mp.user_id = m.user_id
+         LEFT JOIN contribution_needs n ON n.id = m.need_id
+    WHERE m.project_id = ANY ($1::uuid[]) AND (m.listed OR $2::boolean)
+      AND (NOT $3::boolean OR mp.profile_visibility = 'public'
+           OR (mp.profile_visibility = 'members' AND $4::uuid IS NOT NULL)
+           OR m.user_id = $4::uuid)
+  ) y
 ) x
 JOIN bylines pr ON pr.user_id = x.user_id
-ORDER BY (x.role = 'owner') DESC, x.joined_at, x.user_id
-LIMIT 200
+WHERE x.n <= $5::int
+ORDER BY x.project_id, x.n
+LIMIT 204
 `
 
 type ListMembersParams struct {
-	ProjectID pgtype.UUID
-	InTeam    bool
+	ProjectIds       []pgtype.UUID
+	InTeam           bool
+	OpenProfilesOnly bool
+	ViewerID         pgtype.UUID
+	PerProject       int32
 }
 
 type ListMembersRow struct {
-	UserID      pgtype.UUID
-	Username    string
-	DisplayName string
-	Role        string
-	Listed      bool
-	JoinedAt    pgtype.Timestamptz
-	NeedTitle   string
+	ProjectID      pgtype.UUID
+	UserID         pgtype.UUID
+	Username       string
+	DisplayName    string
+	Role           string
+	Listed         bool
+	JoinedAt       pgtype.Timestamptz
+	NeedTitle      string
+	VisibleMembers int32
 }
 
-// The owner first. A member who chose not to be listed is returned to the team only.
+// The one rule of who is seen in a team (ADR-0017), for the members operation and for the faces on a project card. The
+// owner first. A member who chose not to be listed is returned to the team only, one who is leaving to nobody. With
+// open_profiles_only, a member is also left out when the caller may not open their profile. At most per_project rows
+// for each project; visible_members counts every member the caller may see, never the others.
 func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error) {
-	rows, err := q.db.Query(ctx, listMembers, arg.ProjectID, arg.InTeam)
+	rows, err := q.db.Query(ctx, listMembers,
+		arg.ProjectIds,
+		arg.InTeam,
+		arg.OpenProfilesOnly,
+		arg.ViewerID,
+		arg.PerProject,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -316,6 +342,7 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 	for rows.Next() {
 		var i ListMembersRow
 		if err := rows.Scan(
+			&i.ProjectID,
 			&i.UserID,
 			&i.Username,
 			&i.DisplayName,
@@ -323,6 +350,7 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 			&i.Listed,
 			&i.JoinedAt,
 			&i.NeedTitle,
+			&i.VisibleMembers,
 		); err != nil {
 			return nil, err
 		}

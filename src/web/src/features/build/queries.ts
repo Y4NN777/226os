@@ -54,6 +54,8 @@ export function useProjectList(filters: ProjectFilters = {}) {
         ...(filters.open ? { open_needs: true } : {}),
         ...(filters.stage ? { stage: filters.stage } : {}),
         ...(filters.country ? { country: filters.country } : {}),
+        ...(filters.skill ? { skill: filters.skill } : {}),
+        ...(filters.technology ? { technology: filters.technology } : {}),
         ...(filters.sort ? { sort: filters.sort } : {}),
         ...(pageParam === null ? {} : { cursor: pageParam }),
       };

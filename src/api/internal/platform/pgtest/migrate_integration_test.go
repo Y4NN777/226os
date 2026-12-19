@@ -113,8 +113,8 @@ func TestSchemaHasExactlyTheP0Tables(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p0Tables) != 43 {
-		t.Fatalf("test inventory has %d tables, want 43", len(p0Tables))
+	if len(p0Tables) != 44 {
+		t.Fatalf("test inventory has %d tables, want 44", len(p0Tables))
 	}
 	want := slices.Sorted(slices.Values(p0Tables)) // byte order, same as COLLATE "C"
 	if !slices.Equal(got, want) {
@@ -183,7 +183,7 @@ func TestResourceCategoriesAreTheOwnerApprovedList(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(codes) != 18 {
-		t.Errorf("resource_categories has %d rows, want 18", len(codes))
+		t.Errorf("resource_categories has %d rows, want 19", len(codes))
 	}
 	if !slices.Equal(codes, resourceCategoryCodes) {
 		t.Errorf("resource_categories codes in sort order = %v\nwant %v", codes, resourceCategoryCodes)
@@ -299,6 +299,17 @@ func TestUpgradeFromVersion10KeepsExistingRows(t *testing.T) {
 	}
 	if visibility != "public" {
 		t.Fatalf("existing profile visibility = %q, want public", visibility)
+	}
+	// The private defaults of 00019 are for new profiles: the member who was there keeps every audience.
+	const audiences = `concat_ws(' ', country_visibility, languages_visibility, skills_visibility, github_visibility, bio_visibility)`
+	var kept, fresh string
+	if err := db.QueryRowContext(ctx, `SELECT `+audiences+` FROM profiles WHERE user_id = $1`, userID).Scan(&kept); err != nil || kept != "public public public public public" {
+		t.Fatalf("existing audiences = %q, %v; want them unchanged", kept, err)
+	}
+	if err := db.QueryRowContext(ctx, `WITH u AS (INSERT INTO users (email) VALUES ('new@example.org') RETURNING id)
+		INSERT INTO profiles (user_id, username, display_name) SELECT id, 'new', 'New' FROM u
+		RETURNING `+audiences+` || ' ' || portfolio_visibility`).Scan(&fresh); err != nil || fresh != "private private private private private private" {
+		t.Fatalf("audiences of a new profile = %q, %v; want all private", fresh, err)
 	}
 	var topics, categories int
 	if err := db.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM learn_topics), (SELECT count(*) FROM resource_categories)`).Scan(&topics, &categories); err != nil {

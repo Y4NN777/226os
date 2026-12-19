@@ -67,6 +67,77 @@
   justify-content: flex-end;
   gap: var(--sp-2);
 }
+/* Trades and examples: pills on the night canvas. The chosen trade fills with lime. */
+.feed-trades,
+.feed-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feed-trades {
+  margin-bottom: var(--sp-3);
+}
+.feed-examples {
+  margin-top: var(--sp-3);
+}
+.feed-trades button,
+.feed-examples button {
+  min-height: var(--control-sm);
+  padding: 0 14px;
+  border: 0;
+  color: var(--color-night-text);
+  font: 500 0.875rem / 1.3 var(--font-product);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+.feed-trades button {
+  background: rgb(244 247 239 / 0.08);
+}
+.feed-trades button:hover {
+  background: rgb(244 247 239 / 0.16);
+}
+.feed-trades button[aria-pressed='true'] {
+  background: var(--color-night-accent);
+  color: var(--color-night-on-accent);
+}
+.feed-examples button {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-night-hairline);
+  color: var(--color-night-text-secondary);
+}
+.feed-examples button:hover {
+  color: var(--color-night-text);
+  box-shadow: inset 0 0 0 1px var(--color-night-line);
+}
+.feed-trades button:focus-visible,
+.feed-examples button:focus-visible {
+  outline: 2px solid var(--color-night-focus);
+  outline-offset: 2px;
+}
+
+/* For somebody who has no project here yet. */
+.feed-show {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border-radius: 20px;
+  background: var(--color-background-surface);
+}
+.feed-show h2 {
+  margin: 0 0 var(--sp-1);
+  font-size: 1.125rem;
+}
+.feed-show p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
 @media (min-width: 768px) {
   .feed-hero {
     padding: var(--sp-6);
@@ -123,5 +194,14 @@
 @media (forced-colors: active) {
   .feed-hero {
     border: 1px solid CanvasText;
+  }
+  .feed-trades button,
+  .feed-examples button {
+    border: 1px solid ButtonText;
+  }
+  .feed-trades button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 }

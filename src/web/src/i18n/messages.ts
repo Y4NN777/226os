@@ -2,15 +2,19 @@ import * as assistant from '../features/assistant/messages';
 import * as build from '../features/build/messages';
 import * as collab from '../features/collab/messages';
 import * as connect from '../features/connect/messages';
+import * as consent from '../features/consent/messages';
 import * as discover from '../features/discover/messages';
+import * as help from '../features/help/messages';
 import * as home from '../features/home/messages';
 import * as identity from '../features/identity/messages';
 import * as industry from '../features/industry/messages';
 import * as landing from '../features/landing/messages';
 import * as learn from '../features/learn/messages';
+import * as legal from '../features/legal/messages';
 import * as profile from '../features/profile/messages';
 import * as readings from '../features/readings/messages';
 import * as search from '../features/search/messages';
+import * as settings from '../features/settings/messages';
 import * as solve from '../features/solve/messages';
 
 /** Supported interface languages. */
@@ -32,7 +36,8 @@ export const defaultLocale: Locale = 'fr';
 // Each feature owns its catalogue in features/<feature>/messages.ts (same rules);
 // this file only merges them.
 const core = {
-  'app.name': '226os',
+  'app.name': 'Open Stack',
+  'app.home': 'Open Stack, accueil',
   'nav.label': 'Navigation principale',
   'nav.home': 'Accueil',
   'nav.settings': 'Paramètres',
@@ -40,11 +45,9 @@ const core = {
   'nav.connect': 'Connect',
   'nav.solve': 'Résoudre',
   'nav.discover': 'Découvrir',
-  'nav.build': 'Construire',
+  'nav.build': 'Projets',
   'nav.search': 'Rechercher',
   'nav.soon': 'Bientôt',
-  'nav.section.grow': 'Progresser',
-  'nav.section.pillars': 'Piliers',
   'nav.open': 'Ouvrir la navigation',
   'nav.top': 'Barre du site',
   'account.signIn': 'Se connecter',
@@ -93,6 +96,19 @@ const core = {
   'status.disputed': 'Contesté',
   'status.pending': 'En attente',
   'status.private': 'Privé',
+  'person.deleted': 'Membre supprimé',
+  'kind.question': 'Question',
+  'kind.answer': 'Réponse',
+  'kind.announcement': 'Annonce',
+  'kind.discussion': 'Discussion',
+  'kind.need': 'Besoin',
+  'kind.message': 'Message',
+  'kind.article': 'Article',
+  'kind.resource': 'Fiche',
+  'kind.project': 'Projet',
+  'kind.understand': 'Comprendre',
+  'kind.apply': 'Mettre en œuvre',
+  'kind.experiment': 'Expérimenter',
   'lang.hint': 'Langue : {lang}',
   'health.title': 'État de l’API',
   'health.loading': 'Vérification de l’API…',
@@ -112,7 +128,7 @@ const core = {
   'settings.visibility.title': 'Visibilité du profil',
   'settings.visibility.label': 'Qui peut voir votre profil ?',
   'settings.visibility.bylines':
-    'Votre nom et votre identifiant restent visibles sur vos publications.',
+    'Ce que vous publiez reste signé, de votre pseudo ou du nom que vous avez choisi.',
   'settings.visibility.public': 'Public',
   'settings.visibility.public.hint': 'Tout le monde, même sans compte.',
   'settings.visibility.members': 'Membres',
@@ -127,9 +143,14 @@ const core = {
   'settings.directory.label': 'Visible dans l’annuaire',
   'settings.directory.description': 'Selon la visibilité de votre profil.',
   'settings.directory.failed': 'Impossible d’enregistrer ce choix.',
-  'form.name.label': 'Nom d’affichage',
-  'form.name.description': 'Affiché sur vos publications.',
-  'form.name.required': 'Saisissez un nom d’affichage.',
+  'settings.seen.label': 'Comment on vous voit',
+  'settings.seen.hint': 'Un vrai nom n’est jamais nécessaire.',
+  'settings.seen.pseudonym': 'Mon pseudo',
+  'settings.seen.name': 'Un nom et mon pseudo',
+  'settings.seen.preview': 'Aperçu',
+  'form.name.label': 'Nom affiché',
+  'form.name.description': 'Affiché sur vos publications, les anciennes comprises.',
+  'form.name.required': 'Saisissez un nom, ou choisissez votre pseudo.',
   'form.name.tooLong': 'Le nom doit contenir {max} caractères au plus.',
   'form.name.failed': 'Impossible d’enregistrer le nom',
   'settings.name.signIn': 'Connectez-vous pour modifier votre nom',
@@ -137,6 +158,14 @@ const core = {
   'form.saved': 'Nom enregistré.',
   'notFound.title': 'Page introuvable',
   'notFound.back': 'Retour à l’accueil',
+  'crash.title': 'Cette page n’a pas pu s’afficher',
+  'crash.body': 'Le problème vient de nous. Réessayez, ou revenez à l’accueil.',
+  'crash.update.title': 'Une nouvelle version est en ligne',
+  'crash.update':
+    'Le site a été mis à jour pendant votre visite. Rechargez la page pour continuer.',
+  'crash.part': 'Cette partie du site n’a pas pu s’afficher. Le reste fonctionne.',
+  'crash.reload': 'Recharger la page',
+  'crash.close': 'Fermer',
   'state.loading': 'Chargement…',
   'state.retry': 'Réessayer',
   'state.reference': 'Référence : {id}',
@@ -160,7 +189,8 @@ const core = {
 } as const;
 
 const coreEn: Record<keyof typeof core, string> = {
-  'app.name': '226os',
+  'app.name': 'Open Stack',
+  'app.home': 'Open Stack, home',
   'nav.label': 'Main navigation',
   'nav.home': 'Home',
   'nav.settings': 'Settings',
@@ -168,11 +198,9 @@ const coreEn: Record<keyof typeof core, string> = {
   'nav.connect': 'Connect',
   'nav.solve': 'Solve',
   'nav.discover': 'Discover',
-  'nav.build': 'Build',
+  'nav.build': 'Projects',
   'nav.search': 'Search',
   'nav.soon': 'Soon',
-  'nav.section.grow': 'Grow',
-  'nav.section.pillars': 'Pillars',
   'nav.open': 'Open navigation',
   'nav.top': 'Site bar',
   'account.signIn': 'Sign in',
@@ -221,6 +249,19 @@ const coreEn: Record<keyof typeof core, string> = {
   'status.disputed': 'Disputed',
   'status.pending': 'Pending',
   'status.private': 'Private',
+  'person.deleted': 'Deleted member',
+  'kind.question': 'Question',
+  'kind.answer': 'Answer',
+  'kind.announcement': 'Announcement',
+  'kind.discussion': 'Discussion',
+  'kind.need': 'Need',
+  'kind.message': 'Message',
+  'kind.article': 'Article',
+  'kind.resource': 'Resource',
+  'kind.project': 'Project',
+  'kind.understand': 'Understand',
+  'kind.apply': 'Put to work',
+  'kind.experiment': 'Experiment',
   'lang.hint': 'Language: {lang}',
   'health.title': 'API status',
   'health.loading': 'Checking the API…',
@@ -239,7 +280,8 @@ const coreEn: Record<keyof typeof core, string> = {
   'settings.language.en': 'English',
   'settings.visibility.title': 'Profile visibility',
   'settings.visibility.label': 'Who can see your profile?',
-  'settings.visibility.bylines': 'Your name and username always show on what you publish.',
+  'settings.visibility.bylines':
+    'What you publish stays signed, with your username or the name you chose.',
   'settings.visibility.public': 'Public',
   'settings.visibility.public.hint': 'Everyone, even without an account.',
   'settings.visibility.members': 'Members',
@@ -254,9 +296,14 @@ const coreEn: Record<keyof typeof core, string> = {
   'settings.directory.label': 'Visible in the directory',
   'settings.directory.description': 'Depends on your profile visibility.',
   'settings.directory.failed': 'Could not save this choice.',
+  'settings.seen.label': 'How people see you',
+  'settings.seen.hint': 'A real name is never needed.',
+  'settings.seen.pseudonym': 'My username',
+  'settings.seen.name': 'A name and my username',
+  'settings.seen.preview': 'Preview',
   'form.name.label': 'Display name',
-  'form.name.description': 'Shown on what you publish.',
-  'form.name.required': 'Enter a display name.',
+  'form.name.description': 'Shown on what you publish, older posts included.',
+  'form.name.required': 'Enter a name, or choose your username.',
   'form.name.tooLong': 'The name must be {max} characters or fewer.',
   'form.name.failed': 'Could not save the name',
   'settings.name.signIn': 'Sign in to change your name',
@@ -264,6 +311,13 @@ const coreEn: Record<keyof typeof core, string> = {
   'form.saved': 'Name saved.',
   'notFound.title': 'Page not found',
   'notFound.back': 'Back to home',
+  'crash.title': 'This page could not be shown',
+  'crash.body': 'The problem is on our side. Try again, or go back to the home page.',
+  'crash.update.title': 'A new version is online',
+  'crash.update': 'The site was updated during your visit. Reload the page to go on.',
+  'crash.part': 'This part of the site could not be shown. The rest works.',
+  'crash.reload': 'Reload the page',
+  'crash.close': 'Close',
   'state.loading': 'Loading…',
   'state.retry': 'Try again',
   'state.reference': 'Reference: {id}',
@@ -302,6 +356,10 @@ const fr = {
   ...collab.fr,
   ...profile.fr,
   ...connect.fr,
+  ...consent.fr,
+  ...legal.fr,
+  ...help.fr,
+  ...settings.fr,
 };
 
 /** Every key of the French catalogue; French is the source, English must have the same keys. */
@@ -323,6 +381,10 @@ const en: Record<MessageKey, string> = {
   ...collab.en,
   ...profile.en,
   ...connect.en,
+  ...consent.en,
+  ...legal.en,
+  ...help.en,
+  ...settings.en,
 };
 
 /** Messages per locale; a missing English key falls back to French in `translate`. */
@@ -345,6 +407,10 @@ export const frenchParts: readonly Record<string, string>[] = [
   collab.fr,
   profile.fr,
   connect.fr,
+  consent.fr,
+  legal.fr,
+  help.fr,
+  settings.fr,
 ];
 
 /** The merged catalogues, consumed by `translate`. */

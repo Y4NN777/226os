@@ -4123,11 +4123,15 @@ components:
       required:
       - account
       - profile
+      - account_deletion_open
       properties:
         account:
           $ref: '#/components/schemas/Account'
         profile:
           $ref: '#/components/schemas/MyProfile'
+        account_deletion_open:
+          type: boolean
+          description: Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
       additionalProperties: false
     AccountDeletionRequest:
       type: object
@@ -4276,8 +4280,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
-            and open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing
+            is shown before the member chooses it. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -4359,8 +4363,8 @@ components:
           type: boolean
         field_visibility:
           type: object
-          description: 'Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio
-            and open_to_collab are public. Email is never public.'
+          description: 'Per-field visibility chosen by the owner. Every field of a new profile starts as private, so nothing
+            is shown before the member chooses it. Email is never public.'
           properties:
             bio:
               $ref: '#/components/schemas/FieldVisibility'
@@ -5331,6 +5335,11 @@ components:
           type: string
           minLength: 0
           maxLength: 1000
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: What the project is for, in one sentence.
         lang:
           $ref: '#/components/schemas/Lang'
         technologies:
@@ -5342,6 +5351,16 @@ components:
           $ref: '#/components/schemas/ProjectVisibility'
         owner:
           $ref: '#/components/schemas/AuthorRef'
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorRef'
+          maxItems: 3
+          description: The first members of the team, without the owner, who chose to be listed and whose profile the caller may open.
+        team_count:
+          type: integer
+          minimum: 0
+          description: How many members the rule of team lets this caller see. It never hints at the others.
         open_needs_count:
           type: integer
           minimum: 0
