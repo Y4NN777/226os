@@ -422,6 +422,22 @@ Feature: Annuaire des membres
     And aucune mise en relation ni aucun espace fictif n'est affiché
 ```
 
+**Façon de travailler** ([ADR-0023](decisions/0023-how-a-member-works.md), proposé). Un membre publie ses agents, skills, règles et étapes ; ils appartiennent à son profil.
+
+```gherkin
+Feature: Façon de travailler
+  Scenario: Publier un dossier sans rien laisser fuir
+    Given Awa est membre et son e-mail est vérifié
+    When elle publie des fichiers texte dont l'un contient une clé
+    Then le serveur refuse avec 422 et nomme le fichier, jamais la clé
+    And rien n'est enregistré
+
+  Scenario: Suivre la visibilité du profil
+    Given le profil d'Awa est privé et elle a publié sa façon de travailler
+    When un visiteur la cherche par auteur, par dépôt ou par son adresse
+    Then il n'apprend pas qu'elle existe
+```
+
 ### US-INTEL-001 — Poser une question à l'assistant sourcé (VALIDÉ le 2026-11-12, PRD amendement 3.2 ; scénarios précisés le 2026-11-14 selon ADR-0012)
 
 **Story :** en tant que membre dont l'adresse e-mail est vérifiée, je pose une question technique à l'assistant et j'obtiens une réponse tirée des contenus publiés d’Open Stack, avec ses sources, ou un refus clair quand aucun contenu ne permet de répondre.

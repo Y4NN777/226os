@@ -15,6 +15,7 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
 	readingstransport "github.com/Y4NN777/226os/src/api/internal/readings/transport"
 	searchtransport "github.com/Y4NN777/226os/src/api/internal/search/transport"
+	setupstransport "github.com/Y4NN777/226os/src/api/internal/setups/transport"
 	solvetransport "github.com/Y4NN777/226os/src/api/internal/solve/transport"
 )
 
@@ -38,6 +39,7 @@ type Server struct {
 	collab     *collabtransport.Handler
 	industry   *industrytransport.Handler
 	readings   *readingstransport.Handler
+	setups     *setupstransport.Handler
 }
 
 // Option configures NewServer.
@@ -83,6 +85,9 @@ func WithIndustry(h *industrytransport.Handler) Option { return func(s *Server) 
 
 // WithReadings sets the readings members share (ADR-0020). Without it those routes stay 501.
 func WithReadings(h *readingstransport.Handler) Option { return func(s *Server) { s.readings = h } }
+
+// WithSetups sets how members work (ADR-0023). Without it those routes stay 501.
+func WithSetups(h *setupstransport.Handler) Option { return func(s *Server) { s.setups = h } }
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -347,6 +352,51 @@ func (s *Server) RemoveSharedReading(w http.ResponseWriter, r *http.Request, rea
 		return
 	}
 	s.readings.RemoveSharedReading(w, r, readingID)
+}
+
+// ListSetups serves how members work. A server built without WithSetups stays unimplemented.
+func (s *Server) ListSetups(w http.ResponseWriter, r *http.Request, params apigen.ListSetupsParams) {
+	if s.setups == nil {
+		s.Unimplemented.ListSetups(w, r, params)
+		return
+	}
+	s.setups.ListSetups(w, r, params)
+}
+
+// CreateSetup saves how a member works. A server built without WithSetups stays unimplemented.
+func (s *Server) CreateSetup(w http.ResponseWriter, r *http.Request, params apigen.CreateSetupParams) {
+	if s.setups == nil {
+		s.Unimplemented.CreateSetup(w, r, params)
+		return
+	}
+	s.setups.CreateSetup(w, r, params)
+}
+
+// GetSetup serves one setup with its files. A server built without WithSetups stays unimplemented.
+func (s *Server) GetSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.GetSetup(w, r, setupID)
+		return
+	}
+	s.setups.GetSetup(w, r, setupID)
+}
+
+// DeleteSetup takes back a setup its author published. A server built without WithSetups stays unimplemented.
+func (s *Server) DeleteSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.DeleteSetup(w, r, setupID)
+		return
+	}
+	s.setups.DeleteSetup(w, r, setupID)
+}
+
+// ReportSetup tells the moderators about a setup. A server built without WithSetups stays unimplemented.
+func (s *Server) ReportSetup(w http.ResponseWriter, r *http.Request, setupID apigen.Uuid) {
+	if s.setups == nil {
+		s.Unimplemented.ReportSetup(w, r, setupID)
+		return
+	}
+	s.setups.ReportSetup(w, r, setupID)
 }
 
 // ListTrainingSeries serves published series. A server built without WithLearn stays unimplemented.

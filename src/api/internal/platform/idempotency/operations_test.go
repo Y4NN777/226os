@@ -60,7 +60,7 @@ func TestOperationsMatchTheContract(t *testing.T) {
 	}
 	slices.Sort(want)
 	slices.Sort(got)
-	if len(want) != 8 || !slices.Equal(want, got) {
+	if len(want) != 9 || !slices.Equal(want, got) {
 		t.Fatalf("contract operations %v, code operations %v", want, got)
 	}
 }

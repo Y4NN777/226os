@@ -189,6 +189,7 @@ const (
 	ExportEntryKindQuestion         ExportEntryKind = "question"
 	ExportEntryKindReading          ExportEntryKind = "reading"
 	ExportEntryKindSeries           ExportEntryKind = "series"
+	ExportEntryKindSetup            ExportEntryKind = "setup"
 	ExportEntryKindVote             ExportEntryKind = "vote"
 )
 
@@ -266,6 +267,7 @@ const (
 	ModerationTargetTypeReading  ModerationTargetType = "reading"
 	ModerationTargetTypeRelation ModerationTargetType = "relation"
 	ModerationTargetTypeResource ModerationTargetType = "resource"
+	ModerationTargetTypeSetup    ModerationTargetType = "setup"
 )
 
 // Defines values for NeedLevel.
@@ -286,6 +288,18 @@ const (
 const (
 	Lt2   NeedTime = "lt2"
 	N2to5 NeedTime = "2to5"
+)
+
+// Defines values for Profession.
+const (
+	ProfessionAI             Profession = "ai"
+	ProfessionBlockchain     Profession = "blockchain"
+	ProfessionData           Profession = "data"
+	ProfessionEmbedded       Profession = "embedded"
+	ProfessionInfrastructure Profession = "infrastructure"
+	ProfessionMobile         Profession = "mobile"
+	ProfessionSecurity       Profession = "security"
+	ProfessionWeb            Profession = "web"
 )
 
 // Defines values for ProfileField.
@@ -368,6 +382,7 @@ const (
 const (
 	ReportedItemTargetTypeMessage ReportedItemTargetType = "message"
 	ReportedItemTargetTypeReading ReportedItemTargetType = "reading"
+	ReportedItemTargetTypeSetup   ReportedItemTargetType = "setup"
 )
 
 // Defines values for ResourceProvenance.
@@ -405,6 +420,24 @@ const (
 	SearchGroupProjects  SearchGroup = "projects"
 	SearchGroupQuestions SearchGroup = "questions"
 	SearchGroupResources SearchGroup = "resources"
+)
+
+// Defines values for SetupFileKind.
+const (
+	SetupFileKindAgents   SetupFileKind = "agents"
+	SetupFileKindCommands SetupFileKind = "commands"
+	SetupFileKindHooks    SetupFileKind = "hooks"
+	SetupFileKindMcp      SetupFileKind = "mcp"
+	SetupFileKindOther    SetupFileKind = "other"
+	SetupFileKindRules    SetupFileKind = "rules"
+	SetupFileKindSkills   SetupFileKind = "skills"
+)
+
+// Defines values for SetupSource.
+const (
+	SetupSourceFiles  SetupSource = "files"
+	SetupSourceGithub SetupSource = "github"
+	SetupSourceText   SetupSource = "text"
 )
 
 // Defines values for TeamRole.
@@ -1311,6 +1344,9 @@ type Problem struct {
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
+// Profession A field of work, the same eight as on the home page.
+type Profession string
+
 // ProfileField defines model for ProfileField.
 type ProfileField string
 
@@ -1877,6 +1913,126 @@ type SessionState struct {
 	User          *Account   `json:"user"`
 }
 
+// Setup A setup with its steps and files. A text source has its text as one file named AGENTS.md.
+type Setup struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp   `json:"created_at"`
+	FileCount int         `json:"file_count"`
+	Files     []SetupFile `json:"files"`
+
+	// GithubUrl A repository of github.com, or one of its folders. Never opened by the server.
+	GithubUrl *string `json:"github_url"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Lesson What broke, in the words of the member.
+	Lesson *string `json:"lesson"`
+
+	// Pieces How many files of each kind; all zero for a github source, which the server does not read.
+	Pieces      SetupPieces  `json:"pieces"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Steps       []string     `json:"steps"`
+	Summary     string       `json:"summary"`
+	Title       string       `json:"title"`
+	Tools       []string     `json:"tools"`
+}
+
+// SetupCreate defines model for SetupCreate.
+type SetupCreate struct {
+	// Files Required for a files source, refused for another one. 2 000 000 bytes of content in all.
+	Files *[]SetupFileCreate `json:"files,omitempty"`
+
+	// GithubUrl https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source.
+	GithubUrl   *string      `json:"github_url,omitempty"`
+	Lesson      *string      `json:"lesson,omitempty"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Steps       *[]string    `json:"steps,omitempty"`
+
+	// Summary What it changes for the member.
+	Summary string `json:"summary"`
+
+	// Text For a text source only. Required unless there are at least two steps.
+	Text  *string  `json:"text,omitempty"`
+	Title string   `json:"title"`
+	Tools []string `json:"tools"`
+}
+
+// SetupFile defines model for SetupFile.
+type SetupFile struct {
+	// Content Untrusted text, to show as it is.
+	Content string `json:"content"`
+
+	// Kind What a file is for, computed by the server from its path.
+	Kind SetupFileKind `json:"kind"`
+	Path string        `json:"path"`
+}
+
+// SetupFileCreate defines model for SetupFileCreate.
+type SetupFileCreate struct {
+	// Content UTF-8 text, 200 000 bytes at most.
+	Content string `json:"content"`
+
+	// Path Relative, with "/" between its parts, without "." or ".." parts; unique in the setup.
+	Path string `json:"path"`
+}
+
+// SetupFileKind What a file is for, computed by the server from its path.
+type SetupFileKind string
+
+// SetupPage defines model for SetupPage.
+type SetupPage struct {
+	Items []SetupSummary `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// SetupPieces How many files of each kind; all zero for a github source, which the server does not read.
+type SetupPieces struct {
+	Agents   int `json:"agents"`
+	Commands int `json:"commands"`
+	Hooks    int `json:"hooks"`
+	Mcp      int `json:"mcp"`
+	Rules    int `json:"rules"`
+	Skills   int `json:"skills"`
+}
+
+// SetupSource defines model for SetupSource.
+type SetupSource string
+
+// SetupSummary How a member works, as a list shows it.
+type SetupSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
+
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// GithubUrl A repository of github.com, or one of its folders. Never opened by the server.
+	GithubUrl *string `json:"github_url"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id Uuid `json:"id"`
+
+	// Pieces How many files of each kind; all zero for a github source, which the server does not read.
+	Pieces      SetupPieces  `json:"pieces"`
+	Professions []Profession `json:"professions"`
+	Source      SetupSource  `json:"source"`
+	Summary     string       `json:"summary"`
+	Title       string       `json:"title"`
+	Tools       []string     `json:"tools"`
+}
+
 // SharedReading A page published elsewhere that a member recommends. Title and reason are the member's words.
 type SharedReading struct {
 	// CreatedAt RFC 3339, UTC (suffix Z).
@@ -2425,6 +2581,27 @@ type SearchParams struct {
 	Lang *LangFilter `form:"lang,omitempty" json:"lang,omitempty"`
 }
 
+// ListSetupsParams defines parameters for ListSetups.
+type ListSetupsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Author Keep the setups of this username (profile visibility applies; hidden means no match).
+	Author *Username `form:"author,omitempty" json:"author,omitempty"`
+
+	// Repository Keep the setups that name this GitHub repository, as owner/name; case is ignored.
+	Repository *string `form:"repository,omitempty" json:"repository,omitempty"`
+}
+
+// CreateSetupParams defines parameters for CreateSetup.
+type CreateSetupParams struct {
+	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // RetractVoteParams defines parameters for RetractVote.
 type RetractVoteParams struct {
 	TargetType VoteTargetType `form:"target_type" json:"target_type"`
@@ -2535,6 +2712,12 @@ type CreateResourceErrorReportJSONRequestBody = ErrorReportCreate
 
 // CreateResourceReviewJSONRequestBody defines body for CreateResourceReview for application/json ContentType.
 type CreateResourceReviewJSONRequestBody = ReviewCreate
+
+// CreateSetupJSONRequestBody defines body for CreateSetup for application/json ContentType.
+type CreateSetupJSONRequestBody = SetupCreate
+
+// ReportSetupJSONRequestBody defines body for ReportSetup for application/json ContentType.
+type ReportSetupJSONRequestBody = ContentReportCreate
 
 // CastVoteJSONRequestBody defines body for CastVote for application/json ContentType.
 type CastVoteJSONRequestBody = VoteRequest
@@ -2911,6 +3094,21 @@ type ServerInterface interface {
 	// Search Search across questions, resources, projects and learn
 	// (GET /search)
 	Search(w http.ResponseWriter, r *http.Request, params SearchParams)
+	// ListSetups How members work, newest first (ADR-0023)
+	// (GET /setups)
+	ListSetups(w http.ResponseWriter, r *http.Request, params ListSetupsParams)
+	// CreateSetup Publish how one works
+	// (POST /setups)
+	CreateSetup(w http.ResponseWriter, r *http.Request, params CreateSetupParams)
+	// DeleteSetup Take back a setup one published
+	// (DELETE /setups/{setupId})
+	DeleteSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
+	// GetSetup One setup with its steps and files
+	// (GET /setups/{setupId})
+	GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
+	// ReportSetup Report a setup to the moderators
+	// (POST /setups/{setupId}/reports)
+	ReportSetup(w http.ResponseWriter, r *http.Request, setupId Uuid)
 	// RetractVote Retract own vote
 	// (DELETE /votes)
 	RetractVote(w http.ResponseWriter, r *http.Request, params RetractVoteParams)
@@ -3334,6 +3532,36 @@ func (_ Unimplemented) ListResourceSources(w http.ResponseWriter, r *http.Reques
 // Search Search across questions, resources, projects and learn
 // (GET /search)
 func (_ Unimplemented) Search(w http.ResponseWriter, r *http.Request, params SearchParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSetups How members work, newest first (ADR-0023)
+// (GET /setups)
+func (_ Unimplemented) ListSetups(w http.ResponseWriter, r *http.Request, params ListSetupsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSetup Publish how one works
+// (POST /setups)
+func (_ Unimplemented) CreateSetup(w http.ResponseWriter, r *http.Request, params CreateSetupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSetup Take back a setup one published
+// (DELETE /setups/{setupId})
+func (_ Unimplemented) DeleteSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSetup One setup with its steps and files
+// (GET /setups/{setupId})
+func (_ Unimplemented) GetSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportSetup Report a setup to the moderators
+// (POST /setups/{setupId}/reports)
+func (_ Unimplemented) ReportSetup(w http.ResponseWriter, r *http.Request, setupId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6073,6 +6301,197 @@ func (siw *ServerInterfaceWrapper) Search(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// ListSetups operation middleware
+func (siw *ServerInterfaceWrapper) ListSetups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSetupsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "author" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "author", r.URL.Query(), &params.Author, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "author"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "author", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "repository" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "repository", r.URL.Query(), &params.Repository, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "repository"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "repository", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSetups(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSetup operation middleware
+func (siw *ServerInterfaceWrapper) CreateSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateSetupParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSetup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSetup operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportSetup operation middleware
+func (siw *ServerInterfaceWrapper) ReportSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "setupId" -------------
+	var setupId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "setupId", chi.URLParam(r, "setupId"), &setupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "setupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportSetup(w, r, setupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RetractVote operation middleware
 func (siw *ServerInterfaceWrapper) RetractVote(w http.ResponseWriter, r *http.Request) {
 
@@ -6293,6 +6712,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/profiles/{username}", wrapper.GetProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setups", wrapper.ListSetups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setups", wrapper.CreateSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/setups/{setupId}", wrapper.DeleteSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setups/{setupId}", wrapper.GetSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setups/{setupId}/reports", wrapper.ReportSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/questions", wrapper.ListQuestions)

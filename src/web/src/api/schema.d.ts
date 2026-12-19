@@ -279,6 +279,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/setups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How members work, newest first (ADR-0023)
+         * @description A setup belongs to a person. It is shown on their profile, in the people directory and on the page of a project whose repository it names.
+         */
+        get: operations["listSetups"];
+        put?: never;
+        /**
+         * Publish how one works
+         * @description The browser reads the folder or the archive and sends text files only. The server never receives an archive, never opens github_url, and never installs or runs anything. The body may have 5 MiB, on this operation only.
+         */
+        post: operations["createSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setups/{setupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One setup with its steps and files */
+        get: operations["getSetup"];
+        put?: never;
+        post?: never;
+        /** Take back a setup one published */
+        delete: operations["deleteSetup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/setups/{setupId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a setup to the moderators */
+        post: operations["reportSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/questions": {
         parameters: {
             query?: never;
@@ -1060,7 +1119,7 @@ export interface components {
             lang: components["schemas"]["Lang"];
         };
         /** @enum {string} */
-        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation" | "reading" | "message";
+        ModerationTargetType: "question" | "answer" | "resource" | "project" | "article" | "relation" | "reading" | "message" | "setup";
         /** @enum {string} */
         ContentReportReason: "spam" | "harassment" | "private_data" | "dangerous" | "other";
         ContentReportCreate: {
@@ -1075,7 +1134,7 @@ export interface components {
         ReportedItem: {
             report_id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            target_type: "message" | "reading";
+            target_type: "message" | "reading" | "setup";
             target_id: components["schemas"]["Uuid"];
             /** @description The item as it was when reported, to show as plain text. Empty when neither the copy nor the item is left. */
             text: string;
@@ -1341,7 +1400,7 @@ export interface components {
         };
         ExportEntry: {
             /** @enum {string} */
-            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "error_report" | "content_report";
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report";
             id: components["schemas"]["Uuid"];
             created_at: components["schemas"]["Timestamp"];
             /** @description The fields the caller filled in, by name. */
@@ -1993,6 +2052,93 @@ export interface components {
             next_cursor: string | null;
             /** @description The themes that have a link now, whatever the filter, in display order. */
             themes: components["schemas"]["IndustryTheme"][];
+        };
+        /**
+         * @description A field of work, the same eight as on the home page.
+         * @enum {string}
+         */
+        Profession: "ai" | "data" | "blockchain" | "web" | "mobile" | "embedded" | "security" | "infrastructure";
+        /** @enum {string} */
+        SetupSource: "github" | "files" | "text";
+        /**
+         * @description What a file is for, computed by the server from its path.
+         * @enum {string}
+         */
+        SetupFileKind: "agents" | "skills" | "rules" | "hooks" | "mcp" | "commands" | "other";
+        /** @description How many files of each kind; all zero for a github source, which the server does not read. */
+        SetupPieces: {
+            agents: number;
+            skills: number;
+            rules: number;
+            hooks: number;
+            mcp: number;
+            commands: number;
+        };
+        /** @description How a member works, as a list shows it. */
+        SetupSummary: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            summary: string;
+            author: components["schemas"]["AuthorRef"];
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            pieces: components["schemas"]["SetupPieces"];
+            source: components["schemas"]["SetupSource"];
+            /** @description A repository of github.com, or one of its folders. Never opened by the server. */
+            github_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        SetupFile: {
+            path: string;
+            kind: components["schemas"]["SetupFileKind"];
+            /** @description Untrusted text, to show as it is. */
+            content: string;
+        };
+        /** @description A setup with its steps and files. A text source has its text as one file named AGENTS.md. */
+        Setup: {
+            id: components["schemas"]["Uuid"];
+            title: string;
+            summary: string;
+            author: components["schemas"]["AuthorRef"];
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            pieces: components["schemas"]["SetupPieces"];
+            source: components["schemas"]["SetupSource"];
+            /** @description A repository of github.com, or one of its folders. Never opened by the server. */
+            github_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            steps: string[];
+            /** @description What broke, in the words of the member. */
+            lesson: string | null;
+            files: components["schemas"]["SetupFile"][];
+            file_count: number;
+        };
+        SetupFileCreate: {
+            /** @description Relative, with "/" between its parts, without "." or ".." parts; unique in the setup. */
+            path: string;
+            /** @description UTF-8 text, 200 000 bytes at most. */
+            content: string;
+        };
+        SetupCreate: {
+            title: string;
+            /** @description What it changes for the member. */
+            summary: string;
+            professions: components["schemas"]["Profession"][];
+            tools: string[];
+            steps?: string[];
+            lesson?: string;
+            source: components["schemas"]["SetupSource"];
+            /** @description https://github.com/<owner>/<repository>, optionally followed by /tree/<ref>/<path>. Required for a github source. */
+            github_url?: string;
+            /** @description Required for a files source, refused for another one. 2 000 000 bytes of content in all. */
+            files?: components["schemas"]["SetupFileCreate"][];
+            /** @description For a text source only. Required unless there are at least two steps. */
+            text?: string;
+        };
+        SetupPage: {
+            items: components["schemas"]["SetupSummary"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
         };
         /** @description A page published elsewhere that a member recommends. Title and reason are the member's words. */
         SharedReading: {
@@ -2798,6 +2944,166 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listSetups: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Keep the setups of this username (profile visibility applies; hidden means no match). */
+                author?: components["schemas"]["Username"];
+                /** @description Keep the setups that name this GitHub repository, as owner/name; case is ignored. */
+                repository?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of setups */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            422: components["responses"]["Unprocessable"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createSetup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. pieces, kind and file_count are computed by the server. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    /** @description Canonical URL of the created resource. */
+                    Location?: string;
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    "Idempotency-Body-Omitted": components["headers"]["IdempotencyBodyOmitted"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    reportSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description setupId (UUID). */
+                setupId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentReportCreate"];
+            };
+        };
+        responses: {
+            /** @description Reported */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

@@ -21,6 +21,7 @@ var operations = [...]Operation{
 	{http.MethodPost, "/api/v1/learn/articles"},
 	{http.MethodPost, "/api/v1/channels/{channelId}/messages"},
 	{http.MethodPost, "/api/v1/learn/readings"},
+	{http.MethodPost, "/api/v1/setups"},
 }
 
 // Operations returns the operations the middleware acts on.
