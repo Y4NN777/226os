@@ -2,7 +2,6 @@ import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -10,22 +9,19 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
+import { countryOptions } from '../../components/countries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
-import { SearchIcon } from '../../components/icons';
+import { CompassIcon } from '../../components/icons';
 import { List } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
-import { countryOptions } from '../../components/countries';
 import { PageHeader } from '../../components/PageHeader';
-import { ResultsMeta } from '../../components/ResultsMeta';
-import { CardGrid } from '../../components/CardGrid';
-import { SortSelect } from '../../components/SortSelect';
-import { useListView, type ListView } from '../../components/useListView';
-import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
-import { categoryCodes, categoryKey, isCategoryCode } from './categories';
-import { useResourceList } from './queries';
+import { categoryLabel } from './categories';
+import { FilterChips } from './FilterChips';
+import { needOf, needs, type Need } from './needs';
+import { useKnownNeeds, useResourceList } from './queries';
 import { ResourceRow } from './ResourceRow';
 import { validateDiscoverSearch, type DiscoverSearch } from './routeSearch';
 import './discover.css';
@@ -43,6 +39,10 @@ function countText(n: number, t: (key: MessageKey, p?: { n: number }) => string)
   return n === 1 ? t('discover.count.one') : t('discover.count.other', { n });
 }
 
+/** The value of « Toute l’Afrique » in the country menu; it is the region of the address, not a country. */
+const WHOLE_CONTINENT = 'all';
+
+/** The filters on one line: the text, the place, then what one is looking for. */
 function Filters({
   search,
   seenCountries,
@@ -54,17 +54,14 @@ function Filters({
 }) {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState(search.q ?? '');
-  const wholeContinent = search.region === 'all' || search.country !== undefined;
-  const options = countryOptions(
-    [...seenCountries, ...(search.country ? [search.country] : [])],
-    locale,
-  );
-  const knownCategory =
-    search.category !== undefined && isCategoryCode(search.category) ? search.category : null;
+  const known = useKnownNeeds(search);
+  const pressed = search.need ?? (search.category ? needOf(search.category) : 'all');
+  const chips = needs.filter((need) => need === pressed || known.includes(need));
   return (
-    <VStack gap={3}>
+    <div className="filter-bar">
       <form
         role="search"
+        className="discover-search"
         onSubmit={(event) => {
           event.preventDefault();
           onChange({ q: draft.trim() || undefined });
@@ -75,158 +72,113 @@ function Filters({
           startIcon={<Icon icon="search" />}
           label={t('discover.search.label')}
           isLabelHidden
-          placeholder={t('discover.search.placeholder')}
+          placeholder={t('discover.search.label')}
           value={draft}
           onChange={setDraft}
           enterKeyHint="search"
           width="100%"
         />
       </form>
-      <SegmentedControl
-        label={t('discover.region.label')}
-        value={wholeContinent ? 'all' : 'west'}
-        onChange={(value) => {
-          onChange({ region: value === 'all' ? 'all' : undefined, country: undefined });
-        }}
-      >
-        <SegmentedControlItem value="west" label={t('discover.region.west')} />
-        <SegmentedControlItem value="all" label={t('discover.region.all')} />
-      </SegmentedControl>
-      <div className="discover-filters">
+      <div className="discover-country">
         <Selector
           label={t('discover.country.label')}
-          placeholder={t(
-            // The default view is West Africa only, so « Tous les pays » would overstate it.
-            wholeContinent ? 'discover.country.placeholder.all' : 'discover.country.placeholder',
-          )}
-          options={options}
+          isLabelHidden
+          // With nothing chosen the list is West Africa only, so « Tous les pays » would be false.
+          placeholder={t('discover.region.west')}
+          options={[
+            { value: WHOLE_CONTINENT, label: t('discover.region.all') },
+            ...countryOptions(
+              [...seenCountries, ...(search.country ? [search.country] : [])],
+              locale,
+            ),
+          ]}
           hasClear
           hasSearch
           width="100%"
-          value={search.country ?? null}
+          value={search.country ?? (search.region === 'all' ? WHOLE_CONTINENT : null)}
           onChange={(value) => {
-            onChange({ country: value || undefined });
+            onChange(
+              value === WHOLE_CONTINENT
+                ? { region: 'all', country: undefined }
+                : { region: undefined, country: value || undefined },
+            );
           }}
         />
-        <Selector
-          label={t('discover.category.label')}
-          placeholder={t('discover.category.placeholder')}
-          options={categoryCodes.map((code) => ({ value: code, label: t(categoryKey(code)) }))}
-          hasClear
-          hasSearch
-          width="100%"
-          value={knownCategory}
-          onChange={(value) => {
-            onChange({ category: value || undefined });
-          }}
-        />
-        <div className="discover-filter discover-filter-type">
-          <span className="discover-filter-label" aria-hidden="true">
-            {t('discover.type.label')}
-          </span>
-          <SegmentedControl
-            label={t('discover.type.label')}
-            layout="fill"
-            value={search.type ?? 'all'}
-            onChange={(value) => {
-              onChange({ type: value === 'all' ? undefined : (value as DiscoverSearch['type']) });
-            }}
-          >
-            <SegmentedControlItem value="all" label={t('discover.type.all')} />
-            <SegmentedControlItem value="api" label={t('discover.type.api')} />
-            <SegmentedControlItem value="sdk" label={t('discover.type.sdk')} />
-            <SegmentedControlItem value="tool" label={t('discover.type.tool')} />
-          </SegmentedControl>
-        </div>
       </div>
-      {search.category && knownCategory === null ? (
-        <HStack gap={1} vAlign="center">
-          <Text type="supporting">{t('discover.category.active', { name: search.category })}</Text>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            label={t('discover.category.remove')}
-            icon={<Icon icon="close" />}
-            onClick={() => {
-              onChange({ category: undefined });
-            }}
-          />
-        </HStack>
-      ) : null}
-    </VStack>
+      <FilterChips<Need | 'all'>
+        label={t('discover.need.label')}
+        options={[
+          { value: 'all', label: t('discover.need.all') },
+          ...chips.map((need) => ({ value: need, label: t(`discover.need.${need}`) })),
+        ]}
+        value={pressed}
+        onChange={(value) => {
+          onChange({ need: value === 'all' ? undefined : value, category: undefined });
+        }}
+      />
+    </div>
   );
 }
 
 /**
- * The resource catalogue with its filters and view kept in the URL. Public to read. With no country or region in
- * the address, the list is the West Africa default (see `listQuery`).
+ * The resource catalogue: one line of filters kept in the URL, then one list of rows. Public to read. With no country
+ * or region in the address, the list is the West Africa default (see `listQuery`).
  */
 export function DiscoverPage() {
   const { t } = useI18n();
-  const { view: addressView, ...search } = validateDiscoverSearch(
-    useSearch({ from: '/app/discover' }),
-  );
-  const { view, remember } = useListView('discover', addressView);
+  const search = validateDiscoverSearch(useSearch({ from: '/app/discover' }));
   const navigate = useNavigate();
   const list = useResourceList(search);
   const westView = search.region !== 'all' && search.country === undefined;
   const hasFilters = Object.keys(search).length > 0;
+  // Filters no menu shows: they only come from an address, so the page must name them or let them go.
+  const hasHiddenFilter = search.type !== undefined || search.sort !== undefined;
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
-  const total = list.data?.pages.at(-1)?.total;
-  const sortOptions = (['name', 'verified'] as const).map((sort) => ({
-    value: sort,
-    label: t(`discover.sort.${sort}`),
-  }));
+  const total = list.data?.pages[0]?.total;
 
-  // The view stays in the address when the address already holds it.
-  const keepView = (next: DiscoverSearch): DiscoverSearch =>
-    addressView ? { ...next, view: addressView } : next;
   const change = (patch: SearchPatch) =>
-    void navigate({ to: '/discover', search: keepView(patched(search, patch)) });
-  const switchView = (next: ListView) => {
-    remember(next);
-    void navigate({ to: '/discover', search: { ...search, view: next } });
-  };
-  const resetButton = (variant: 'ghost' | 'secondary') => (
-    <Button
-      variant={variant}
-      size={variant === 'ghost' ? 'sm' : 'md'}
-      label={t('discover.reset')}
-      onClick={() => void navigate({ to: '/discover', search: keepView({}) })}
-    />
-  );
+    void navigate({ to: '/discover', search: patched(search, patch) });
+  const reset = () => void navigate({ to: '/discover', search: {} });
 
   return (
     <div className="ui-page discover-page">
-      <PageHeader
-        title={t('discover.title')}
-        breadcrumbs={[{ label: t('nav.home'), href: '/' }, { label: t('discover.title') }]}
-        lead={t('discover.lede')}
-      />
+      <PageHeader title={t('discover.title')} lead={t('discover.lede')} />
       <Filters
         key={search.q ?? ''}
         search={search}
         seenCountries={items.flatMap((item) => item.countries)}
         onChange={change}
       />
+      {search.category ? (
+        <HStack gap={1} vAlign="center">
+          <Text type="supporting">
+            {t('discover.category.active', { name: categoryLabel(search.category, t) })}
+          </Text>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label={t('discover.category.remove')}
+            icon={<Icon icon="close" />}
+            onClick={() => {
+              change({ category: undefined });
+            }}
+          />
+        </HStack>
+      ) : null}
+      {hasHiddenFilter && items.length > 0 ? (
+        <HStack>
+          <Button variant="ghost" size="sm" label={t('discover.reset')} onClick={reset} />
+        </HStack>
+      ) : null}
       <section aria-labelledby="discover-results-h" className="ui-section">
-        {/* Prototype `h2.visually-hidden`: keeps the outline h1 > h2 > h3 for the rows. */}
+        {/* Keeps the outline h1 > h2 > h3 for the rows. */}
         <VisuallyHidden as="h2" id="discover-results-h">
           {t('discover.results.label')}
         </VisuallyHidden>
         {/* Always mounted, so a count that appears later is announced. */}
-        <ResultsMeta summary={items.length > 0 && total !== undefined ? countText(total, t) : null}>
-          <SortSelect
-            label={t('discover.sort.label')}
-            options={sortOptions}
-            value={search.sort ?? 'name'}
-            onChange={(sort) => {
-              change({ sort: sort === 'name' ? undefined : sort });
-            }}
-          />
-          {hasFilters && items.length > 0 ? resetButton('ghost') : null}
-          <ViewToggle value={view} onChange={switchView} />
-        </ResultsMeta>
+        <VisuallyHidden as="p" aria-live="polite">
+          {items.length > 0 && total !== undefined ? countText(total, t) : null}
+        </VisuallyHidden>
         {list.isPending ? <LoadingState rows={4} /> : null}
         {list.isError && !list.data ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
@@ -234,7 +186,7 @@ export function DiscoverPage() {
         {list.data && items.length === 0 ? (
           <EmptyState
             headingLevel={3}
-            icon={SearchIcon}
+            icon={CompassIcon}
             title={t('discover.empty.title')}
             description={t(westView ? 'discover.empty.west' : 'discover.empty.other')}
             actions={
@@ -248,7 +200,9 @@ export function DiscoverPage() {
                       }}
                     />
                   ) : null}
-                  {hasFilters ? resetButton('secondary') : null}
+                  {hasFilters ? (
+                    <Button variant="secondary" label={t('discover.reset')} onClick={reset} />
+                  ) : null}
                 </HStack>
               ) : undefined
             }
@@ -256,19 +210,11 @@ export function DiscoverPage() {
         ) : null}
         {items.length > 0 ? (
           <VStack gap={3}>
-            {view === 'cards' ? (
-              <CardGrid label={t('discover.results.label')}>
-                {items.map((resource) => (
-                  <ResourceRow key={resource.id} resource={resource} />
-                ))}
-              </CardGrid>
-            ) : (
-              <List label={t('discover.results.label')}>
-                {items.map((resource) => (
-                  <ResourceRow key={resource.id} resource={resource} />
-                ))}
-              </List>
-            )}
+            <List label={t('discover.results.label')}>
+              {items.map((resource) => (
+                <ResourceRow key={resource.id} resource={resource} />
+              ))}
+            </List>
             {list.isError ? (
               <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />
             ) : null}

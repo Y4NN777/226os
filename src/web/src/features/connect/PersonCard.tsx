@@ -10,7 +10,7 @@ import type { ProfileSummary } from './queries';
 /** How many subjects a card shows. */
 const CARD_TOPICS = 3;
 
-/** The frame both groups share (mockup `.card.mb`): initials, then the name with one line under it. */
+/** The frame both groups share : initials, then the name with one line under it. */
 export function CardFrame({
   name,
   title,

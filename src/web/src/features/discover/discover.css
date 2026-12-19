@@ -39,65 +39,49 @@
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
 }
-.discover-page .ui-card-grid {
-  gap: var(--sp-4);
-}
-.discover-page ul.ui-card-grid.ui-card-grid > .ui-row {
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: none;
-  transition:
-    transform var(--duration-fast) var(--ease-reveal),
-    background-color var(--duration-fast) var(--ease-reveal);
-}
-.discover-page ul.ui-card-grid > .ui-row:hover {
-  box-shadow: none;
-}
-.discover-page .ui-tile {
-  border-radius: var(--radius-card);
-}
-
-/* Filters: one column on phones, two from 480px, three from 768px. */
-.discover-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-3);
-  align-items: end;
-}
-@media (min-width: 480px) {
-  .discover-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 768px) {
-  .discover-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.discover-filter {
-  display: grid;
-  gap: var(--sp-1);
+/* The field and the menu stay short, so the chips fit on the same line. */
+.discover-search {
+  flex: 0 1 15.5rem;
   min-width: 0;
 }
-/* The type chips take a whole row so their labels fit; if still too narrow the strip scrolls, never truncates. */
-.discover-filter-type {
-  grid-column: 1 / -1;
+.discover-country {
+  flex: 0 1 12rem;
+  min-width: 0;
 }
-.discover-filter-type > :last-child {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+@media (max-width: 767px) {
+  .discover-search,
+  .discover-country {
+    flex: 1 1 calc(50% - var(--sp-2));
+  }
 }
-.discover-filter-type > :last-child > * {
-  min-width: max-content;
+
+/* The cloth of an entry, in a fixed rounded square. */
+.discover-tile {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
 }
-.discover-filter-label {
-  font-size: var(--text-label-size);
-  font-weight: var(--text-label-weight);
-  line-height: var(--text-label-leading);
-  color: var(--color-text-primary);
+.discover-tile-lg {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+}
+.discover-tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.discover-page .ui-row {
+  gap: var(--sp-4);
+  padding: 14px 20px;
+}
+@media (max-width: 767px) {
+  .discover-page .ui-row {
+    padding-inline: var(--sp-4);
+  }
 }
 
 .discover-inline-list {
@@ -163,10 +147,4 @@
   align-items: center;
   gap: var(--sp-1) var(--sp-3);
   font-size: 0.875rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .discover-page .ui-card-grid > .ui-row {
-    transition: none;
-  }
 }

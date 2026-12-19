@@ -1,4 +1,4 @@
-/* Plain chips and the one-line filter bar of the mockup (`.bar2`, `.chip`), for Découvrir, Connect and the search. */
+/* Plain chips and the one-line filter bar; shared by Découvrir, Connect and the search. */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

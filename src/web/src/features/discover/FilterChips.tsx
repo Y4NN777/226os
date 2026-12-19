@@ -10,7 +10,7 @@ export interface FilterChip<T extends string> {
 }
 
 /**
- * One choice among a few, as plain chips (mockup `.chips > .chip`): toggle buttons in a named group. On a phone the
+ * One choice among a few, as plain chips: toggle buttons in a named group. On a phone the
  * line scrolls sideways inside its own box instead of pushing the page.
  */
 export function FilterChips<T extends string>({
