@@ -613,6 +613,7 @@ Look
 - [x] The map of the landing: country points and the place of the travelling card, pure and tested. Tests: `landing/mapPlaces.test.ts`.
 - [x] Visitor page: projects, people of the directory, articles, answers, catalogue, closing band; the woven map and its card. Tests: `landing/LandingPage.test.tsx`, `landing/Globe.test.tsx`.
 - [x] Djéli welcomes a visitor once: bubble after a moment, guided visit of three sections, never takes the focus. Tests: `landing/DjeliWelcome.test.tsx`.
+- [x] `TopicTag`: readable names in both languages, family colour, official logo for technologies; used on the landing. Tests: `components/TopicTag.test.tsx`.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects

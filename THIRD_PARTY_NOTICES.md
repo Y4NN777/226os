@@ -68,6 +68,11 @@ Tags and digests are those pinned in the files. The licence column is the licenc
 
 - Fonts: system font stack only (`DESIGN.md`); no remote font is loaded and none is bundled.
 - Icons: the prototype uses its own CSS sprite; no third-party icon set is declared.
+- Technology marks (`src/web/src/components/techLogos.ts`): ten vector paths copied unmodified from [Simple Icons](https://github.com/simple-icons/simple-icons) 16.41.0, compared with the upstream files on 2026-12-19. The collection is CC0-1.0, which requires no notice; it does not cover trademarks.
+  - Git: Git Logo by [Jason Long](https://git-scm.com/community/logos), CC-BY-3.0 (https://creativecommons.org/licenses/by/3.0/), unmodified.
+  - The others (Docker, Go, Linux, Model Context Protocol, OpenAPI, PostgreSQL, Python, React, TypeScript) have no separate licence recorded in the Simple Icons data file.
+  - These marks belong to their owners. They are shown beside the name of the technology only to identify it, and imply no endorsement.
+  - Left out: GNU Bash, because its sources disagree (MIT in the Simple Icons data, Free Art License in the logo repository).
 
 ## Brand assets
 

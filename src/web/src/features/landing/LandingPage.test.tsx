@@ -499,7 +499,8 @@ describe('people', () => {
     const [first, second, ...others] = people.getAllByRole('article');
     expect(others).toHaveLength(0);
     expect(first).toHaveTextContent('Burkina Faso');
-    expect(first).toHaveTextContent('python');
+    expect(first).toHaveTextContent('Python');
+    expect(first).toHaveTextContent('Data science');
     expect(first).toHaveTextContent('Projet 2, Projet 1');
     expect(people.getByRole('link', { name: 'Awa Traoré' })).toHaveAttribute(
       'href',

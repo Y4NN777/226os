@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { FAMILY_COLORS, topicOf, type TopicFamily } from '../../components/tagOptions';
 
 /** The motifs of the strips of Faso Dan Fani cloth, drawn as short paths. */
 export type Motif =
@@ -39,45 +40,25 @@ export function motifPaint(motif: Motif, color: string, a: number) {
     : { fill: 'none', stroke: color, strokeWidth: a * 0.42 };
 }
 
-/** One subject is one colour and one motif everywhere: the motif carries what colour alone cannot. */
-const SUBJECTS = {
-  payment: ['#a85a18', 'diamond'],
-  messaging: ['#2a6cb0', 'dashes'],
-  maps: ['#1a7a70', 'steps'],
-  api: ['#4d721d', 'chevron'],
-  security: ['#b23a2c', 'points'],
-  code: ['#8f3d74', 'bars'],
-  agents: ['#5246a8', 'dots'],
-  field: ['#7d640f', 'cross'],
-  data: ['#1d6a8a', 'bars'],
-  blockchain: ['#5a4fb0', 'diamond'],
-  devices: ['#96501f', 'dashes'],
-  infrastructure: ['#46606e', 'steps'],
-} as const satisfies Record<string, readonly [string, Motif]>;
-export type Subject = keyof typeof SUBJECTS;
-
-const SUBJECT_TAGS: Record<Subject, readonly string[]> = {
-  payment: ['mobile-money', 'paiements', 'paiement', 'payments'],
-  messaging: ['sms', 'ussd', 'whatsapp'],
-  maps: ['cartographie', 'geodonnees', 'logistique', 'transport', 'maps', 'gis'],
-  api: ['api', 'webhooks', 'reseau', 'web', 'html', 'css', 'react'],
-  security: ['securite', 'security', 'auth', 'hmac', 'cors'],
-  code: ['python', 'go', 'typescript', 'javascript', 'php', 'rust', 'java', 'kotlin', 'node.js'],
-  agents: ['agents', 'ia', 'ai', 'llm', 'mcp', 'langues', 'nlp', 'vision', 'evaluation'],
-  field: ['open-source', 'agriculture', 'sante', 'health', 'education', 'equipe'],
-  data: ['donnees', 'data', 'r', 'sql', 'postgresql', 'open-data', 'machine-learning'],
-  blockchain: ['blockchain', 'solidity', 'web3'],
-  devices: ['mobile', 'android', 'ios', 'flutter', 'embarque', 'embedded', 'iot'],
-  infrastructure: ['infra', 'systemes', 'linux', 'docker', 'kubernetes', 'cloud', 'ci-cd', 'bash'],
+/** One motif per family, beside its colour: the motif carries what colour alone cannot. */
+const FAMILY_MOTIFS: Record<TopicFamily, Motif> = {
+  payment: 'diamond',
+  messaging: 'dashes',
+  maps: 'steps',
+  api: 'chevron',
+  security: 'points',
+  code: 'bars',
+  agents: 'dots',
+  field: 'cross',
+  data: 'bars',
+  blockchain: 'diamond',
+  devices: 'dashes',
+  infrastructure: 'steps',
 };
-const subjectNames = Object.keys(SUBJECTS) as Subject[];
 
-/** The subjects behind a list of tags, in order and without repeats; an unknown tag has none. */
-export function subjectsOf(tags: readonly string[]): Subject[] {
-  const found = tags.flatMap(
-    (tag) => subjectNames.find((name) => SUBJECT_TAGS[name].includes(tag.toLowerCase())) ?? [],
-  );
-  return [...new Set(found)];
+/** The families behind a list of tags, in order and without repeats; an unknown tag has none. */
+export function subjectsOf(tags: readonly string[]): TopicFamily[] {
+  return [...new Set(tags.flatMap((tag) => topicOf(tag)?.family ?? []))];
 }
 
 const NIGHT = '#141c15';
@@ -111,13 +92,18 @@ function seeded(name: string) {
   };
 }
 
-function subjectStrips(pick: (max: number) => number, subjects: readonly Subject[], half: number) {
+function subjectStrips(
+  pick: (max: number) => number,
+  subjects: readonly TopicFamily[],
+  half: number,
+) {
   const strips: Strip[] = [];
   const start = pick(subjects.length);
   let total = 0;
   for (let i = 0; total < half || i < subjects.length; i += 1) {
     const subject = subjects[(start + i) % subjects.length] ?? 'code';
-    const [fill, motif] = SUBJECTS[subject];
+    const fill = FAMILY_COLORS[subject];
+    const motif = FAMILY_MOTIFS[subject];
     const group: Strip[] = [
       { width: 8 + pick(3) * 6, fill: NIGHT },
       { width: 5, fill: LINEN },
@@ -148,7 +134,11 @@ function brandStrips(pick: (max: number) => number, half: number) {
 }
 
 /** The vertical strips of a cloth `width` wide, mirrored around its middle. */
-export function weaveBands(name: string, subjects: readonly Subject[] = [], width = 640): Band[] {
+export function weaveBands(
+  name: string,
+  subjects: readonly TopicFamily[] = [],
+  width = 640,
+): Band[] {
   const pick = seeded(name);
   const half = width / 2;
   const strips = subjects.length ? subjectStrips(pick, subjects, half) : brandStrips(pick, half);
@@ -175,7 +165,7 @@ export function Weave({
   className,
 }: {
   name: string;
-  subjects?: readonly Subject[];
+  subjects?: readonly TopicFamily[];
   width?: number;
   height?: number;
   className?: string;

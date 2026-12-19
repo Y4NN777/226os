@@ -6,7 +6,7 @@ import { HammerIcon, SearchIcon, UsersIcon } from '../../components/icons';
 import { List, ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
 import { RouterAnchor } from '../../components/RouterAnchor';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { categoryLabel } from '../discover/categories';
@@ -139,7 +139,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
           {project.description}
         </p>
         {project.technologies.length > 0 ? (
-          <TagList tags={project.technologies.slice(0, 3)} />
+          <TopicList ids={project.technologies.slice(0, 3)} />
         ) : null}
         <div className="lp-project-foot">
           <Avatar name={project.owner.display_name} size="sm" />
@@ -213,7 +213,7 @@ function People() {
                 </div>
               </div>
               {person.skills && person.skills.length > 0 ? (
-                <TagList tags={person.skills.slice(0, 3)} />
+                <TopicList ids={person.skills.slice(0, 3)} />
               ) : null}
               {owned.length > 0 ? (
                 <p className="lp-person-projects">

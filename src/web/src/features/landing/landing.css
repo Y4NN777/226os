@@ -487,14 +487,6 @@
   line-clamp: 2;
   overflow-wrap: anywhere;
 }
-.lp .lp-card .ui-tag {
-  padding: 1px 9px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-button);
-  background: transparent;
-  font-family: var(--font-product);
-  font-weight: 550;
-}
 .lp-project {
   overflow: hidden;
   padding: 0;
