@@ -386,7 +386,7 @@ describe('sections', () => {
     for (const name of ['Projets à rejoindre', 'Qui construit ici', 'Modèles, données et outils']) {
       await main.findByRole('region', { name });
     }
-    await main.findByRole('region', { name: 'Développer à l’ère des agents' });
+    await main.findByRole('region', { name: 'À lire' });
     const titles = [...mainElement.querySelectorAll('section[id]')].map((s) => [
       s.id,
       s.querySelector('h1, h2')?.textContent,
@@ -395,7 +395,7 @@ describe('sections', () => {
       ['accueil', h1Fr],
       ['projets', 'Projets à rejoindre'],
       ['personnes', 'Qui construit ici'],
-      ['articles', 'Développer à l’ère des agents'],
+      ['articles', 'À lire'],
       ['reponses', 'Des réponses qui tiennent la route'],
       ['catalogue', 'Modèles, données et outils'],
     ]);
@@ -572,9 +572,7 @@ describe('articles and catalogue', () => {
           ),
       }),
     );
-    const articles = within(
-      await main.findByRole('region', { name: 'Développer à l’ère des agents' }),
-    );
+    const articles = within(await main.findByRole('region', { name: 'À lire' }));
     expect(articles.getAllByRole('article')).toHaveLength(3);
     expect(articles.getAllByText('Tutoriel')).toHaveLength(3);
     expect(articles.getByRole('link', { name: 'Article 1' })).toHaveAttribute(
