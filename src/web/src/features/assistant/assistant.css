@@ -197,9 +197,14 @@ body:has([data-save-bar]:not([hidden])) .djeli-button {
     transform: translateY(22px) rotate(-5deg);
   }
 }
-.assistant-hello h3 {
+.assistant-hello :is(h3, p) {
   margin: 0;
+}
+.assistant-hello h3 {
   font-size: 1.25rem;
+}
+.assistant-hello p {
+  margin-block-end: var(--sp-2);
 }
 .assistant-hello ul {
   display: grid;

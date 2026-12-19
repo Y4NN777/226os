@@ -197,14 +197,15 @@ export default function AssistantDock() {
       {!signedIn ? (
         <div className="assistant-log">
           {session.isPending ? null : (
-            <>
+            <div className="assistant-hello">
+              <Djeli />
               <p>{t('assistant.signIn')}</p>
               <Button
                 variant="primary"
                 label={t('assistant.signIn.action')}
                 href={signInHref(address)}
               />
-            </>
+            </div>
           )}
         </div>
       ) : closed ? (

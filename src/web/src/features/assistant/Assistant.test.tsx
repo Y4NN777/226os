@@ -246,6 +246,8 @@ describe('Assistant', () => {
       '/connexion?next=%2Frecherche%3Fq%3Dmomo',
     );
     expect(dock.queryByRole('textbox')).toBeNull();
+    // No example either: a visitor could not ask it.
+    expect(dock.queryByRole('list', { name: 'Exemples' })).toBeNull();
     expect(callsTo(fetchMock, 'POST /assistant/answers')).toHaveLength(0);
   });
 
