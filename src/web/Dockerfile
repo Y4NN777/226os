@@ -15,7 +15,7 @@ COPY api api
 RUN pnpm --filter web build
 
 # nginxinc/nginx-unprivileged:stable-alpine (nginx 1.30.6, alpine 3.24.2, uid 101, no root at runtime).
-# Digest re-resolved 2026-11-12: upstream had not republished (same digest), and no variant was clean
+# Upstream had not republished when the digest was last re-resolved, and no variant was clean
 # (stable-alpine-slim and mainline-alpine-slim still had 3 fixable HIGH findings). The base therefore
 # carries fixable HIGH/CRITICAL OS-package CVEs (brotli, curl, expat, libxslt, musl, zlib), fixed by the
 # `apk upgrade` layer below. Trade-off: that layer pulls the then-current alpine packages at build time, so
@@ -23,12 +23,14 @@ RUN pnpm --filter web build
 # recorded by digest at build, and image-scan.sh gates it. Drop the layer when the base is clean.
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS web
 USER root
+# Applies the OS-package fixes described above; --no-cache keeps the apk index out of the image.
 RUN apk upgrade --no-cache
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="226os-web" org.opencontainers.image.revision="${VCS_REF}"
 COPY src/web/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY src/web/nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /repo/src/web/dist /usr/share/nginx/html
+# Unprivileged uid:gid of the nginx-unprivileged base; EXPOSE is documentation only, compose decides what is published.
 USER 101:101
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \

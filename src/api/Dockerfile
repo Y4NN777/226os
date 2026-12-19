@@ -5,6 +5,7 @@
 
 # golang:1.27.4-alpine (Go toolchain 1.27.4, matching go.mod)
 FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+# Static, reproducible binaries: no cgo (distroless/static has no libc), read-only module mode, no toolchain download.
 ENV CGO_ENABLED=0 GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 WORKDIR /src
 COPY go.mod go.sum ./
