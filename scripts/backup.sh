@@ -2,6 +2,10 @@
 # Consistent logical backup of the profile's PostgreSQL (pg_dump custom format) plus an evidence file
 # usable as BACKUP_EVIDENCE for scripts/migrate-up.sh (docs/SHIP.md). Read-only on the database.
 # Usage: scripts/backup.sh <profile>      Env: BACKUP_DIR (default: backups/, git-ignored)
+# Writes <profile>-<UTC stamp>.dump and <dump>.evidence.txt (sha256, size, table count, migration version) with
+# mode 0600 and prints the evidence path as BACKUP_EVIDENCE=. The dump is moved into place only after it is checked,
+# so a failed run leaves no partial file.
+# Exit codes: 0 done; 1 pg_dump failed or produced an empty or non-archive output; 2 unknown profile.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

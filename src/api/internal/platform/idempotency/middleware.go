@@ -224,7 +224,7 @@ func hashRequest(method, route, path string, body []byte) [32]byte {
 }
 
 // checkKey re-validates what the contract validator already enforced: 16..128
-// printable ASCII characters.
+// visible ASCII characters (space and control characters are refused).
 func checkKey(key string) *apperr.Error {
 	violation := func(code string) *apperr.Error {
 		return apperr.New(apperr.CodeValidation, "The Idempotency-Key header is invalid.").
@@ -279,6 +279,8 @@ func (c *recorder) FlushError() error {
 // Flush implements http.Flusher for handlers that assert it directly.
 func (c *recorder) Flush() { _ = c.FlushError() }
 
+// WriteHeader pins the final status, Content-Type and replayable headers on the
+// first call; later calls are ignored, as net/http does.
 func (c *recorder) WriteHeader(code int) {
 	// 1xx (other than 101) are informational: they pass through and do not pin the final status.
 	if code >= http.StatusContinue && code < http.StatusOK && code != http.StatusSwitchingProtocols {
@@ -302,6 +304,8 @@ func (c *recorder) WriteHeader(code int) {
 	c.ResponseWriter.WriteHeader(code)
 }
 
+// Write passes p to the client unchanged and keeps at most MaxStoredBody+1 bytes
+// of it, enough to tell whether the body overflowed the stored limit.
 func (c *recorder) Write(p []byte) (int, error) {
 	if c.code == 0 {
 		c.WriteHeader(http.StatusOK)

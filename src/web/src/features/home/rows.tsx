@@ -20,6 +20,7 @@ type VerificationStatus = components['schemas']['VerificationStatus'];
  * List/ListRow, StatusBadge, TagList, CountryCode, Meta and Avatar. Only contract fields.
  */
 
+/** Formats a timestamp as a medium date in UTC, so server and browser agree on the day. */
 export function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
     dateStyle: 'medium',
@@ -27,6 +28,7 @@ export function formatDate(iso: string, locale: Locale): string {
   }).format(new Date(iso));
 }
 
+/** Country name in the UI language from an ISO 3166-1 alpha-2 code; the code itself if unknown. */
 export function countryName(code: string, locale: Locale): string {
   try {
     return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
@@ -50,11 +52,13 @@ const verificationKind: Record<VerificationStatus, StatusKind> = {
   disputed: 'stale',
 };
 
+/** The verification badge of a resource or project. */
 export function VerificationStatusBadge({ status }: { status: VerificationStatus }) {
   const { t } = useI18n();
   return <StatusBadge kind={verificationKind[status]} label={t(`feed.verification.${status}`)} />;
 }
 
+/** A question as a list row. */
 export function QuestionRow({ question }: { question: Question }) {
   const { t, locale } = useI18n();
   const answers =
@@ -89,6 +93,7 @@ export function QuestionRow({ question }: { question: Question }) {
   );
 }
 
+/** A resource as a list row. */
 export function ResourceRow({ resource }: { resource: Resource }) {
   const { t, locale } = useI18n();
   const checked = resource.verification_status === 'verified' ? resource.last_verified_at : null;
@@ -121,6 +126,7 @@ export function ResourceRow({ resource }: { resource: Resource }) {
   );
 }
 
+/** A project as a list row. */
 export function ProjectRow({ project }: { project: Project }) {
   const { t } = useI18n();
   const open = project.open_needs_count;
@@ -156,6 +162,7 @@ export function ProjectRow({ project }: { project: Project }) {
   );
 }
 
+/** An article as a list row. */
 export function ArticleRow({ article }: { article: Article }) {
   const { t, locale } = useI18n();
   const tutorial = article.type === 'tutorial';

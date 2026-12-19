@@ -86,6 +86,8 @@ type trackedClient struct {
 	next  Client
 }
 
+// Generate calls the wrapped client and records its outcome and latency in
+// the tracker under the model name.
 func (c trackedClient) Generate(ctx context.Context, r Request) (Response, error) {
 	start := c.t.now()
 	resp, err := c.next.Generate(ctx, r)

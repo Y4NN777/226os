@@ -42,8 +42,8 @@ func build(from *mail.Address, to []*mail.Address, m Message, now time.Time, rng
 const maxWordPayload = 56
 
 // encodeSubject returns s unchanged when it is ASCII and cannot be read as an RFC 2047 encoded
-// word (no "=?"), otherwise RFC 2047 Q-encoded words folded
-// onto continuation lines. mime.QEncoding would emit one unfolded line for a long subject.
+// word (no "=?"). Otherwise it returns RFC 2047 Q-encoded words folded onto continuation lines,
+// because mime.QEncoding would emit one unfolded line for a long subject.
 func encodeSubject(s string) string {
 	ascii := !strings.Contains(s, "=?")
 	for i := 0; i < len(s); i++ {

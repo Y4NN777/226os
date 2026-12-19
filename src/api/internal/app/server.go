@@ -17,9 +17,10 @@ import (
 )
 
 // Server is the ONLY production apigen.ServerInterface. Every operation answers
-// 501 until its slice implements it by overriding the method on this type;
-// no other constructor of a ServerInterface may exist in production code.
-// Besides the operations it exposes one accessor, Mailer, for the session mail flows (S1).
+// 501 until a feature module implements it by overriding the method on this
+// type; no other constructor of a ServerInterface may exist in production
+// code. Besides the operations it exposes one accessor, Mailer, for the
+// session mail flows.
 type Server struct {
 	apigen.Unimplemented
 	mailer     mailer.Mailer
@@ -50,24 +51,24 @@ func WithErrorReports(h *transport.Handler) Option { return func(s *Server) { s.
 // WithSearch sets the search read. Without it GET /search stays unimplemented.
 func WithSearch(h *searchtransport.Handler) Option { return func(s *Server) { s.search = h } }
 
-// WithIdentity sets the S1 auth operations. Without it those routes stay 501.
+// WithIdentity sets the authentication and profile operations. Without it those routes stay 501.
 func WithIdentity(h *identitytransport.Handler) Option { return func(s *Server) { s.auth = h } }
 
-// WithLearn sets the S4 Learn operations. Without it those routes stay 501.
+// WithLearn sets the Learn operations. Without it those routes stay 501.
 func WithLearn(h *learntransport.Handler) Option { return func(s *Server) { s.learn = h } }
 
-// WithModeration sets the S6 moderator operations. Without it those routes stay 501.
+// WithModeration sets the moderator operations. Without it those routes stay 501.
 func WithModeration(h *moderationtransport.Handler) Option {
 	return func(s *Server) { s.moderation = h }
 }
 
-// WithBuild sets the S5 project and contribution-need operations. Without it those routes stay 501.
+// WithBuild sets the project and contribution-need operations. Without it those routes stay 501.
 func WithBuild(h *buildtransport.Handler) Option { return func(s *Server) { s.build = h } }
 
-// WithAssistant sets the S9 assistant operation. Without it POST /assistant/answers stays 501.
+// WithAssistant sets the assistant operation. Without it POST /assistant/answers stays 501.
 func WithAssistant(h *assistanttransport.Handler) Option { return func(s *Server) { s.assistant = h } }
 
-// WithSolve sets the S3 question and answer operations. Without it those routes stay 501.
+// WithSolve sets the question and answer operations. Without it those routes stay 501.
 func WithSolve(h *solvetransport.Handler) Option { return func(s *Server) { s.solve = h } }
 
 // WithCollab sets the project team and channel operations (ADR-0017). Without it those routes stay 501.

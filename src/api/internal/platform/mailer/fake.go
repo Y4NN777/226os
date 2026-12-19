@@ -17,7 +17,8 @@ type Fake struct {
 // NewFake returns an empty Fake.
 func NewFake() *Fake { return &Fake{} }
 
-// Send validates m, then either returns the error set by FailWith or records a copy of m.
+// Send validates m and checks ctx, then either returns the error set by FailWith or records a
+// copy of m.
 func (f *Fake) Send(ctx context.Context, m Message) error {
 	if _, err := validate(m); err != nil {
 		return err

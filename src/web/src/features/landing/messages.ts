@@ -1,6 +1,7 @@
 // landing catalogue, merged by src/i18n/messages.ts. Keys start with 'landing.'.
 // French typography rules are enforced by src/i18n/translate.test.ts. Reviewed copy: .design-lab/05-copy-v2.md
-// The directory pillar is named « Connect » like the app menu (owner, 2026-11-16).
+// The directory pillar is named « Connect » like the app menu.
+/** French messages: the source catalogue, whose keys define `MessageKey`. */
 export const fr = {
   'landing.title': 'Les projets avancent mieux à plusieurs',
   'landing.hero.a': 'Les projets avancent mieux',
@@ -93,6 +94,7 @@ export const fr = {
   'landing.footer.language': 'Langue',
 } as const;
 
+/** English messages; the type forces the same keys as `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'landing.title': 'Projects move faster together',
   'landing.hero.a': 'Projects move faster',

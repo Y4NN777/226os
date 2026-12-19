@@ -45,7 +45,8 @@ func Set(w http.ResponseWriter, tag string) {
 // does not exist). It returns nil when the precondition holds, otherwise an
 // *apperr.Error: 428 when the header is absent or has no entity tag (empty list
 // elements are ignored, RFC 9110 section 5.6.1.2), 400 when it is syntactically
-// invalid, 412 when no tag matches. Comparison is strong
+// invalid, 412 when no tag matches. "*" matches any existing resource (current
+// not empty). Comparison is strong
 // (RFC 9110 section 13.1.1): weak tags never match. Error details never echo
 // the header value or the current tag.
 func Check(r *http.Request, current string) error {

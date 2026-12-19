@@ -126,6 +126,7 @@ export const fr = {
   'learn.form.cancel': 'Annuler',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'learn.write.title': 'Write an article',
   'learn.form.type': 'Type',

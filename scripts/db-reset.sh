@@ -18,6 +18,7 @@
 #                             Default runner: psql inside the local Compose "postgres" service via
 #                             scripts/compose.sh.
 # Usage:   APP_ENV=local-dev DATABASE_URL=... scripts/db-reset.sh
+# Exit codes: 0 done (or dry run); 2 refused; otherwise the exit code of the SQL runner.
 set -euo pipefail
 
 refuse() { printf 'REFUSED: db-reset %s\n' "$*" >&2; exit 2; }

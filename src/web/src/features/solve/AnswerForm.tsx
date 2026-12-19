@@ -18,7 +18,10 @@ import { checkAnswer } from './validate';
 
 type Lang = components['schemas']['Lang'];
 
-/** Answer box: Markdown body and language; no snippet on answers (S3 decision). */
+/**
+ * The answer box: a Markdown body and a language. It sends no snippets (S3 decision), although the contract
+ * allows them.
+ */
 export function AnswerForm({ questionId }: { questionId: string }) {
   const { t, locale } = useI18n();
   const create = useCreateAnswer(questionId);

@@ -469,6 +469,11 @@ function NeedForm({ projectId, onClose }: { projectId: string; onClose: () => vo
   );
 }
 
+/**
+ * The contribution needs of a project. Everyone reads them; a member can apply with a message, the owner can add
+ * needs, and an anonymous visitor is told an account is needed. The viewer role only decides what is shown: the
+ * server enforces who may write.
+ */
 export function Needs({
   projectId,
   viewer,

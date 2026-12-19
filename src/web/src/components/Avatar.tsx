@@ -1,5 +1,6 @@
 import { Avatar as AstryxAvatar, type AvatarSize } from '@astryxdesign/core/Avatar';
 
+/** Avatar and tile sizes, from smallest to largest. */
 export type AvatarScale = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 /** Person sizes on the Astryx scale; `xl` is the profile hero (prototype `.avatar-lg` 64, 72 here). */

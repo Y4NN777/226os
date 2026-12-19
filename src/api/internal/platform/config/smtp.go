@@ -36,7 +36,8 @@ var cleartextHosts = map[string]bool{"localhost": true, "127.0.0.1": true, "::1"
 
 var smtpVars = []string{"SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM", "SMTP_TLS"}
 
-// LoadSMTP reads the SMTP_* variables. It returns nil when none of them is set.
+// LoadSMTP reads the SMTP_* variables. It returns nil when none of them is set. SMTP_TLS defaults
+// to starttls; none is accepted only in local-dev, for a loopback or mailpit host, without credentials.
 // Error messages name the variable, never its value.
 func LoadSMTP(getenv func(string) string, appEnv string) (*SMTP, error) {
 	set := false

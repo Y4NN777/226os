@@ -17,11 +17,13 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
 )
 
+// Handler serves the moderator-only endpoints.
 type Handler struct {
 	svc    *service.Service
 	logger *slog.Logger
 }
 
+// New returns a Handler; a nil logger discards logs.
 func New(svc *service.Service, logger *slog.Logger) *Handler {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
@@ -29,6 +31,8 @@ func New(svc *service.Service, logger *slog.Logger) *Handler {
 	return &Handler{svc: svc, logger: logger}
 }
 
+// HideContent hides a published target and records the reason in the audit
+// log. It answers 204 on success.
 func (h *Handler) HideContent(w http.ResponseWriter, r *http.Request, targetType apigen.ModerationTargetType, targetID apigen.Uuid) {
 	var body apigen.ModerationReason
 	if err := httpx.DecodeJSON(w, r, &body); err != nil {
@@ -42,6 +46,8 @@ func (h *Handler) HideContent(w http.ResponseWriter, r *http.Request, targetType
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// RestoreContent puts a hidden target back and records the reason in the audit
+// log. It answers 204 on success.
 func (h *Handler) RestoreContent(w http.ResponseWriter, r *http.Request, targetType apigen.ModerationTargetType, targetID apigen.Uuid) {
 	var body apigen.ModerationReason
 	if err := httpx.DecodeJSON(w, r, &body); err != nil {

@@ -15,7 +15,12 @@ that `build` rewrites from the record files (sorted by file name, so by date). N
 A record file must start with a `## ` heading and contain a ```yaml block with a `date: "YYYY-MM-DD"` and a
 `contributor:` line; anything else is refused (exit 2) and the file is named. Files in docs/ai-usage/ that are not named
 YYYY-MM-DD-slug.md (README, notes, drafts) are not records.
-Usage: ai-usage.py build|check [--root DIR]. Exit codes: 0 ok, 1 stale (check), 2 usage error or an invalid record.
+Usage: ai-usage.py build|check [--root DIR] [--only-on-promotion]
+  --root DIR           repository root holding AI_USAGE.md and docs/ai-usage/ (default: the current directory)
+  --only-on-promotion  with `check`, do nothing (print NOT RUN, exit 0) unless the GITHUB_BASE_REF environment
+                       variable is `main`: before a pull request into main the file is stale by design
+Side effect: `build` rewrites AI_USAGE.md in place, and only when its content changes.
+Exit codes: 0 ok, 1 stale (check), 2 usage error, AI_USAGE.md missing (BLOCKED) or an invalid record.
 """
 import argparse
 import os
@@ -36,6 +41,7 @@ class Invalid(Exception):
 
 
 def records(root):
+    """The validated text of every record file under root, in file-name order. Raises Invalid, naming the file."""
     folder = os.path.join(root, "docs", "ai-usage")
     if not os.path.isdir(folder):
         return []
@@ -59,6 +65,7 @@ def records(root):
 
 
 def generated_block(recs):
+    """The marker-delimited block that holds the records, ending with a newline."""
     body = "\n\n".join(recs)
     return START + "\n\n" + (body + "\n\n" if body else "") + END + "\n"
 

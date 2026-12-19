@@ -11,10 +11,12 @@ an issue of this repository. For each one that is open: one comment "Fixed in #<
 then close it as completed. Left alone: pull requests, issues already closed, missing issues, another repository's
 `owner/repo#N`, issues labelled `review-batch`, and every issue named by a batch fix pull request (fix/review/batch-*:
 `findings.py settle` settles its sources from trusted keys and closes the batch after them). An issue
-labelled `needs-owner` gets a comment and is left open by this script. Idempotent: the comment carries a marker and is written once; a
-closed issue is never touched again. No mention.
+labelled `needs-owner` gets a comment and is left open by this script. Idempotent: the comment carries a hidden marker
+and is written once; a closed issue is never touched again. The comment contains no @-mention.
 
-Fails CLOSED: a GitHub error is "close-merged: FAILED" with exit 1 (the job is not a required check).
+Fails CLOSED: a GitHub error is "close-merged: FAILED" with exit 1 (the job is not a required check). Exit codes: 0 done
+or nothing to close (including a pull request that is not merged into develop from this repository), 1 GitHub error,
+2 REPO or PR_NUMBER missing or invalid (also reported as FAILED).
 Environment: REPO (owner/name), PR_NUMBER, GH_BIN (default gh, authenticated through GH_TOKEN).
 """
 import json
@@ -48,6 +50,7 @@ def get(binary, endpoint):
 
 
 def named_issues(body):
+    """The issue numbers (as strings, first occurrence order, no duplicates) that closing keywords name in body."""
     seen = []
     for m in KEYWORD.finditer(body or ""):
         if m.group(1) not in seen:
@@ -56,6 +59,7 @@ def named_issues(body):
 
 
 def close_one(binary, repo, pr, sha, number):
+    """Comment on and close one named issue, following the rules in the module docstring."""
     try:
         issue = get(binary, "repos/%s/issues/%s" % (repo, number))
     except Missing:

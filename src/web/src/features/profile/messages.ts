@@ -1,5 +1,6 @@
 // profile page and completion checklist, merged by src/i18n/messages.ts. Keys start with 'profile.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
+/** French messages: the source catalogue, whose keys define `MessageKey`. */
 export const fr = {
   'profile.notFound.title': 'Profil introuvable',
   'profile.notFound.body': 'Ce profil n’existe pas ou n’est pas visible.',
@@ -67,6 +68,7 @@ export const fr = {
   'profile.more': 'Afficher plus',
 } as const;
 
+/** English messages; the type forces the same keys as `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'profile.notFound.title': 'Profile not found',
   'profile.notFound.body': 'This profile does not exist or is not visible.',

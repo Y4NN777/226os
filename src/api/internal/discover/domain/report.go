@@ -11,7 +11,8 @@ var ErrSourceMismatch = errors.New("source does not belong to the resource")
 // ReportKinds are the kinds a member may report, equal to the error_reports_kind_ck constraint.
 var ReportKinds = []string{"broken_link", "outdated", "incorrect", "unsupported_country", "other"}
 
-// Report limits (contract ErrorReportCreate.body).
+// MaxReportBody is the longest report body, in characters (runes, not bytes); contract
+// ErrorReportCreate.body.
 const MaxReportBody = 2000
 
 // NewReport is one error report to store. SourceID is empty when the report names no source.

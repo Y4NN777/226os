@@ -6,6 +6,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useHealth } from './useHealth';
 
+/** Shows whether the API answers its health probe, with a retry action on failure. */
 export function HealthStatus() {
   const { t } = useI18n();
   const health = useHealth();

@@ -7,6 +7,8 @@
 # filesystem, the caller's uid, metrics off and the version check disabled. Rules are local: no registry
 # download, no drift. The generated src/web/src/api/schema.d.ts is excluded.
 # Usage: scripts/sast-js.sh [target-dir]      (default: src/web/src; the dir argument is for tests)
+# Env: SEMGREP_IMAGE (overrides the pinned image), REPORTS_DIR (default reports; the report is <it>/semgrep/semgrep.json).
+# Exit codes: 0 scanned, no finding; 1 finding, scanner error, nothing scanned, or a missing target or rules file.
 set -euo pipefail
 
 SEMGREP_IMAGE="${SEMGREP_IMAGE:-semgrep/semgrep@sha256:67518c174185a2043fdbed16c70631b79209499b3671178e7194379b48295a0d}" # semgrep/semgrep:1.185.0

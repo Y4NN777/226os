@@ -4,6 +4,7 @@ import { Link } from '@astryxdesign/core/Link';
 import { useSyncExternalStore } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 
+/** One step of the trail; the last one is the current page. */
 export interface Crumb {
   label: string;
   /** Omitted on the last crumb: the current page is text, not a link. */

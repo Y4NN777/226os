@@ -15,6 +15,7 @@ import {
   type SvgIcon,
 } from './icons';
 
+/** The states a content item can show as a badge; each has its own label, icon and tint. */
 export type StatusKind =
   | 'verified'
   | 'stale'
@@ -32,7 +33,7 @@ export type StatusKind =
 
 type Tint = 'info' | 'warning' | 'secondary' | 'success' | 'error';
 
-// Icons and tints follow the prototype's App.statePill (assets/js/app.js, components.css).
+/** Icon and tint of each state, following the prototype's App.statePill (assets/js/app.js, components.css). */
 const kinds: Record<StatusKind, { icon: SvgIcon; tint: Tint; label: MessageKey }> = {
   verified: { icon: ShieldCheckIcon, tint: 'info', label: 'status.verified' },
   stale: { icon: ClockIcon, tint: 'warning', label: 'status.stale' },

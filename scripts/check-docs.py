@@ -12,8 +12,8 @@ Checks, over the Markdown files under --root (default: the current directory):
            a WARN; `--strict-dates` makes it a failure. NOT RUN outside a git repository.
 
 Exits 0 when every check passes, 1 on any failure, 2 on a usage error or when there is nothing to check (BLOCKED).
-Excluded directories: .git, node_modules, reports, coverage, dist, .claude/worktrees, docs/archive (history is kept as is,
-but its links are still checked: only privacy and ops ignore it).
+Directories never walked: .git, node_modules, reports, coverage, dist and .claude/worktrees. docs/archive is walked
+(its links are checked) but the privacy check skips it, because history is kept as written.
 """
 import argparse
 import datetime
@@ -32,6 +32,7 @@ PRIVATE = re.compile(r"(/home/[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|/tmp/clau
 
 
 def markdown_files(root):
+    """Sorted paths, relative to root, of the .md files outside the directories listed in the module docstring."""
     found = []
     for dirpath, dirnames, filenames in os.walk(root):
         rel = os.path.relpath(dirpath, root)
@@ -48,6 +49,7 @@ def read(root, path):
 
 
 def check_links(root, files):
+    """Errors for relative link targets that do not exist; code fences and inline code are ignored."""
     errors = []
     for path in files:
         text = INLINE.sub("", FENCE.sub("", read(root, path)))
@@ -65,6 +67,7 @@ def check_links(root, files):
 
 
 def check_privacy(root, files):
+    """Errors for lines naming a developer's home directory or an agent scratch path; docs/archive is skipped."""
     errors = []
     for path in files:
         if path.startswith("docs/archive/"):
@@ -76,6 +79,7 @@ def check_privacy(root, files):
 
 
 def check_ops(root):
+    """Errors when the operation count in COVERAGE_SCOPE.md differs from the operationId lines of the OpenAPI file."""
     spec = os.path.join(root, "api", "openapi.yaml")
     scope = os.path.join(root, "docs", "quality", "COVERAGE_SCOPE.md")
     if not os.path.exists(spec) and not os.path.exists(scope):
@@ -93,6 +97,7 @@ def check_ops(root):
 
 
 def check_adr(root):
+    """Errors for ADR files whose file name does not appear anywhere in the decisions index."""
     folder = os.path.join(root, "docs", "decisions")
     if not os.path.isdir(folder):
         return []
@@ -149,7 +154,7 @@ def check_ai_usage_dates(root):
         inside_generated = False
         for number, line in enumerate(read(root, path).splitlines(), 1):
             # The generated block of AI_USAGE.md repeats the record files, which are scanned on their own: skip it so a
-            # bad date warns once (review note on #120).
+            # bad date warns once, not twice.
             if path == "AI_USAGE.md":
                 if line.startswith("<!-- ai-usage:generated:start"):
                     inside_generated = True

@@ -4,6 +4,9 @@
 # Usage: scripts/migrate-new.sh <slug> [migrations-dir]      (default dir: db/migrations)
 #   slug  lower-case letters, digits and underscores, starting with a letter.
 # The header fields are placeholders (TODO) that the author must replace before review.
+# The number is the highest existing one plus one, zero-padded to five digits. The file is created with umask 022.
+# Exit codes: 0 created; 1 invalid slug, missing directory, a file in the directory that breaks the naming rule,
+# a migration with the same slug, or a target file that already exists.
 set -euo pipefail
 
 slug="${1-}"

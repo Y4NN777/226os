@@ -33,6 +33,7 @@ function WelcomeTile({
   );
 }
 
+/** First page after verification: choice tiles for a signed-in member, a sign-in prompt otherwise. */
 export function WelcomePage() {
   const { t } = useI18n();
   const session = useSession();

@@ -84,7 +84,7 @@ grep -qE '^\.PHONY:.*\bquality\b' <<<"$db" || rc=$?
 [ "$rc" -eq 0 ] && ok "targets are .PHONY" || ko "targets are .PHONY"
 
 # --- 3. Unimplemented targets fail closed ---------------------------------------------------
-# seed is implemented (SEED #75); its fail-closed refusals live in scripts/tests/seed_test.sh.
+# seed is implemented; its fail-closed refusals live in scripts/tests/seed_test.sh.
 # test-e2e is implemented (Playwright, needs E2E_BASE_URL): without it, it must still fail closed.
 run_make make test-e2e E2E_BASE_URL=
 if [ "$rc" -ne 0 ] && grep -q 'E2E_BASE_URL' <<<"$out" && grep -q 'NOT RUN' <<<"$out" && ! grep -q 'PASS' <<<"$out"; then

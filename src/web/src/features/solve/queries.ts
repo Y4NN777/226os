@@ -9,6 +9,7 @@ import { api, ApiError } from '../../api/http';
 import type { components } from '../../api/schema';
 import type { SolveSearch } from './routeSearch';
 
+/** Wire types of the questions API, re-exported from the generated schema so the feature never imports it directly. */
 export type Question = components['schemas']['Question'];
 export type Answer = components['schemas']['Answer'];
 export type QuestionCreate = components['schemas']['QuestionCreate'];
@@ -26,10 +27,16 @@ export const solveKeys = {
   interactions: ['questions', 'interactions'] as const,
 };
 
+/** Retries a query once, and only when the request never reached the server (`NETWORK`); API errors are final. */
 function retryOnce(failures: number, error: unknown): boolean {
   return failures < 1 && error instanceof ApiError && error.code === 'NETWORK';
 }
 
+/**
+ * Infinite, cursor-paged question list for the URL filters. Only the filters that are set are sent. The cache
+ * key holds the whole search, so each filter combination has its own pages. Public: it works signed out.
+ * Each page carries `total`, the count over all pages.
+ */
 export function useQuestionList(search: SolveSearch) {
   return useInfiniteQuery({
     queryKey: solveKeys.list(search),
@@ -76,6 +83,7 @@ export interface QuestionWithTag {
   etag: string | null;
 }
 
+/** Loads one question with its ETag. Public; a 404 surfaces as an `ApiError`. Replaced by `useUpdateQuestion`. */
 export function useQuestion(id: string) {
   return useQuery({
     queryKey: solveKeys.detail(id),
@@ -97,6 +105,7 @@ export function useQuestion(id: string) {
 /** Answers per page: the contract's maximum for listAnswers. */
 export const ANSWERS_PAGE = 50;
 
+/** Infinite, cursor-paged answers of a question, `ANSWERS_PAGE` at a time. Public, like the question itself. */
 export function useAnswers(id: string) {
   return useInfiniteQuery({
     queryKey: solveKeys.answers(id),
@@ -118,6 +127,10 @@ export function useAnswers(id: string) {
   });
 }
 
+/**
+ * Posts a question. The caller owns `key` (Idempotency-Key) and must reuse it when retrying the same submit, so a
+ * double click or a lost response cannot create two questions. Needs a session; caches nothing, the caller navigates.
+ */
 export function useCreateQuestion() {
   return useMutation({
     mutationFn: ({ body, key }: { body: QuestionCreate; key: string }) =>
@@ -127,6 +140,10 @@ export function useCreateQuestion() {
   });
 }
 
+/**
+ * Posts an answer, with the same Idempotency-Key contract as `useCreateQuestion`. On success, refetches the answers
+ * and the question (its answer count and solve state change).
+ */
 export function useCreateAnswer(questionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -167,6 +184,7 @@ export function useUpdateQuestion(questionId: string) {
   });
 }
 
+/** Refetches the question and its answers after a vote or an acceptance changed the counts, order or state. */
 function refresh(queryClient: QueryClient, questionId: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: solveKeys.detail(questionId) }),
@@ -174,6 +192,7 @@ function refresh(queryClient: QueryClient, questionId: string) {
   ]);
 }
 
+/** Casts or changes a vote (+1 or -1) on a question or an answer, then refreshes both. Needs a session. */
 export function useCastVote(questionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -183,6 +202,7 @@ export function useCastVote(questionId: string) {
   });
 }
 
+/** Removes the viewer's vote on a question or an answer, then refreshes both. Needs a session. */
 export function useRetractVote(questionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -192,6 +212,7 @@ export function useRetractVote(questionId: string) {
   });
 }
 
+/** Accepts an answer, or clears the acceptance when `answerId` is null; refreshes both afterwards. Question author only. */
 export function useAccept(questionId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -21,11 +21,6 @@ const dimensions = {
   card: { width: 400, height: 200 },
 } as const;
 
-/**
- * A project's thumbnail: the repository's GitHub preview, loaded lazily with no referrer, or the
- * monogram tile when there is no preview or it fails to load (offline, private repository, slow
- * network). Always decorative: the project name is written next to it.
- */
 type ThumbProps = {
   name: string;
   githubUrl: string;
@@ -35,6 +30,11 @@ type ThumbProps = {
   fallback?: boolean;
 };
 
+/**
+ * A project's thumbnail: the repository's GitHub preview, loaded lazily with no referrer, or the
+ * monogram tile when there is no preview or it fails to load (offline, private repository, slow
+ * network). Always decorative: the project name is written next to it.
+ */
 export function ProjectThumb(props: ThumbProps) {
   // A new repository URL is a new image: the failed state of the previous one must not stick.
   return <Thumb key={props.githubUrl} {...props} />;

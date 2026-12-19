@@ -4,6 +4,9 @@
 #   scripts/worktree.sh new <branch>    create .claude/worktrees/<branch with / as ->, branch cut from develop
 #   scripts/worktree.sh done <branch>   remove it and delete the branch, only if clean and merged into develop
 # Run from the main checkout. .claude/worktrees/ is git-ignored.
+# <branch> must be type/scope/slug (docs/GIT_WORKFLOW.md). `done` refuses on uncommitted changes or an unmerged branch
+# instead of forcing, because a forced removal would silently discard work.
+# Exit codes: 0 done; 2 refused (bad arguments or branch name, existing or missing worktree, dirty, not merged).
 set -euo pipefail
 
 cmd="${1-}"

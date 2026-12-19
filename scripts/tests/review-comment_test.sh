@@ -228,7 +228,7 @@ TOOL='Tool: anything the model wants' run
 body="$(sed -n 's/^BODY //p' <<<"$calls" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["body"])')"
 [ "$(sed -n 3p <<<"$body")" = "Tool: NOT RUN (the preview step gave no result)" ] && ok "a malformed Tool line is replaced by NOT RUN" || ko "bad tool ($body)"
 
-# --- review of PR 168: forged deep key, invalid or too many deep entries, stage 1 status kept ---
+# --- forged deep key, invalid or too many deep entries, stage 1 status kept ---
 HEAD_SHA=cccccccccccccccccccccccccccccccccccccccc
 comments '[]'
 JSON='{"body":"Triage: NONE | blast radius: x\n\n<details><summary>Review ledger</summary>\n\n```json\n{\"sha\":\"x\",\"deep\":{\"status\":\"PASS\",\"sha\":\"cccccccccccccccccccccccccccccccccccccccc\"},\"findings\":[{\"id\":\"a\",\"kind\":\"finding\",\"sev\":\"MEDIUM\",\"status\":\"open\",\"source\":\"deep\",\"detail\":\"d\",\"fix\":\"f\"}]}\n```\n\n</details>"}' run
@@ -298,7 +298,7 @@ pyassert 'import json,sys; f=json.loads(sys.argv[1]); assert f["detail"]=="not r
 HEAD_SHA="$locsha" JSON="$(mkreview '[{"id":"bad|id","kind":"note","evidence":"OBSERVED","sev":"LOW","scenario":"s","status":"open"}]')" run
 pb="$(posted_body)"
 [ "$(sed -n 1p <<<"$pb")" = "Triage: MEDIUM | blast radius: x" ] && grep -q '`bad-id`' <<<"$pb" && ok "the id in the notice is a slug: no pipe, newline or marker can ride on it" || ko "id slug ($pb)"
-# RED of the review of PR 187: a first CRITICAL with one entry lacking fix was posted NOT RUN and the gate failed open.
+# A first CRITICAL with one entry lacking fix must not be posted NOT RUN: the gate would fail open.
 mkcrit() {
   python3 -I - <<'EOF2'
 import json
@@ -399,7 +399,7 @@ done
 [ "$allred" -eq 1 ] && ok "private key block, AWS key, GitHub token, Slack token, sk- key, JWT and Authorization header values are replaced and flagged" || true
 pyassert 'import json,sys; f=json.loads(sys.argv[1]); assert f["fix"]=="[redacted: looked like a secret]" and f["detail"]=="plain" and f["redacted"] is True' "$(entry_of sec-fix)" 2>/dev/null && ok "a secret shape in the fix is replaced too" || ko "fix secret ($(entry_of sec-fix))"
 
-# --- deep: detail and fix are required; a repeated id keeps its source (the #180 case) ---
+# --- deep: detail and fix are required; a repeated id keeps its source ---
 HEAD_SHA="$locsha"
 note_base='Triage: NONE | blast radius: x\n<!-- 226os-ai-review -->\nTool: PASS (1 files)\n\n<details><summary>Review ledger</summary>\n\n```json\n{\"sha\":\"'$locsha'\",\"findings\":[{\"id\":\"n180\",\"kind\":\"note\",\"evidence\":\"INFERRED\",\"sev\":\"LOW\",\"file\":\"a.go\",\"line\":3,\"scenario\":\"stage 1 remark\",\"status\":\"open\",\"detail\":\"stage 1 detail\",\"fix\":\"none: accept\",\"source\":\"review\",\"first_sha\":\"'$old_sha'\",\"location\":\"verified\"},{\"id\":\"h1\",\"kind\":\"finding\",\"evidence\":\"OBSERVED\",\"sev\":\"HIGH\",\"file\":\"a.go\",\"line\":4,\"scenario\":\"hh\",\"status\":\"open\",\"detail\":\"stage 1 high\",\"fix\":\"fix h1\",\"source\":\"review\",\"first_sha\":\"'$old_sha'\",\"location\":\"verified\"}]}\n```\n\n</details>'
 DEEP180='{"level":"MEDIUM","blast_radius":"x","summary":"s","findings":[{"id":"n180","kind":"finding","evidence":"OBSERVED","sev":"MEDIUM","file":"a.go","line":7,"scenario":"deep scenario","status":"open","detail":"deep detail","fix":"deep fix"},{"id":"h1","kind":"note","evidence":"INFERRED","sev":"LOW","file":"a.go","line":4,"scenario":"s","status":"open","detail":"deep says less","fix":"none"}]}'
@@ -415,7 +415,7 @@ LOCATION_REPO="$repo" DJSON="$DEEP180" deep
 comments "[{\"id\":2,\"node_id\":\"N2\",\"user\":{\"login\":\"$BOT\"},\"body\":\"$note_base\",\"created_at\":\"2026-11-14T09:00:00Z\"}]"
 DJSON='{"level":"NONE","blast_radius":"x","summary":"s","findings":[{"id":"nofix","kind":"note","evidence":"INFERRED","sev":"LOW","file":"a.go","line":1,"scenario":"s","status":"open","detail":"only a detail"}]}' deep
 [ "$(posted | sed -n 4p)" = "Deep: PASS (0 findings, 1 note)" ] && posted | grep -q 'Detail or fix not recorded by the review (the verdict is unchanged): `nofix`\.' && pyassert 'import json,sys; f=json.loads(sys.argv[1]); assert f["fix"]=="not recorded by the review" and f["detail"]=="only a detail"' "$(posted_entry nofix)" 2>/dev/null && ok "a deep entry without fix is filled and named, the Deep line is not NOT RUN" || ko "deep missing ($(posted | sed -n 1,6p))"
-# Review of 8f28cca: the level is worked out again from the FINAL merged ledger (down as well as up).
+# The level is worked out again from the FINAL merged ledger (down as well as up).
 carried_base() { # LEVEL STATUS: a stage 1 comment carrying one deep HIGH entry
   python3 -I -c '
 import json, sys
@@ -435,7 +435,7 @@ stage1_then_deep() { # PENDING DJSON
   comments "$(stage1_posted_as_comment)"
   HEAD_SHA="$locsha" DJSON="$2" deep
 }
-# Replacement design (review of bb0abb0): deep never lowers; stage 1 leaves carried deep entries out while the deep stage runs.
+# Deep never lowers; stage 1 leaves carried deep entries out while the deep stage runs.
 FIXED_DH='{"level":"NONE","blast_radius":"x","summary":"s","findings":[{"id":"dh","kind":"finding","evidence":"OBSERVED","sev":"HIGH","file":"a.go","line":3,"scenario":"s","status":"fixed","detail":"d","fix":"f"}]}'
 stage1_then_deep "" "$FIXED_DH"
 [ "$s1_line" = "Triage: HIGH | blast radius: x" ] && ok "no deep stage in this run: a carried open deep HIGH keeps stage 1 at HIGH" || ko "deep not pending ($s1_line)"
@@ -460,7 +460,7 @@ HEAD_SHA="$locsha" JSON="$(mkreview '[]' | sed 's/Triage: MEDIUM/Triage: NONE/')
 as_previous
 HEAD_SHA="$locsha" JSON="$(mkreview '[]' | sed 's/Triage: MEDIUM/Triage: NONE/')" run; m2="$(carried_n)"
 [ "$m1" = "1" ] && [ "$m2" = "2" ] && ok "carried counter, no deep stage: 1 after one run, 2 after two (stage 1 counts it)" || ko "carried no deep ($m1, $m2)"
-# Review of 21a8a5e: the level goes DOWN only when a review explicitly marks an entry fixed.
+# The level goes DOWN only when a review explicitly marks an entry fixed.
 mkbase() { # LEVEL FINDINGS_JSON: a stage 1 comment
   python3 -I -c '
 import json, sys
@@ -503,7 +503,7 @@ HEAD_SHA="$locsha" JSON="$(mkreview '[]' | sed 's/Triage: MEDIUM/Triage: NONE/')
 posted_body | grep -q 'Carried forward without a new decision.*`dh`' && ok "carry_forward: an OPEN (upper case) entry is carried and named as undecided" || ko "carry case ($(posted_body | sed -n 1,8p))"
 comments "[{\"id\":2,\"node_id\":\"N2\",\"user\":{\"login\":\"$BOT\"},\"body\":\"$note_base\",\"created_at\":\"2026-11-14T09:00:00Z\"}]"
 
-# Review of PR 187 (deep-critical-kept-without-evidence): the level is derived from the kept entries, never the declared one.
+# The level is derived from the kept entries, never the declared one.
 DJSON='{"level":"CRITICAL","blast_radius":"x","summary":"s","findings":[{"id":"inf","kind":"finding","evidence":"INFERRED","sev":"CRITICAL","file":"a.go","line":1,"scenario":"s","status":"open","detail":"d","fix":"f"},{"id":"bad","kind":"finding","sev":"CRITICAL"}]}' deep
 [ "$(posted | sed -n 1p)" = "Triage: HIGH | blast radius: x" ] && ! posted | sed -n 1p | grep -q CRITICAL && posted | grep -q 'it claimed CRITICAL: a human must read the deep review' && ok "deep: a declared CRITICAL whose only CRITICAL entry is INFERRED (lowered to HIGH) plus a dropped entry is HIGH, and the dropped claim is named" || ko "deep critical no evidence ($(posted | sed -n 1,6p))"
 DJSON='{"level":"NONE","blast_radius":"x","summary":"s","findings":[{"id":"real","kind":"finding","class":"static","rule":"gosec:G104","evidence":"OBSERVED","sev":"HIGH","file":"a.go","line":1,"scenario":"s","status":"open","detail":"d","fix":"f"}]}' deep
@@ -541,8 +541,8 @@ EOF
 grep -q 'LOCATION_REPO' "$root/.github/workflows/code-review.yml" && ok "code-review.yml sets LOCATION_REPO for the location check" || ko "LOCATION_REPO not set in code-review.yml"
 
 
-# --- location: the file and line exist, but is it what the text talks about? (the #172 case) ---
-# #172 cited .github/workflows/code-review.yml:423 for `deep_main`, which lives in scripts/review-comment.py.
+# --- location: the file and line exist, but is it what the text talks about? ---
+# Example: a finding cited .github/workflows/code-review.yml:423 for `deep_main`, which lives in scripts/review-comment.py.
 mm="$tmp/mmrepo"
 mkdir -p "$mm/.github/workflows" "$mm/scripts"
 python3 -I - "$mm" <<'PY'
@@ -568,7 +568,7 @@ HEAD_SHA="$mmsha" LOCATION_REPO="$mm" JSON="$(mkreview "[$(mkt n172 .github/work
 [ "$(loc nowhere)" = unverified ] && ok "an identifier found nowhere is unverified" || ko "nowhere ($(loc nowhere))"
 [ "$(loc farwindow)" = mismatch ] && ok "an identifier 368 lines from the cited line is outside the window: mismatch" || ko "window ($(loc farwindow))"
 
-# --- review notes of #172 (PR168) ---
+# --- carry-forward and dead-code regressions ---
 # unreachable-code-after-return: main() ends with its return (no dead loop after it that refers to a name that does not exist).
 python3 -I - "$tool" <<'EOF2' && ok "main() has no statement after its last return (the old minimize loop is gone)" || ko "dead code after return in main()"
 import ast, sys
@@ -589,7 +589,7 @@ HEAD_SHA="$locsha" LOCATION_REPO="$repo" JSON="$(mkreview "[$E_GOOD]")" run
 pyassert 'import json,sys; f=json.loads(sys.argv[1]); assert f["status"]=="open" and f["carried"]==2' "$(entry_of gone-quiet)" 2>/dev/null && grep -q 'Carried forward without a new decision.*gone-quiet' <<<"$(posted_body)" && ok "an open entry the model omits is carried with a count and named in the comment (fix, answer or accept it)" || ko "carried ($(entry_of gone-quiet) $(posted_body | head -12))"
 pyassert 'import json,sys; assert "carried" not in json.loads(sys.argv[1])' "$(entry_of g1)" 2>/dev/null && ok "an entry the model lists itself carries no count (the model cannot write it)" || ko "carried on listed"
 
-# --- #212 L2: repin. A base merged into the branch with no own change moves the ledger and deep sha to the head ---
+# --- repin. A base merged into the branch with no own change moves the ledger and deep sha to the head ---
 rp="$tmp/repin-repo"
 git init -q "$rp"
 git_rp() { git -C "$rp" -c user.name=t -c user.email=t@example.com "$@"; }
@@ -634,7 +634,7 @@ done
 repin_comments "$reviewed" "Triage: NOT RUN | the review returned no text"; repin_run "$merged"
 ! grep -q 'POST' <<<"$calls" && ok "L2: a NOT RUN review comment is never repinned (nothing was reviewed)" || ko "repin not run ($calls)"
 
-# --- #212 group 3: the comment never loses a review or a CRITICAL, nor leaks a secret ---
+# --- the comment never loses a review or a CRITICAL, nor leaks a secret ---
 # rawreview FIRSTLINE FINDINGS_JSON [FREE_TEXT]: a model review whose first line is whatever the caller writes.
 rawreview() {
   python3 -I - "$1" "$2" "${3:-}" <<'PY4'
@@ -654,19 +654,19 @@ HEAD_SHA="$head_sha" JSON="$(rawreview 'Review summary for this pull request' "[
 HEAD_SHA="$head_sha" JSON="$(rawreview 'Review summary for this pull request' "[$E_NOTE]")" run
 [ "$(posted_body | sed -n 1p | cut -c1-15)" = "Triage: NOT RUN" ] && ok "M12: no verdict line and nothing blocking in the ledger stays NOT RUN" || ko "M12 not run ($(posted_body | head -3))"
 
-# M10: only a line that IS the marker is dropped, never a line that merely mentions it.
+# Only a line that IS the marker is dropped, never a line that merely mentions it.
 HEAD_SHA="$head_sha" JSON="$(rawreview 'Triage: NONE | blast radius: x' "[]" "see <!-- 226os-ai-review --> in the docs
 <!-- 226os-ai-review -->
 Tool: nothing here")" run
 b="$(posted_body)"
 grep -q 'in the docs' <<<"$b" && [ "$(grep -c '^<!-- 226os-ai-review -->$' <<<"$b")" -eq 1 ] && ok "M10: a line that only mentions the marker text is kept; a line that IS the marker is dropped (one marker left)" || ko "M10 ($b)"
 
-# L6: a head that is not 40 hex is NOT RUN, and the model's ledger is never posted.
+# A head that is not 40 hex is NOT RUN, and the model's ledger is never posted.
 HEAD_SHA="not-a-sha" JSON="$(rawreview 'Triage: NONE | blast radius: x' "[{\"id\":\"zz9\",\"status\":\"open\",\"detail\":\"d\",\"fix\":\"f\"}]")" run
 b="$(posted_body)"
 [ "$(sed -n 1p <<<"$b" | cut -c1-15)" = "Triage: NOT RUN" ] && ! grep -q 'zz9' <<<"$b" && ok "L6: an invalid PR_HEAD_SHA gives NOT RUN and never posts the model's ledger" || ko "L6 ($b)"
 
-# M11: the comment stays under GitHub's 65536 characters; the header and the ledger stay whole.
+# The comment stays under GitHub's 65536 characters; the header and the ledger stay whole.
 big="$(python3 -I -c 'print("filler line of free text. " * 4000)')"
 HEAD_SHA="$head_sha" JSON="$(rawreview 'Triage: CRITICAL | blast radius: x' "[$E_CRIT]" "$big")" run
 b="$(posted_body)"
@@ -676,7 +676,7 @@ HEAD_SHA="$head_sha" JSON="$(rawreview 'Triage: MEDIUM | blast radius: x' "$many
 b="$(posted_body)"
 python3 -I -c 'import json,re,sys; b=sys.stdin.read(); assert len(b) < 65000, len(b); d=json.loads(re.search(r"```json\s*(\{.*?\})\s*```", b, re.S).group(1)); assert len(d["findings"])==60' <<<"$b" && ok "M11: a ledger too big alone loses its long fields, never an entry" || ko "M11 ledger (${#b})"
 
-# L5: a secret shape in the free text is redacted per line (the rest of the text stays).
+# A secret shape in the free text is redacted per line (the rest of the text stays).
 tok="ghp_$(printf 'a1B2%.0s' {1..10})"
 HEAD_SHA="$head_sha" JSON="$(rawreview 'Triage: NONE | blast radius: x' "[]" "keep this line
 the token is $tok in the diff
@@ -684,7 +684,7 @@ and keep this one")" run
 b="$(posted_body)"
 ! grep -q "$tok" <<<"$b" && grep -q 'keep this line' <<<"$b" && grep -q 'and keep this one' <<<"$b" && grep -q 'redacted: looked like a secret' <<<"$b" && ok "L5: a free text line that looks like a secret is redacted, its neighbours stay" || ko "L5 ($b)"
 
-# L5 (deep): the deep summary is redacted per line too.
+# The deep summary is redacted per line too.
 HEAD_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 comments "[{\"id\":2,\"node_id\":\"N2\",\"user\":{\"login\":\"$BOT\"},\"body\":\"$base_review\",\"updated_at\":\"2026-11-14T09:00:00Z\"}]"
 # (the fake token is assembled at run time so no literal in the repository looks like a secret)
@@ -693,7 +693,7 @@ DJSON="{\"level\":\"NONE\",\"blast_radius\":\"x\",\"summary\":\"fine line\\nkey 
 b="$(posted)"
 ! grep -q 'ghp_a1B2' <<<"$b" && grep -q 'fine line' <<<"$b" && grep -q 'last line' <<<"$b" && ok "L5: a deep summary line that looks like a secret is redacted, the others stay" || ko "L5 deep ($b rc=$rc out=$out)"
 
-# Skeptic follow-up: a merge commit that changes something ITSELF (a conflict resolution, an added file, an added P0 path) is
+# A merge commit that changes something ITSELF (a conflict resolution, an added file, an added P0 path) is
 # an own change: no repin. Real git repositories; removing `--cc` from own_change makes these pass the repin, so they fail.
 for kind in edit add p0; do
   mr="$tmp/repin-$kind"
@@ -723,7 +723,7 @@ for kind in edit add p0; do
   [ "$rc" -eq 0 ] && ! grep -q 'POST' <<<"$calls" && grep -q 'repin: not repinned' <<<"$out" && ok "L2: a merge commit that itself changes ($kind) is an own change: no repin" || ko "repin merge $kind (rc=$rc out=$out calls=$calls)"
 done
 
-# Skeptic follow-up: a secret on the verdict line, and a whole PEM block, are redacted.
+# A secret on the verdict line, and a whole PEM block, are redacted.
 comments '[]'
 pem_b="-----BEGIN ""RSA PRIVATE KEY-----"
 pem_e="-----END ""RSA PRIVATE KEY-----"
@@ -738,7 +738,7 @@ b="$(posted_body)"
 ! grep -q 'secretkeymaterial' <<<"$b" && ! grep -q 'END RSA PRIVATE KEY' <<<"$b" && grep -q '^before$' <<<"$b" && grep -q '^after$' <<<"$b" && ok "L5: a whole PEM block (BEGIN to END) is redacted, the text around it stays" || ko "L5 PEM ($b)"
 
 
-# --- ADR-0015 phase 1, unit 1: the class of an entry (D1: the model proposes, the script validates, downgrade only) ---
+# --- ADR-0015 phase 1: the class of an entry (D1: the model proposes, the script validates, downgrade only) ---
 # A repository with a file under src/ (an executable claim needs OBSERVED and a verified line in src/ or db/queries/).
 crepo="$tmp/classrepo"
 mkdir -p "$crepo/src/api" "$crepo/db/queries" "$crepo/scripts"
@@ -847,7 +847,7 @@ for cmd in delegate-review deep-review; do
   grep -q '"class"' "$f" && grep -q 'executable' "$f" && grep -q 'static' "$f" && grep -q 'prose' "$f" && grep -q '"rule"' "$f" && ok "$cmd.md asks for the class and the rule of each entry" || ko "$cmd.md class"
 done
 
-# --- ADR-0015 phase 1, unit 2: a prose finding never blocks (point 7); CRITICAL is never downgraded by class ---
+# --- ADR-0015 phase 1: a prose finding never blocks (point 7); CRITICAL is never downgraded by class ---
 if python3 -I - "$tool" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
@@ -858,11 +858,11 @@ def f(c, sev="MEDIUM", ev="OBSERVED", line=3, status="open", **k):
     e.update(k)
     return e
 assert not m.blocking(f("prose")), "prose MEDIUM"
-# Owner answer (a): an entry with no class field was written before phase 1: its findings keep blocking until a new
+# An entry with no class field was written before phase 1: its findings keep blocking until a new
 # review of the pull request writes a class (no fail-open on merge).
 assert m.blocking(f(None)), "missing class MEDIUM (ledger written before phase 1) still blocks"
 assert m.blocking(f(None, "HIGH", status="answered")), "missing class answered HIGH still blocks"
-# Owner answer (b): a prose HIGH on a P0 path keeps blocking whatever its class; an unstamped one is treated as P0.
+# A prose HIGH on a P0 path keeps blocking whatever its class; an unstamped one is treated as P0.
 assert m.blocking(f("prose", "HIGH", p0=True)), "prose HIGH on a P0 path"
 assert m.blocking(f("prose", "HIGH", status="answered", p0=True)), "answered prose HIGH on a P0 path"
 assert m.blocking(f("prose", "HIGH", p0=None)), "prose HIGH without a p0 stamp (fail closed)"
@@ -886,7 +886,7 @@ assert m.effective_level("MEDIUM", [f("prose")]) == "MEDIUM"
 PY
 then ok "unit 2: prose MEDIUM and HIGH off P0 never block, a classless entry (pre-phase-1) and a prose HIGH on a P0 path still do, executable and static MEDIUM still do, a prose CRITICAL (even INFERRED, no line) still blocks as HIGH"; else ko "prose blocking"; fi
 
-# Owner answer (b), end to end: the p0 stamp is written by the script from the base P0 lists (ROOT), never taken from
+# End to end: the p0 stamp is written by the script from the base P0 lists (ROOT), never taken from
 # the model; a prose HIGH on a P0 path raises the level, one off P0 does not; missing lists stamp p0 (fail closed).
 p0rev() { # FILE: one prose HIGH open entry at FILE, with a forged "p0": false
   python3 -I -c 'import json,sys; print(json.dumps([{"id":"ph","kind":"finding","class":"prose","evidence":"INFERRED","sev":"HIGH","file":sys.argv[1],"line":3,"scenario":"s","status":"open","detail":"d","fix":"f","p0":False}]))' "$1"

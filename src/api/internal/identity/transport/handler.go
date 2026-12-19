@@ -1,4 +1,4 @@
-// Package transport is the HTTP edge of the S1 identity operations: it decodes
+// Package transport is the HTTP edge of the identity operations: it decodes
 // contract bodies, sets the profile-correct cookies and maps service results
 // to responses (ADR-0003, ADR-0004). Policy lives in the service; this package
 // only encodes.
@@ -47,7 +47,8 @@ type Service interface {
 	ListProfiles(ctx context.Context, req service.DirectoryRequest) (service.DirectoryPage, error)
 }
 
-// Handler serves the eight auth operations of S1.
+// Handler serves the authentication operations (sign-up, sign-in, sign-out,
+// session, CSRF, e-mail verification, password reset).
 type Handler struct {
 	svc    Service
 	secure bool // deployed profiles: __Host- cookie names + Secure flag
@@ -101,6 +102,9 @@ func (h *Handler) preSessionSecret(r *http.Request) string {
 	return c.Value
 }
 
+// setCookie writes a host-only cookie (no Domain attribute) that scripts
+// cannot read (HttpOnly) and that is withheld from cross-site subrequests
+// (SameSite=Lax). Secure follows the deployment profile.
 func (h *Handler) setCookie(w http.ResponseWriter, name, value string, maxAge int, expires time.Time) {
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows the deployment profile; only local-dev http omits it, and __Host- names require it
 		Name: name, Value: value, Path: "/", MaxAge: maxAge, Expires: expires,
@@ -108,6 +112,8 @@ func (h *Handler) setCookie(w http.ResponseWriter, name, value string, maxAge in
 	})
 }
 
+// clearSessionCookie expires the session cookie with the same attributes it
+// was set with, so the browser matches and removes it.
 func (h *Handler) clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows the deployment profile; only local-dev http omits it, and __Host- names require it
 		Name: h.sessionCookie(), Value: "", Path: "/", MaxAge: -1,

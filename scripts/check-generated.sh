@@ -10,7 +10,7 @@
 #
 # Generators (both pinned): oapi-codegen through `go tool` (go.mod `tool` line) and
 # openapi-typescript through `pnpm exec` (pnpm-lock.yaml). No npx, no floating
-# versions. Exit 0 = in sync, 1 = drift or generator failure.
+# versions. Exit 0 = in sync, 1 = drift or generator failure, 2 = unknown mode.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

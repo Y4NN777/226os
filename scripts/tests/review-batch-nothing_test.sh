@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests for `scripts/review-autofix.py nothing` with a stateful fake `gh`: when the batch fixer made no commit (outcome
-# "nothing", batch run 43633446506 on #226), the trusted publish job applies its per-item verdicts with the same rules as
+# "nothing"), the trusted publish job applies its per-item verdicts with the same rules as
 # `findings.py settle`: FIXED ELSEWHERE closes or ticks a source only when the named pull request is merged (and touched the
 # cited file, after the source was created, and is not the source's own pull request); NOT A DEFECT and DECIDED only
-# comment (owner rule H5); FIXED without a commit is OWNER; OWNER comments and stays open (a retired AFTER FREEZE from the fixer counts as OWNER). ONE comment on
+# comment; FIXED without a commit is OWNER; OWNER comments and stays open (a retired AFTER FREEZE from the fixer counts as OWNER). ONE comment on
 # the batch issue holds the verdict table; every item with a verdict is ticked and the batch closes (marker
 # batch-handled), so the next batch run moves on. Only the batch issue's own items are applied; model text is neutralised.
 # Usage: scripts/tests/review-batch-nothing_test.sh
@@ -100,7 +100,7 @@ json.dump({"number": 150, "merged_at": "2026-11-13T12:00:00Z"}, open(os.path.joi
 json.dump([{"filename": "src/f12.go"}], open(os.path.join(st, "files150.json"), "w"))
 json.dump({"number": 151, "merged_at": None}, open(os.path.join(st, "pr151.json"), "w"))
 json.dump([{"filename": "src/f13.go"}], open(os.path.join(st, "files151.json"), "w"))
-# The #226 mix: FIXED ELSEWHERE (merged and not merged), NOT A DEFECT, DECIDED, FIXED without a commit, AFTER FREEZE;
+# A realistic mix: FIXED ELSEWHERE (merged and not merged), NOT A DEFECT, DECIDED, FIXED without a commit, AFTER FREEZE;
 # #16 has no verdict; #7 is not an item of the batch.
 result = {"outcome": "nothing", "reason": "no item needed a code change", "results": [
     {"item": "#12", "verdict": "FIXED ELSEWHERE", "reason": "fixed by #150"},
@@ -201,7 +201,7 @@ setup
 FAKE_GH_FAIL=1 run
 [ "$rc" -ne 0 ] && grep -q 'FAILED' <<<"$out" && ok "a GitHub error fails closed (FAILED, rc=$rc)" || ko "gh failure (rc=$rc $out)"
 
-# GitHub error detail and one retry (batch run 43673158317 printed only "gh failed"). Writes retry once on a 5xx, a
+# GitHub error detail and one retry (the message must say more than "gh failed"). Writes retry once on a 5xx, a
 # secondary rate limit or a network error, never on a 4xx; a GET retries once too; the message names the call.
 attempts() { cat "$tmp/st/attempts" 2>/dev/null || echo 0; }
 setup; rm -f "$tmp/st/attempts"

@@ -2,6 +2,7 @@ import type { components } from '../../api/schema';
 import { memberAccount, memberSession, mockApi } from '../../test/api';
 import { jsonResponse } from '../../test/render';
 
+/* Test fixtures for the solve screens: contract-shaped synthetic data and helpers that mock the API. */
 export type Question = components['schemas']['Question'];
 export type Answer = components['schemas']['Answer'];
 
@@ -61,6 +62,7 @@ export function withEtag(body: unknown, etag: string, status = 200) {
   });
 }
 
+/** Mocks the API for a signed-in member (session route) plus the given extra routes. */
 export function member(routes = {}) {
   return mockApi({ 'GET /auth/session': () => jsonResponse(memberSession), ...routes });
 }

@@ -27,7 +27,7 @@ var aiPingPrompts = map[string]string{
 	"fr": "En une courte phrase, que signifie le code d'état HTTP 404 ?",
 }
 
-// AICheck runs one of the provider checks owned by the S9 slice: models (V1), ping (V4) and
+// AICheck runs one of the AI provider checks: models (V1), ping (V4) and
 // limits (V2). It reads the AI_* variables only, through config.LoadAI. It returns 0 on success,
 // 2 for a usage or configuration problem, 1 when the provider cannot be reached or refuses. Output
 // never contains the API key: provider errors are classified and carry a status and a fixed phrase.

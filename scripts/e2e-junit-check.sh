@@ -6,6 +6,8 @@
 # Fails closed on an empty value (an empty string would match every file).
 #
 # Usage: E2E_USER=... E2E_PASSWORD=... scripts/e2e-junit-check.sh <junit.xml>
+# Exit codes: 0 clean or no report; 1 a value found or the check itself failed (the report is deleted in both
+# cases); 2 an account variable is empty; 64 usage.
 set -euo pipefail
 
 [ $# -eq 1 ] || { printf 'usage: %s <junit.xml>\n' "$0" >&2; exit 64; }

@@ -11,6 +11,7 @@
 # (2) History = `gitleaks git` over HEAD. CI must fetch full history (fetch-depth: 0); a shallow
 #     clone is refused because it would silently scan less than the branch.
 # Network: none (the scanner container has --network none).
+# Env: GITLEAKS_IMAGE (overrides the pinned image). Exit codes: 0 no leak; 1 a leak, a shallow clone or a scanner failure.
 set -euo pipefail
 
 GITLEAKS_IMAGE="${GITLEAKS_IMAGE:-zricethezav/gitleaks@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9}" # zricethezav/gitleaks:v8.30.0

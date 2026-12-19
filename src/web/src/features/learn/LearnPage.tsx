@@ -48,7 +48,7 @@ import { topicCodes, topicKey, type TopicCode } from './topics';
 
 type QuestionState = components['schemas']['QuestionState'];
 
-// The solve pass replaced its solve.state.* words with the state pills and status words.
+/** The state labels reuse the solve pills and the shared status words, so Learn keeps no state wording of its own. */
 const stateKey = {
   open: 'solve.pill.open',
   answered: 'status.answered',

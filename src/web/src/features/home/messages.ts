@@ -1,5 +1,6 @@
 // home catalogue, merged by src/i18n/messages.ts. Keys start with 'feed.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
+/** French messages: the source catalogue, whose keys define `MessageKey`. */
 export const fr = {
   'feed.hello': 'Bonjour {name}. Sur quoi bloquez-vous\u00A0?',
   'feed.composer.label': 'Question, erreur ou code',
@@ -44,6 +45,7 @@ export const fr = {
   'feed.verification.disputed': 'Contesté',
 } as const;
 
+/** English messages; the type forces the same keys as `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'feed.hello': 'Hello {name}. What are you stuck on?',
   'feed.composer.label': 'Question, error or code',

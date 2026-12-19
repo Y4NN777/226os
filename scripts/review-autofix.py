@@ -2,6 +2,9 @@
 """Review auto-fix decisions (stdlib only): when the CI fixer (.claude/commands/review-fix.md) may run, on what, and
 whether its commits may be pushed. The workflows only call this script; the model never decides any of it.
 
+Usage: review-autofix.py pr | record | batch | context | prepare | apply | check | body | nothing | repro-lock |
+       repro-run | static-after | run CMD ARGS...   (every subcommand reads its inputs from the environment)
+
   pr     stage 3 (.github/workflows/review-autofix.yml, after the "Code review" workflow). Runs the fixer when the
          ledger of the review comment has an OPEN finding (kind `finding`, not a note) of any severity but CRITICAL (a LOW one too: auto-merge refuses any open finding), for the
          pull request head the review looked at. Refused: a fork, a base other than develop, a head branch main or
@@ -14,11 +17,21 @@ whether its commits may be pushed. The workflows only call this script; the mode
          BEFORE any attempt, with the reason, and the others are still fixed. At most 7 fix runs in TOTAL (MAX_PR_RUNS: completed, pending and aborted) per
          pull request (distinct run ids). DECISION TABLE: (1) ROUTING is per finding, `fixer` or `owner` with a reason code (critical,
          no-file, outside-repository, outside-allowlist, exhausted, guard-refused, fixer-owner), kept in the state:
-         an owner finding is never fixed again, the fixer findings keep being fixed with their own caps. Only lasting reasons are kept as routes: aborted runs are PER HEAD (2 skip the finding on that head, a new head tries again). `record` routes to the owner only the findings the guard's refusal concerns (the refused paths, matched to the file of each finding) or the ids the fixer answered OWNER for; the other findings of the run consumed an attempt and are retried; a refusal that names no finding's file sends the whole run to the owner, and says so. (2) `needs-owner` is
+         an owner finding is never fixed again, the fixer findings keep being fixed with their own caps. Only lasting
+         reasons are kept as routes: aborted runs are PER HEAD (2 skip the finding on that head, a new head tries
+         again). `record` routes to the owner only the findings the guard's refusal concerns (the refused paths,
+         matched to the file of each finding) or the ids the fixer answered OWNER for; the other findings of the run
+         consumed an attempt and are retried; a refusal that names no finding's file sends the whole run to the
+         owner, and says so. (2) `needs-owner` is
          INFORMATIONAL: set as soon as one open finding is routed to the owner, it blocks nothing (an old one is no stop).
          `autofix-stopped` BLOCKS the whole pull request and is set only by the PR-level fail-closed causes: the cap of 7 runs in
          total (MAX_PR_RUNS), a record that could not write, pending entries of two runs that died, a state too large; decide refuses
-         while it is there (verdict stop) and only a human removes it, which is a real RESET: the dead pending entries are cleared and the run cap restarts for 7 more runs (the state keeps `stopped` and `reset_at`; the status comment says so). The stop marker is saved only with the label on the pull request; a label already there is never written again. A state too large is saved COMPACTED (owner routes, the marker, the attempts the caps need), with the label only, so its removal is a reset too; too large even compacted, the stored state is written back unchanged and its Fixer line (and the run) says what the owner does. (3) decide: stopped -> STOP;
+         while it is there (verdict stop) and only a human removes it, which is a real RESET: the dead pending entries are
+         cleared and the run cap restarts for 7 more runs (the state keeps `stopped` and `reset_at`; the status
+         comment says so). The stop marker is saved only with the label on the pull request; a label already there is
+         never written again. A state too large is saved COMPACTED (owner routes, the marker, the attempts the caps
+         need), with the label only, so its removal is a reset too; too large even compacted, the stored state is
+         written back unchanged and its Fixer line (and the run) says what the owner does. (3) decide: stopped -> STOP;
          else the fixable findings (route fixer, not already attempted on this head) are fixed; none -> owner verdict when every
          finding is routed to the owner, NO-OP otherwise. (4) The status comment shows route and reason per finding and a
          line `Fixer: ACTIVE | STOPPED (cause)`. Before the fixer runs it
@@ -64,7 +77,15 @@ whether its commits may be pushed. The workflows only call this script; the mode
          ADD test files. Added lines (a new file included, markdown excepted) get a LEXICAL scan, best effort only (it cannot
          prove a new test is strong): skip, skipIf, only, fixme, todo, fails, xit, any `.Skip(`, `//go:build ignore`,
          nolint, eslint-disable, @ts-ignore, @ts-expect-error, a coverage exclusion, and in a test file a timeout option.
-         Also refused in a test file: TestMain, init(), os.Exit(, process.exit(, a mock of vitest or expect; in any Go file: an added //go:build or // +build line; skips are also looked for in the added text with white space removed (it, newline, .skip). Test infrastructure and configs (playwright.config, vitest.setup, vitest.workspace, jest.config, .mocharc, go.work, .golangci*) are owner paths. Test directories are locked by a known name (tests, testdata, testutil, pgtest, aistest, smtptest, ...) or, under src/api/internal, by a FACT of the base commit read from git objects: a directory (and its subdirectories) holding a non-test Go file that imports "testing"; never by a name merely ending in test. A Go file that imports "testing" in the commit to push also gets the test-file scans. A .gitattributes change is refused (it can hide a diff).
+         Also refused in a test file: TestMain, init(), os.Exit(, process.exit(, a mock of vitest or expect; in any Go
+         file: an added //go:build or // +build line; skips are also looked for in the added text with white space
+         removed (it, newline, .skip). Test infrastructure and configs (playwright.config, vitest.setup,
+         vitest.workspace, jest.config, .mocharc, go.work, .golangci*) are owner paths. Test directories are locked by
+         a known name (tests, testdata, testutil, pgtest, aistest, smtptest, ...) or, under src/api/internal, by a
+         FACT of the base commit read from git objects: a directory (and its subdirectories) holding a non-test Go
+         file that imports "testing"; never by a name merely ending in test. A Go file that imports "testing" in the
+         commit to push also gets the test-file scans. A .gitattributes change is refused (it can hide a diff). The
+         reproducers of the run (REPRO_LOCKS) must keep their sha256 (see repro-lock).
          Exit 1 with the reason; the workflow then labels needs-owner.
   run    `run CMD ARGS...`, installed as `fixer-run` for the model: git status|diff|log|show with an allowlist of
          options, go test with an allowlist of flags (-run, -count, -race, -tags, -v, -timeout) and ./ package paths,
@@ -94,15 +115,36 @@ whether its commits may be pushed. The workflows only call this script; the mode
          batch-handled, so `findings.py batch` starts a new batch without them (until they change). Idempotent per RUN_ID.
          Fails CLOSED on a GitHub error; an unreadable result writes nothing.
 
+  repro-lock, repro-run, static-after  ADR-0015 phase 1, the proof before the fixer. repro-lock (trusted, before any
+         pull request code runs) accepts the reproducer files of REPRO_DIR only at the fixed paths of PLAN, at most
+         64 KB each, copies them into WORKTREE and emits their sha256 (`locks`). repro-run runs each executable
+         finding's reproducer three times on the head (red x3 is the proof) and each static finding's tool filtered to
+         its rule and file, writes RESULT_FILE and emits `fix_ids` (the findings that may go to the fixer), `fix_locks`
+         and `result`; ORACLE=after runs the static entries only. static-after (trusted publish job, before the push)
+         refuses (exit 1) unless every static finding the fixer worked on is silent after the fix.
+
 Mode: AUTO_FIX = off | report (default: says what it would do, writes nothing) | on. HAS_TOKEN must be `true` (the
 publish jobs alone hold secrets.REVIEW_AGENT_TOKEN, in the environment review-agent, so the decide and plan jobs pass
 `true` and the publish job reports a missing token): without it, "autofix: NOT RUN (REVIEW_AGENT_TOKEN missing)" and
 nothing is written. Only `on` with the token writes: the status comment and labels.
 Outputs (`pr`, `batch`) are `key=value` lines appended to GITHUB_OUTPUT: run=true|false, then attempt, findings,
-branch, head_sha (pr) or issue, branch, items (batch). They carry ids and numbers only, never ledger or issue text (the text goes to the fixer through the `context` file).
-Fail OPEN for pr and batch (a GitHub error is NOT RUN with run=false, exit 0); fail CLOSED for check.
-Environment: REPO, PR_NUMBER, RUN_ID, RUN_HEAD_SHA, HEAD_SHA, FINDINGS, FIX_RESULT, OUTCOME, PUSH (record), BATCH_RESULT, FORCE, TODAY (YYYY-MM-DD), BASE_SHA, WORKTREE,
-EXPECT_NAME, EXPECT_EMAIL, ISSUE, RESULT_JSON, GH_BIN (default gh), GIT_BIN (default git).
+branch, head_sha, plan, repro, executable (pr) or issue, branch, items (batch). They carry ids and numbers only, never
+ledger or issue text (the text goes to the fixer through the `context` file).
+Fail OPEN for pr, batch, context and record's missing inputs (a GitHub error is NOT RUN with run=false, exit 0); fail
+CLOSED for check, apply, prepare, repro-lock, static-after and nothing (exit 1 or 2), and for record when it cannot write
+(exit 1, label autofix-stopped).
+Side effects: GitHub API writes (status comment, labels autofix-stopped, needs-owner, autofix-N; for `nothing`, issue
+comments, edits and closes), git commits and a hard reset in WORKTREE (apply), file deletions and restores under HOME
+and WORKTREE (prepare), files copied into WORKTREE and RESULT_FILE (repro-lock, repro-run), and `execvp` (run).
+Exit codes: 0 done, nothing to do or fail-open NOT RUN; 1 refusal or failure of a fail-closed subcommand; 2 missing
+inputs (nothing, run refused, unknown subcommand).
+Environment (by subcommand): REPO, GH_BIN (default gh), GIT_BIN (default git), AUTO_FIX, HAS_TOKEN, GITHUB_OUTPUT; pr:
+PR_NUMBER, RUN_ID, RUN_HEAD_SHA; record: HEAD_SHA, FINDINGS, FIX_RESULT, OUTCOME, PUSH, REFUSED, OWNER_IDS,
+PREFLIGHT_TOKEN, REPRO_RAN, REPRO_RESULT, FIX_IDS; batch: BATCH_RESULT, FORCE, TODAY (YYYY-MM-DD); context: MODE,
+FINDINGS, HEAD_SHA, ITEMS, ISSUE; check: BASE_SHA, WORKTREE, EXPECT_NAME, EXPECT_EMAIL, REPRO_LOCKS; apply: PATCH_DIR,
+WORKTREE, EXPECT_NAME, EXPECT_EMAIL; prepare: WORKTREE, SOURCE_REF, HOME; body, nothing: ISSUE, ITEMS, RESULT_JSON
+(nothing also RUN_ID); repro-lock: REPRO_DIR, PLAN, WORKTREE; repro-run: PLAN, LOCKS, WORKTREE, HEAD_SHA, ORACLE,
+RESULT_FILE, FINDINGS, REPRO_RUNNER (tests only); static-after: PLAN, FIX_IDS, STATIC_RESULT; run: FIXER_NETNS.
 """
 import ast
 import collections
@@ -123,7 +165,7 @@ REVIEW_JOB = "Code review (advisory)"
 BATCH_PREFIX = "fix/review/batch-"
 PROTECTED_HEADS = ("main", "develop")
 VERDICTS = ("FIXED", "FIXED ELSEWHERE", "NOT A DEFECT", "DECIDED", "OWNER")
-RETIRED_VERDICTS = {"AFTER FREEZE": "OWNER"}  # the freeze of 15 Nov 2026 is over: a fixer that still says it means OWNER
+RETIRED_VERDICTS = {"AFTER FREEZE": "OWNER"}  # the freeze is over: a fixer that still says it means OWNER
 
 
 def verdict_of(raw):
@@ -259,7 +301,7 @@ Plan = collections.namedtuple("Plan", "state comment_id label_set compact frozen
 def live_routes(routes, head_sha):
     """The owner routes that still hold on head_sha. A repro-invalid route (a reproducer that could not be written or run:
     a model outage, a timeout, a flaky run) holds for the head it was recorded on only, so a new head retries; a route
-    without its head (written before) expires the same way. Every other route is permanent (#338 review)."""
+    without its head (written before) expires the same way. Every other route is permanent."""
     return {fid: r for fid, r in routes.items() if r.get("code") != "repro-invalid" or r.get("head") == head_sha}
 
 
@@ -323,7 +365,7 @@ def clean_state(raw):
 
 
 def compact_state(state, keep_ids, head_sha, cause, result):
-    """The state of a stop for a state too large (#324 review): what the caps still need, so a human removal of the label
+    """The state of a stop for a state too large: what the caps still need, so a human removal of the label
     is a reset like any other stop. Kept: every owner route (code and a short reason: an owner finding is never fixed
     again), the stop marker, the attempts of the findings of the ledger that are not routed (the 2 per finding), the aborts
     of this head (the only head they count on). Dropped: pending entries (the reset clears them) and every other history.
@@ -504,7 +546,7 @@ def decide_pr(ctx, gh, repo, number, mode):
                  stopped=prior["stopped"], reset_at=prior["reset_at"], repro=prior["repro"])
     state["routes"] = live_routes(state["routes"], head_sha)
     entries = [f for f in ledger["findings"] if f["kind"] == "finding" and safe_id(f["id"])]
-    # ---- the decision table (ADR-0015, owner 2026-11-15) ----
+    # ---- the decision table (ADR-0015) ----
     # ROUTING is per finding: `fixer` or `owner` with a reason code, kept in the state (an owner route is never fixed again).
     #   owner codes: critical, no-file, outside-repository, outside-allowlist, exhausted (2 attempts). Aborted runs are per head, never a route.
     # needs-owner is INFORMATIONAL: set as soon as one open finding is routed to the owner, it never blocks.
@@ -596,7 +638,7 @@ def decide_pr(ctx, gh, repo, number, mode):
     try:
         render_status(state, head_sha)
     except StateTooLarge as exc:
-        # Compacted, so that a human removal of the label is a reset (#324 review); saved by cmd_pr only with the label.
+        # Compacted, so that a human removal of the label is a reset; saved by cmd_pr only with the label.
         cause = "%s: compacted to the owner routes, the stop marker and the attempts the caps need; %s" % (exc, restart)
         try:
             small = compact_state(state, [safe_id(f["id"]) for f in entries], head_sha, cause, "run %s: STOPPED, %s" % (state["run"] or "?", cause))
@@ -1036,7 +1078,7 @@ def cmd_context():
 MAX_REPRO = 3
 REPRO_RUNS = 3
 MAX_REPRO_BYTES = 65536
-# ASCII only and matched in full (fullmatch, \Z): the same set as the bash check of the fix job (#338 review).
+# ASCII only and matched in full (fullmatch, \Z): the same set as the bash check of the fix job.
 REPRO_GO = re.compile(r"src/(?:[A-Za-z0-9_.-]+/)*zz_repro_[A-Za-z0-9_.-]{1,40}_test\.go\Z")
 REPRO_WEB = re.compile(r"src/web/(?:[A-Za-z0-9_.-]+/)*__repro__/[A-Za-z0-9_.-]{1,40}\.test\.ts\Z")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -1322,8 +1364,8 @@ def static_fires(rule, file, rc, text):
     if tool == "semgrep":
         return semgrep_fires(ident, file, text)
     token = {"golangci-lint": "(%s)" % ident, "eslint": "/%s]" % ident}.get(tool, ident)
-    # The file is a whole path token: at the start of the line or after `/` or a space, and followed by `:` or `(` (round 4
-    # F4: a substring would let `a.ts` match `a.tsx`, or `b.go` match `b.go.orig`).
+    # The file is a whole path token: at the start of the line or after `/` or a space, and followed by `:` or `(` (a
+    # substring would let `a.ts` match `a.tsx`, or `b.go` match `b.go.orig`).
     paths = [file] + ([base] if tool in ("eslint", "tsc") else [])
     names = [re.compile(r"(?:^|[/\s])" + re.escape(p) + r"[:(]") for p in paths]
     for line in text.splitlines():
@@ -1386,8 +1428,8 @@ def static_output(rule, file, worktree):
 
 def cmd_repro_run():
     """repro-check job (contents: read, no secret) after `repro-lock`: each executable finding of PLAN runs its reproducer
-    on the head (run_reproducer); each static one runs its D4 tool filtered to its rule and file (owner answer (c): a rule
-    that never fires is NOT_REPRODUCIBLE). Writes RESULT_FILE (JSON per id) and emits fix_ids (the FINDINGS that may go
+    on the head (run_reproducer); each static one runs its D4 tool filtered to its rule and file (a rule that never
+    fires is NOT_REPRODUCIBLE). Writes RESULT_FILE (JSON per id) and emits fix_ids (the FINDINGS that may go
     to the fixer: not in the plan, red, or firing) and result (compact JSON). ORACLE=after: static entries only, after
     the fix, for the publish job."""
     worktree, head = os.environ.get("WORKTREE", "."), os.environ.get("HEAD_SHA", "")
@@ -1400,7 +1442,7 @@ def cmd_repro_run():
         elif e["class"] == "static":
             target = os.path.join(worktree, e["file"])
             if os.path.islink(target) or not os.path.isfile(target):
-                verdict = "invalid"  # a target the fix deleted (or never there) cannot read as silent (review S4)
+                verdict = "invalid"  # a target the fix deleted (or never there) cannot read as silent
             else:
                 rc, text = static_output(e["rule"], e["file"], worktree)
                 verdict = static_fires(e["rule"], e["file"], rc, text)
@@ -1455,7 +1497,7 @@ def repro_lock_refusal(git, worktree, base, locks, paths):
 
 
 def cmd_static_after():
-    """Publish job, trusted, BEFORE the push, from the default-branch script (owner answer (g)): every static finding the
+    """Publish job, trusted, BEFORE the push, from the default-branch script: every static finding the
     fixer worked on (PLAN entries in FIX_IDS) must be `silent` in the oracle result taken after the fix (STATIC_RESULT
     file from the read-only oracle job). Missing, unreadable, firing or invalid: refused (exit 1, owner)."""
     ids = {i for i in (safe_id(x) for x in os.environ.get("FIX_IDS", "").split(",")) if i}
@@ -1503,7 +1545,7 @@ def forbidden(path):
 #    option. Best effort: it cannot prove a new test is a strong one. Markdown is documentation, never scanned.
 LOCKED_PATH = re.compile(r"_test\.go$|\.(?:test|spec)\.[cm]?[jt]sx?$|\.(?:golden|snap)$|^scripts/tests/"
                          r"|(?:^|/)(?:__tests__|__snapshots__|e2e|tests?|testdata|testutil|fixtures?|mocks?|pgtest|aistest|smtptest)/")
-# Test infrastructure by a FACT, not by a name (#324 review): a directory under src/api/internal is a test-helper package when,
+# Test infrastructure by a FACT, not by a name: a directory under src/api/internal is a test-helper package when,
 # at the BASE commit of the guard, it holds a non-test Go file that imports "testing" (aistest, smtptest and any helper added
 # later); its subdirectories are locked with it. Read from git objects of the base (never the worktree, never the fixer's
 # commits): the fixer cannot unlock a directory by dropping the import in the commit it pushes.
@@ -1571,11 +1613,10 @@ def test_infra(git, worktree, base, path):
 SKIP_ADDED = re.compile(r"\b(?:it|test|describe|context|suite)\s*\.\s*(?:skip(?:If)?|only|fixme|todo|fails)\b|\b(?:xit|xdescribe|xtest)\s*\("
                         r"|\.Skip(?:f|Now)?\s*\(|\bpytest\.(?:mark\.)?(?:skip|xfail)\b|\bnolint\b|eslint-disable|@ts-ignore|@ts-expect-error"
                         r"|//\s*go:build\s+ignore|//\s*\+build\s+ignore"
-                        # The static oracle's own suppressions (gosec, semgrep): silencing the tool is not a fix (round 4 F1).
+                        # The static oracle's own suppressions (gosec, semgrep): silencing the tool is not a fix.
                         r"|(?i:#\s*nosec\b|\bnosemgrep\b)")
 COVERAGE_ADDED = re.compile(r"(?:istanbul|c8|v8)\s+ignore|coverage-exclude|coveragePathIgnorePatterns|coverage\W[^\n]*\bexclude\b|\bexclude\b[^\n]*\bcoverage\b"
                             r"|node:coverage\s+(?:ignore|disable)", re.I)
-# A timeout as an option or an argument (`timeout: 30000`, `testTimeout`, `-timeout 60s`), never the word in a test name.
 # Added in a test file: what can switch a package off or replace the assertion library (a TestMain or init that exits, a mock of expect).
 DISABLE_ADDED = re.compile(r"\bfunc\s+TestMain\b|\bfunc\s+init\s*\(|\bos\.Exit\s*\(|\bprocess\.exit\s*\("
                            r"|\b(?:vi|jest)\.(?:mock|doMock)\(\s*['\"](?:vitest|expect|@jest/globals|@vitest/[\w-]+)"
@@ -1584,6 +1625,7 @@ BUILD_ADDED = re.compile(r"^\s*//\s*(?:go:build|\+build)\b")
 # Skips split over lines (`it` newline `.skip(`): the added text with all white space removed.
 SKIP_JOINED = re.compile(r"\b(?:it|test|describe|context|suite)\.(?:skip(?:If)?|only|fixme|todo|fails)\b|\b(?:xit|xdescribe|xtest)\(|\.Skip(?:f|Now)?\(")
 TEST_CONFIG = re.compile(r"(?:^|/)(?:playwright\.config|vitest\.config|vitest\.setup|vitest\.workspace|jest\.config)\.[^/]+$|(?:^|/)\.mocharc[^/]*$")
+# A timeout as an option or an argument (`timeout: 30000`, `testTimeout`, `-timeout 60s`), never the word in a test name.
 TIMEOUT_ADDED = re.compile(r"\btestTimeout\b|\btimeout\s*[:=]\s*\d|(?:^|\s)-timeout[ =]\d|\b(?:jest|vi)\.setTimeout\s*\(")
 
 
@@ -1645,8 +1687,8 @@ def weakening_of(git, worktree, base, status, path):
 
 
 def weakening(git, worktree, base, entries):
-    """None, or the first reason a diff makes a test or a gate weaker. EVERY file that weakens one goes to REFUSED (#322
-    review, note refused-first-path-only), so the finding of each file goes to the owner, not only the first one's."""
+    """None, or the first reason a diff makes a test or a gate weaker. EVERY file that weakens one goes to REFUSED, so the
+    finding of each file goes to the owner, not only the first one's."""
     first = None
     for status, path in entries:
         reason = weakening_of(git, worktree, base, status, path) if path else None
@@ -1812,7 +1854,7 @@ def cmd_apply():
 
 def cmd_prepare():
     """Right before the model starts (after make setup, which runs pull request code): wipe the Claude configuration
-    in HOME (~/.claude, ~/.claude.json, ~/.config/claude*) and restore the project's Claude configuration paths in
+    in HOME (~/.claude, ~/.claude.json, and claude* in ~/.config, ~/.cache and ~/.local/share) and restore the project's Claude configuration paths in
     WORKTREE from SOURCE_REF, in the working tree only (nothing staged). A path the ref does not have is removed."""
     import shutil
     git, worktree, ref = os.environ.get("GIT_BIN", "git"), os.environ.get("WORKTREE", "."), os.environ.get("SOURCE_REF", "")

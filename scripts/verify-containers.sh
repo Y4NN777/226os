@@ -4,6 +4,10 @@
 # dummy env files are generated in a temp dir. Exit 0 only when every check passes.
 #
 # Usage: scripts/verify-containers.sh [--no-build]
+#   --no-build   skip `docker build` and inspect the 226os-{api,migrate,web}:dev images that already exist
+# Side effects: without --no-build it builds and tags those three local images (needs the Docker daemon); the temp
+# dir with the dummy env files is removed on exit. Exit codes: 0 all checks pass, 1 at least one check failed or
+# docker or python3 is missing (BLOCKED).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -130,7 +134,7 @@ for name, s in svcs.items():
         errs.append(f"{name} trusts forwarded headers from upstream proxies")
 if not cfg["networks"]["backend"].get("internal"):
     errs.append("backend network is not internal")
-# The API has database code (S0): it must receive its two secrets, and no other service may get the
+# The API talks to the database: it must receive its two secrets, and no other service may get the
 # cursor-signing key.
 api_env = (svcs.get("api") or {}).get("environment") or {}
 for var in ("DATABASE_URL", "CURSOR_KEY"):

@@ -20,6 +20,7 @@
   --font-product:
     'Geist', 'Geist Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
+  /* Spacing scale, in px; pages compose it, they do not invent intermediate values. */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -31,19 +32,25 @@
   --sp-9: 96px;
   --sp-10: 128px;
 
+  /* The product frame: content width, horizontal gutter and vertical rhythm between sections.
+     The gutter and rhythm grow at the breakpoints below. */
   --content-max: 1200px;
   --page-gutter: var(--sp-5);
   --section-y: var(--sp-8);
 
+  /* Control heights; raised to touch sizes under the coarse-pointer media query below. */
   --control-sm: 34px;
   --control-md: 40px;
   --control-lg: 46px;
 
+  /* Corner radii by role: card, text field, media tile, and fully rounded buttons. */
   --radius-card: 12px;
   --radius-field: 10px;
   --radius-media: 28px;
   --radius-button: 9999px;
 
+  /* Motion: easing curves and durations, named by what they animate. Components that animate
+     must also honour prefers-reduced-motion. */
   --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-float: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-draw: cubic-bezier(0.65, 0, 0.35, 1);
@@ -56,9 +63,12 @@
   --duration-slow: 1400ms;
   --duration-ambient: 2800ms;
 
+  /* Shadows: a raised card, and the header drawn on the night surface. */
   --elevation-raised: 0 12px 24px -12px rgb(0 0 0 / 0.5);
   --elevation-night-header: 0 1px 0 rgb(244 247 239 / 0.08), 0 16px 32px -20px rgb(0 0 0 / 0.7);
 
+  /* The night palette: dark surfaces used in both light and dark mode (landing hero, code
+     blocks). Defined here because the Astryx theme has no slot for a second surface family. */
   --color-night-canvas: #0b0f0c;
   --color-night-text: #f4f7ef;
   --color-night-text-secondary: #c1ccb9;

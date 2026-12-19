@@ -1,4 +1,6 @@
-// Package app is the composition root: it wires config, logging and transport.
+// Package app is the composition root: it loads the configuration, builds the
+// database pool, the mailer, the feature handlers and the router, and runs the
+// API and the operator commands (healthcheck, mailcheck, aicheck).
 package app
 
 import (
@@ -75,6 +77,8 @@ func openPool(ctx context.Context, url string) (dbPool, error) {
 // exclude them.
 func demoProfilesEnabled(appEnv string) bool { return appEnv == "local-dev" }
 
+// run is Run with injectable server and pool opener. It returns 1 on invalid
+// configuration, listen failure or serve error, and 0 after a clean shutdown.
 func run(ctx context.Context, getenv func(string) string, out io.Writer, serve serveFunc, open poolOpener) int {
 	logger := slog.New(slog.NewJSONHandler(out, nil))
 	cfg, err := config.Load(getenv)
@@ -95,6 +99,8 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		return 1
 	}
 	mail := newMailer(cfg, logger)
+	// Session and CSRF cookies carry the Secure attribute everywhere except local-dev,
+	// where the API is served over plain HTTP.
 	secureCookies := cfg.AppEnv != "local-dev"
 	identRepo := repository.New(pool)
 	identSvc := service.New(identRepo, mail, cfg.CursorKey, service.WithBaseURL(cfg.AppBaseURL), service.WithCursors(codec), service.WithDemoProfiles(demoProfilesEnabled(cfg.AppEnv)), service.WithGitHubDevelopers(identRepo))

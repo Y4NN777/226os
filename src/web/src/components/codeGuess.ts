@@ -18,6 +18,10 @@ const STACK_TRACE = /^\s+at .+:\d+(?::\d+)?\)?$|^Traceback \(/m;
 /** A line of prose never ends like this. */
 const CODE_LINE = /[{};]\s*$|^\s*[})\]]+[;,]?\s*$|^\s*(?:def|class) .*:\s*$/;
 
+/**
+ * Whether a pasted multi-line text is probably code or a stack trace, so the editor can offer to
+ * fence it. A guess: false when it is one line or already fenced.
+ */
 export function looksLikeCode(text: string): boolean {
   if (!text.trim().includes('\n') || text.includes('```')) return false;
   if (STACK_TRACE.test(text)) return true;

@@ -361,6 +361,11 @@ function QuestionPost({ question, interactive }: { question: Question; interacti
   );
 }
 
+/**
+ * The question page: the question, its answers, votes and acceptance. Public to read; writing and voting need a
+ * session, and the controls hide while the server answers 501. Only the author sees the edit button, and a 404
+ * shows a not-found state. The title is given to the assistant as the page being read.
+ */
 export function QuestionPage() {
   const { t } = useI18n();
   const answerCount = useAnswerCount();

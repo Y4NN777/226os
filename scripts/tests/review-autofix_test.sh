@@ -142,7 +142,7 @@ run pr
 grep -qx 'run=false' <<<"$outputs" && grep -q 'labels\[\]=needs-owner' "$tmp/st/log" && ok "a ledger of one CRITICAL: nothing to fix, the owner has it" || ko "critical only ($out)"
 
 # ADR-0015 point 8: attempts count per (finding, head SHA), read from the hidden state of the bot's status comment, never
-# from labels (a label cannot say which finding or which head). Business reason for replacing the label tests.
+# from labels (a label cannot say which finding or which head).
 ledger "f1:finding:MEDIUM:open"; pr ""
 status '{"attempts":{"f1":{"'$OLD'":"11"}}}'
 run pr
@@ -175,7 +175,7 @@ status '{"attempts":{"f1":{"'$HEAD'":"11"}}}'
 run pr
 grep -qx 'run=false' <<<"$outputs" && grep -qi 'already attempted' <<<"$out" && ok "a finding already attempted on this head is not attempted again" || ko "same head ($out / $outputs)"
 
-# Owner decision (mixed ledgers): at most 7 fix runs in TOTAL per pull request, completed, pending and aborted runs counted
+# Mixed ledgers: at most 7 fix runs in TOTAL per pull request, completed, pending and aborted runs counted
 # together on their distinct run ids (MAX_PR_RUNS); then the whole PR is STOPPED (autofix-stopped), cause "7 runs".
 M1=1000000000000000000000000000000000000001; M2=1000000000000000000000000000000000000002; M3=1000000000000000000000000000000000000003
 M4=1000000000000000000000000000000000000004; M5=1000000000000000000000000000000000000005; M6=1000000000000000000000000000000000000006
@@ -193,7 +193,7 @@ status '{"aborted":{"f1":{"'$OLD'":["1","2"],"'$OLD2'":["3"],"'$HEAD'":["4"]}}}'
 run pr
 grep -qx 'run=true' <<<"$outputs" && ok "four aborted runs in all no longer stop the pull request (only the total of 7 does)" || ko "four aborts ($out)"
 
-# Owner decision table: needs-owner is INFORMATIONAL (it never blocks); autofix-stopped is the BLOCKING stop of the whole PR.
+# Decision table: needs-owner is INFORMATIONAL (it never blocks); autofix-stopped is the BLOCKING stop of the whole PR.
 ledger "f1:finding:MEDIUM:open"
 pr "needs-owner"
 run pr
@@ -237,7 +237,7 @@ run pr
 grep -qx 'findings=f1' <<<"$outputs" && ok "an owner route is never fixed again (kept in the state)" || ko "sticky route ($outputs)"
 pr ""
 
-# Deep review of #309: before the fixer runs, a PENDING attempt is written; one left by a run that died counts as an attempt.
+# Before the fixer runs, a PENDING attempt is written; one left by a run that died counts as an attempt.
 ledger "f1:finding:MEDIUM:open"
 run pr
 body="$(cat "$tmp/st/body-last")"
@@ -258,7 +258,7 @@ ledger "f1:finding:MEDIUM:open"
 run pr FAKE_GH_FAIL_WRITE=1
 [ "$rc" -eq 0 ] && grep -qx 'run=false' <<<"$outputs" && ok "if the pending attempt cannot be written, the fixer does not run" || ko "pending write failure ($out / $outputs)"
 
-# Deep review of #309: the last fact is the NEWEST attempt, not the one whose sha sorts last.
+# The last fact is the NEWEST attempt, not the one whose sha sorts last.
 ledger "f1:finding:MEDIUM:open"
 status '{"attempts":{"f1":{"'$OLD2'":"41","'$OLD'":"42"}}}'
 run pr AUTO_FIX=on
@@ -338,7 +338,7 @@ ledger "f1:finding:MEDIUM:open"
 status '{"attempts":'"$(many 7)"'}'
 run pr
 python3 -I -c 'import json,sys; sys.exit(0 if json.loads(sys.argv[1])["stopped"] else 1)' "$(state_of)" && ok "a stop whose label is written saves the marker (so a human removal is a reset)" || ko "no marker after a real stop ($(state_of))"
-# #324 review (relabel-clears-marker): the label already there with a valid marker is not written again, and a failed label
+# The label already there with a valid marker is not written again, and a failed label
 # write never wipes the marker of a label that is present (else the owner's next removal is not a reset).
 marker_is() { python3 -I -c 'import json,sys; sys.exit(0 if json.loads(sys.argv[1])["stopped"].get("cause") == sys.argv[2] else 1)' "$(state_of)" "$1"; }
 ledger "f1:finding:MEDIUM:open"
@@ -355,7 +355,7 @@ ledger "f1:finding:MEDIUM:open"
 status "$big"
 run pr
 grep -qx 'run=false' <<<"$outputs" && grep -q 'labels\[\]=autofix-stopped' "$tmp/st/log" && grep -qi 'too large' <<<"$out" && ok "a state too large: the fixer is stopped and the label autofix-stopped is set" || ko "too large ($out / $(cat "$tmp/st/log" | cut -c1-200))"
-# #324 review (too-large-no-reset): a state too large is saved COMPACTED (owner routes, the stop marker, the attempts of the
+# A state too large is saved COMPACTED (owner routes, the stop marker, the attempts of the
 # ledger's findings and the aborts of this head; the history the caps no longer need is dropped), with the label, so a human
 # removal is a reset like any other stop.
 hist="$(python3 -I - "$OLD" <<'EOT'
@@ -830,7 +830,7 @@ new5 src/b_test.go "// +build ignore" "a +build ignore tag" "ignore"
 new5 src/b.go "var _ = x() //nolint:errcheck" "nolint in a non-test file" "nolint"
 new5 src/web/src/n.test.ts "// eslint-disable-next-line no-console" "eslint-disable" "eslint-disable"
 new5 src/web/src/n.test.ts "// @ts-ignore" "@ts-ignore" "@ts-ignore"
-# Round 4 F1: the security tools' own suppressions silence the static oracle after the fix.
+# The security tools' own suppressions silence the static oracle after the fix.
 new5 src/b.go "x := exec.Command(c) // #nosec G204" "a gosec #nosec suppression" "nosec"
 new5 src/b.go "x := exec.Command(c) // #NOSEC" "an upper-case #NOSEC" "nosec"
 new5 src/web/src/n.ts "q(s) // nosemgrep: 226os.sql" "a semgrep nosemgrep suppression" "nosemgrep"
@@ -847,14 +847,14 @@ new5 src/web/src/n.test.ts "it('b', () => { expect(f()).toBe(1) })" "a new test 
 new5 scripts/tests/n_test.sh 'ok "x"' "a new script test"
 new5 docs/ai-usage/m.md "The nolint and eslint-disable comments and it.skip are discussed here." "a markdown mention"
 new5 src/b.go "func skipTrailing(s string) string { return s }; func onlyOnce() {}; func todo() {}" "skip-like identifiers"
-# R1: a new test file cannot switch a package off, nor replace the assertion library.
+# A new test file cannot switch a package off, nor replace the assertion library.
 new5 src/c_test.go 'func TestMain(m *testing.M) { os.Exit(0) }' "TestMain with os.Exit" "TestMain"
 new5 src/c_test.go 'func init() { os.Exit(0) }' "init() in a test file" "init"
 new5 src/c_test.go 'func TestE(t *testing.T) { os.Exit(0) }' "os.Exit in a test" "os.Exit"
 new5 src/web/src/n.test.ts "process.exit(0)" "process.exit" "process.exit"
 new5 src/web/src/n.test.ts "vi.mock('vitest', () => ({}))" "a mock of vitest" "mock"
 new5 src/web/src/n.test.ts "globalThis.expect = () => ({})" "globalThis.expect =" "expect"
-# R3: a build constraint in ANY Go file, and a skip split over several lines.
+# A build constraint in ANY Go file, and a skip split over several lines.
 new5 src/d.go '//go:build integration' "a //go:build line in a non-test Go file" "build"
 new5 src/d_test.go '// +build integration' "a // +build line in a test file" "build"
 mkdir -p "$w5/src/web/src"; printf "it\n  .skip(\n 'x', () => {})\n" >"$w5/src/web/src/m.test.ts"; g5 add -A; g5 commit -qm "fix: multiline"
@@ -865,7 +865,7 @@ printf "describe.\nonly(\n 'x', () => {})\n" >"$w5/src/web/src/m.test.ts"; g5 ad
 check5
 [ "$rc" -ne 0 ] && grep -qi "only" <<<"$out" && ok "weakening guard (new file): describe.only split over lines is caught" || ko "multi-line only (rc=$rc $out)"
 reset5
-# Deep review of #309: a production file cannot detect the test run, nor exit from init().
+# A production file cannot detect the test run, nor exit from init().
 new5 src/e.go 'var _ = func() bool { return testing.Testing() }' "testing.Testing() in a non-test file" "testing.Testing"
 printf 'package a\nfunc init() {\n\tif x() {\n\t\tos.Exit(0)\n\t}\n}\n' >"$w5/src/e.go"; g5 add -A; g5 commit -qm "fix: init exit"
 check5
@@ -876,7 +876,7 @@ check5
 [ "$rc" -ne 0 ] && grep -q "testing.Testing" <<<"$out" && ok "weakening guard: testing.Testing() added to an existing Go file is refused" || ko "Testing in edit (rc=$rc $out)"
 reset5
 # A test-helper package added later under src/api/internal (clocktest/) is locked: at the base commit it holds a non-test Go
-# file that imports "testing" (a fact read from git objects, not a name: #324 review, note locked-path-suffix-names).
+# file that imports "testing" (a fact read from git objects, not a name).
 mkdir -p "$w5/src/api/internal/platform/clocktest"; printf 'package clocktest\n\nimport "testing"\n\nfunc Fixed(t *testing.T) {}\n' >"$w5/src/api/internal/platform/clocktest/c.go"; g5 add -A; g5 commit -qm base3; base5="$(git -C "$w5" rev-parse HEAD)"
 printf 'func more() {}\n' >>"$w5/src/api/internal/platform/clocktest/c.go"; g5 add -A; g5 commit -qm "fix: clocktest"
 check5
@@ -887,7 +887,7 @@ printf 'x\n' >>"$w5/src/api/internal/platform/clocktest/c.go"; g5 add -A; g5 com
 check5
 grep -q '^output: refused=src/api/internal/platform/clocktest/c.go$' <<<"$out" && ok "check: a refusal emits the refused paths (output refused=) for the record step" || ko "refused output ($out)"
 git -C "$w5" reset -q --hard "$base5"
-# #322 note refused-first-path-only: a patch that weakens tests in two files names BOTH, so each finding goes to the owner.
+# A patch that weakens tests in two files names BOTH, so each finding goes to the owner.
 mkdir -p "$w5/src/web/src"; printf "it.skip('a', () => {})\n" >"$w5/src/web/src/a.test.ts"; printf "it.skip('b', () => {})\n" >"$w5/src/web/src/b.test.ts"; g5 add -A; g5 commit -qm "fix: two"
 check5
 [ "$rc" -ne 0 ] && grep -q '^output: refused=src/web/src/a.test.ts,src/web/src/b.test.ts$' <<<"$out" && ok "check: a weakening in two files names both refused paths" || ko "refused two paths (rc=$rc $out)"
@@ -910,7 +910,7 @@ check5
 [ "$rc" -eq 0 ] && ok "locked paths: src/contest/ (a name that only ends in test) is not locked" || ko "contest (rc=$rc $out)"
 git -C "$w5" reset -q --hard "$base5"
 
-# #324 review (locked-path-suffix-names): under src/api/internal a directory is test infrastructure by a FACT of the base
+# Under src/api/internal a directory is test infrastructure by a FACT of the base
 # commit (one of its non-test Go files imports "testing"), or by a known name (pgtest, aistest, smtptest, testutil, testdata...),
 # never because its name ends in test. The fact is read from the base commit's git objects: the fixer's own commits cannot
 # change it.
@@ -1113,10 +1113,10 @@ run body ISSUE=40 ITEMS="$items" RESULT_JSON='not json'
 
 run body ISSUE=40 ITEMS='#12' RESULT_JSON='{"outcome":"fixed","reason":"closes #7","results":[{"item":"#12","verdict":"FIXED","reason":"fixes #5 and resolves #6, see owner/repo#8"}]}'
 ! grep -qiE '(close|fix|resolve)[a-z]*:? +#[0-9]' <<<"$out" && ! grep -qE '#[5678]' <<<"$out" && ok "body: closing keywords and references written by the model are neutralised" || ko "body keywords ($out)"
-# H6 (independent review of #187): every issue reference form is neutralised, not only #N: GH-N and issue or pull URLs.
+# Every issue reference form is neutralised, not only #N: GH-N and issue or pull URLs.
 run body ISSUE=40 ITEMS='#12' RESULT_JSON='{"outcome":"fixed","reason":"closes gh-3","results":[{"item":"#12","verdict":"FIXED","reason":"fixes GH-6 and resolves https://github.com/o/r/issues/9, closes https://github.com/o/r/pull/10"}]}'
 ! grep -qiE 'gh-[0-9]' <<<"$out" && ! grep -qE 'github\.com/[^ ]*/(issues|pull)/' <<<"$out" && ok "body: GH-N and issue or pull request URLs written by the model are neutralised" || ko "body GH-N and URLs ($out)"
-# Review of 8541e46 (note-disarm-github-com): only issue and pull request URLs are disarmed; any other github.com link
+# Only issue and pull request URLs are disarmed; any other github.com link
 # (a file, a commit, an action) stays a working link.
 run body ISSUE=40 ITEMS='#12' RESULT_JSON='{"outcome":"fixed","reason":"ok","results":[{"item":"#12","verdict":"FIXED","reason":"see https://github.com/o/r/blob/develop/src/a.go and https://github.com/o/r/commit/abc1234, closes https://github.com/o/r/issues/9"}]}'
 grep -q 'https://github.com/o/r/blob/develop/src/a.go' <<<"$out" && grep -q 'https://github.com/o/r/commit/abc1234' <<<"$out" && ! grep -qE 'github\.com/[^ ]*/issues/' <<<"$out" && ok "body: a github.com link that is not an issue or pull request URL is kept intact" || ko "body plain link ($out)"
@@ -1181,7 +1181,7 @@ for wf in review-autofix review-batch; do
   grep -q 'steps.ctx.outputs.sha' "$root/.github/workflows/$wf.yml" && grep -q 'sha256sum' "$root/.github/workflows/$wf.yml" && ok "$wf.yml: the finding context is hash-checked before the model" || ko "$wf.yml context hash"
 done
 
-# Review of PR 187: the workflows run the TRUSTED copy of the script in a directory of its own ($RUNNER_TEMP/bin). It loads
+# The workflows run the TRUSTED copy of the script in a directory of its own ($RUNNER_TEMP/bin). It loads
 # findings.py and review-context.py from that directory, so each workflow must put them there from the same commit.
 for wf in review-autofix review-batch; do
   python3 -I - "$root/.github/workflows/$wf.yml" <<'EOF2' && ok "$wf.yml: the context step's directory gets review-autofix, findings and review-context from git objects of the trusted ref" || ko "$wf.yml modules beside the script"
@@ -1204,7 +1204,7 @@ full="$(run_in_layout "$lay2")"
 python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); assert [i["id"] for i in d["items"]]==["f1"] and d["items"][0]["fix"]=="fix one"' "$full" && ok "context: with findings.py and review-context.py beside the script, the fixer gets its items" || ko "full layout ($full)"
 
 
-# ---- review notes of #178 (PR170): a trailer in a patch, hand-edited sqlc output ----
+# ---- a trailer in a patch, hand-edited sqlc output ----
 r3="$tmp/r3"
 git init -q -b develop "$r3"
 g3() { git -C "$r3" -c user.name=Y4NN77 -c user.email=fixer@example.invalid "$@"; }
@@ -1240,7 +1240,7 @@ pd3="$tmp/pd3"; git -C "$r3" format-patch -q -o "$pd3" "$wb3..HEAD"
 run apply GITHUB_WORKFLOW="autofix-test" GITHUB_RUN_ID=4242 PATCH_DIR="$pd3" WORKTREE="$w3" EXPECT_NAME=Y4NN77 EXPECT_EMAIL=fixer@example.invalid
 msg="$(git -C "$w3" log -1 --format=%B)"
 [ "$rc" -eq 0 ] && grep -q 'Real body line' <<<"$msg" && ! grep -qi 'co-authored\|generated with' <<<"$msg" && ok "apply (note settings-flag-passthrough): an AI trailer or Generated with line in a patch message is dropped, the body is kept" || ko "apply trailer (rc=$rc $out $msg)"
-# Review of PR 185: every commit the trusted apply step makes carries a provenance trailer (never an AI attribution), so
+# Every commit the trusted apply step makes carries a provenance trailer (never an AI attribution), so
 # review-automerge.py never treats it as owner-authored; it is set from the runner's workflow and run, never by the model.
 tr="$(git -C "$w3" log -1 --format=%B | grep '^Review-Pipeline: ' || true)"
 [ "$tr" = "Review-Pipeline: autofix-test/4242" ] && ok "apply: the commit carries Review-Pipeline: <workflow>/<run_id> from GITHUB_WORKFLOW and GITHUB_RUN_ID" || ko "pipeline trailer ($tr)"
@@ -1248,7 +1248,7 @@ run check BASE_SHA="$wb3" WORKTREE="$w3" EXPECT_NAME=Y4NN77 EXPECT_EMAIL=fixer@e
 [ "$rc" -eq 0 ] && ok "apply: the commit with the dropped trailer and the Review-Pipeline trailer passes the guard (the fix is not lost)" || ko "apply then check trailer (rc=$rc $out)"
 
 
-# #212 HMAC: with REVIEW_PIPELINE_HMAC_KEY (the publish job's environment secret) every commit also carries a signature of
+# With REVIEW_PIPELINE_HMAC_KEY (the publish job's environment secret) every commit also carries a signature of
 # its tree, its parent, the workflow and the run id; without the key there is none (auto-merge then never exempts it).
 ! git -C "$w3" log -1 --format=%B | grep -q '^Review-Pipeline-Sig:' && ok "apply: without REVIEW_PIPELINE_HMAC_KEY the commit carries no signature" || ko "sig without key"
 w4="$tmp/whmac"
@@ -1261,7 +1261,7 @@ want="$(python3 -I -c 'import hmac,hashlib,sys; print(hmac.new(sys.argv[1].encod
 ! grep -q 'k3y' <<<"$out" && ! git -C "$w4" log -1 --format=%B | grep -q 'k3y' && ok "apply: the key never appears in the output or the message" || ko "key leak"
 
 
-# H6 (independent review of #187): a commit message from the fixer lands on develop, the default branch, where GitHub acts
+# A commit message from the fixer lands on develop, the default branch, where GitHub acts
 # on closing keywords: every issue reference form in the subject and body is neutralised by the trusted apply step.
 w4="$tmp/w4"
 git clone -q "$r3" "$w4"
@@ -1277,7 +1277,7 @@ msg="$(git -C "$w4" log -1 --format=%B)"
 grep -q '^Context: https://github.com/o/r/blob/develop/src/a.go$' <<<"$msg" && ok "apply: a github.com link that is not an issue or pull request URL is kept intact in the commit message" || ko "apply plain link ($msg)"
 
 
-# ---- ADR-0015 phase 1, unit 4: the reproducer hash rule (point 4). The reproducers given to the fixer (REPRO_LOCKS) are
+# ---- ADR-0015 phase 1: the reproducer hash rule (point 4). The reproducers given to the fixer (REPRO_LOCKS) are
 # at the fix's head with the same sha256; the fixer never changes or deletes one, its own or another finding's, and adds
 # no other reproducer path. ----
 hr="$tmp/hashrepo"
@@ -1310,7 +1310,7 @@ git -C "$hr" reset -q --hard HEAD~1
 run check BASE_SHA="$hbase" WORKTREE="$hr" EXPECT_NAME=Y4NN77 EXPECT_EMAIL=fixer@example.invalid REPRO_LOCKS="src/api/s/zz_repro_a_test.go=$(printf '0%.0s' $(seq 64))"
 [ "$rc" -ne 0 ] && grep -q 'changed' <<<"$out" && ok "hash rule: a lock whose hash differs from the committed reproducer is refused" || ko "hash rule mismatch (rc=$rc $out)"
 
-# ---- ADR-0015 phase 1, unit 5: the static oracle after the fix, checked in publish before the push (owner answer (g)) ----
+# ---- ADR-0015 phase 1: the static oracle after the fix, checked in publish before the push ----
 SP='[{"id":"st1","class":"static","rule":"gosec:G104","file":"src/api/s/h.go"},{"id":"st2","class":"static","rule":"eslint:no-eval","file":"src/web/src/a.ts"}]'
 sres() { printf '%s' "$1" >"$tmp/st/oracle.json"; run static-after PLAN="$SP" FIX_IDS="$2" STATIC_RESULT="$tmp/st/oracle.json"; }
 sres '{"st1":{"class":"static","rule":"gosec:G104","file":"src/api/s/h.go","result":"silent"}}' st1
@@ -1326,7 +1326,7 @@ run static-after PLAN="$SP" FIX_IDS=st1 STATIC_RESULT="$tmp/st/nope.json"
 sres '{}' other
 [ "$rc" -eq 0 ] && grep -q 'NO-OP' <<<"$out" && ok "static oracle after: no static finding in the fix is NO-OP" || ko "static after noop ($rc $out)"
 
-# ---- ADR-0015 phase 1, units 6 and 7: routing by class in decide_pr, and the proof columns of the status comment ----
+# ---- ADR-0015 phase 1: routing by class in decide_pr, and the proof columns of the status comment ----
 GOF=src/api/internal/solve/h.go
 pr ""; jobs success
 ledger "p1:finding:MEDIUM:open:src/a.go:prose"
@@ -1340,7 +1340,7 @@ grep -qx 'run=true' <<<"$outputs" && grep -qx 'findings=f1,e1,s1' <<<"$outputs" 
 python3 -I -c 'import json,sys; p=json.loads(sys.argv[1]); assert [(e["id"],e["class"]) for e in p]==[("e1","executable"),("s1","static")], p' "$(sed -n 's/^plan=//p' <<<"$outputs")" && ok "class routing: only the executable and the static findings enter the proof plan (the classless one goes to the fixer as in phase 0)" || ko "plan by class ($outputs)"
 body="$(cat "$tmp/st/body-last" 2>/dev/null || true)"
 grep -q '| f1 |.*prose (no class: pre-phase-1).*READY' <<<"$body" && grep -q '| e1 |.*| executable |.*REPRO_PENDING' <<<"$body" && grep -q '| s1 |.*| static |.*STATIC_PENDING' <<<"$body" && ok "status: the class column says executable, static, or that the entry has no class (pre-phase-1)" || ko "class column ($body)"
-# Unit 6: repro facts from the state show as red x3, invalid, not reproducible, with the reproducer hash prefix.
+# Repro facts from the state show as red x3, invalid, not reproducible, with the reproducer hash prefix.
 D1=aaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 D2=cccccccccccc0000000000000000000000000000000000000000000000000000
 R1="src/api/internal/solve/zz_repro_e1_test.go"; R2="src/api/internal/solve/zz_repro_e2_test.go"; R3="src/api/internal/solve/zz_repro_e3_test.go"
@@ -1363,7 +1363,7 @@ status '{"attempts":{"e1":{"'$OLD'":"40","'$OTHER'":"41"}}}'
 run pr
 grep -qx 'run=false' <<<"$outputs" && grep -q 'labels\[\]=needs-owner' "$tmp/st/log" && ok "class routing: the phase 0 cap of 2 heads per finding holds for an executable finding" || ko "cap executable ($outputs)"
 
-# #327 note compact-row-slice-types: compact_state cuts only text; a non-string row value is kept, never a TypeError.
+# compact_state cuts only text; a non-string row value is kept, never a TypeError.
 if python3 -I - "$root/scripts/review-autofix.py" <<'EOT'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("autofix", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)

@@ -11,6 +11,8 @@
 # cannot be fetched the scan fails (fail closed).
 # Exceptions: an optional .trivyignore (CVE ids, each with a justification comment) is honoured.
 # Usage: scripts/image-scan.sh [tag]      (default: scripts/image-tag.sh, i.e. what scripts/build-images.sh tagged)
+# Env: TRIVY_IMAGE (overrides the pinned image), REPORTS_DIR (default reports; one table per image under trivy/),
+# XDG_CACHE_HOME (for the database cache). Exit codes: 0 clean; 1 a finding, a scan failure or an image not built.
 set -euo pipefail
 
 TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy@sha256:e2b22eac59c02003d8749f5b8d9bd073b62e30fefaef5b7c8371204e0a4b0c08}" # aquasec/trivy:0.67.2

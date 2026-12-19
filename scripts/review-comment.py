@@ -79,10 +79,18 @@ the ledger sha and the deep sha moved to the head and line 4 `Reviewed: <sha7> (
 This is a policy choice: the own diff the deep review read is unchanged. Anything else repins nothing.
 Fails OPEN: a GitHub error prints NOT RUN and exits 0, so it never turns the pull request red.
 
-Environment: REPO (owner/name), PR_NUMBER, REVIEW_JSON (the review's structured output, {"body": "..."}) or
-REVIEW_BODY_FILE (a file with the text, for a local run), TOOL_LINE (the preview step's `Tool:` line), PR_HEAD_SHA (the
-pull request head, 40 hex characters), REVIEW_OUTCOME (the review step's outcome, for the NOT RUN reason), DEEP_PENDING,
-DEEP_JSON (subcommand deep), ROOT (subcommand deep-needed), GH_BIN.
+Usage: review-comment.py [deep | repin | deep-needed]; with no argument it writes the stage 1 comment.
+Side effects: creates (stage 1, repin) or edits (deep) comments of the pull request through gh and minimizes older ones;
+appends `comment_id=<id>` to GITHUB_OUTPUT when set. Exit code: always 0 (every error prints NOT RUN or "not repinned");
+`deep-needed` prints `true` or `false` on stdout and its reason on stderr.
+
+Environment: REPO (owner/name), PR_NUMBER (both required), REVIEW_JSON (the review's structured output, {"body": "..."})
+or REVIEW_BODY_FILE (a file with the text, for a local run), TOOL_LINE (the preview step's `Tool:` line), PR_HEAD_SHA (the
+pull request head, 40 hex characters), REVIEW_RANGE (line 4 range), REVIEW_NOW (HH:MM override for tests), REVIEW_OUTCOME
+(the review step's outcome, for the NOT RUN reason), DEEP_PENDING, DEEP_JSON and REVIEW_COMMENT_ID (subcommand deep),
+ROOT (P0 lists; subcommands deep and deep-needed, default the repository of this script), BASE_REF (default develop) and
+LOCATION_REPO (a git checkout to read, else the current directory, else `pr/`; subcommand repin and location checks),
+GITHUB_OUTPUT, GH_BIN (default gh).
 """
 import datetime
 import fnmatch
@@ -289,7 +297,8 @@ def named_identifiers(text, path):
 
 
 def probable_location(head, path, idents):
-    """`file:line` of the first identifier found in the commit (outside the window, since none was inside it) `head` (git grep, fixed strings), or ''."""
+    """`file:line` of the first identifier found anywhere in commit `head` (git grep, fixed strings; the caller already
+    found none inside the window), or ''."""
     for folder in location_dirs():
         for ident in idents:
             try:

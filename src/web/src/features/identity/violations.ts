@@ -8,6 +8,7 @@ export function violationName(field: string): string {
   return field.replace(/^\//, '');
 }
 
+/** Maps each field to the code of its first violation; later ones for the same field are dropped. */
 export function violationsByName(error: ApiError): Map<string, string> {
   const result = new Map<string, string>();
   for (const violation of error.violations) {
