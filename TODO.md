@@ -639,6 +639,12 @@ Around
 
 - [x] Go, TypeScript, SQL and scripts follow the written standard of their language. Comments only: no behaviour changes.
 
+## S17 — No AI in the repository's automations (owner decision 2026-12-19, ADR-0022)
+
+- Owner: `Y4NN777` · Status: REVIEW · Branch: `chore/platform/remove-ai-review`
+
+- [x] The AI review targets leave the Makefile; `ai-usage` and `ai-usage-check` stay (`mk/60-ai-usage.mk`).
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).
