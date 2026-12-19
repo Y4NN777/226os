@@ -52,4 +52,5 @@ export const TECH_LOGOS = {
   },
 } as const satisfies Record<string, { color?: string; path: string; stroke?: number }>;
 
+/** A subject that has an official logo. */
 export type TechLogo = keyof typeof TECH_LOGOS;

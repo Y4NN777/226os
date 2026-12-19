@@ -1,4 +1,4 @@
-/* The cookie card (mockup `.ck`): bottom left, so it never covers the assistant, bottom right. */
+/* The cookie card: bottom left, so it never covers the assistant, bottom right. */
 .consent-card {
   position: fixed;
   z-index: 30;

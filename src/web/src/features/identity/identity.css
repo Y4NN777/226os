@@ -31,7 +31,7 @@
   display: grid;
   gap: var(--sp-2);
 }
-/* One h1 per card, at the prototype's card size (h2 scale). */
+/* One h1 per card, at card size (h2 scale). */
 .acc-head h1 {
   margin: 0;
   font-size: 1.5rem;
@@ -95,7 +95,7 @@
   }
 }
 
-/* « Mot de passe oublié ? » on the label line, at the end, like the prototype's .acc-label-row. */
+/* « Mot de passe oublié ? » on the label line, at the end. */
 .acc-label-end {
   position: absolute;
   inset-block-start: 0;

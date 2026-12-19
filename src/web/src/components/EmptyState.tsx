@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { InboxIcon, type SvgIcon } from './icons';
 
 /**
- * Nothing to show yet, with the next step (prototype `.state`): icon, title, one sentence and
+ * Nothing to show yet, with the next step: icon, title, one sentence and
  * an optional action, on a soft fill. The page writes its own copy for each area.
  */
 export function EmptyState({

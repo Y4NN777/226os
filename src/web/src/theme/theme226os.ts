@@ -2,7 +2,7 @@ import { defineTheme } from '@astryxdesign/core/theme';
 import { defineSyntaxTheme } from '@astryxdesign/core/theme/syntax';
 
 /**
- * The seven colour pairs of the content pills (mockup `.gen`): one per family of content, the same
+ * The seven colour pairs of the content pills: one per family of content, the same
  * everywhere. Green means people are wanted; red is not in the list, it only means danger.
  */
 export const kindTones = [
@@ -17,8 +17,9 @@ export const kindTones = [
 
 type Token = string | [light: string, dark: string];
 
-// Graphite & Lime (DESIGN.md section 2) mapped onto Astryx semantic token slots.
-// Tuples are [light, dark]. Dark values are the proposed baseline (DES-04).
+/**
+ * Graphite & Lime (DESIGN.md section 2) mapped onto Astryx semantic token slots, as [light, dark].
+ */
 export const tokens: Record<string, Token> = {
   '--color-background-body': ['#F6F7F4', '#111710'],
   '--color-background-surface': ['#FFFFFF', '#1B241A'],
@@ -45,7 +46,7 @@ export const tokens: Record<string, Token> = {
   '--color-text-warning': ['#8A540D', '#F3C46F'],
   '--color-text-error': ['#B42318', '#FFB0A8'],
   '--color-text-info': ['#1F4FA8', '#9CC4FF'],
-  // Status fills and their text (DESIGN.md 2.1; pairs audited in prototypes/html tokens.css).
+  // Status fills and their text (DESIGN.md 2.1).
   '--color-success-muted': ['#E3F1E7', '#1B3324'],
   '--color-on-success-muted': ['#28683F', '#8CDEA0'],
   '--color-info-muted': ['#E4ECFA', '#1D2F4D'],
@@ -66,7 +67,7 @@ export const tokens: Record<string, Token> = {
   // The two green ribbons of the mark; the first one takes the text colour.
   '--color-brand-middle': ['#4D721D', '#86B843'],
   '--color-brand-base': ['#A9DC55', '#A9DC55'],
-  // Content pills (mockup `.g-*`), each a fill and its text: 4.5:1 or more, tested.
+  // Content pills, each a fill and its text: 4.5:1 or more, tested.
   '--color-kind-need': ['#DCF2E2', '#1B3A27'],
   '--color-kind-need-text': ['#1F6236', '#8FE0A5'],
   '--color-kind-question': ['#E0EAFB', '#1D2F4D'],
@@ -96,7 +97,7 @@ export const tokens: Record<string, Token> = {
   '--radius-full': 'var(--radius-button)',
 };
 
-// Code keeps one dark surface in both modes (DESIGN.md 2.2), so a block reads the same everywhere.
+/** Code keeps one dark surface in both modes (DESIGN.md 2.2), so a block reads the same everywhere. */
 export const codeColors = {
   keyword: '#BDE874',
   string: '#F3C46F',
@@ -114,6 +115,7 @@ export const codeColors = {
   background: '#0B0F0C',
 } as const;
 
+/** The Astryx theme of the site, light and dark. */
 export const theme226os = defineTheme({
   name: '226os',
   syntax: defineSyntaxTheme({ name: '226os-code', tokens: codeColors }),

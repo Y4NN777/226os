@@ -8,7 +8,7 @@ import { errorMessage } from './errorMessage';
 import { AlertCircleIcon } from './icons';
 
 /**
- * A failed load (prototype `.state.state-error`): what happened, a retry when it can help, and
+ * A failed load: what happened, a retry when it can help, and
  * the support reference. The title is strong text, not a heading, so it never breaks the
  * outline of the page it appears in.
  */

@@ -2,6 +2,7 @@ import { Tokenizer } from '@astryxdesign/core/Tokenizer';
 import type { SearchableItem, SearchSource } from '@astryxdesign/core/Typeahead';
 import { useMemo, useRef } from 'react';
 
+/** A suggestion: what is stored, and what a person reads. */
 export interface TagOption {
   value: string;
   label: string;

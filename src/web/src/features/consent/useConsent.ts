@@ -24,6 +24,7 @@ export function openConsentDialog(): void {
   setOpen(true);
 }
 
+/** Closes the choice without changing it. */
 export function closeConsentDialog(): void {
   setOpen(false);
 }

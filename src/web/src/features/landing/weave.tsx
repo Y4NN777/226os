@@ -68,6 +68,7 @@ const THREAD = '#fff6e2';
 const BRAND = ['#16220e', '#4d721d', '#bde874', '#c67c35', '#f0c987'] as const;
 const BRAND_MOTIFS: readonly Motif[] = ['diamond', 'chevron', 'dashes', 'steps'];
 
+/** One vertical band of the cloth, with its motif and the ink of the motif. */
 export interface Band {
   x: number;
   width: number;

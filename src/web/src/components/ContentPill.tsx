@@ -12,7 +12,7 @@ import {
   type SvgIcon,
 } from './icons';
 
-/** Every kind of content that has a pill (mockup `GEN`). */
+/** Every kind of content that has a pill. */
 export const contentKinds = [
   'question',
   'answer',
@@ -27,6 +27,7 @@ export const contentKinds = [
   'apply',
   'experiment',
 ] as const;
+/** What an item is: it picks the word and the colour pair of the pill. */
 export type ContentKind = (typeof contentKinds)[number];
 
 const icons: Record<ContentKind, SvgIcon> = {

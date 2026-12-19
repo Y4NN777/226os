@@ -76,7 +76,7 @@ describe('Graphite & Lime theme tokens', () => {
     expect(css).toContain('--color-kind-need: light-dark(#DCF2E2, #1B3A27)');
   });
 
-  it('takes its round shapes from the approved mockup', () => {
+  it('keeps its round shapes', () => {
     const css = readFileSync('src/styles/tokens.css', 'utf8');
     expect(css).toMatch(/--radius-card: 20px;/);
     expect(css).toMatch(/--radius-field: 13px;/);

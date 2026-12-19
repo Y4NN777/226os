@@ -12,7 +12,7 @@ import { BookIcon, NetworkIcon, UserIcon, type SvgIcon } from '../../components/
 import { PrivateFields } from '../profile/PrivateFields';
 import { CardHead } from './AuthCard';
 
-/** The prototype's choice tile (bienvenue.html): icon, title, one line; the title link covers it. */
+/** One choice: icon, title, one line; the title link covers it. */
 function WelcomeTile({
   icon,
   href,
