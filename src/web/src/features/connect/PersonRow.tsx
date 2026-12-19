@@ -5,7 +5,7 @@ import { ListRow } from '../../components/List';
 import { Meta, MetaItem } from '../../components/Meta';
 import { personName } from '../../components/personName';
 import { ProfilePhoto } from '../../components/ProfilePhoto';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { languageName } from '../discover/present';
 import { githubProfileUrl } from '../profile/github';
@@ -46,7 +46,7 @@ export function PersonRow({ person }: { person: ProfileSummary }) {
           }
         : {})}
       {...(person.skills && person.skills.length > 0
-        ? { tags: <TagList tags={person.skills} /> }
+        ? { tags: <TopicList ids={person.skills} /> }
         : {})}
       {...(githubUrl
         ? {
