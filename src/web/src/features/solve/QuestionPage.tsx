@@ -21,7 +21,7 @@ import { Meta, MetaItem } from '../../components/Meta';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { StatusBadge } from '../../components/StatusBadge';
-import { TagList } from '../../components/Tag';
+import { TopicList } from '../../components/TopicTag';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
 import { NearContent } from '../search/NearContent';
@@ -355,7 +355,7 @@ function QuestionPost({ question, interactive }: { question: Question; interacti
           <RichText markdown={question.body_md} snippets={question.snippets} />
         </div>
         <VoteError vote={vote} />
-        {question.tags.length > 0 ? <TagList tags={question.tags} /> : null}
+        {question.tags.length > 0 ? <TopicList ids={question.tags} /> : null}
       </div>
     </article>
   );

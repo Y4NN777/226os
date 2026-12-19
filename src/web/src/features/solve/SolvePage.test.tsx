@@ -44,7 +44,7 @@ describe('SolvePage list', () => {
     expect(within(results).getByText('Sans réponse')).toBeInTheDocument();
     // The prototype's accepted pill; the answered-only state has no pill, its count says it.
     expect(within(results).getByText('Résolue')).toBeInTheDocument();
-    expect(within(results).getByText('go')).toBeInTheDocument();
+    expect(within(results).getByText('Go')).toBeInTheDocument();
     expect(within(results).getAllByText('Kofi Mensah')).toHaveLength(2);
     // Every row shows its counts, like the prototype (0 included), with a spoken label.
     expect(within(results).getByText(/^Réponses\s:\s3$/)).toBeInTheDocument();
@@ -376,10 +376,10 @@ describe('SolvePage ask flow', () => {
       'Ma signature HMAC de webhook',
     );
     const proposed = screen.getByRole('list', { name: 'Étiquettes proposées' });
-    await user.click(within(proposed).getByRole('button', { name: 'Ajouter webhooks' }));
-    expect(within(proposed).queryByRole('button', { name: 'Ajouter webhooks' })).toBeNull();
-    expect(within(proposed).getByRole('button', { name: 'Ajouter securite' })).toBeVisible();
-    expect(screen.getByText('webhooks')).toBeVisible();
+    await user.click(within(proposed).getByRole('button', { name: 'Ajouter Webhooks' }));
+    expect(within(proposed).queryByRole('button', { name: 'Ajouter Webhooks' })).toBeNull();
+    expect(within(proposed).getByRole('button', { name: 'Ajouter Sécurité' })).toBeVisible();
+    expect(screen.getByText('Webhooks')).toBeVisible();
   });
 
   it('shows close content while the title is written, and nothing when the search fails', async () => {
