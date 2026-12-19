@@ -73,6 +73,20 @@ describe('a project card', () => {
     expect((await card()).getByText('Privé')).toBeVisible();
   });
 
+  it('wears the cover its owner chose, as a card and as a line', async () => {
+    setLanguages(['fr-FR']);
+    localStorage.clear();
+    mockApi({ 'GET /projects': () => page([project({ cover: { variant: 14, family: 'maps' } })]) });
+    const user = userEvent.setup({ delay: null });
+    const { container } = await renderApp('/build');
+    await card();
+    const chosen = '.build-cover [fill="#1a7a70"]';
+    expect(container.querySelector(chosen)).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Liste' }));
+    expect(container.querySelector(`.build-cover-mini ${chosen.slice(13)}`)).not.toBeNull();
+    localStorage.clear();
+  });
+
   it('wears the same cloth on every visit', async () => {
     setLanguages(['fr-FR']);
     const cloth = async () => {

@@ -684,6 +684,8 @@ Covers and editing a setup (`feature/platform/chosen-covers`, 2026-12-19)
 - [x] A setup carries the cover chosen when it was published, in the page and in the lists. Tests: `setups/**`, `TestSetupCover`.
 - [x] A cover is in the download of the data, and goes with the drafts, projects and setups that an erasure empties. Tests: `TestCoversInTheDownloadAndTheErasure`.
 - [x] A setup is edited by its author only, with the rules of a publication; its files change only when files are sent (ADR-0023). Tests: `setups/**`, `platform/bodylimit`, `TestSetupsAreEditedByTheirAuthor`.
+- [x] A chosen cover is worn wherever the content is drawn: lists, cards, pages, home, landing and profile; a setup shows its cloth in place of its beads. Tests: `features/covers.test.tsx`, `landing/weave.test.tsx`, `components/Thumbnail.test.tsx`, `setups/placements.test.tsx`.
+- [ ] Search results carry no cover in the contract: they keep the cloth of their title. Needs `cover` on `SearchHit`.
 - [ ] Change the cover of an article already published: the contract has no operation that edits an article.
 
 Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)

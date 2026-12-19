@@ -211,6 +211,7 @@ export function Globe({ projects }: { projects: readonly Project[] }) {
             <Weave
               name={current.name}
               subjects={subjectsOf(current.technologies)}
+              cover={current.cover}
               width={160}
               height={160}
             />

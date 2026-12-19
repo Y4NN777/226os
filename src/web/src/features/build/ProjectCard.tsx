@@ -18,19 +18,23 @@ import type { Project } from './queries';
 const CARD_TOPICS = 3;
 
 /**
- * The cover of a project: a cloth woven from its name and its subjects, so nothing is loaded from another site. Same
+ * The cover of a project: the cloth its owner chose, or the one woven from its name and its subjects, so nothing is loaded from another site. Same
  * name, same cloth. Decorative: the name is written once, next to it.
  */
 export function ProjectCover({
   project,
   size = 'card',
 }: {
-  project: Pick<Project, 'name' | 'technologies'>;
+  project: Pick<Project, 'name' | 'technologies' | 'cover'>;
   size?: 'card' | 'mini' | 'page';
 }) {
   return (
     <span className={`build-cover build-cover-${size}`} aria-hidden="true">
-      <Weave name={project.name} subjects={subjectsOf(project.technologies)} />
+      <Weave
+        name={project.name}
+        subjects={subjectsOf(project.technologies)}
+        cover={project.cover}
+      />
     </span>
   );
 }

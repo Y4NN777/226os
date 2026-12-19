@@ -83,6 +83,15 @@ describe('the thumbnail of a setup', () => {
     expect(new Set(colors).size).toBe(2);
   });
 
+  it('shows the cover its author chose in place of the beads', () => {
+    const { container } = renderWithProviders(
+      <SetupTile setup={summary({ cover: { variant: 14, family: 'maps' } })} />,
+    );
+    expect(container.querySelector('.setups-beads')).toBeNull();
+    expect(container.querySelector('[fill="#1a7a70"]')).not.toBeNull();
+    expect(container.querySelector('.thumb-mark svg')).not.toBeNull();
+  });
+
   it('stays readable with many pieces, and is only cloth without any', () => {
     expect(beads({ skills: 80 })).toHaveLength(12);
     expect(beads({ agents: 80, skills: 80, rules: 80 })).toHaveLength(28);

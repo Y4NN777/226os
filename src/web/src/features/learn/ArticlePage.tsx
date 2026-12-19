@@ -145,6 +145,7 @@ function Detail({ article }: { article: Article }) {
           <Illustration
             name={article.title}
             tags={article.tags}
+            cover={article.cover}
             kind={angleOf(article.type)}
             isBanner
           />

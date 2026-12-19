@@ -61,7 +61,12 @@ function Featured({ article }: { article: ArticleSummary }) {
         </Meta>
       </div>
       <RouterAnchor href={href} tabIndex={-1} aria-hidden="true">
-        <Illustration name={article.title} tags={article.tags} kind={angleOf(article.type)} />
+        <Illustration
+          name={article.title}
+          tags={article.tags}
+          cover={article.cover}
+          kind={angleOf(article.type)}
+        />
       </RouterAnchor>
     </article>
   );
@@ -71,7 +76,14 @@ function ArticleRow({ article }: { article: ArticleSummary }) {
   return (
     <ListRow
       title={article.title}
-      lead={<Thumbnail name={article.title} tags={article.tags} kind={angleOf(article.type)} />}
+      lead={
+        <Thumbnail
+          name={article.title}
+          tags={article.tags}
+          cover={article.cover}
+          kind={angleOf(article.type)}
+        />
+      }
       href={`/apprendre/articles/${article.id}`}
       lang={article.lang}
       {...(article.summary ? { excerpt: article.summary } : {})}
