@@ -48,3 +48,9 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
+.industry-about {
+  margin: 0;
+}
+.industry-elsewhere {
+  margin: 0 0 var(--sp-4);
+}

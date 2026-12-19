@@ -29,6 +29,8 @@ import { VerifyEmailPage } from '../features/identity/VerifyEmailPage';
 import { WelcomePage } from '../features/identity/WelcomePage';
 import { IndustryPage } from '../features/industry/IndustryPage';
 import { validateIndustrySearch } from '../features/industry/routeSearch';
+import { SourcesPage } from '../features/sources/SourcesPage';
+import { validateSourcesSearch } from '../features/sources/routeSearch';
 import { ArticlePage } from '../features/learn/ArticlePage';
 import { LearnPage } from '../features/learn/LearnPage';
 import { validateLearnSearch, validateWriteSearch } from '../features/learn/routeSearch';
@@ -56,6 +58,7 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/parametres' || pathname === '/settings') return 'settings.title';
   if (pathname === '/discover' || pathname.startsWith('/discover/')) return 'discover.title';
   if (pathname === '/ecrire') return 'learn.write.title';
+  if (pathname === '/apprendre/ou-s-informer') return 'sources.title';
   if (pathname === '/apprendre/a-suivre') return 'industry.title';
   if (pathname === '/apprendre' || pathname.startsWith('/apprendre/')) return 'learn.title';
   if (pathname === '/connect') return 'connect.title';
@@ -151,6 +154,12 @@ const industryRoute = createRoute({
   path: '/apprendre/a-suivre',
   component: IndustryPage,
   validateSearch: validateIndustrySearch,
+});
+const sourcesRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/apprendre/ou-s-informer',
+  component: SourcesPage,
+  validateSearch: validateSourcesSearch,
 });
 const articleRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -278,6 +287,7 @@ const routeTree = rootRoute.addChildren([
     writeRoute,
     learnRoute,
     industryRoute,
+    sourcesRoute,
     articleRoute,
     seriesRoute,
     connectRoute,

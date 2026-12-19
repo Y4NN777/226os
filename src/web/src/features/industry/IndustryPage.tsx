@@ -1,4 +1,5 @@
 import { Button } from '@astryxdesign/core/Button';
+import { Link } from '@astryxdesign/core/Link';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSession } from '../../app/session';
@@ -100,6 +101,9 @@ export function IndustryPage() {
           )
         }
       />
+      <p className="industry-elsewhere">
+        <Link href="/apprendre/ou-s-informer">{t('sources.title')}</Link>
+      </p>
       {hasShared && !partager ? (
         <FocusRegion role="status">
           <p className="readings-status">{t('readings.shared')}</p>

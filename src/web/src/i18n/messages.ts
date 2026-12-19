@@ -16,6 +16,7 @@ import * as readings from '../features/readings/messages';
 import * as search from '../features/search/messages';
 import * as settings from '../features/settings/messages';
 import * as solve from '../features/solve/messages';
+import * as sources from '../features/sources/messages';
 
 /** Supported interface languages. */
 export type Locale = 'fr' | 'en';
@@ -347,6 +348,7 @@ const fr = {
   ...learn.fr,
   ...industry.fr,
   ...readings.fr,
+  ...sources.fr,
   ...search.fr,
   ...landing.fr,
   ...home.fr,
@@ -372,6 +374,7 @@ const en: Record<MessageKey, string> = {
   ...learn.en,
   ...industry.en,
   ...readings.en,
+  ...sources.en,
   ...search.en,
   ...landing.en,
   ...home.en,
@@ -398,6 +401,7 @@ export const frenchParts: readonly Record<string, string>[] = [
   learn.fr,
   industry.fr,
   readings.fr,
+  sources.fr,
   search.fr,
   landing.fr,
   home.fr,

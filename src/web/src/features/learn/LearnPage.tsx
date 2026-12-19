@@ -445,6 +445,7 @@ export function LearnPage() {
         <div className="learn-head-text">
           <Heading level={1}>{t('learn.title')}</Heading>
           <Link href="/apprendre/a-suivre">{t('industry.title')}</Link>
+          <Link href="/apprendre/ou-s-informer">{t('sources.title')}</Link>
         </div>
         {member ? (
           <Button
