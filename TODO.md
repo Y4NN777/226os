@@ -679,6 +679,7 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] One helper writes a person on every page, projects and home included; a test refuses a second rule. Tests: `components/oneName.test.ts`.
 - [x] The team's mailbox is declared once and shown nowhere until it works (`components/support.ts`). Tests: `support.test.ts`, `ConnectPage.github.test.tsx`.
 - [x] Frame: the settings close the side menu, the theme is chosen in the settings and the account menu, the search starts where the content starts. Tests: `Shell.test.tsx`.
+- [x] The round button of Djéli moves away from a control it would cover. Tests: `assistant/freeSpot.test.ts`.
 - [x] « Vos données » reads whether deletion is open and asks for the password only then. Tests: `YourData.test.tsx`.
 - [x] Settings: who sees the country, languages, skills and presentation, each on its own; the welcome and one's own profile name what nobody else sees. Tests: `FieldAudiences.test.tsx`.
 - [x] Home: the cloth beside the problem follows the chosen trade; Djéli's head replaces every generic sparkle. Tests: `HomePage.test.tsx`, `oneName.test.ts`.

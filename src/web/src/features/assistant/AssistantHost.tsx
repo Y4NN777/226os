@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { useSession } from '../../app/session';
 import { Djeli } from '../../components/Djeli';
 import { LoadBoundary } from '../../components/LoadBoundary';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistant } from './AssistantProvider';
+import { useFreeSpot } from './useFreeSpot';
 import './assistant.css';
 
 // Loaded when it is first opened.
@@ -11,17 +12,22 @@ const AssistantDock = lazy(() => import('./AssistantDock'));
 
 /** The round button at the bottom right. The panel takes its place while it is open. */
 export function AssistantButton({ onPress }: { onPress?: () => void }) {
-  const { t } = useI18n();
   const { isOpen, open } = useAssistant();
-  if (isOpen) return null;
+  return isOpen ? null : <RoundButton onPress={onPress ?? open} />;
+}
+
+function RoundButton({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
+  const button = useRef<HTMLButtonElement>(null);
+  useFreeSpot(button);
   return (
     <button
+      ref={button}
       type="button"
       className="djeli-button"
       aria-label={t('assistant.open')}
       onClick={() => {
-        if (onPress) onPress();
-        else open();
+        onPress();
       }}
     >
       <Djeli />

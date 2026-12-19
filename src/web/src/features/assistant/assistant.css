@@ -69,7 +69,9 @@ button.ask-assistant.ask-assistant.ask-assistant {
     0 0 0 1px var(--color-night-line),
     0 14px 30px -12px rgb(0 0 0 / 0.55);
   cursor: pointer;
-  transition: transform var(--duration-base) var(--ease-reveal);
+  transition:
+    transform var(--duration-base) var(--ease-reveal),
+    translate var(--duration-base) var(--ease-reveal);
 }
 .djeli-button:hover {
   transform: translateY(-4px);
