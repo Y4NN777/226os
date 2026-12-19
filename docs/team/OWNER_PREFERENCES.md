@@ -1,6 +1,6 @@
 # Owner preferences (binding for every human and AI contributor)
 
-**Owner:** `Y4NN777`. These are standing decisions of the owner, gathered from the working sessions of 11 to 14 Nov 2026. They apply to every session, for people and for the assistants they use. `AGENTS.md`, `CLAUDE.md` and the ADRs still rule; this file only adds the owner's working preferences.
+**Owner:** `Y4NN777`. These are standing decisions of the owner, kept since November 2026. They apply to every session, for people and for the assistants they use. `AGENTS.md`, `CLAUDE.md` and the ADRs still rule; this file only adds the owner's working preferences.
 
 ## Work and process
 

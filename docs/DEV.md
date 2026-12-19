@@ -75,8 +75,8 @@ Ils sont lus au démarrage de l'API (`src/api/internal/platform/config`) ; une a
 | --- | --- | --- | --- |
 | `AI_ENABLED` | désactivé | ouvre l'assistant ; `AI_API_KEY` et `AI_MODEL` deviennent obligatoires | oui |
 | `INDUSTRY_FEED` | désactivé | lit les flux de « À suivre » et liste leurs liens ([ADR-0020](decisions/0020-industry-feed.md)) | oui |
-| `ACCOUNT_DELETION` | désactivé | ouvre la suppression du compte et lance l'effacement ([ADR-0019](decisions/0019-account-deletion-and-data-download.md)) | pas encore : sans effet sous Compose |
-| `CONNECT_GITHUB_IMPORT` | actif, sauf en `local-dev` | importe chaque jour les profils GitHub publics ([ADR-0016](decisions/0016-connect-github-developers.md)) | pas encore : la valeur par défaut s'applique |
+| `ACCOUNT_DELETION` | désactivé | ouvre la suppression du compte et lance l'effacement ([ADR-0019](decisions/0019-account-deletion-and-data-download.md)) | oui |
+| `CONNECT_GITHUB_IMPORT` | actif, sauf en `local-dev` | importe chaque jour les profils GitHub publics ([ADR-0016](decisions/0016-connect-github-developers.md)) | oui |
 
 En local, une variable transmise se règle pour un lancement : `INDUSTRY_FEED=true make up-local-dev`. Ailleurs, elle va dans le fichier du profil ([secrets/README](../secrets/README.md)).
 
