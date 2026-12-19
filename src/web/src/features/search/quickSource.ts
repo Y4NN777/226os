@@ -1,5 +1,5 @@
 import type { SearchableItem, SearchSource } from '@astryxdesign/core/Typeahead';
-import { homeItem, navSections } from '../../app/navigation';
+import { navItems } from '../../app/navigation';
 import type { components } from '../../api/schema';
 import {
   EditIcon,
@@ -50,9 +50,7 @@ export function createQuickSource({
           entry('quick.group.actions', EditIcon, t('account.write'), '/ecrire'),
         ]
       : []),
-    ...[homeItem, ...navSections.flatMap((section) => section.items)].flatMap((item) =>
-      item.to ? [entry('quick.group.pages', item.icon, t(item.label), item.to)] : [],
-    ),
+    ...navItems.map((item) => entry('quick.group.pages', item.icon, t(item.label), item.to)),
     ...(username
       ? [entry('quick.group.pages', UserIcon, t('account.profile'), `/profils/${username}`)]
       : []),

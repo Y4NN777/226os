@@ -27,11 +27,11 @@ test.describe('Mobile navigation', () => {
 
     await trigger.click();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('link', { name: 'Construire', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Connect', exact: true })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('link', { name: 'Construire', exact: true })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Connect', exact: true })).toBeHidden();
   });
 
   test('no horizontal scroll on a catalogue page', async ({ page }) => {

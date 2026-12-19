@@ -36,7 +36,7 @@ func (r *Repository) ProfileByUserID(ctx context.Context, userID string) (domain
 		row.Languages, row.GithubUsername, row.Bio, row.OpenToCollab,
 		row.CountryVisibility, row.LanguagesVisibility, row.SkillsVisibility,
 		row.GithubVisibility, row.BioVisibility, row.OpenToCollabVisibility,
-		row.ProfileVisibility, row.CreatedAt, row.UpdatedAt, row.Skills), nil
+		row.ProfileVisibility, row.PortfolioUrl, row.PortfolioVisibility, row.CreatedAt, row.UpdatedAt, row.Skills), nil
 }
 
 // ProfileByUsername returns the profile with the account status, join date
@@ -55,7 +55,7 @@ func (r *Repository) ProfileByUsername(ctx context.Context, username string) (do
 		row.Languages, row.GithubUsername, row.Bio, row.OpenToCollab,
 		row.CountryVisibility, row.LanguagesVisibility, row.SkillsVisibility,
 		row.GithubVisibility, row.BioVisibility, row.OpenToCollabVisibility,
-		row.ProfileVisibility, row.CreatedAt, row.UpdatedAt, row.Skills)
+		row.ProfileVisibility, row.PortfolioUrl, row.PortfolioVisibility, row.CreatedAt, row.UpdatedAt, row.Skills)
 	return domain.ProfileRecord{
 		Profile: p, AccountStatus: row.AccountStatus, JoinedAt: row.JoinedAt.Time,
 		Demo: row.Provenance == "demo",
@@ -67,6 +67,7 @@ func (r *Repository) ProfileByUsername(ctx context.Context, username string) (do
 func profileFromRow(userID pgtype.UUID, username, displayName string, intent, country pgtype.Text,
 	languages []string, github, bio pgtype.Text, openToCollab bool,
 	visCountry, visLanguages, visSkills, visGitHub, visBio, visOpenCollab, visProfile string,
+	portfolio pgtype.Text, visPortfolio string,
 	created, updated pgtype.Timestamptz, skills []string) domain.Profile {
 	p := domain.Profile{
 		UserID: uuidString(userID), Username: username, DisplayName: displayName,
@@ -77,8 +78,9 @@ func profileFromRow(userID pgtype.UUID, username, displayName string, intent, co
 		VisSkills: domain.Visibility(visSkills), VisGitHub: domain.Visibility(visGitHub),
 		VisBio: domain.Visibility(visBio), VisOpenCollab: domain.Visibility(visOpenCollab),
 		Visibility: domain.Visibility(visProfile),
-		Skills:     skills,
-		CreatedAt:  created.Time, UpdatedAt: updated.Time,
+		Portfolio:  textPtr(portfolio), VisPortfolio: domain.Visibility(visPortfolio),
+		Skills:    skills,
+		CreatedAt: created.Time, UpdatedAt: updated.Time,
 	}
 	return p
 }
@@ -127,6 +129,8 @@ func (r *Repository) UpdateProfile(ctx context.Context, userID string, w domain.
 	params.Column24, params.GithubVisibility = patchVisibility(w.VisGitHub)
 	params.Column26, params.BioVisibility = patchVisibility(w.VisBio)
 	params.Column28, params.ProfileVisibility = patchVisibility(w.Visibility)
+	params.Column30, params.PortfolioUrl = patchText(w.Portfolio)
+	params.Column32, params.PortfolioVisibility = patchVisibility(w.VisPortfolio)
 	mapErr := func(err error) error {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23503" && pgErr.ConstraintName == "profiles_country_fk" {

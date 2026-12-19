@@ -98,6 +98,7 @@ const (
 
 // Defines values for ErrorCode.
 const (
+	ACCOUNTCLOSING        ErrorCode = "ACCOUNT_CLOSING"
 	CSRFFAILED            ErrorCode = "CSRF_FAILED"
 	DUPLICATEAPPLICATION  ErrorCode = "DUPLICATE_APPLICATION"
 	DUPLICATEREVIEW       ErrorCode = "DUPLICATE_REVIEW"
@@ -158,6 +159,21 @@ const (
 	ErrorReportResolutionStatusResolved ErrorReportResolutionStatus = "resolved"
 )
 
+// Defines values for ExportEntryKind.
+const (
+	ExportEntryKindAnswer           ExportEntryKind = "answer"
+	ExportEntryKindApplication      ExportEntryKind = "application"
+	ExportEntryKindArticle          ExportEntryKind = "article"
+	ExportEntryKindContributionNeed ExportEntryKind = "contribution_need"
+	ExportEntryKindErrorReport      ExportEntryKind = "error_report"
+	ExportEntryKindMembership       ExportEntryKind = "membership"
+	ExportEntryKindMessage          ExportEntryKind = "message"
+	ExportEntryKindProject          ExportEntryKind = "project"
+	ExportEntryKindQuestion         ExportEntryKind = "question"
+	ExportEntryKindSeries           ExportEntryKind = "series"
+	ExportEntryKindVote             ExportEntryKind = "vote"
+)
+
 // Defines values for ExternalDeveloperSource.
 const (
 	CommittersTop ExternalDeveloperSource = "committers.top"
@@ -194,9 +210,9 @@ const (
 
 // Defines values for Level.
 const (
-	Advanced     Level = "advanced"
-	Beginner     Level = "beginner"
-	Intermediate Level = "intermediate"
+	LevelAdvanced     Level = "advanced"
+	LevelBeginner     Level = "beginner"
+	LevelIntermediate Level = "intermediate"
 )
 
 // Defines values for LinkRefType.
@@ -217,11 +233,24 @@ const (
 	ModerationTargetTypeResource ModerationTargetType = "resource"
 )
 
+// Defines values for NeedLevel.
+const (
+	NeedLevelAdvanced     NeedLevel = "advanced"
+	NeedLevelBeginner     NeedLevel = "beginner"
+	NeedLevelIntermediate NeedLevel = "intermediate"
+)
+
 // Defines values for NeedStatus.
 const (
 	NeedStatusClosed NeedStatus = "closed"
 	NeedStatusFilled NeedStatus = "filled"
 	NeedStatusOpen   NeedStatus = "open"
+)
+
+// Defines values for NeedTime.
+const (
+	Lt2   NeedTime = "lt2"
+	N2to5 NeedTime = "2to5"
 )
 
 // Defines values for ProfileField.
@@ -424,8 +453,39 @@ type Account struct {
 // AccountRoles defines model for Account.Roles.
 type AccountRoles string
 
+// AccountDeletion defines model for AccountDeletion.
+type AccountDeletion struct {
+	// EraseAfter RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	EraseAfter Timestamp `json:"erase_after"`
+}
+
+// AccountDeletionRequest defines model for AccountDeletionRequest.
+type AccountDeletionRequest struct {
+	Password *string `json:"password,omitempty"`
+}
+
+// AccountExport defines model for AccountExport.
+type AccountExport struct {
+	Account Account `json:"account"`
+
+	// Complete False when there is more than the list can hold.
+	Complete bool `json:"complete"`
+
+	// Entries Oldest first.
+	Entries []ExportEntry `json:"entries"`
+
+	// ExportedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	ExportedAt Timestamp `json:"exported_at"`
+	Profile    MyProfile `json:"profile"`
+}
+
 // Answer defines model for Answer.
 type Answer struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// BodyMd Markdown source. Raw HTML is neutralised on output; code is never executed.
@@ -479,6 +539,7 @@ type AnswerPage struct {
 
 // Application defines model for Application.
 type Application struct {
+	// Applicant Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Applicant AuthorRef `json:"applicant"`
 
 	// CreatedAt RFC 3339, UTC (suffix Z).
@@ -526,6 +587,7 @@ type ApplicationStatus string
 
 // Article defines model for Article.
 type Article struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 	BodyMd string    `json:"body_md"`
 
@@ -594,6 +656,7 @@ type ArticleStatus string
 
 // ArticleSummary defines model for ArticleSummary.
 type ArticleSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -666,10 +729,13 @@ type AssistantSource struct {
 // AssistantSourceType defines model for AssistantSource.Type.
 type AssistantSourceType string
 
-// AuthorRef defines model for AuthorRef.
+// AuthorRef Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 type AuthorRef struct {
-	Country     *CountryCode `json:"country,omitempty"`
-	DisplayName string       `json:"display_name"`
+	Country *CountryCode `json:"country,omitempty"`
+
+	// Deleted True when the account is closing or deleted; absent otherwise.
+	Deleted     *bool  `json:"deleted,omitempty"`
+	DisplayName string `json:"display_name"`
 
 	// Id Opaque identifier; never an authorization control.
 	Id       Uuid     `json:"id"`
@@ -727,6 +793,7 @@ type ChannelList struct {
 
 // ChannelMessage One message.
 type ChannelMessage struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author     AuthorRef `json:"author"`
 	AuthorRole *TeamRole `json:"author_role"`
 
@@ -781,11 +848,17 @@ type ContributionNeed struct {
 	// Lang Language of user content (original language preserved, never auto-translated).
 	Lang Lang `json:"lang"`
 
+	// Level Null for a need published before the level was asked.
+	Level *NeedLevel `json:"level"`
+
 	// ProjectId Opaque identifier; never an authorization control.
 	ProjectId Uuid       `json:"project_id"`
 	Skills    []TagSlug  `json:"skills"`
 	Status    NeedStatus `json:"status"`
-	Title     string     `json:"title"`
+
+	// TimeCommitment Null for a need published before the time was asked.
+	TimeCommitment *NeedTime `json:"time_commitment"`
+	Title          string    `json:"title"`
 
 	// ViewerApplication The authenticated caller's own application to this need, or null (no application, or anonymous). Other applicants are never exposed here.
 	ViewerApplication *ViewerApplication `json:"viewer_application"`
@@ -847,6 +920,24 @@ type ErrorReportResolution struct {
 // ErrorReportResolutionStatus defines model for ErrorReportResolution.Status.
 type ErrorReportResolutionStatus string
 
+// ExportEntry defines model for ExportEntry.
+type ExportEntry struct {
+	// CreatedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Data The fields the caller filled in, by name.
+	Data map[string]interface{} `json:"data"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id   Uuid            `json:"id"`
+	Kind ExportEntryKind `json:"kind"`
+}
+
+// ExportEntryKind defines model for ExportEntry.Kind.
+type ExportEntryKind string
+
 // ExternalDeveloper A public GitHub developer ranked by committers.top (ADR-0016). Not an account: only public GitHub data, labelled with its source.
 type ExternalDeveloper struct {
 	AvatarUrl     string `json:"avatar_url"`
@@ -863,7 +954,9 @@ type ExternalDeveloper struct {
 	GeneratedAt Timestamp `json:"generated_at"`
 
 	// Login GitHub login.
-	Login         string                  `json:"login"`
+	Login string `json:"login"`
+
+	// Name Always the login, kept for older clients. The real name of a person without an account is neither stored nor returned (ADR-0018).
 	Name          string                  `json:"name"`
 	Organizations []string                `json:"organizations"`
 	Rank          int                     `json:"rank"`
@@ -981,18 +1074,22 @@ type MyProfile struct {
 	Country          *CountryCode    `json:"country"`
 	DisplayName      string          `json:"display_name"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
 	FieldVisibility struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility"`
 	Github       *string  `json:"github"`
 	Intent       *Intent  `json:"intent"`
 	Languages    []string `json:"languages"`
 	OpenToCollab bool     `json:"open_to_collab"`
+
+	// PortfolioUrl Link of the member's portfolio; null when not given.
+	PortfolioUrl *string `json:"portfolio_url"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`
@@ -1005,15 +1102,24 @@ type MyProfile struct {
 	Username  Username   `json:"username"`
 }
 
-// NeedCreate defines model for NeedCreate.
+// NeedCreate level and time_commitment go together; one without the other is a 422.
 type NeedCreate struct {
 	Description string `json:"description"`
 
 	// Lang Language of user content (original language preserved, never auto-translated).
-	Lang   Lang      `json:"lang"`
-	Skills []TagSlug `json:"skills"`
-	Title  string    `json:"title"`
+	Lang Lang `json:"lang"`
+
+	// Level What the contributor should already know.
+	Level  *NeedLevel `json:"level,omitempty"`
+	Skills []TagSlug  `json:"skills"`
+
+	// TimeCommitment Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+	TimeCommitment *NeedTime `json:"time_commitment,omitempty"`
+	Title          string    `json:"title"`
 }
+
+// NeedLevel What the contributor should already know.
+type NeedLevel string
 
 // NeedPage defines model for NeedPage.
 type NeedPage struct {
@@ -1025,6 +1131,14 @@ type NeedPage struct {
 
 // NeedStatus defines model for NeedStatus.
 type NeedStatus string
+
+// NeedTime Time asked per week: lt2 is less than 2 hours, 2to5 is 2 to 5 hours.
+type NeedTime string
+
+// NeedUpdate defines model for NeedUpdate.
+type NeedUpdate struct {
+	Status NeedStatus `json:"status"`
+}
 
 // PasswordResetConfirm defines model for PasswordResetConfirm.
 type PasswordResetConfirm struct {
@@ -1099,18 +1213,22 @@ type ProfileUpdate struct {
 	Country     *CountryCode `json:"country,omitempty"`
 	DisplayName *string      `json:"display_name,omitempty"`
 
-	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github and open_to_collab are public. Email is never public.
+	// FieldVisibility Per-field visibility chosen by the owner. Defaults: bio, skills, country, languages, github, portfolio and open_to_collab are public. Email is never public.
 	FieldVisibility *struct {
 		Bio       *FieldVisibility `json:"bio,omitempty"`
 		Country   *FieldVisibility `json:"country,omitempty"`
 		Github    *FieldVisibility `json:"github,omitempty"`
 		Languages *FieldVisibility `json:"languages,omitempty"`
+		Portfolio *FieldVisibility `json:"portfolio,omitempty"`
 		Skills    *FieldVisibility `json:"skills,omitempty"`
 	} `json:"field_visibility,omitempty"`
 	Github       *string   `json:"github,omitempty"`
 	Intent       *Intent   `json:"intent,omitempty"`
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
+
+	// PortfolioUrl An absolute https address with a domain name; null clears it. http, javascript, data, an IP address, localhost, a user name or a space are refused (422). The server never opens it.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
 
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility *ProfileVisibility `json:"profile_visibility,omitempty"`
@@ -1139,11 +1257,13 @@ type Project struct {
 	Lang Lang `json:"lang"`
 
 	// LicenseSpdx SPDX license identifier; null when not declared.
-	LicenseSpdx    *LicenseSpdx  `json:"license_spdx"`
-	Name           string        `json:"name"`
-	OpenNeedsCount int           `json:"open_needs_count"`
-	Owner          AuthorRef     `json:"owner"`
-	Related        []RelatedLink `json:"related"`
+	LicenseSpdx    *LicenseSpdx `json:"license_spdx"`
+	Name           string       `json:"name"`
+	OpenNeedsCount int          `json:"open_needs_count"`
+
+	// Owner Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Owner   AuthorRef     `json:"owner"`
+	Related []RelatedLink `json:"related"`
 
 	// Stage Maturity of a project (projects_stage_ck). A project with a GitHub repository may take any stage.
 	//
@@ -1192,7 +1312,9 @@ type ProjectMember struct {
 	JoinedAt Timestamp `json:"joined_at"`
 
 	// Listed Whether the person appears outside the team.
-	Listed bool      `json:"listed"`
+	Listed bool `json:"listed"`
+
+	// Member Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Member AuthorRef `json:"member"`
 
 	// NeedTitle Need the person joined for; empty for the owner.
@@ -1261,6 +1383,9 @@ type PublicProfile struct {
 	Languages    *[]string `json:"languages,omitempty"`
 	OpenToCollab *bool     `json:"open_to_collab,omitempty"`
 
+	// PortfolioUrl Link of the member's portfolio, omitted when hidden from this caller or not given.
+	PortfolioUrl *string `json:"portfolio_url,omitempty"`
+
 	// ProfileVisibility Who may open this profile page. A new profile defaults to public. On a JSON Merge Patch, omitting the field leaves the stored value unchanged.
 	ProfileVisibility ProfileVisibility `json:"profile_visibility"`
 
@@ -1272,9 +1397,11 @@ type PublicProfile struct {
 
 // Question defines model for Question.
 type Question struct {
-	AcceptedAnswerId *Uuid     `json:"accepted_answer_id"`
-	AnswerCount      int       `json:"answer_count"`
-	Author           AuthorRef `json:"author"`
+	AcceptedAnswerId *Uuid `json:"accepted_answer_id"`
+	AnswerCount      int   `json:"answer_count"`
+
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Author AuthorRef `json:"author"`
 
 	// BodyMd Markdown source. Raw HTML is neutralised on output; code is never executed.
 	BodyMd  Markdown     `json:"body_md"`
@@ -1465,6 +1592,7 @@ type ResourceType string
 
 // Review defines model for Review.
 type Review struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 	Body   string    `json:"body"`
 
@@ -1549,6 +1677,7 @@ type SeriesPage struct {
 
 // SeriesSummary defines model for SeriesSummary.
 type SeriesSummary struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -1620,6 +1749,7 @@ type TopicCode = string
 
 // TrainingSeries defines model for TrainingSeries.
 type TrainingSeries struct {
+	// Author Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
 	Author AuthorRef `json:"author"`
 
 	// Id Opaque identifier; never an authorization control.
@@ -2054,6 +2184,9 @@ type DecideApplicationJSONRequestBody = ApplicationDecision
 // AskAssistantJSONRequestBody defines body for AskAssistant for application/json ContentType.
 type AskAssistantJSONRequestBody = AssistantQuestion
 
+// CancelAccountDeletionJSONRequestBody defines body for CancelAccountDeletion for application/json ContentType.
+type CancelAccountDeletionJSONRequestBody = SignInRequest
+
 // ConfirmPasswordResetJSONRequestBody defines body for ConfirmPasswordReset for application/json ContentType.
 type ConfirmPasswordResetJSONRequestBody = PasswordResetConfirm
 
@@ -2078,6 +2211,9 @@ type UpdateChannelJSONRequestBody = ChannelUpdate
 // CreateChannelMessageJSONRequestBody defines body for CreateChannelMessage for application/json ContentType.
 type CreateChannelMessageJSONRequestBody = ChannelMessageCreate
 
+// UpdateContributionNeedJSONRequestBody defines body for UpdateContributionNeed for application/json ContentType.
+type UpdateContributionNeedJSONRequestBody = NeedUpdate
+
 // CreateApplicationJSONRequestBody defines body for CreateApplication for application/json ContentType.
 type CreateApplicationJSONRequestBody = ApplicationCreate
 
@@ -2086,6 +2222,9 @@ type CreateLearnArticleJSONRequestBody = ArticleCreate
 
 // PutLessonProgressJSONRequestBody defines body for PutLessonProgress for application/json ContentType.
 type PutLessonProgressJSONRequestBody = LessonProgressUpdate
+
+// RequestAccountDeletionJSONRequestBody defines body for RequestAccountDeletion for application/json ContentType.
+type RequestAccountDeletionJSONRequestBody = AccountDeletionRequest
 
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
@@ -2309,6 +2448,9 @@ type ServerInterface interface {
 	// GetCsrfToken Obtain a CSRF token
 	// (GET /auth/csrf)
 	GetCsrfToken(w http.ResponseWriter, r *http.Request)
+	// CancelAccountDeletion Keep an account that is closing
+	// (POST /auth/deletion/cancel)
+	CancelAccountDeletion(w http.ResponseWriter, r *http.Request)
 	// ConfirmPasswordReset Set a new password with a reset token
 	// (POST /auth/password-reset/confirm)
 	ConfirmPasswordReset(w http.ResponseWriter, r *http.Request)
@@ -2345,6 +2487,9 @@ type ServerInterface interface {
 	// CreateChannelMessage Write in a channel
 	// (POST /channels/{channelId}/messages)
 	CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams)
+	// UpdateContributionNeed Close or reopen a contribution need
+	// (PATCH /contribution-needs/{needId})
+	UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId)
 	// CreateApplication Apply to a contribution need
 	// (POST /contribution-needs/{needId}/applications)
 	CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams)
@@ -2372,6 +2517,12 @@ type ServerInterface interface {
 	// GetMe Current account and own profile
 	// (GET /me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// RequestAccountDeletion Ask for the deletion of the own account
+	// (POST /me/deletion)
+	RequestAccountDeletion(w http.ResponseWriter, r *http.Request)
+	// ExportMyData Download what the caller gave and wrote
+	// (GET /me/export)
+	ExportMyData(w http.ResponseWriter, r *http.Request)
 	// UpdateMyProfile Update own profile (JSON Merge Patch)
 	// (PATCH /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
@@ -2501,6 +2652,12 @@ func (_ Unimplemented) GetCsrfToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CancelAccountDeletion Keep an account that is closing
+// (POST /auth/deletion/cancel)
+func (_ Unimplemented) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ConfirmPasswordReset Set a new password with a reset token
 // (POST /auth/password-reset/confirm)
 func (_ Unimplemented) ConfirmPasswordReset(w http.ResponseWriter, r *http.Request) {
@@ -2573,6 +2730,12 @@ func (_ Unimplemented) CreateChannelMessage(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// UpdateContributionNeed Close or reopen a contribution need
+// (PATCH /contribution-needs/{needId})
+func (_ Unimplemented) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CreateApplication Apply to a contribution need
 // (POST /contribution-needs/{needId}/applications)
 func (_ Unimplemented) CreateApplication(w http.ResponseWriter, r *http.Request, needId NeedId, params CreateApplicationParams) {
@@ -2624,6 +2787,18 @@ func (_ Unimplemented) PutLessonProgress(w http.ResponseWriter, r *http.Request,
 // GetMe Current account and own profile
 // (GET /me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RequestAccountDeletion Ask for the deletion of the own account
+// (POST /me/deletion)
+func (_ Unimplemented) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportMyData Download what the caller gave and wrote
+// (GET /me/export)
+func (_ Unimplemented) ExportMyData(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2900,6 +3075,20 @@ func (siw *ServerInterfaceWrapper) GetCsrfToken(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// CancelAccountDeletion operation middleware
+func (siw *ServerInterfaceWrapper) CancelAccountDeletion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelAccountDeletion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ConfirmPasswordReset operation middleware
 func (siw *ServerInterfaceWrapper) ConfirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 
@@ -3160,6 +3349,32 @@ func (siw *ServerInterfaceWrapper) CreateChannelMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateChannelMessage(w, r, channelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateContributionNeed operation middleware
+func (siw *ServerInterfaceWrapper) UpdateContributionNeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "needId" -------------
+	var needId NeedId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "needId", chi.URLParam(r, "needId"), &needId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "needId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateContributionNeed(w, r, needId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3583,6 +3798,34 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestAccountDeletion operation middleware
+func (siw *ServerInterfaceWrapper) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestAccountDeletion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportMyData operation middleware
+func (siw *ServerInterfaceWrapper) ExportMyData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportMyData(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5417,7 +5660,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/auth/password-reset/confirm", wrapper.ConfirmPasswordReset)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/deletion/cancel", wrapper.CancelAccountDeletion)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/me/deletion", wrapper.RequestAccountDeletion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/export", wrapper.ExportMyData)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/me/profile", wrapper.UpdateMyProfile)
@@ -5493,6 +5745,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/projects/{projectId}/contribution-needs", wrapper.CreateContributionNeed)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/contribution-needs/{needId}", wrapper.UpdateContributionNeed)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/contribution-needs/{needId}/applications", wrapper.CreateApplication)

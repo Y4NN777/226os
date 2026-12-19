@@ -620,17 +620,42 @@ Look
 Projects
 - [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
 - [ ] Project page: presentation, needs, channels, team, activity.
-- [ ] Close and reopen a need; time and level of a need in the contract.
+- [x] Close and reopen a need; time and level of a need in the contract: the API. No migration, the columns exist since 00007.
+- [ ] Close and reopen a need; time and level of a need: the pages.
 - [ ] Follow a project or a person: private to the follower.
 
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
+- [x] A person without an account is shown by login only, in the API and in the import (ADR-0018, proposed).
+- [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019, proposed). Off until `ACCOUNT_DELETION=true`.
+- [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
+- [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
 
 Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
+
+Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
+- [x] Logo: the ribbons and « Open Stack » as text, in the app and above the account card. Tests: `components/Brand.test.tsx`.
+- [x] The verification and reset e-mails name Open Stack in their subject. Tests: `identity/service/maillink_test.go`.
+- [x] Every message says Open Stack; a test fails when a visible message contains « 226 ». Tests: `i18n/productName.test.ts`.
+- [x] Base look: round cards and fields, quiet outline, no line under the top bar, outlined tags, one coloured pill per content type (`components/ContentPill.tsx`), contrast AA in light and dark. Tests: `theme/theme226os.test.tsx`, `components/ContentPill.test.tsx`.
+- [x] Cookie choice: nothing optional before it, refusing as visible as accepting, one switch per purpose, asked again after six months, reopened from every footer, a withdrawal deletes what the purpose stored (`features/consent/`). Tests: `consent.test.ts`, `ConsentLayer.test.tsx`.
+- [x] `/cookies`, `/confidentialite`, `/conditions` in French and English, marked as drafts for a lawyer, linked from the app and account footers. A new cookie or storage key fails a test until it is listed. Tests: `features/legal/`.
+- [x] A pseudonym is never written twice (`components/personName.ts`); the imported GitHub people show their login and initials only, no real name and no photo. Tests: `personName.test.ts`, `Avatar.pseudonym.test.tsx`, `ConnectPage.github.test.tsx`.
+- [x] Sign-up: the pseudonym is enough, the shown name is optional. Tests: `SignUpPage.test.tsx`.
+- [x] Settings, « Comment on vous voit »: the pseudonym alone or a name beside it, with the byline previewed. Tests: `SettingsPage.test.tsx`.
+- [x] `LegalFooterItems` and `useConsentDecided`, ready for the landing footer and Djéli's welcome. Tests: `LegalLinks.test.tsx`.
+- [x] Settings, « Liens »: the GitHub login with its audience, removable, and the warning that it can reveal a real name. Tests: `ProfileLinks.test.tsx`.
+- [x] Menu: one flat list, « Projets » first after the home, same addresses. Tests: `Shell.test.tsx`.
+- [x] Portfolio link: edited beside GitHub with its audience, removable; on the profile only a parsed `https:` address is a link. Tests: `portfolio.test.ts`, `ProfileLinks.test.tsx`, `ProfilePage.test.tsx`.
+- [x] A deleted author is « Membre supprimé » / « Deleted member », without a link, in solve, learn and the channels. Tests: `PersonLabel.test.tsx`, `ArticlePage.test.tsx`.
+- [x] Settings, « Vos données »: the download as a JSON file, then the deletion of the account with the password, its date, the 14 days and what stays. Where the server has it switched off, the page says so and nothing is promised. Tests: `YourData.test.tsx`.
+- [x] Sign-in of an account that is closing: explained, and kept only on request. Tests: `ClosingAccount.test.tsx`.
+- [x] Privacy page: the download and the deletion as they behave, where the deletion is open and where it is not. Tests: `LegalPages.test.tsx`.
+- [x] The current tab is a soft pill, without an underline; the top bar stays on one row from 1024 px. Tests: `theme/theme226os.test.tsx`.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)
 

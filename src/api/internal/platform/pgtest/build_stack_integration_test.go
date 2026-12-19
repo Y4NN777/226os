@@ -24,7 +24,7 @@ import (
 func newBuildStack(t *testing.T, gh *fakeGitHub) *s2Stack {
 	t.Helper()
 	s := newS2Stack(t.Context(), t, nil)
-	svc := service.New(repository.New(s.pool), s.mail, s2Secret)
+	svc := service.New(repository.New(s.pool), s.mail, s2Secret, service.WithAccounts(repository.New(s.pool), true))
 	codec, err := cursor.New(s2Secret)
 	if err != nil {
 		t.Fatal(err)

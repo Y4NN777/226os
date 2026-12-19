@@ -1,7 +1,7 @@
 // solve (questions and answers), merged by src/i18n/messages.ts. Keys start with 'solve.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
 export const fr = {
-  'solve.near.writing': 'Déjà sur 226os',
+  'solve.near.writing': 'Déjà sur Open Stack',
   'solve.form.title.placeholder': 'Ex. Ma signature de webhook change',
   'solve.ask.stuck': 'Toujours bloqué\u00A0?',
   'solve.ask.stuck.hint': 'Publiez la question\u00A0: des développeurs y répondront ici.',
@@ -104,7 +104,7 @@ export const fr = {
 
 /** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
-  'solve.near.writing': 'Already on 226os',
+  'solve.near.writing': 'Already on Open Stack',
   'solve.form.title.placeholder': 'E.g. My webhook signature changes',
   'solve.ask.stuck': 'Still stuck?',
   'solve.ask.stuck.hint': 'Publish the question: developers will answer it here.',

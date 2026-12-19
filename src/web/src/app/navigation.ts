@@ -4,7 +4,7 @@ import {
   HammerIcon,
   HelpIcon,
   HomeIcon,
-  NetworkIcon,
+  UsersIcon,
   type SvgIcon,
 } from '../components/icons';
 import type { MessageKey } from '../i18n/messages';
@@ -18,17 +18,8 @@ export interface NavItem {
   to?: string;
 }
 
-/** A titled group of entries. */
-export interface NavSection {
-  title: MessageKey;
-  items: NavItem[];
-}
-
 /** A live navigation entry: one with a route. */
 export type LiveNavItem = NavItem & { to: string };
-
-/** The home entry, kept apart because it is not in any section. */
-export const homeItem: LiveNavItem = { label: 'nav.home', icon: HomeIcon, to: '/' };
 
 /** Whether `to` is the current area: the home only on `/`, any other area on its subpaths too. */
 export function isCurrent(pathname: string, to: string) {
@@ -36,40 +27,26 @@ export function isCurrent(pathname: string, to: string) {
 }
 
 /**
- * Pillar emphasis (O7): Apprendre and Connect come first; Solve, Discover and Build stay
- * full pillars in the same navigation, on desktop and in the mobile drawer.
+ * The site in one flat list (mockup `NAV`): the home, the projects, then the other areas. The
+ * sidebar, the rail, the drawer and the quick search read it. The projects keep their address.
  */
-export const navSections: NavSection[] = [
-  {
-    title: 'nav.section.grow',
-    items: [
-      { label: 'nav.learn', icon: BookIcon, to: '/apprendre' },
-      { label: 'nav.connect', icon: NetworkIcon, to: '/connect' },
-    ],
-  },
-  {
-    title: 'nav.section.pillars',
-    items: [
-      { label: 'nav.solve', icon: HelpIcon, to: '/solve' },
-      { label: 'nav.discover', icon: CompassIcon, to: '/discover' },
-      { label: 'nav.build', icon: HammerIcon, to: '/build' },
-    ],
-  },
+export const navItems: readonly LiveNavItem[] = [
+  { label: 'nav.home', icon: HomeIcon, to: '/' },
+  { label: 'nav.build', icon: HammerIcon, to: '/build' },
+  { label: 'nav.solve', icon: HelpIcon, to: '/solve' },
+  { label: 'nav.discover', icon: CompassIcon, to: '/discover' },
+  { label: 'nav.learn', icon: BookIcon, to: '/apprendre' },
+  { label: 'nav.connect', icon: UsersIcon, to: '/connect' },
 ];
 
 /** The prototype's tablet range, where the sidebar becomes an icon rail (92px). */
 export const railQuery = '(min-width: 768px) and (max-width: 1023px)';
 
 /**
- * The phone bottom bar (prototype `.bottom-nav`: four areas, then « Plus »). Mapped to our
- * navigation: Accueil, Apprendre, Résoudre, Découvrir; Connect and Construire stay in the drawer.
+ * The phone bottom bar: the first four areas, then « Plus », whose drawer holds the others, the
+ * account and the preferences.
  */
-export const bottomNavItems: readonly LiveNavItem[] = [
-  homeItem,
-  { label: 'nav.learn', icon: BookIcon, to: '/apprendre' },
-  { label: 'nav.solve', icon: HelpIcon, to: '/solve' },
-  { label: 'nav.discover', icon: CompassIcon, to: '/discover' },
-];
+export const bottomNavItems = navItems.slice(0, 4);
 
 const repository = 'https://github.com/Y4NN777/226os/blob/main';
 

@@ -7,8 +7,9 @@ import { Avatar } from '../../components/Avatar';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
+import { PersonLabel } from '../../components/PersonLabel';
 import { useI18n } from '../../i18n/I18nProvider';
-import { DateText, PersonLink } from '../build/present';
+import { DateText } from '../build/present';
 import './collab.css';
 import { useMembers, useRemoveMember, useSetListed, type ProjectMember } from './queries';
 
@@ -41,7 +42,7 @@ export function Team({ projectId, isOwner }: { projectId: string; isOwner: boole
             <li key={item.member.id} className="collab-person">
               <Avatar name={item.member.display_name} />
               <div className="collab-person-main">
-                <PersonLink username={item.member.username} name={item.member.display_name} />
+                <PersonLabel person={item.member} />
                 <Meta>
                   <span className="collab-role">{t(`collab.role.${item.role}`)}</span>
                   {item.need_title ? <span>{item.need_title}</span> : null}

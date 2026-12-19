@@ -3,14 +3,23 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { ReactNode } from 'react';
-import { EyeIcon, SlidersIcon, UserIcon, type SvgIcon } from '../../components/icons';
+import {
+  EyeIcon,
+  FileTextIcon,
+  LinkIcon,
+  SlidersIcon,
+  UserIcon,
+  type SvgIcon,
+} from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
 import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
 import { isLocale, locales } from '../../i18n/messages';
 import { useThemePreference, type ThemeMode } from '../../theme/ThemeProvider';
 import { DisplayName } from './DisplayName';
+import { ProfileLinks } from './ProfileLinks';
 import { ProfileVisibility } from './ProfileVisibility';
+import { YourData } from './YourData';
 import './settings.css';
 
 /** Theme choices, in radio order. */
@@ -24,8 +33,10 @@ function isThemeMode(value: string): value is ThemeMode {
 /** Section anchors: stable French ids, so `/parametres#confidentialite` links work. */
 const sections = [
   { id: 'profil', key: 'profile', icon: UserIcon },
+  { id: 'liens', key: 'links', icon: LinkIcon },
   { id: 'preferences', key: 'preferences', icon: SlidersIcon },
   { id: 'confidentialite', key: 'privacy', icon: EyeIcon },
+  { id: 'donnees', key: 'data', icon: FileTextIcon },
 ] as const satisfies readonly {
   id: string;
   key: string;
@@ -50,7 +61,9 @@ function SettingsSection({
       id={id}
       titleId={`${id}-titre`}
       title={t(`profile.settings.${sectionKey}`)}
-      {...(sectionKey === 'preferences' ? { lede: t('profile.settings.preferences.lede') } : {})}
+      {...(sectionKey === 'preferences' || sectionKey === 'links'
+        ? { lede: t(`profile.settings.${sectionKey}.lede`) }
+        : {})}
       isPanel
     >
       {children}
@@ -140,11 +153,17 @@ export function SettingsPage() {
           <SettingsSection id="profil" sectionKey="profile">
             <DisplayName />
           </SettingsSection>
+          <SettingsSection id="liens" sectionKey="links">
+            <ProfileLinks />
+          </SettingsSection>
           <SettingsSection id="preferences" sectionKey="preferences">
             <Preferences />
           </SettingsSection>
           <SettingsSection id="confidentialite" sectionKey="privacy">
             <ProfileVisibility />
+          </SettingsSection>
+          <SettingsSection id="donnees" sectionKey="data">
+            <YourData />
           </SettingsSection>
         </VStack>
       </div>

@@ -1,6 +1,7 @@
 import { Avatar } from '../../components/Avatar';
 import { CountryCode } from '../../components/CountryCode';
 import { StatusBadge } from '../../components/StatusBadge';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Question } from './queries';
 
@@ -22,10 +23,11 @@ export function QuestionState({ state }: { state: Question['state'] }) {
 
 /** Initials avatar (no remote image), display name and country code. */
 export function Person({ author }: { author: Author }) {
+  const { name } = usePerson(author);
   return (
     <span className="solve-person">
-      <Avatar name={author.display_name} size="xs" />
-      <span>{author.display_name}</span>
+      <Avatar name={name} size="xs" />
+      <span>{name}</span>
       {author.country ? <CountryCode code={author.country} /> : null}
     </span>
   );

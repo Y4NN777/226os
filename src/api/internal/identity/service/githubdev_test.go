@@ -68,7 +68,7 @@ func (f *fakeGitHub) GitHubRank(_ context.Context, login string) (domain.Ranking
 func ghDevs(n int) []domain.GitHubDeveloper {
 	out := make([]domain.GitHubDeveloper, n)
 	for i := range out {
-		out[i] = domain.GitHubDeveloper{Country: "BF", Login: fmt.Sprintf("gh%02d", i+1), Rank: i + 1, Name: "G"}
+		out[i] = domain.GitHubDeveloper{Country: "BF", Login: fmt.Sprintf("gh%02d", i+1), Rank: i + 1}
 	}
 	return out
 }

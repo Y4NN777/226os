@@ -3,7 +3,7 @@ import type { ReactNode, SVGProps } from 'react';
 /**
  * Glyphs the Astryx registry does not name (home, book, compass, sun, moon, globe...), as SVG
  * components for the `icon` prop of Astryx Icon, IconButton and SideNavItem ("custom icons" in
- * `astryx docs icons`). Paths come from the 226os HTML prototype icon set
+ * `astryx docs icons`). Paths come from the HTML prototype icon set
  * (prototypes/html/assets/css/icons.css): 24px, 2px stroke, round caps, colour = currentColor.
  */
 export type SvgIcon = (props: SVGProps<SVGSVGElement>) => ReactNode;
@@ -225,6 +225,7 @@ export const BracesIcon = stroke(
 );
 
 /** « Trouver une solution ». */
+export const FlagIcon = stroke(<path d="M5 22V4M5 4h13l-2.5 4.5L18 13H5" />);
 export const LightbulbIcon = stroke(
   <path d="M9 18h6M10 21.5h4M12 2.5a6.500 6.500 0 0 0-3.900 11.700c.6.5.9 1.200.9 1.900V18h6v-1.900c0-.7.3-1.400.9-1.900A6.500 6.500 0 0 0 12 2.500z" />,
 );

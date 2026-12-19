@@ -138,6 +138,8 @@ type Service struct {
 	cursors      Cursors          // signs the people-directory cursors (WithCursors)
 	baseURL      string           // public origin for mail links; empty means bare codes only
 	demoProfiles bool             // list demo seed accounts in the people directory (local-dev only)
+	accounts     Accounts         // account deletion and export (ADR-0019); nil answers 503
+	deletion     bool             // new deletion requests are open
 	github       GitHubDevelopers // committers.top external entries and profile ranks (ADR-0016); nil lists none
 	// spawn runs work off the request path (a goroutine in production; tests
 	// run it inline to stay deterministic).
@@ -348,6 +350,11 @@ func (s *Service) SignUp(ctx context.Context, in SignUpInput) error {
 		return apperr.New(apperr.CodeValidation, "display_name must be valid text.").
 			WithViolations(apperr.Violation{Field: "/display_name", Code: "invalid_value"})
 	}
+	// deleted-... is what the site shows and stores for an erased account (ADR-0019): nobody may sign with it.
+	if strings.HasPrefix(in.Username, "deleted-") {
+		return apperr.New(apperr.CodeValidation, "username is reserved.").
+			WithViolations(apperr.Violation{Field: "/username", Code: "invalid_value"})
+	}
 	if _, err := s.store.AccountByEmail(ctx, email); err == nil {
 		// Pay the same Argon2id cost as a new account so the response time
 		// does not reveal that the e-mail is already registered.
@@ -398,7 +405,7 @@ func (s *Service) sendVerification(ctx context.Context, acct domain.Account) {
 // verificationMail is the verification mail of a sign-up or a resend.
 func (s *Service) verificationMail(to, plain string) mailer.Message {
 	return mailer.Message{
-		To: []string{to}, Subject: "Verify your 226os e-mail",
+		To: []string{to}, Subject: "Verify your Open Stack e-mail",
 		Text: s.mailBody("Confirm your e-mail address:", "/verifier-email", plain, "24 hours"),
 	}
 }
@@ -439,41 +446,14 @@ type SignInResult struct {
 // SignIn authenticates and rotates the session. Every failure path returns
 // the same ErrInvalidCredentials problem; rate limiting is checked first.
 func (s *Service) SignIn(ctx context.Context, in SignInInput) (SignInResult, error) {
-	ip := ipKey(in.IP)
-	if err := s.allow(ctx, "signin:ip", ip, signInIPLimit, signInWindow); err != nil {
+	acct, release, err := s.authenticate(ctx, in)
+	if err != nil {
 		return SignInResult{}, err
 	}
-	email := normalizeEmail(in.Email)
-	// ADR-0003: 5 failures per account per window. The attempt is counted UP
-	// FRONT by one atomic Hit, before the lookup and the password check, so N
-	// concurrent attempts cannot all read "below the limit" (issue #97). It is
-	// counted the same way for a known and an unknown e-mail (no 429-vs-401
-	// oracle) and a store error fails closed. A successful sign-in gives its hit
-	// back below, so only failures stay counted.
-	hitAt := s.now()
-	accountKey := s.bucketKey("signin:account", email)
-	ok, retry, err := s.store.Hit(ctx, "signin:account", accountKey, signInAccountLimit, signInWindow, hitAt)
-	if err != nil {
-		return SignInResult{}, apperr.Wrap(apperr.CodeInternal, err) // fail closed per ADR-0003
-	}
-	if !ok {
-		return SignInResult{}, apperr.New(apperr.CodeRateLimited, "Too many requests.").WithRetryAfter(retry)
-	}
-	acct, err := s.store.AccountByEmail(ctx, email)
-	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			verifyDummy(in.Password)
-			return SignInResult{}, invalidCredentials()
-		}
-		return SignInResult{}, apperr.Wrap(apperr.CodeInternal, err)
-	}
-	if acct.Status != "active" {
-		verifyDummy(in.Password)
-		return SignInResult{}, invalidCredentials()
-	}
-	verified, err := password.Verify(in.Password, acct.PasswordHash)
-	if err != nil || !verified {
-		return SignInResult{}, invalidCredentials()
+	// Only the right password reaches this line. It never cancels a deletion by itself (ADR-0019).
+	if acct.Status == domain.StatusClosing {
+		release()
+		return SignInResult{}, apperr.New(apperr.CodeAccountClosing, "This account is waiting for its deletion. Cancel the deletion to keep it.")
 	}
 	cookie, sess, err := s.sessionSecrets()
 	if err != nil {
@@ -490,13 +470,7 @@ func (s *Service) SignIn(ctx context.Context, in SignInInput) (SignInResult, err
 			return SignInResult{}, apperr.Wrap(apperr.CodeInternal, err)
 		}
 	}
-	// The sign-in succeeded: release the up-front hit so only failures count.
-	// A give-back error must not fail an authenticated sign-in; the hit then
-	// stays counted (the strict side) until the window ends. The log carries
-	// neither the e-mail nor the bucket key.
-	if err := s.store.GiveBack(ctx, "signin:account", accountKey, signInWindow, hitAt); err != nil {
-		slog.WarnContext(ctx, "identity sign-in rate limit give back failed", slog.String("error", err.Error()))
-	}
+	release()
 	cookie.Name = "" // transport picks the profile-specific name
 	return SignInResult{Cookie: cookie, Account: acct}, nil
 }
@@ -699,7 +673,8 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 		return err // hit before the lookup so 429 does not reveal account existence
 	}
 	acct, err := s.store.AccountByEmail(ctx, normalized)
-	if err != nil || acct.Status != "active" || s.mail == nil {
+	// A closing account may reset its password: without it, somebody who forgot it could not cancel the deletion.
+	if err != nil || (acct.Status != domain.StatusActive && acct.Status != domain.StatusClosing) || s.mail == nil {
 		return nil // unknown, inactive, lookup failure or no mailer: same silent 202
 	}
 	plain, hash, err := randToken()
@@ -711,7 +686,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 	// hits and one lookup), so neither the response time nor a store error
 	// tells them apart. A failed write simply sends no mail; the person asks again.
 	expires, msg := s.now().Add(resetTTL), mailer.Message{
-		To: []string{acct.Email}, Subject: "Reset your 226os password",
+		To: []string{acct.Email}, Subject: "Reset your Open Stack password",
 		Text: s.mailBody("Reset your password:", "/reinitialiser", plain, "30 minutes"),
 	}
 	s.spawn(func() {

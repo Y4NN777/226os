@@ -1,7 +1,7 @@
 import { Link } from '@astryxdesign/core/Link';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 
-/** A technology tag in mono on a soft fill (prototype `.tag`); a link when it filters a list. */
+/** A technology tag, outlined and fully round (mockup `.tag`); a link when it filters a list. */
 export function Tag({ label, href }: { label: string; href?: string }) {
   return href ? (
     <Link href={href} className="ui-tag">

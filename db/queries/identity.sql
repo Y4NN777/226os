@@ -140,7 +140,7 @@ SELECT p.user_id, p.username, p.display_name, p.intent, p.country_code,
        p.languages, p.github_username, p.bio, p.bio_language, p.open_to_collab,
        p.country_visibility, p.languages_visibility, p.skills_visibility,
        p.github_visibility, p.bio_visibility, p.open_to_collab_visibility,
-       p.profile_visibility, p.created_at, p.updated_at,
+       p.profile_visibility, p.portfolio_url, p.portfolio_visibility, p.created_at, p.updated_at,
        COALESCE((SELECT array_agg(t.slug ORDER BY t.slug)
                  FROM user_skills us JOIN tags t ON t.id = us.tag_id
                  WHERE us.user_id = p.user_id AND t.status = 'active'), '{}'::text[])::text[] AS skills
@@ -155,7 +155,7 @@ SELECT p.user_id, p.username, p.display_name, p.intent, p.country_code,
        p.languages, p.github_username, p.bio, p.bio_language, p.open_to_collab,
        p.country_visibility, p.languages_visibility, p.skills_visibility,
        p.github_visibility, p.bio_visibility, p.open_to_collab_visibility,
-       p.profile_visibility, p.created_at, p.updated_at,
+       p.profile_visibility, p.portfolio_url, p.portfolio_visibility, p.created_at, p.updated_at,
        u.status AS account_status, u.created_at AS joined_at, u.provenance,
        COALESCE((SELECT array_agg(t.slug ORDER BY t.slug)
                  FROM user_skills us JOIN tags t ON t.id = us.tag_id
@@ -243,6 +243,8 @@ UPDATE profiles SET
     github_visibility     = CASE WHEN $24::boolean THEN $25 ELSE github_visibility END,
     bio_visibility        = CASE WHEN $26::boolean THEN $27 ELSE bio_visibility END,
     profile_visibility    = CASE WHEN $28::boolean THEN $29 ELSE profile_visibility END,
+    portfolio_url         = CASE WHEN $30::boolean THEN $31 ELSE portfolio_url END,
+    portfolio_visibility  = CASE WHEN $32::boolean THEN $33 ELSE portfolio_visibility END,
     updated_at            = now()
   WHERE profiles.user_id = $1
 RETURNING profiles.user_id;
