@@ -37,13 +37,13 @@ describe('BuildPage cards', () => {
     expect(cloth(covers[0])).not.toBe(cloth(covers[1]));
   });
 
-  it('shows cards whatever an old address or an earlier choice in this browser says', async () => {
+  it('keeps the choice made in this browser, and ignores the view of an old address', async () => {
     setLanguages(['fr-FR']);
     localStorage.setItem('226os.view.build', 'list');
     mockApi({ 'GET /projects': () => page([project()]) });
-    await renderApp('/build?view=list');
-    expect(await listOf()).toHaveClass('build-grid');
-    expect(screen.queryByRole('button', { name: 'Liste' })).not.toBeInTheDocument();
+    await renderApp('/build?view=cards');
+    expect(await listOf()).toHaveClass('ui-list');
+    expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('counts the projects of each technology once they are all on the page, and filters by one', async () => {

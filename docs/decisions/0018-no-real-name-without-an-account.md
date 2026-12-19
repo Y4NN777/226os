@@ -1,6 +1,6 @@
 # ADR-0018: a person without an account is shown by login only
 
-- **Status:** PROPOSED (for the owner `Y4NN777` to accept)
+- **Status:** ACCEPTED (owner `Y4NN777`, 2026-12-19)
 - **Date:** 2026-12-19
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** amends points 4 and 7 of [ADR-0016](0016-connect-github-developers.md), which stay as written; nothing else in it changes.

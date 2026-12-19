@@ -248,13 +248,28 @@ describe('DiscoverPage', () => {
     });
   });
 
-  it('is one list: no view switch, no sort menu, no type bar, no trail', async () => {
+  it('turns the list into cards, and finds them again on the next visit', async () => {
+    setLanguages(['fr-FR']);
+    localStorage.clear();
+    mockApi({ 'GET /resources': () => page([senegal]) });
+    const { unmount } = await renderApp('/discover');
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole('button', { name: 'Cartes' }));
+    expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-card-grid');
+    expect(screen.getByRole('link', { name: 'Wave Pay' })).toBeVisible();
+    unmount();
+    await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-card-grid');
+    localStorage.clear();
+  });
+
+  it('is one list first: no sort menu, no type bar, no trail', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([senegal]) });
     await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
     expect(screen.getByRole('list', { name: 'Résultats' })).toHaveClass('ui-list');
-    expect(screen.queryByRole('button', { name: 'Cartes' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /^Trier/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).not.toBeInTheDocument();

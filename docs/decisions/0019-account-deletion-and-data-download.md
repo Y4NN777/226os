@@ -1,6 +1,6 @@
 # ADR-0019: a member deletes their account and downloads their data
 
-- **Status:** PROPOSED (for the owner `Y4NN777` to accept)
+- **Status:** ACCEPTED (owner `Y4NN777`, 2026-12-19)
 - **Date:** 2026-12-19
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** the API, the database and the erasure job. The screens are a later unit. Nothing is erased in any environment until `ACCOUNT_DELETION=true` is set there.

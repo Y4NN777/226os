@@ -18,11 +18,13 @@ import { PageHeader } from '../../components/PageHeader';
 import { TagField, toSlug } from '../../components/TagField';
 import { topicOf, topicOptions } from '../../components/tagOptions';
 import { TopicTag } from '../../components/TopicTag';
+import { useListView } from '../../components/useListView';
+import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Locale } from '../../i18n/messages';
 import { signInHref } from '../solve/signIn';
 import './build.css';
-import { ProjectGrid } from './ProjectCard';
+import { ProjectGrid, ProjectRows } from './ProjectCard';
 import { ProjectForm } from './ProjectForm';
 import {
   useCreateNeed,
@@ -261,6 +263,7 @@ export function BuildPage() {
   const hash = useLocation({ select: (location) => location.hash });
   const [proposing, setProposing] = useState(hash === 'publier');
   const list = useProjectList(filters);
+  const [view, setView] = useListView('build');
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const total = list.data?.pages.at(-1)?.total;
   const signedIn = session.data?.authenticated === true;
@@ -317,11 +320,14 @@ export function BuildPage() {
       <Filters key={filters.q ?? ''} value={filters} seenCountries={seenCountries} onChange={go} />
       <section className="build-results" aria-label={t('build.results.label')}>
         {/* Always mounted, so a count that appears later is announced. */}
-        <p className="build-summary" aria-live="polite">
-          {total === undefined || items.length === 0 ? null : (
-            <Summary total={total} items={items} isComplete={!list.hasNextPage} />
-          )}
-        </p>
+        <div className="build-summary-line">
+          <p className="build-summary" aria-live="polite">
+            {total === undefined || items.length === 0 ? null : (
+              <Summary total={total} items={items} isComplete={!list.hasNextPage} />
+            )}
+          </p>
+          {items.length > 0 ? <ViewToggle value={view} onChange={setView} /> : null}
+        </div>
         <Technologies
           items={items}
           isComplete={!list.hasNextPage}
@@ -352,7 +358,11 @@ export function BuildPage() {
         ) : null}
         {items.length > 0 ? (
           <>
-            <ProjectGrid label={t('build.results.label')} projects={items} />
+            {view === 'cards' ? (
+              <ProjectGrid label={t('build.results.label')} projects={items} />
+            ) : (
+              <ProjectRows label={t('build.results.label')} projects={items} />
+            )}
             {list.isError ? (
               <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />
             ) : null}

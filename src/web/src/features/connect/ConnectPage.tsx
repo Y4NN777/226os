@@ -6,6 +6,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { ApiError } from '../../api/http';
 import { countryOptions } from '../../components/countries';
 import { EmptyState } from '../../components/EmptyState';
@@ -16,6 +17,8 @@ import { Section } from '../../components/Section';
 import { supportMail } from '../../components/support';
 import { TagField, toSlug } from '../../components/TagField';
 import { languageOptions, topicOptions } from '../../components/tagOptions';
+import { useListView } from '../../components/useListView';
+import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FilterChips } from '../discover/FilterChips';
 import { LatestSetups } from '../setups/placements';
@@ -32,9 +35,12 @@ const sources = ['all', 'members', 'github'] as const;
 function Filters({
   search,
   seenCountries,
+  end,
 }: {
   search: ConnectSearch;
   seenCountries: readonly string[];
+  /** What closes the line: the cards / list switch. */
+  end: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -117,6 +123,7 @@ function Filters({
           }}
         />
       ) : null}
+      {end}
     </div>
   );
 }
@@ -174,6 +181,7 @@ export function ConnectPage() {
   // Router merges the raw parent search over the validated one, so invalid values are dropped again here.
   const search = validateConnectSearch(useSearch({ from: '/app/connect' }));
   const list = useProfileDirectory(search);
+  const [view, setView] = useListView('connect');
   const navigate = useNavigate();
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const external = list.data?.pages.flatMap((page) => page.external) ?? [];
@@ -233,14 +241,21 @@ export function ConnectPage() {
     <div className="ui-page connect-page">
       <PageHeader title={t('connect.title')} lead={t('connect.lede')} />
       <LatestSetups next={t('connect.people')} />
-      <Filters search={search} seenCountries={seenCountries} />
+      <Filters
+        search={search}
+        seenCountries={seenCountries}
+        end={empty || !list.data ? null : <ViewToggle value={view} onChange={setView} />}
+      />
       <div className="connect-results">
         {showMembers ? (
           <Section title={t('connect.results.label')}>
             {status}
             {items.length > 0 ? (
               <VStack gap={4}>
-                <ul className="connect-grid" aria-label={t('connect.results.label')}>
+                <ul
+                  className={view === 'cards' ? 'connect-grid' : 'connect-grid is-list'}
+                  aria-label={t('connect.results.label')}
+                >
                   {items.map((person) => (
                     <PersonCard key={person.username} person={person} />
                   ))}
@@ -259,7 +274,10 @@ export function ConnectPage() {
                   {t('connect.external.lede')}{' '}
                   <Link href="/inscription">{t('connect.external.join')}</Link>
                 </Text>
-                <ul className="connect-grid" aria-label={t('connect.external.title')}>
+                <ul
+                  className={view === 'cards' ? 'connect-grid' : 'connect-grid is-list'}
+                  aria-label={t('connect.external.title')}
+                >
                   {external.map((dev) => (
                     <GithubDevCard key={`${dev.country}/${dev.login}`} dev={dev} />
                   ))}

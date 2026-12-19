@@ -666,7 +666,11 @@ ul.ui-card-grid > .learn-row > .learn-row-aside {
   }
 }
 
-/* The cards / list switch keeps 44px targets. */
+/* The cards / list switch closes its line and keeps 44px targets. */
+.ui-view-toggle {
+  flex: none;
+  margin-inline-start: auto;
+}
 .ui-view-toggle button {
   min-height: var(--size-element-md);
   min-width: var(--size-element-md);

@@ -1,5 +1,7 @@
+import { Icon } from '@astryxdesign/core/Icon';
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { useI18n } from '../i18n/I18nProvider';
+import { GridIcon, ListIcon } from './icons';
 import { parseView, type ListView } from './useListView';
 
 /**
@@ -24,8 +26,20 @@ export function ViewToggle({
         if (view && view !== value) onChange(view);
       }}
     >
-      <ToggleButton value="cards" label={t('view.cards')} />
-      <ToggleButton value="list" label={t('view.list')} />
+      <ToggleButton
+        value="cards"
+        label={t('view.cards')}
+        tooltip={t('view.cards')}
+        icon={<Icon icon={GridIcon} />}
+        isIconOnly
+      />
+      <ToggleButton
+        value="list"
+        label={t('view.list')}
+        tooltip={t('view.list')}
+        icon={<Icon icon={ListIcon} />}
+        isIconOnly
+      />
     </ToggleButtonGroup>
   );
 }

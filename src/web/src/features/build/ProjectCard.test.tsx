@@ -140,6 +140,20 @@ describe('the skill and technology filters', () => {
     });
   });
 
+  it('shows the same projects as a list, one per line', async () => {
+    setLanguages(['fr-FR']);
+    localStorage.clear();
+    mockApi({ 'GET /projects': () => page([project()]) });
+    const user = userEvent.setup({ delay: null });
+    await renderApp('/build');
+    await card();
+    await user.click(screen.getByRole('button', { name: 'Liste' }));
+    const list = screen.getByRole('list', { name: 'Projets' });
+    expect(list).toHaveClass('ui-list');
+    expect(within(list).getAllByRole('link')).toHaveLength(1);
+    localStorage.clear();
+  });
+
   it('drops a value that cannot be a tag', () => {
     expect(validateBuildSearch({ skill: 'go', technology: 'c++' })).toEqual({
       skill: 'go',

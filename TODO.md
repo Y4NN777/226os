@@ -617,7 +617,7 @@ Look
 - [x] Djéli welcomes a visitor once: bubble after a moment, guided visit of three sections, never takes the focus. Tests: `landing/DjeliWelcome.test.tsx`.
 - [x] `TopicTag`: readable names in both languages, family colour, official logo for technologies; used on the landing. Tests: `components/TopicTag.test.tsx`.
 - [x] Visitor page on a narrow screen: one « Menu » button reaches the five areas. Tests: `landing/LandingPage.test.tsx`.
-- [x] « À suivre », automatic part, server side: openly licensed feeds only, off until `INDUSTRY_FEED=true` (ADR-0020, proposed). Tests: `industry/**`, `pgtest/industry_integration_test.go`.
+- [x] « À suivre », automatic part, server side: openly licensed feeds only, off until `INDUSTRY_FEED=true` (ADR-0020). Tests: `industry/**`, `pgtest/industry_integration_test.go`.
 - [x] Page « À suivre »: themes that have a link, licence on every line, calm when empty; a section for the home. Tests: `industry/IndustryPage.test.tsx`, `industry/order.test.ts`.
 - [x] « Lectures partagées », server side: a verified member recommends a page in their own words, the server never opens it (ADR-0020 part B). Tests: `readings/**`, `pgtest/readings_integration_test.go`.
 - [x] « Lectures partagées », pages: recommend a page, see who recommends it and where it leads, take back one's own; a visitor and an unverified member are told what to do. Tests: `readings/Readings.test.tsx`.
@@ -669,8 +669,8 @@ Content (`feature/build/projects-first`, 2026-12-19)
 People
 - [ ] GitHub ownership proven before anything from GitHub is shown (closes the ADR-0016 accepted risk).
 - [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
-- [x] A person without an account is shown by login only, in the API and in the import (ADR-0018, proposed).
-- [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019, proposed). Off until `ACCOUNT_DELETION=true`.
+- [x] A person without an account is shown by login only, in the API and in the import (ADR-0018).
+- [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019). Off until `ACCOUNT_DELETION=true`.
 - [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
@@ -681,6 +681,7 @@ Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] Apprendre: one article first, three angles, one theme, one list, the series with its steps. Tests: `learn/LearnPage.test.tsx`.
 - [x] A woven thumbnail on every row of articles, questions, catalogue entries and search results, with the logo of the first technology or the sign of the kind; the large version on the article that opens Apprendre and at the top of an article. Fifty rows: 522 nodes. Tests: `components/Thumbnail.test.tsx`, `learn/LearnPage.test.tsx`, `learn/ArticlePage.test.tsx`.
 - [ ] Search results carry no tags in the contract: their thumbnail has the colours of the brand, not those of the subject. Needs `tags` on `SearchHit`.
+- [x] Cards or a list, as each person prefers, on Projets, Résoudre, Découvrir, Apprendre and Connect; the choice stays in the browser. Tests: `components/useListView.test.tsx`, `components/ViewToggle.test.tsx`, `discover/DiscoverPage.test.tsx`, `build/ProjectCard.test.tsx`.
 - [x] One article and one series: contents as a card, steps, what to read next. Tests: `learn/ArticlePage.test.tsx`, `learn/SeriesPage.test.tsx`.
 - [x] Writing an article: one column, the angle and the theme. Tests: `learn/WritePage.test.tsx`.
 - [x] Résoudre: describe a problem, subjects, one list, the rest behind « Filtrer ». Tests: `solve/SolvePage*.test.tsx`.

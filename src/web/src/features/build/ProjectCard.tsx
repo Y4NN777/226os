@@ -3,6 +3,8 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { Avatar } from '../../components/Avatar';
 import { countryName } from '../../components/CountryCode';
 import { UsersIcon } from '../../components/icons';
+import { List, ListRow } from '../../components/List';
+import { Meta, MetaItem } from '../../components/Meta';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TopicList } from '../../components/TopicTag';
 import { writePerson } from '../../components/usePerson';
@@ -104,5 +106,39 @@ export function ProjectGrid({ label, projects }: { label: string; projects: read
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Projects as a list: the same facts as the cards, one project per line. */
+export function ProjectRows({ label, projects }: { label: string; projects: readonly Project[] }) {
+  const { t, locale } = useI18n();
+  return (
+    <List label={label}>
+      {projects.map((project) => (
+        <ListRow
+          key={project.id}
+          title={project.name}
+          href={`/build/${project.id}`}
+          lang={project.lang}
+          lead={<ProjectCover project={project} size="mini" />}
+          excerpt={project.summary ?? project.description}
+          meta={
+            <Meta>
+              <ProjectPeople project={project} />
+              {project.country_code ? (
+                <MetaItem>{countryName(project.country_code, locale)}</MetaItem>
+              ) : null}
+              {project.technologies.length > 0 ? (
+                <TopicList ids={project.technologies.slice(0, CARD_TOPICS)} />
+              ) : null}
+              {project.visibility === 'private' ? (
+                <StatusBadge kind="private" label={t('build.private')} />
+              ) : null}
+            </Meta>
+          }
+          aside={<NeedsBadge count={project.open_needs_count} />}
+        />
+      ))}
+    </List>
   );
 }

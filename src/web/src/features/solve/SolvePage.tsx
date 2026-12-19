@@ -9,9 +9,11 @@ import { useSession } from '../../app/session';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { FilterChips } from '../../components/FilterChips';
-import { List } from '../../components/List';
+import { ResultList } from '../../components/ResultList';
 import { LoadingState } from '../../components/LoadingState';
 import { Trail } from '../../components/Trail';
+import { useListView } from '../../components/useListView';
+import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import { AskAssistant } from '../assistant/AskAssistant';
 import { useIdempotencyKey } from './idempotency';
@@ -239,6 +241,7 @@ export function SolvePage() {
     Boolean(filters.q ?? filters.state ?? filters.sort ?? (subject ? undefined : filters.tag)),
   );
   const list = useQuestionList(filters);
+  const [view, setView] = useListView('solve');
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
   const total = list.data?.pages.at(-1)?.total;
 
@@ -281,6 +284,7 @@ export function SolvePage() {
             setOpen((open) => !open);
           }}
         />
+        {items.length > 0 ? <ViewToggle value={view} onChange={setView} /> : null}
       </div>
       <MoreFilters
         key={`${filters.q ?? ''}|${filters.tag ?? ''}`}
@@ -316,11 +320,11 @@ export function SolvePage() {
           />
         ) : null}
         {items.length > 0 ? (
-          <List label={t('solve.results.label')}>
+          <ResultList view={view} label={t('solve.results.label')}>
             {items.map((question) => (
               <QuestionRow key={question.id} question={question} />
             ))}
-          </List>
+          </ResultList>
         ) : null}
         {items.length > 0 && list.isError ? (
           <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />

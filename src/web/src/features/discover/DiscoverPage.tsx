@@ -8,14 +8,16 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { countryOptions } from '../../components/countries';
 import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { CompassIcon } from '../../components/icons';
-import { List } from '../../components/List';
+import { ResultList } from '../../components/ResultList';
 import { LoadingState } from '../../components/LoadingState';
 import { PageHeader } from '../../components/PageHeader';
+import { useListView } from '../../components/useListView';
+import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { categoryLabel } from './categories';
@@ -47,10 +49,13 @@ function Filters({
   search,
   seenCountries,
   onChange,
+  end,
 }: {
   search: DiscoverSearch;
   seenCountries: readonly string[];
   onChange: (patch: SearchPatch) => void;
+  /** What closes the line: the cards / list switch. */
+  end: ReactNode;
 }) {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState(search.q ?? '');
@@ -115,6 +120,7 @@ function Filters({
           onChange({ need: value === 'all' ? undefined : value, category: undefined });
         }}
       />
+      {end}
     </div>
   );
 }
@@ -127,6 +133,7 @@ export function DiscoverPage() {
   const search = validateDiscoverSearch(useSearch({ from: '/app/discover' }));
   const navigate = useNavigate();
   const list = useResourceList(search);
+  const [view, setView] = useListView('discover');
   const westView = search.region === 'west' && search.country === undefined;
   const hasFilters = Object.keys(search).length > 0;
   // Filters no menu shows: they only come from an address, so the page must name them or let them go.
@@ -146,6 +153,7 @@ export function DiscoverPage() {
         search={search}
         seenCountries={items.flatMap((item) => item.countries)}
         onChange={change}
+        end={items.length > 0 ? <ViewToggle value={view} onChange={setView} /> : null}
       />
       {search.category ? (
         <HStack gap={1} vAlign="center">
@@ -206,11 +214,11 @@ export function DiscoverPage() {
         ) : null}
         {items.length > 0 ? (
           <VStack gap={3}>
-            <List label={t('discover.results.label')}>
+            <ResultList view={view} label={t('discover.results.label')}>
               {items.map((resource) => (
                 <ResourceRow key={resource.id} resource={resource} />
               ))}
-            </List>
+            </ResultList>
             {list.isError ? (
               <ErrorState error={list.error} onRetry={() => void list.fetchNextPage()} />
             ) : null}

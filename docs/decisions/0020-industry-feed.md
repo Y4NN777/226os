@@ -1,6 +1,6 @@
 # ADR-0020: « À suivre », reading what the industry publishes
 
-- **Status:** PROPOSED (for the owner `Y4NN777` to accept)
+- **Status:** ACCEPTED (owner `Y4NN777`, 2026-12-19)
 - **Date:** 2026-12-19
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** three separate parts of one page under Apprendre: an automatic list of links, links shared by members, and a list of good places to read. The automatic part contacts other sites, so it is off in every environment until `INDUSTRY_FEED=true` is set there.

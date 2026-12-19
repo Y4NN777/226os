@@ -10,12 +10,15 @@ import { EmptyState } from '../../components/EmptyState';
 import { ErrorState } from '../../components/ErrorState';
 import { FilterChips } from '../../components/FilterChips';
 import { BookIcon, EditIcon } from '../../components/icons';
-import { List, ListRow } from '../../components/List';
+import { ListRow } from '../../components/List';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
 import { RouterAnchor } from '../../components/RouterAnchor';
 import { Illustration, Thumbnail } from '../../components/Thumbnail';
+import { ResultList } from '../../components/ResultList';
 import { TopicList } from '../../components/TopicTag';
+import { useListView } from '../../components/useListView';
+import { ViewToggle } from '../../components/ViewToggle';
 import { useI18n } from '../../i18n/I18nProvider';
 import './learn.css';
 import { angleOf, AnglePill, AuthorLine, AuthorName, isSingular } from './present';
@@ -179,6 +182,7 @@ export function LearnPage() {
   // Chosen by a shared address, without a control of their own here.
   const hasOtherFilter = Boolean(search.q ?? search.level ?? search.lang);
 
+  const [view, setView] = useListView('learn');
   const go = (next: LearnSearch) => void navigate({ to: '/apprendre', search: next });
   const change = <K extends 'type' | 'topic'>(key: K, value: LearnSearch[K] | undefined) => {
     const next = { ...search };
@@ -258,6 +262,7 @@ export function LearnPage() {
                 }}
               />
             </div>
+            {rows.length > 0 ? <ViewToggle value={view} onChange={setView} /> : null}
           </div>
         )}
         {isPending ? <LoadingState /> : null}
@@ -293,14 +298,14 @@ export function LearnPage() {
           />
         ) : null}
         {!isPending && rows.length + shownSeries.length > 0 ? (
-          <List label={t('learn.browse.label')}>
+          <ResultList view={view} label={t('learn.browse.label')}>
             {rows.map((item) => (
               <ArticleRow key={item.id} article={item} />
             ))}
             {shownSeries.map((item) => (
               <SeriesRow key={item.id} series={item} detail={details.byId.get(item.id)} />
             ))}
-          </List>
+          </ResultList>
         ) : null}
         {articles.isError && articles.data ? (
           <ErrorState error={articles.error} onRetry={() => void articles.fetchNextPage()} />

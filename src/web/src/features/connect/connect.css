@@ -77,6 +77,31 @@
   margin-top: auto;
 }
 
+/* The same people, one per line: the name first, then what they do. */
+.connect-grid.is-list {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-background-surface);
+  box-shadow: var(--outline-card);
+}
+.connect-grid.is-list > .connect-card {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.connect-grid.is-list > .connect-card + .connect-card {
+  border-top: 1px solid var(--color-border);
+}
+.connect-grid.is-list .connect-card-source {
+  margin-top: 0;
+}
+
 @media (max-width: 767px) {
   .connect-filter {
     flex: 1 1 calc(50% - var(--sp-2));
