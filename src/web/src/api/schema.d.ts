@@ -1156,6 +1156,8 @@ export interface components {
         Me: {
             account: components["schemas"]["Account"];
             profile: components["schemas"]["MyProfile"];
+            /** @description Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password. */
+            account_deletion_open: boolean;
         };
         AccountDeletionRequest: {
             /** Format: password */

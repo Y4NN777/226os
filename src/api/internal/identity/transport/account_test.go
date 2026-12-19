@@ -148,3 +148,16 @@ func TestExportErrors(t *testing.T) {
 		t.Fatalf("no profile: %d", rec.Code)
 	}
 }
+
+func TestGetMeCarriesTheDeletionSwitch(t *testing.T) {
+	h, a := accountStack(t) // open
+	rec := memberCall(t, h, a.st, h.GetMe, http.MethodGet, "/api/v1/me", "", "open@example.com", func() { seedOwnProfile(t, a.st, "open@example.com") })
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"account_deletion_open":true`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	closed, _, st, _ := testStack(t, false) // a server without account deletion
+	rec = memberCall(t, closed, st, closed.GetMe, http.MethodGet, "/api/v1/me", "", "shut@example.com", func() { seedOwnProfile(t, st, "shut@example.com") })
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"account_deletion_open":false`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+}

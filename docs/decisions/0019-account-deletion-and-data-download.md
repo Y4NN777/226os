@@ -52,7 +52,7 @@ ADR-0005 promises that personal data goes within 30 days of the request and that
 
 ### Switch
 
-15. `ACCOUNT_DELETION` is `false` unless set to `true`, in every environment. While it is off the job does not start and `POST /me/deletion` answers 503, so that nobody is promised an erasure that would not happen. Cancelling and downloading always work.
+15. `ACCOUNT_DELETION` is `false` unless set to `true`, in every environment. While it is off the job does not start and `POST /me/deletion` answers 503, so that nobody is promised an erasure that would not happen. `GET /me` says it in `account_deletion_open`, so the page never asks for a password in vain. Cancelling and downloading always work.
 
 ## Consequences
 

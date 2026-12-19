@@ -265,3 +265,19 @@ func TestUsernameHasher(t *testing.T) {
 		t.Fatal("unexpected username hash")
 	}
 }
+
+// The page learns that deletion is closed before it asks for a password: the answer is the one RequestDeletion gives.
+func TestGetMeSaysWhetherDeletionIsOpen(t *testing.T) {
+	for _, open := range []bool{true, false} {
+		svc, st, _, _ := accountSvc(t, open)
+		seedProfile(st, "ann", "u1", domain.VisibilityPublic)
+		view, err := svc.GetMe(t.Context(), st.accounts["u1"])
+		if err != nil || view.DeletionOpen != open {
+			t.Fatalf("switch %t: view says %t, %v", open, view.DeletionOpen, err)
+		}
+		_, err = svc.RequestDeletion(t.Context(), st.accounts["u1"], testPassword)
+		if (err == nil) != open {
+			t.Fatalf("switch %t: request answers %v", open, err)
+		}
+	}
+}

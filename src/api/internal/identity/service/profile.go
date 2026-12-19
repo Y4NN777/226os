@@ -59,6 +59,8 @@ var validVisibilities = map[string]bool{
 type MeView struct {
 	Account domain.Account
 	Profile domain.Profile
+	// DeletionOpen tells the page whether RequestDeletion takes requests, before it asks for a password.
+	DeletionOpen bool
 }
 
 // GetMe returns the caller's account and own profile. The account comes from
@@ -70,7 +72,7 @@ func (s *Service) GetMe(ctx context.Context, acct domain.Account) (MeView, error
 	if err != nil {
 		return MeView{}, apperr.Wrap(apperr.CodeInternal, err)
 	}
-	return MeView{Account: acct, Profile: prof}, nil
+	return MeView{Account: acct, Profile: prof, DeletionOpen: s.deletionOpen()}, nil
 }
 
 // UpdateMyProfile applies a resolved merge patch to the caller's own profile

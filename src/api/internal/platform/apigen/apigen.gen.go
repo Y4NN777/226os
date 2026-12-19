@@ -1048,8 +1048,11 @@ type Markdown = string
 
 // Me defines model for Me.
 type Me struct {
-	Account Account   `json:"account"`
-	Profile MyProfile `json:"profile"`
+	Account Account `json:"account"`
+
+	// AccountDeletionOpen Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
+	AccountDeletionOpen bool      `json:"account_deletion_open"`
+	Profile             MyProfile `json:"profile"`
 }
 
 // MembershipUpdate The choice of a member.

@@ -3960,11 +3960,15 @@ components:
       required:
       - account
       - profile
+      - account_deletion_open
       properties:
         account:
           $ref: '#/components/schemas/Account'
         profile:
           $ref: '#/components/schemas/MyProfile'
+        account_deletion_open:
+          type: boolean
+          description: Whether requestAccountDeletion takes requests here. While false it answers 503, so do not ask for the password.
       additionalProperties: false
     AccountDeletionRequest:
       type: object
