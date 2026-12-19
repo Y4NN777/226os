@@ -10,8 +10,8 @@ describe('WEST_AFRICA', () => {
 });
 
 describe('listQuery', () => {
-  it('asks for 50 items of West Africa by default', () => {
-    expect(listQuery({})).toEqual({ limit: 50, country: [...WEST_AFRICA] });
+  it('asks for 50 items of every country by default', () => {
+    expect(listQuery({})).toEqual({ limit: 50 });
   });
   it('forwards q, type and category', () => {
     expect(listQuery({ q: 'momo', type: 'api', category: 'payments' })).toEqual({
@@ -19,14 +19,13 @@ describe('listQuery', () => {
       q: 'momo',
       type: 'api',
       category: 'payments',
-      country: [...WEST_AFRICA],
     });
   });
   it('sends only the picked country', () => {
     expect(listQuery({ country: 'SN' })).toEqual({ limit: 50, country: ['SN'] });
   });
-  it('sends no country for the whole continent', () => {
-    expect(listQuery({ region: 'all' })).toEqual({ limit: 50 });
+  it('sends its 16 countries for West Africa', () => {
+    expect(listQuery({ region: 'west' })).toEqual({ limit: 50, country: [...WEST_AFRICA] });
   });
 });
 

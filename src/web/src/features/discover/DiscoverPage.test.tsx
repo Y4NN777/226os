@@ -54,8 +54,8 @@ describe('DiscoverPage', () => {
     expect(screen.queryByText(/Afrique de l’Ouest d’abord/)).not.toBeInTheDocument();
     const params = listParams(fetchMock, 'first');
     expect(params.get('limit')).toBe('50');
-    // One comma-separated parameter (form, explode false), as the contract requires.
-    expect(params.getAll('country')).toEqual(['BJ,BF,CV,CI,GM,GH,GN,GW,LR,ML,MR,NE,NG,SN,SL,TG']);
+    // Nobody is left out by default.
+    expect(params.has('country')).toBe(false);
     expect(callsTo(fetchMock, 'GET /resources')).toHaveLength(1);
   });
 
@@ -146,7 +146,7 @@ describe('DiscoverPage', () => {
       'GET /resources': (request) =>
         searchOf(request).get('cursor') === null ? page([senegal], 'c1') : page([ghana], null),
     });
-    await renderApp('/discover');
+    await renderApp('/discover?region=west');
     await screen.findByRole('link', { name: 'Wave Pay' });
 
     await userEvent
@@ -160,17 +160,20 @@ describe('DiscoverPage', () => {
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument();
   });
 
-  it('shows everything for "Toute l’Afrique" and keeps the filter in the URL', async () => {
+  it('narrows to West Africa on request and keeps the filter in the URL', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi({ 'GET /resources': () => page([senegal, kenya, pan]) });
     const { router } = await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
 
-    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Toute l’Afrique');
-    expect(await screen.findByRole('link', { name: 'Safari Hub' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sans Pays' })).toBeInTheDocument();
-    expect(router.state.location.search).toMatchObject({ region: 'all' });
-    expect(listParams(fetchMock, 'last').has('country')).toBe(false);
+    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Afrique de l’Ouest');
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ region: 'west' });
+    });
+    // One comma-separated parameter (form, explode false), as the contract requires.
+    expect(listParams(fetchMock, 'last').getAll('country')).toEqual([
+      'BJ,BF,CV,CI,GM,GH,GN,GW,LR,ML,MR,NE,NG,SN,SL,TG',
+    ]);
   });
 
   it('sends a single picked country to the server and does not filter client-side', async () => {
@@ -283,19 +286,19 @@ describe('DiscoverPage', () => {
     });
   });
 
-  it('offers the whole continent when the West Africa view is empty', async () => {
+  it('offers every country when the West Africa view is empty', async () => {
     setLanguages(['fr-FR']);
     mockApi({
-      // The server applies the region: nothing for West Africa, Kenya for the whole continent.
+      // The server applies the region: nothing for West Africa, Kenya for every country.
       'GET /resources': (request) => (searchOf(request).has('country') ? page([]) : page([kenya])),
     });
-    const { router } = await renderApp('/discover');
+    const { router } = await renderApp('/discover?region=west');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     await userEvent
       .setup({ delay: null })
-      .click(screen.getByRole('button', { name: 'Voir toute l’Afrique' }));
+      .click(screen.getByRole('button', { name: 'Voir tous les pays' }));
     await waitFor(() => {
-      expect(router.state.location.search).toMatchObject({ region: 'all' });
+      expect(router.state.location.search).toEqual({});
     });
     expect(await screen.findByRole('link', { name: 'Safari Hub' })).toBeInTheDocument();
   });
@@ -303,20 +306,20 @@ describe('DiscoverPage', () => {
   it('suggests removing filters when nothing matches elsewhere', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([]) });
-    await renderApp('/discover?region=all&q=zzz');
+    await renderApp('/discover?q=zzz');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     // Astryx may also announce the message in its aria-live status region, so match the visible copy only.
     const visible = screen
       .getAllByText('Changez le pays ou le besoin.')
       .filter((el) => !el.closest('[data-astryx-live-region]'));
     expect(visible).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Voir toute l’Afrique' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voir tous les pays' })).not.toBeInTheDocument();
   });
 
   it('offers to clear the filters from the empty state', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([]) });
-    const { router } = await renderApp('/discover?region=all&q=zzz');
+    const { router } = await renderApp('/discover?q=zzz');
     expect(await findVisibleText('Aucune fiche ne correspond')).toBeInTheDocument();
     await userEvent
       .setup({ delay: null })
@@ -392,15 +395,15 @@ describe('DiscoverPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('says which place is shown: West Africa first, then the whole continent', async () => {
+  it('says which place is shown: every country first, then West Africa', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /resources': () => page([senegal]) });
     await renderApp('/discover');
     await screen.findByRole('link', { name: 'Wave Pay' });
-    expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Afrique de l’Ouest');
-    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Toute l’Afrique');
+    expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Tous les pays');
+    await selectOption(screen.getByRole('button', { name: /^Pays/ }), 'Afrique de l’Ouest');
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Toute l’Afrique');
+      expect(screen.getByRole('button', { name: /^Pays/ })).toHaveTextContent('Afrique de l’Ouest');
     });
   });
 

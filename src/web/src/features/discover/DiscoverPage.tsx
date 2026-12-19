@@ -39,8 +39,8 @@ function countText(n: number, t: (key: MessageKey, p?: { n: number }) => string)
   return n === 1 ? t('discover.count.one') : t('discover.count.other', { n });
 }
 
-/** The value of « Toute l’Afrique » in the country menu; it is the region of the address, not a country. */
-const WHOLE_CONTINENT = 'all';
+/** The value of « Afrique de l’Ouest » in the country menu; it is the region of the address, not a country. */
+const WEST = 'west';
 
 /** The filters on one line: the text, the place, then what one is looking for. */
 function Filters({
@@ -83,10 +83,9 @@ function Filters({
         <Selector
           label={t('discover.country.label')}
           isLabelHidden
-          // With nothing chosen the list is West Africa only, so « Tous les pays » would be false.
-          placeholder={t('discover.region.west')}
+          placeholder={t('discover.region.all')}
           options={[
-            { value: WHOLE_CONTINENT, label: t('discover.region.all') },
+            { value: WEST, label: t('discover.region.west') },
             ...countryOptions(
               [...seenCountries, ...(search.country ? [search.country] : [])],
               locale,
@@ -95,11 +94,11 @@ function Filters({
           hasClear
           hasSearch
           width="100%"
-          value={search.country ?? (search.region === 'all' ? WHOLE_CONTINENT : null)}
+          value={search.country ?? (search.region === 'west' ? WEST : null)}
           onChange={(value) => {
             onChange(
-              value === WHOLE_CONTINENT
-                ? { region: 'all', country: undefined }
+              value === WEST
+                ? { region: 'west', country: undefined }
                 : { region: undefined, country: value || undefined },
             );
           }}
@@ -121,15 +120,14 @@ function Filters({
 }
 
 /**
- * The resource catalogue: one line of filters kept in the URL, then one list of rows. Public to read. With no country
- * or region in the address, the list is the West Africa default (see `listQuery`).
+ * The resource catalogue: one line of filters kept in the URL, then one list of rows. Public to read.
  */
 export function DiscoverPage() {
   const { t } = useI18n();
   const search = validateDiscoverSearch(useSearch({ from: '/app/discover' }));
   const navigate = useNavigate();
   const list = useResourceList(search);
-  const westView = search.region !== 'all' && search.country === undefined;
+  const westView = search.region === 'west' && search.country === undefined;
   const hasFilters = Object.keys(search).length > 0;
   // Filters no menu shows: they only come from an address, so the page must name them or let them go.
   const hasHiddenFilter = search.type !== undefined || search.sort !== undefined;
@@ -190,13 +188,13 @@ export function DiscoverPage() {
             title={t('discover.empty.title')}
             description={t(westView ? 'discover.empty.west' : 'discover.empty.other')}
             actions={
-              westView || hasFilters ? (
+              hasFilters ? (
                 <HStack gap={2} hAlign="center" wrap="wrap">
                   {westView ? (
                     <Button
                       label={t('discover.empty.west.action')}
                       onClick={() => {
-                        change({ region: 'all' });
+                        change({ region: undefined });
                       }}
                     />
                   ) : null}

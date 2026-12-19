@@ -4,7 +4,7 @@ import type { DiscoverSearch } from './routeSearch';
 
 /**
  * UN M49 "Western Africa", restricted to the countries in our table.
- * The owner may adjust this list; the Discover default view reads nothing else.
+ * The owner may adjust this list; the choice « Afrique de l’Ouest » of the country menu reads nothing else.
  */
 export const WEST_AFRICA = [
   'BJ',
@@ -37,8 +37,8 @@ export function categoriesOf(search: DiscoverSearch): readonly (string | undefin
 }
 
 /**
- * Server-side filters. With no country picked and no `region=all`, the view is West
- * Africa: the 16 codes go to the API as one comma-separated `country` (a union).
+ * Server-side filters. Nothing chosen means every country, so nobody is left out. With
+ * `region=west`, the 16 codes go to the API as one comma-separated `country` (a union).
  */
 export function listQuery(
   search: DiscoverSearch,
@@ -50,7 +50,7 @@ export function listQuery(
   if (category) query.category = category;
   if (search.sort) query.sort = search.sort;
   if (search.country) query.country = [search.country];
-  else if (search.region !== 'all') query.country = [...WEST_AFRICA];
+  else if (search.region === 'west') query.country = [...WEST_AFRICA];
   return query;
 }
 
