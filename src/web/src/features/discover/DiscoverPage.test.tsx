@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { callsTo, mockApi, problemResponse } from '../../test/api';
@@ -246,6 +246,33 @@ describe('DiscoverPage', () => {
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});
     });
+  });
+
+  it('keeps the rows on screen until those of the next filter are there', async () => {
+    setLanguages(['fr-FR']);
+    let answer: (response: Response) => void = () => undefined;
+    let isFirst = true;
+    mockApi({
+      'GET /resources': () => {
+        if (isFirst) return page([senegal]);
+        return new Promise<Response>((resolve) => {
+          answer = resolve;
+        });
+      },
+    });
+    const { router } = await renderApp('/discover');
+    await screen.findByRole('link', { name: 'Wave Pay' });
+    isFirst = false;
+    await act(() => router.navigate({ to: '/discover', search: { country: 'KE' } }));
+    const row = screen.getByRole('link', { name: 'Wave Pay' });
+    expect(row).toBeVisible();
+    expect(row.closest('[data-refreshing]')).not.toBeNull();
+    await act(async () => {
+      answer(page([{ ...senegal, name: 'Kenya Locations' }]));
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('link', { name: 'Kenya Locations' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Wave Pay' })).not.toBeInTheDocument();
   });
 
   it('turns the list into cards, and finds them again on the next visit', async () => {

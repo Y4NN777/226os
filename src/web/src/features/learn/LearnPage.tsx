@@ -232,7 +232,10 @@ export function LearnPage() {
 
       {featured && !isPending ? <Featured article={featured} /> : null}
 
-      <section aria-labelledby={browseId}>
+      <section
+        aria-labelledby={browseId}
+        data-refreshing={articles.isPlaceholderData || series.isPlaceholderData || undefined}
+      >
         {/* Keeps the outline h1 > h2 > row titles; the chips already say what follows. */}
         <VisuallyHidden as="h2" id={browseId}>
           {t('learn.browse.label')}

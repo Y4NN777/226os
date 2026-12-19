@@ -318,7 +318,11 @@ export function BuildPage() {
         </div>
       ) : null}
       <Filters key={filters.q ?? ''} value={filters} seenCountries={seenCountries} onChange={go} />
-      <section className="build-results" aria-label={t('build.results.label')}>
+      <section
+        className="build-results"
+        aria-label={t('build.results.label')}
+        data-refreshing={list.isPlaceholderData || undefined}
+      >
         {/* Always mounted, so a count that appears later is announced. */}
         <div className="build-summary-line">
           <p className="build-summary" aria-live="polite">

@@ -176,7 +176,11 @@ export function DiscoverPage() {
           <Button variant="ghost" size="sm" label={t('discover.reset')} onClick={reset} />
         </HStack>
       ) : null}
-      <section aria-labelledby="discover-results-h" className="ui-section">
+      <section
+        aria-labelledby="discover-results-h"
+        className="ui-section"
+        data-refreshing={list.isPlaceholderData || undefined}
+      >
         {/* Keeps the outline h1 > h2 > h3 for the rows. */}
         <VisuallyHidden as="h2" id="discover-results-h">
           {t('discover.results.label')}

@@ -1,4 +1,10 @@
-import { queryOptions, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  keepPreviousData,
+} from '@tanstack/react-query';
 import { api, ApiError } from '../../api/http';
 import type { components, operations } from '../../api/schema';
 import type { LearnSearch } from './routeSearch';
@@ -60,6 +66,8 @@ function retryOnce(failures: number, error: unknown): boolean {
 export function useArticleList(filters: ArticleFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: learnKeys.articles(filters),
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     enabled,
     retry: retryOnce,
     initialPageParam: null as string | null,
@@ -76,6 +84,8 @@ export function useArticleList(filters: ArticleFilters, enabled = true) {
 export function useSeriesList(filters: SeriesFilters, enabled = true) {
   return useInfiniteQuery({
     queryKey: learnKeys.seriesList(filters),
+    // The list on screen stays until the next one is there: no blank between two filters.
+    placeholderData: keepPreviousData,
     enabled,
     retry: retryOnce,
     initialPageParam: null as string | null,
