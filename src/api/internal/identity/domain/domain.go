@@ -68,7 +68,9 @@ func (s Session) Active(now time.Time) bool {
 type TokenKind int
 
 const (
+	// TokenVerifyEmail is the email verification code kind.
 	TokenVerifyEmail TokenKind = iota
+	// TokenPasswordReset is the password reset token kind.
 	TokenPasswordReset
 )
 

@@ -132,6 +132,7 @@ export const fr = {
   'build.err.country': 'Pays inconnu.',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'build.title': 'Build',
   'build.lede': 'Open-source projects looking for contributors.',

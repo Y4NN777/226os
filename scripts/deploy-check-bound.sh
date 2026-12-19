@@ -2,6 +2,8 @@
 # Usage: scripts/deploy-check-bound.sh <profile> <bound-profile-read-from-the-server>
 # A server belongs to the profile of its first deploy (state/profile). An empty value is a first deploy: continue.
 # Any other value than <profile> exits 2, before the workflow copies a release or an env file to that server.
+# Exit codes: 0 empty or matching value; 2 unknown profile or a server bound to another profile; 64 wrong argument count.
+# Side effects: none (prints one line; no network, no file access).
 set -euo pipefail
 [ $# -eq 2 ] || { printf 'usage: %s <profile> <bound-profile>\n' "$0" >&2; exit 64; }
 profile="$1"

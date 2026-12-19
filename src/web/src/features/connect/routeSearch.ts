@@ -7,6 +7,7 @@ export interface ConnectSearch {
   source?: 'members' | 'github';
 }
 
+// Same shapes as the profile fields, so a filter the API would reject never reaches it.
 const COUNTRY_RE = /^[A-Z]{2}$/;
 const LANGUAGE_RE = /^[a-z]{2,3}$/;
 const SKILL_RE = /^[a-z0-9][a-z0-9.+#-]{0,31}$/;

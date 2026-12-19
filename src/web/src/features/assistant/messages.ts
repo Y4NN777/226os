@@ -37,6 +37,7 @@ export const fr = {
   'assistant.signIn.action': 'Se connecter',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'assistant.title': 'Assistant',
   'assistant.ai': 'AI',

@@ -157,7 +157,7 @@ reset; comment "$BOT" 2026-11-13T01:00:00Z "$crit_ok"; comment "$BOT" 2026-11-13
 run enforce
 [ "$rc" -eq 0 ] && ok "the latest bot verdict wins" || ko "latest wins (rc=$rc out=$out)"
 
-# One review comment per pull request (#100-#102 had two): the marker comment wins, else the most recently UPDATED one.
+# One review comment per pull request: the marker comment wins, else the most recently UPDATED one.
 marker='<!-- 226os-ai-review -->'
 crit_marked="$(printf '%s\n%s\n%s' "$(head -1 <<<"$crit_ok")" "$marker" "$(tail -n +2 <<<"$crit_ok")")"
 reset; comment "$BOT" 2026-11-13T01:00:00Z "$crit_marked" 2026-11-13T03:00:00Z; comment "$BOT" 2026-11-13T02:00:00Z "Triage: NONE | blast radius: this PR only"
@@ -298,7 +298,7 @@ GATE_NEW=off run enforce dev
 [ "$rc" -eq 0 ] && ! grep -q 'finding' <<<"$out" && ok "GATE_NEW=off disables the two new checks" || ko "new off (rc=$rc out=$out)"
 
 # The promotion switch is independent: GATE_NEW=enforce blocks even while the main gate is still in report mode
-# (review note on #114: promoting GATE_NEW alone used to stay silently non-blocking).
+# (promoting GATE_NEW alone used to stay silently non-blocking).
 reset; files .devin/skills/x
 GATE_NEW=enforce run report dev
 [ "$rc" -eq 1 ] && grep -q 'stray' <<<"$out" && ok "GATE_NEW=enforce blocks a stray path even when GATE_MODE=report" || ko "independent switch (rc=$rc out=$out)"
@@ -309,12 +309,12 @@ reset; files src/api/internal/app/app.go
 GATE_NEW=enforce run report dev
 [ "$rc" -eq 0 ] && ok "GATE_NEW=enforce with nothing to report passes in report mode" || ko "independent clean (rc=$rc out=$out)"
 
-# When GATE_NEW=enforce blocks, the findings of the other checks are still printed (review note on #115).
+# When GATE_NEW=enforce blocks, the findings of the other checks are still printed.
 reset; files .devin/skills/x scripts/x.sh
 GATE_NEW=enforce run report dev
 [ "$rc" -eq 1 ] && grep -q 'FAIL (GATE_NEW=enforce)' <<<"$out" && grep -q 'WOULD FAIL: sensitive paths touched' <<<"$out" && ok "a blocking new check still prints what the other checks found" || ko "print all (rc=$rc out=$out)"
 
-# A negation is not a closing keyword (review note on #114).
+# A negation is not a closing keyword.
 reset; set_pull "This does not close #12, it only prepares it." "[]" "fix/identity/x"; files src/api/internal/app/app.go
 GATE_NEW=enforce run enforce dev
 [ "$rc" -eq 0 ] && ok "\"does not close #12\" is not a closing keyword" || ko "negation (rc=$rc out=$out)"
@@ -322,7 +322,7 @@ reset; set_pull "Fixes: #12" "[]" "fix/identity/x"; files src/api/internal/app/a
 GATE_NEW=enforce run enforce dev
 [ "$rc" -eq 1 ] && ok "\"Fixes: #12\" (with a colon, as GitHub reads it) is a closing keyword" || ko "colon (rc=$rc out=$out)"
 
-# --- #212 M7: the gate decides from the head's LEDGER, not from the prose ---
+# --- the gate decides from the head's LEDGER, not from the prose ---
 reset; comment "$BOT" 2026-11-13T01:00:00Z "$crit_prose"
 run enforce
 [ "$rc" -eq 0 ] && grep -q 'downgraded' <<<"$out" && ok "M7: a prose CRITICAL with OBSERVED text but no ledger entry is HIGH and never blocks" || ko "prose critical (rc=$rc out=$out)"
@@ -344,7 +344,7 @@ run enforce
 HEAD_SHA="" run enforce
 [ "$rc" -eq 1 ] && ok "M7: no PR_HEAD_SHA never lifts a CRITICAL" || ko "no head critical (rc=$rc out=$out)"
 
-# --- #212 L2 (rename) / L4 (caps): the file list is complete or the gate fails closed ---
+# --- renames and caps: the file list is complete or the gate fails closed ---
 reset; printf '[{"filename":"docs/new.md","previous_filename":"scripts/old.sh","status":"renamed"}]' >"$tmp/fx/files.json"
 run enforce dev
 [ "$rc" -eq 1 ] && grep -q 'scripts/old.sh' <<<"$out" && ok "L2: a rename out of a sensitive path touches it (the old path counts)" || ko "rename (rc=$rc out=$out)"
@@ -361,7 +361,7 @@ reset; files docs/a.md; pull_field changed_files 3000
 run enforce dev
 [ "$rc" -eq 1 ] && grep -q 'incomplete' <<<"$out" && ok "L4: 3000 files (GitHub's cap) fails closed" || ko "3000 files (rc=$rc out=$out)"
 
-# --- #212 M8 + L3: owner trust is a verified commit by the owner, never a claimed login ---
+# --- owner trust is a verified commit by the owner, never a claimed login ---
 reset; files scripts/x.sh
 printf '[{"sha":"c1","author":{"login":"Y4NN777"},"commit":{"message":"own work","verification":{"verified":false}}}]' >"$tmp/fx/commits.json"
 run enforce Y4NN777
@@ -385,7 +385,7 @@ reset; files scripts/x.sh
 run enforce Y4NN777
 [ "$rc" -eq 0 ] && grep -q 'owner-authored' <<<"$out" && ok "M8: every commit verified and by the owner on the owner's PR passes" || ko "verified owner (rc=$rc out=$out)"
 
-# --- skeptic follow-ups: the committer, a failing file list, paged listings ---
+# --- the committer, a failing file list, paged listings ---
 reset; files scripts/x.sh
 printf '[{"sha":"c1","author":{"login":"Y4NN777"},"committer":{"login":"someone"},"commit":{"message":"own work","verification":{"verified":true}}}]' >"$tmp/fx/commits.json"
 run enforce Y4NN777
@@ -423,7 +423,7 @@ reset; comment "$BOT" 2026-11-13T01:00:00Z "Triage: HIGH | blast radius: this PR
 FAKE_EVENTS_FAIL=1 run enforce
 [ "$rc" -eq 0 ] && grep -q 'verdict HIGH' <<<"$out" && ok "without a CRITICAL the events are not read: an events error changes nothing" || ko "events error no critical (rc=$rc out=$out)"
 
-# --- #212 workflow wiring (static): the gate waits for the review and gets the head; a skip repins the ledger ---
+# --- workflow wiring (static): the gate waits for the review and gets the head; a skip repins the ledger ---
 wf="$root/.github/workflows/code-review.yml"
 gate_job="$(sed -n '/^  gate:/,$p' "$wf")"
 grep -q 'needs: \[review, deep\]' <<<"$gate_job" && grep -q "if: always() && !cancelled() && github.event.action != 'closed'" <<<"$gate_job" && ok "code-review.yml: the Review gate runs after review and deep, even when they fail or are skipped" || ko "gate needs"

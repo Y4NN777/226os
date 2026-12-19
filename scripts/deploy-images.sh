@@ -11,8 +11,10 @@
 #   deploy-images.sh tag <to> <images.env>    add the tag <to> to the three images of the file (API_IMAGE=... by digest); the
 #                                             digests are given, no tag is read, nothing is rebuilt
 #
-# Digests are always read back from the registry, never from local image IDs (scripts/build-images.sh records those).
+# Digests are registry digests (read with `imagetools inspect`, or the RepoDigest the push itself set), never local
+# image IDs (scripts/build-images.sh records those).
 # Env: IMAGE_NAMESPACE (default ghcr.io/y4nn777; lower case, as registries require). Needs docker with buildx.
+# Exit codes: 0 done; 1 registry, image or file problem; 64 usage or an invalid tag or namespace.
 set -euo pipefail
 
 usage() { printf 'usage: %s push <tag> <local-tag> | resolve <tag> | tag <to-tag> <images.env>\n' "$0" >&2; exit 64; }

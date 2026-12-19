@@ -7,11 +7,17 @@ type Violation = components['schemas']['Violation'];
 /** Contract codes plus two client-side outcomes: no response at all, or a body that is not problem+json. */
 export type ApiErrorCode = ErrorCode | 'NETWORK' | 'UNKNOWN';
 
-/** One error type for every API failure; pages branch on `code` (ADR-0004), never on `detail`. */
+/**
+ * One error type for every API failure; pages branch on `code` (ADR-0004), never on `detail`.
+ * The message is the code, so an unhandled error never leaks server text into the UI.
+ */
 export class ApiError extends Error {
+  /** HTTP status; 0 when no response arrived (`NETWORK`). */
   readonly status: number;
   readonly code: ApiErrorCode;
+  /** Correlates with server logs; absent when an edge or proxy answered. */
   readonly requestId: string | undefined;
+  /** Per-field problems of a 422; empty for every other failure. */
   readonly violations: readonly Violation[];
   /** Seconds, from Retry-After on 429 and 503. */
   readonly retryAfter: number | undefined;
@@ -33,6 +39,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Methods that change state and therefore need the CSRF header. */
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,6 +49,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** A hostile or buggy Retry-After must not lock a form for hours. */
 const MAX_RETRY_AFTER_SECONDS = 300;
 
+/** Reads Retry-After as delay-seconds only; an HTTP-date or a negative value yields undefined. */
 function parseRetryAfter(response: Response): number | undefined {
   const raw = response.headers.get('Retry-After');
   if (raw === null) return undefined;
@@ -50,6 +58,10 @@ function parseRetryAfter(response: Response): number | undefined {
   return Math.min(Math.ceil(seconds), MAX_RETRY_AFTER_SECONDS);
 }
 
+/**
+ * Maps a failed response to an ApiError. A problem+json body (RFC 9457 `code` extension) wins;
+ * anything else becomes `UNKNOWN`, or `RATE_LIMITED` for a bare 429 from the edge.
+ */
 function toApiError(body: unknown, response: Response): ApiError {
   const retryAfter = parseRetryAfter(response);
   // The API always sends request_id; an edge or proxy problem may not, but its code still counts.
@@ -71,10 +83,13 @@ function toApiError(body: unknown, response: Response): ApiError {
  * It comes from GET /auth/session, the sign-in response, or GET /auth/csrf when missing.
  */
 export interface CsrfStore {
+  /** Replaces the token; `null` forces the next `get` to fetch a fresh one. */
   set: (token: string | null) => void;
+  /** The current token, fetched once from GET /auth/csrf (concurrent callers share the request). */
   get: () => Promise<string>;
 }
 
+/** Builds the token holder used by the CSRF middleware; one per client. */
 function createCsrfStore(fetchImpl: typeof fetch, baseUrl: string): CsrfStore {
   let token: string | null = null;
   let pending: Promise<string> | null = null;
@@ -111,6 +126,7 @@ function createCsrfStore(fetchImpl: typeof fetch, baseUrl: string): CsrfStore {
   };
 }
 
+/** The shape openapi-fetch resolves with, whether the call succeeded or not. */
 interface FetchResult<T> {
   data?: T;
   error?: unknown;
@@ -138,6 +154,7 @@ export function createApi(fetchImpl?: typeof fetch) {
   };
   client.use(csrfMiddleware);
 
+  /** Runs one request: resolves with the data, or throws an ApiError (never a raw fetch error). */
   async function attempt<T>(run: () => Promise<FetchResult<T>>): Promise<T> {
     let result: FetchResult<T>;
     try {
@@ -165,6 +182,7 @@ export function createApi(fetchImpl?: typeof fetch) {
   return { client, csrf, call };
 }
 
+/** The client, CSRF store and `call` helper returned by `createApi`. */
 export type Api = ReturnType<typeof createApi>;
 
 /** The app-wide instance. Features import this, never fetch directly. */

@@ -74,7 +74,6 @@ func (r *Repository) ListArticles(ctx context.Context, q domain.ArticleQuery) ([
 	return out, nil
 }
 
-// GetArticle returns a published article or viewerID's own draft or archived article.
 // CountArticles counts the published articles ListArticles would page through for q, ignoring the cursor.
 func (r *Repository) CountArticles(ctx context.Context, q domain.ArticleQuery) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -99,6 +98,7 @@ func (r *Repository) CountSeries(ctx context.Context, q domain.SeriesQuery) (int
 	return int(n), nil
 }
 
+// GetArticle returns a published article or viewerID's own draft or archived article.
 func (r *Repository) GetArticle(ctx context.Context, id, viewerID string) (domain.Article, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()

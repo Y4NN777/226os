@@ -4,6 +4,7 @@ import { parseView, type ListView } from '../../components/useListView';
 type ProjectStage = components['schemas']['ProjectStage'];
 type ProjectSort = components['schemas']['ProjectSort'];
 
+/** The project stages the `stage` filter accepts; anything else in the URL is dropped. */
 export const projectStages = [
   'idea',
   'prototype',
@@ -31,6 +32,11 @@ export interface BuildSearch {
   view?: ListView;
 }
 
+/**
+ * Normalises the raw URL query into `BuildSearch`. Invalid values are dropped, never rejected, so a hand-edited URL
+ * still loads. `q` is trimmed and cut to 200 characters, `open` accepts `true` or "true", `country` must be two
+ * capital letters, and `sort` keeps only the non-default orders.
+ */
 export function validateBuildSearch(raw: Record<string, unknown>): BuildSearch {
   const out: BuildSearch = {};
   if (typeof raw.q === 'string' && raw.q.trim()) out.q = raw.q.trim().slice(0, 200);

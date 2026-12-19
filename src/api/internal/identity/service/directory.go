@@ -20,7 +20,7 @@ const (
 	// The directory is limited to 60 requests per minute: per client network
 	// (/24 or /48) for anonymous callers, per user for members. ADR-0003 has no
 	// window for this route; 60 per minute is the anonymous search figure and
-	// is the owner's to confirm (TODO.md, E5).
+	// is a provisional value the product owner still has to confirm.
 	directoryIPScope   = "profiles:ip"
 	directoryUserScope = "profiles:user"
 	directoryLimit     = 60

@@ -12,8 +12,8 @@
 #   - every file at most 256 KiB;
 #   - *.enc.env (dotenv, written by sops):
 #       * every line is KEY=VALUE, no comments, no blank-key lines;
-#       * a normal KEY is UPPER_SNAKE_CASE ([A-Z][A-Z0-9_]*, at most 64) like every variable of this project; its value is EMPTY (sops leaves empty values
-#         empty) or a full envelope ENC[AES256_GCM,data:<base64>,iv:<44 chars>,tag:<24 chars>,type:<t>];
+#       * a normal KEY is UPPER_SNAKE_CASE ([A-Z][A-Z0-9_]*, at most 64) like every variable of this project;
+#         its value is EMPTY (sops leaves empty values empty) or a full envelope ENC[AES256_GCM,data:<base64>,iv:<44 chars>,tag:<24 chars>,type:<t>];
 #       * the only sops_ keys allowed are the exact metadata keys sops writes, each with its value format:
 #         sops_mac (envelope), sops_version (x.y.z), sops_lastmodified (UTC timestamp), sops_unencrypted_suffix
 #         (_unencrypted), sops_age__list_N__map_enc (an age envelope), sops_age__list_N__map_recipient
@@ -24,7 +24,10 @@
 #       * no private age key anywhere;
 #   - *.recipients: comments (at most 80 characters), blank lines and PUBLIC age keys (age1...) only;
 #   - README.md: at most 8 KiB and no KEY=VALUE line.
-# Usage: scripts/check-secrets-encrypted.sh [DIR]    (default: ./secrets)
+#
+# Usage: scripts/check-secrets-encrypted.sh [DIR]    (default: <repository root>/secrets)
+# Read-only: it never decrypts anything and prints no file content, only file names, line numbers and the rule broken.
+# Exit codes: 0 every rule holds, 1 at least one problem or DIR is not a directory.
 set -euo pipefail
 # Bracket ranges in [[ =~ ]] depend on the locale: force the same verdict everywhere.
 export LC_ALL=C

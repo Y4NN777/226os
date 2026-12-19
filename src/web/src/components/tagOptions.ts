@@ -51,6 +51,7 @@ const COMMON_TAGS = [
   'webhooks',
 ] as const;
 
+/** `COMMON_TAGS` as options for `TagField`; the label is the slug itself. */
 export const tagOptions: readonly TagOption[] = COMMON_TAGS.map((tag) => ({
   value: tag,
   label: tag,

@@ -7,13 +7,16 @@ import { topicCodes, type TopicCode } from './topics';
  * 422 for those pairs for now, so they are never offered (issue #124).
  */
 export const linkTypes = ['question', 'resource', 'project'] as const;
+/** One of the link kinds an article can carry. */
 export type LinkType = (typeof linkTypes)[number];
 
+/** A link of an article being written: the kind and UUID of the content it is about. */
 export interface LinkDraft {
   type: LinkType;
   id: string;
 }
 
+/** The write page's URL search: only an optional pre-filled link. */
 export interface WriteSearch {
   /** "question:<uuid>": the content the article is about, set by the page that links here. */
   link?: string;
@@ -29,6 +32,7 @@ export function parseLink(value: string | undefined): LinkDraft | undefined {
   return known && UUID_RE.test(id) ? { type: known, id: id.toLowerCase() } : undefined;
 }
 
+/** Keeps `link` (lowercased) only when `parseLink` accepts it; everything else in the URL is dropped. */
 export function validateWriteSearch(raw: Record<string, unknown>): WriteSearch {
   return typeof raw.link === 'string' && parseLink(raw.link)
     ? { link: raw.link.toLowerCase() }
@@ -37,14 +41,18 @@ export function validateWriteSearch(raw: Record<string, unknown>): WriteSearch {
 
 /** Type chips: the two article kinds (listLearnArticles `type`) and the training series. */
 export const learnTypes = ['article', 'tutorial', 'series'] as const;
+/** One of the type chips of the Learn hub. */
 export type LearnType = (typeof learnTypes)[number];
+/* The level and language values the filters accept; anything else in the URL is dropped. */
 export const learnLevels = [
   'beginner',
   'intermediate',
   'advanced',
 ] as const satisfies readonly components['schemas']['Level'][];
+/** One of the difficulty levels the filter accepts. */
 export type LearnLevel = (typeof learnLevels)[number];
 export const learnLangs = ['fr', 'en'] as const satisfies readonly components['schemas']['Lang'][];
+/** One of the content languages the filter accepts. */
 export type LearnLang = (typeof learnLangs)[number];
 
 /** Learn hub filters kept in the URL (shareable, back-button friendly). No personal data. */
@@ -59,6 +67,7 @@ export interface LearnSearch {
   view?: ListView;
 }
 
+/** Returns the allowed value equal to `raw`, or undefined; narrows an untrusted URL value without a cast. */
 function pick<T extends string>(values: readonly T[], raw: unknown): T | undefined {
   return values.find((value) => value === raw);
 }

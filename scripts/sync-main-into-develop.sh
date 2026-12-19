@@ -11,6 +11,7 @@
 # or a non-numeric answer stops with FAILED (a run that cannot sync must be visible, never a silent green).
 #
 # Environment: GITHUB_REPOSITORY (owner/name), GH_TOKEN (a token whose pull requests trigger CI: REVIEW_AGENT_TOKEN).
+# Exit codes: 0 no-op or back-merge armed; 1 a missing variable or any failure.
 set -euo pipefail
 
 BRANCH="chore/platform/sync-main-into-develop"

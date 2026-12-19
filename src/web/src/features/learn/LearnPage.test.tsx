@@ -207,7 +207,7 @@ describe('LearnPage list', () => {
     const user = userEvent.setup({ delay: null });
     const { router } = await renderApp('/apprendre?topic=mobile');
     await screen.findByRole('link', { name: 'Vérifier un webhook signé' });
-    // One reset for every filter, as in the prototype (owner decision, 15 Nov 2026).
+    // One reset for every filter, as in the prototype (owner decision).
     await user.click(screen.getByRole('button', { name: 'Effacer' }));
     await waitFor(() => {
       expect(router.state.location.search).not.toHaveProperty('topic');

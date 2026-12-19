@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+/** What the assistant panel shares with the pages that can open it or describe themselves to it. */
 interface AssistantValue {
   isOpen: boolean;
   /** Opens the panel; `question` fills the message, which the member then sends. */
@@ -23,6 +24,10 @@ interface AssistantValue {
 
 const AssistantContext = createContext<AssistantValue | null>(null);
 
+/**
+ * Holds the open state of the panel and the question waiting for it. Opening only fills the message field; nothing
+ * is sent until the member sends it. Closing returns focus to the element that opened the panel, if still on screen.
+ */
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [pending, setPending] = useState<AssistantValue['pending']>(null);
@@ -46,6 +51,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   return <AssistantContext value={value}>{children}</AssistantContext>;
 }
 
+/** Reads the assistant state. @throws Error when used outside `AssistantProvider`. */
 export function useAssistant(): AssistantValue {
   const value = useContext(AssistantContext);
   if (!value) throw new Error('useAssistant must be used inside <AssistantProvider>');

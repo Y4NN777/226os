@@ -56,8 +56,8 @@ const (
 	ApplicationWithdrawn = "withdrawn"
 )
 
-// LinkTypes a project link may name: the pairs content_relations allows with a project
-// (question -> project, resource -> project, project -> article).
+// LinkTypes lists the targets a project link may name: the pairs content_relations allows with a
+// project (question -> project, resource -> project, project -> article).
 var LinkTypes = []string{"question", "resource", "article"}
 
 // LinkRef is one typed link of a write body.

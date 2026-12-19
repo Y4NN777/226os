@@ -17,12 +17,14 @@ import { isSearchable, normalizeQuery } from './searchQuery';
 
 type SearchResults = components['schemas']['SearchResults'];
 
-/** `id` is the address the entry opens. */
+/** One palette entry; its `id` is the address it opens. */
 export type QuickEntry = SearchableItem<{ group: string; icon: SvgIcon }>;
 
+/* Pause after the last keystroke before a search request goes out, and the hits shown per group. */
 const TYPING_PAUSE_MS = 200;
 const HITS_PER_GROUP = 3;
 
+/** The address of the full results page for a query, or of the bare search page when empty. */
 export const fullSearch = (q: string) =>
   q ? `/recherche?q=${encodeURIComponent(q)}` : '/recherche';
 

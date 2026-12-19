@@ -1,4 +1,4 @@
-// Package service implements the S1 identity use cases: sign-up, sign-in,
+// Package service implements the identity use cases: sign-up, sign-in,
 // sign-out, session state, CSRF tokens, e-mail verification and password
 // reset (ADR-0003). It owns every policy decision; transport only encodes
 // results.
@@ -29,6 +29,9 @@ import (
 	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
 )
 
+// Session and token lifetimes. A session expires after idleTTL without
+// activity or at absoluteTTL after sign-in, whichever comes first; lastSeenEvery
+// throttles how often activity is written back.
 const (
 	idleTTL       = 2 * time.Hour
 	absoluteTTL   = 7 * 24 * time.Hour
@@ -502,7 +505,8 @@ func (s *Service) SignIn(ctx context.Context, in SignInInput) (SignInResult, err
 
 // ResolveSession turns a cookie plaintext into the live session view. It
 // returns ErrUnauthenticated for missing, unknown, expired or revoked tokens
-// alike, and refreshes last_seen_at at most every five minutes.
+// alike, and for an account that is no longer active. It refreshes last_seen_at
+// (and the idle deadline) at most every five minutes.
 func (s *Service) ResolveSession(ctx context.Context, plain string) (SessionView, error) {
 	if plain == "" {
 		return SessionView{}, unauthenticated()

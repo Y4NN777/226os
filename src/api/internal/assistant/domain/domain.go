@@ -83,7 +83,8 @@ var (
 	bearer       = regexp.MustCompile(`(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{16,}`)
 	knownSecrets = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*|\bAIza[0-9A-Za-z_-]{30,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}|\b[sp]k_(?:live|test)_[A-Za-z0-9]{16,}|\bsk-[A-Za-z0-9_-]{16,}`)
 	longToken    = regexp.MustCompile(`\b[A-Za-z0-9]{32,}\b`)
-	// invisible characters that split an address or a keyword without changing what a reader sees
+	// invisible removes the characters that split an address or a keyword without changing what a
+	// reader sees, and folds the full-width at sign and %40 to "@" so the e-mail rule matches.
 	invisible = strings.NewReplacer("\u200b", "", "\u200c", "", "\u200d", "", "\u2060", "", "\ufeff", "", "\u00ad", "", "\uff20", "@", "%40", "@")
 )
 
@@ -273,7 +274,8 @@ var (
 // Parse validates the cleaned text of a model answer against the passages that were retrieved:
 // every [Sn] must name one of them (ErrInvalidCitation otherwise) and at least one must be cited
 // (ErrNoCitation). Markers are renumbered in order of first use and the sources follow that order.
-// The "Comment vérifier" section is split off at the last line that is only that heading; lang selects the default when the model wrote none.
+// The "Comment vérifier" section is split off at the last line that is only that heading; lang
+// selects the default when the model wrote none.
 // A fixed notice about the dates of the cited sources ends the verification (AI-5): it says the
 // dates are shown when every cited source has one, and that some are undated otherwise.
 func Parse(text string, passages []Passage, lang string) (Answer, error) {

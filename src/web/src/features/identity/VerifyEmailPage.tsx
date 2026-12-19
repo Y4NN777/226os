@@ -17,8 +17,10 @@ import { useInvalidFocus } from './useInvalidFocus';
 import { isRefusedToken } from './violations';
 import { checkToken, errorStatus } from './validation';
 
+/** Where the page is: waiting for a code, submitting, verified, refused, or asking for a new code. */
 type Phase = 'form' | 'checking' | 'done' | 'invalid' | 'resend';
 
+/** Confirms the address with the emailed token, from the link fragment or a pasted code. */
 export function VerifyEmailPage() {
   const { t } = useI18n();
   const hashToken = useHashToken();

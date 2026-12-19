@@ -13,8 +13,8 @@ import (
 )
 
 // Profile-store port additions live on Store (service.go); this file holds the
-// S1 profile use cases: getMe, updateMyProfile (JSON Merge Patch) and
-// getProfile with the C14b visibility matrix.
+// profile use cases: GetMe, UpdateMyProfile (JSON Merge Patch) and
+// GetProfile with the field visibility matrix.
 
 const (
 	profileWriteLimit  = 60 // authenticated writes per user per minute (ADR-0003)
@@ -176,7 +176,8 @@ func validateProfileWrite(w *domain.ProfileWrite) error {
 	}
 	violations := []apperr.Violation{}
 	// field is the JSON pointer of the request member and code one of the
-	// Violation.code enum values (api/openapi.yaml): the S7 form maps them.
+	// Violation.code enum values (api/openapi.yaml): the web form maps them
+	// to field messages.
 	add := func(field, code string) { violations = append(violations, apperr.Violation{Field: field, Code: code}) }
 
 	if w.DisplayName.Present {

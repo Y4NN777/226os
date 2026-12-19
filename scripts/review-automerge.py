@@ -33,17 +33,21 @@ It decides MERGE only if ALL of these hold for the pull request (any other case 
   - every path list (sensitive, deep-review, pipeline) is read at the current tip of develop, and a renamed file counts
     with its old path too.
 MERGE is a merge commit of exactly the evaluated head (`gh pr merge --merge --match-head-commit`), never squash or
-rebase; GitHub's own branch protection still applies (a 405 is reported, exit 0). Then the update-branch API is called
+rebase; GitHub's own branch protection still applies (a refused merge, such as a 405, is reported and the exit code stays 0). Then the update-branch API is called
 for every other open pull request into develop from this repository (failures are printed, never fatal).
 
 Reads use GH_TOKEN (the workflow's read-only token); only the merge and update-branch use BOT_TOKEN (the secret
 REVIEW_AGENT_TOKEN of the GitHub environment review-agent: a merge with GITHUB_TOKEN would trigger no workflow, so the notes harvest would never run).
 Mode (AUTO_MERGE): off (nothing), report (default: prints WOULD MERGE / WOULD UPDATE, writes nothing), on.
-A missing BOT_TOKEN prints `auto-merge: NOT RUN (REVIEW_AGENT_TOKEN missing)`. Every error is NOT RUN with exit 0.
+A missing BOT_TOKEN prints `auto-merge: NOT RUN (REVIEW_AGENT_TOKEN missing)`, even in report mode (the token is checked
+before any read). Every error is NOT RUN, and the exit code is always 0: a refusal or an outage never fails the workflow.
+Side effects with AUTO_MERGE=on: merges the pull request, may label it `needs-owner` and comment (pipeline paths), and
+updates the other open pull requests' branches.
 
 Environment: REPO, HEAD_SHA (the head commit a workflow_run completed on) or PR_NUMBER (a manual run), AUTO_MERGE,
 BOT_TOKEN, GH_TOKEN, BASE (default develop), OWNER (default Y4NN777), REQUIRED_CHECKS (comma separated, default
-"Validate branch promotion,quality,Review gate"), GH_BIN (default gh).
+"Validate branch promotion,quality,Review gate"), GH_BIN (default gh), REVIEW_PIPELINE_HMAC_KEY (the secret that
+verifies batch commit signatures; without it no batch pull request is exempted from the owner's approval).
 """
 import base64
 import fnmatch
@@ -68,6 +72,7 @@ FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
 def load(name, filename):
+    """Load a sibling script by path (their file names contain a dash, so they cannot be imported normally)."""
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, filename))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -125,6 +130,7 @@ def base_list(gh, repo, path, base):
 
 
 def label_names(pull):
+    """The label names of a pull request API object, whether the labels are strings or objects."""
     return [x if isinstance(x, str) else (x or {}).get("name", "") for x in pull.get("labels") or []]
 
 
@@ -145,7 +151,8 @@ DOC_EXCLUDED = ()
 
 
 def docs_only(hits):
-    """True when every sensitive path touched is a documentation path (DOC_PATTERNS, REVIEW_CONTEXT.md excepted: the owner's)."""
+    """True when every sensitive path touched is a documentation path (DOC_PATTERNS, minus any path in DOC_EXCLUDED, which
+    is empty today) and at least one path was touched."""
     return bool(hits) and all(h not in DOC_EXCLUDED and any(fnmatch.fnmatchcase(h, p) for p in DOC_PATTERNS) for h in hits)
 
 
@@ -288,7 +295,8 @@ def refusals(gh, repo, number, base, owner, required):
 
 
 def write(gh, token, args):
-    """A write with the bot token only. (ok, short error)."""
+    """Run the gh CLI with the bot token as GH_TOKEN (BOT_TOKEN is removed from the child's environment). Returns
+    (succeeded, stderr with whitespace collapsed and cut at 200 characters, or the exception name)."""
     env = dict(os.environ, GH_TOKEN=token)
     env.pop("BOT_TOKEN", None)
     try:
@@ -299,6 +307,8 @@ def write(gh, token, args):
 
 
 def update_others(gh, repo, base, merged, token, mode):
+    """Update the branch of every other open pull request into base from this repository (only print in report mode).
+    A failure is printed, never raised."""
     try:
         pulls = gate.gh_api(gh, "repos/%s/pulls?state=open&base=%s&per_page=100" % (repo, base))
     except gate.GitHubError as exc:

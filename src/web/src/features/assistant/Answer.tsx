@@ -33,6 +33,7 @@ const answerParts = {
   ),
 };
 
+/** Renders a server-provided Markdown part with the restricted `answerParts`, so it cannot link or load anything. */
 function AnswerText({ children }: { children: string }) {
   return (
     <Markdown headingLevelStart={4} contentWidth="100%" components={answerParts}>
@@ -41,6 +42,7 @@ function AnswerText({ children }: { children: string }) {
   );
 }
 
+/** Links a source only to a safe internal path or an http(s) address (opened as external); else plain text. */
 function SourceLink({ source }: { source: AssistantSource }) {
   if (isSafeInternalPath(source.url)) return <Link href={source.url}>{source.title}</Link>;
   if (/^https?:\/\//i.test(source.url)) {
@@ -110,7 +112,7 @@ export function Answer({ answer }: { answer: AssistantAnswer }) {
   );
 }
 
-/** No source: the search results, or the community. */
+/** Shown when the answer has no source: points to the search results, or to asking the community. */
 export function Refusal({ answer, q }: { answer: AssistantAnswer; q: string }) {
   const { t } = useI18n();
   const href =

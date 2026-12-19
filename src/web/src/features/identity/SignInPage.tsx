@@ -17,6 +17,7 @@ import { useFailure } from './useFailure';
 import { useInvalidFocus } from './useInvalidFocus';
 import { checkEmail, checkPasswordPresent, errorStatus } from './validation';
 
+/** The failure notice of the sign-in form. */
 function SignInNotice({ error }: { error: unknown }) {
   const { t } = useI18n();
   if (error instanceof ApiError) {
@@ -38,6 +39,7 @@ function SignInNotice({ error }: { error: unknown }) {
   return <FailureNotice error={error} />;
 }
 
+/** Sign-in; on success returns to `next` when it is a safe same-origin path. */
 export function SignInPage() {
   const { t } = useI18n();
   const router = useRouter();

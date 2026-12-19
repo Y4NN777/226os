@@ -54,9 +54,9 @@ var (
 	ErrMalformedHash = errors.New("password: malformed hash")
 )
 
-// Normalize applies NFKC-ish preparation: trim and fold CR/LF so a pasted
-// password cannot smuggle control characters. Unicode normalization beyond
-// that is out of scope at P0 (ADR-0003).
+// Normalize trims surrounding whitespace and removes every CR and LF, so a
+// pasted password cannot smuggle line breaks. It does not apply Unicode
+// normalization (NFKC): that is out of scope at P0 (ADR-0003).
 func Normalize(pw string) string {
 	return strings.Map(func(r rune) rune {
 		if r == '\r' || r == '\n' {
@@ -74,7 +74,9 @@ func Valid(pw string) bool {
 	return n >= 12 && n <= 128
 }
 
-// Hash returns the PHC string for pw under the current profile.
+// Hash returns the PHC string for pw under the current profile, with a fresh
+// random salt. It fails with ErrInvalidPassword when pw is outside the length
+// contract.
 func Hash(pw string) (string, error) {
 	if !Valid(pw) {
 		return "", ErrInvalidPassword

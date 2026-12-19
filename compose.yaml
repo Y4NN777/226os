@@ -9,10 +9,13 @@
 # Secrets come only from the per-profile env file (see .env.example), never from this file.
 name: os226
 
+# Bounded container logs: 3 files of 10 MB per service, so a noisy service cannot fill the disk.
 x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
+# Baseline for every long-running service: no Linux capability, no privilege gain through setuid binaries, read-only root
+# filesystem (writable paths are tmpfs or named volumes), and restart after a crash but not after a manual stop.
 x-hardened: &hardened
   restart: unless-stopped
   cap_drop: [ALL]
@@ -43,7 +46,9 @@ services:
       timeout: 5s
       retries: 6
       start_period: 20s
+    # Resource limits (here and below) cap the damage of a runaway or compromised container; pids limits stop fork bombs.
     deploy: { resources: { limits: { cpus: "1.0", memory: 512M, pids: 200 } } }
+    # Time for PostgreSQL to finish a clean shutdown before SIGKILL.
     stop_grace_period: 30s
 
   # Forward-only goose `up`, run automatically by `up` in local-dev only.
@@ -206,6 +211,7 @@ services:
     user: "0:0"
     read_only: true
     cap_drop: [ALL]
+    # The only capabilities chown and chmod on a root-owned volume need; everything else stays dropped.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     security_opt: ["no-new-privileges:true"]
     command: ["sh", "-c", "chown 65532:65532 /acme && chmod 700 /acme"]
@@ -249,6 +255,8 @@ services:
     volumes:
       - ./deploy/traefik/dynamic.edge.yml:/etc/traefik/dynamic.yml:ro
       - traefik-acme:/acme
+    # Only published ports of the whole tree on staging-test and production-live: 80 (redirects to HTTPS and answers
+    # ACME HTTP-01) and 443.
     ports:
       - "80:8000"
       - "443:8443"

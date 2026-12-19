@@ -208,7 +208,7 @@ grep -q 'ONE fix pull' <<<"$(get 910 body)" && grep -q 'fix/review/batch-2026-11
 printf '[{"number":150,"merged_at":null,"body":"Fixes the batch #910"},{"number":151,"merged_at":"2026-11-14T03:00:00Z","body":"unrelated, see #9100 and #91"}]' >"$tmp/st/pulls.json"
 run batch
 [ "$rc" -eq 0 ] && [ "$(get 910 state)" = "open" ] && ok "an unmerged pull request naming the batch, or a merged unrelated one, does not close it" || ko "unrelated pr (state=$(get 910 state) out=$out)"
-# #212 L7: the words "review batch #910" alone, a merged pull request without the batch branch, and a batch-looking body on
+# The words "review batch #910" alone, a merged pull request without the batch branch, and a batch-looking body on
 # another branch never close the batch.
 for pr in '{"number":160,"merged_at":"2026-11-14T03:50:00Z","head":{"ref":"fix/review/batch-2026-11-14"},"body":"Review batch #910: fixes the top items"}' \
           '{"number":161,"merged_at":"2026-11-14T03:50:00Z","head":{"ref":"feature/x/y"},"body":"Closes #910"}' \
@@ -217,7 +217,7 @@ for pr in '{"number":160,"merged_at":"2026-11-14T03:50:00Z","head":{"ref":"fix/r
   run batch
   [ "$rc" -eq 0 ] && [ "$(get 910 state)" = "open" ] && ok "L7: $(sed 's/.*"number":\([0-9]*\).*/PR \1/' <<<"$pr") does not close the batch" || ko "L7 ($pr state=$(get 910 state) out=$out)"
 done
-# Review note n-batch-close-ref (#152): a merged pull request that only MENTIONS the batch number does not close it.
+# A merged pull request that only MENTIONS the batch number does not close it.
 printf '[{"number":153,"merged_at":"2026-11-14T03:30:00Z","body":"Touches the same file as #910, see #910 for context. Related: https://github.com/o/r/issues/910"}]' >"$tmp/st/pulls.json"
 run batch
 [ "$rc" -eq 0 ] && [ "$(get 910 state)" = "open" ] && ok "a merged pull request that only mentions the batch number (see #910) does not close the batch" || ko "mention closes (state=$(get 910 state) out=$out)"
@@ -310,7 +310,7 @@ run batch
 body="$(get 904 body)"
 grep -q '(done)' <<<"$(grep 'batch-item:#602' <<<"$body")" && ok "every source of the row closed: the row is done" || ko "row done ($body)"
 
-# Review of PR 187: the same generic id on the same file at ANOTHER line (or with no line) is another defect: never one row.
+# The same generic id on the same file at ANOTHER line (or with no line) is another defect: never one row.
 reset
 mkgroup 611 91 missing-test a.go 2026-11-10T10:00:00Z open 3
 mkgroup 612 92 missing-test a.go 2026-11-11T10:00:00Z open 9
@@ -323,7 +323,7 @@ line="$(grep 'batch-item:#611' <<<"$body")"
 grep -q 'batch-also:#614/missing-test' <<<"$line" && ! grep -q '#612\|#613' <<<"$line" && ok "only the source at the same id, file and line joins the row" || ko "same line row ($line)"
 ! grep -q 'batch-also' <<<"$(grep 'batch-item:#612\|batch-item:#613' <<<"$body")" && ok "the other lines have no also-marker: settling one row cannot close their sources" || ko "also on other line ($body)"
 
-# ---------- rank keeps the due component (review note n-batch-rank-due, #152) ----------
+# ---------- rank keeps the due component ----------
 reset
 mkissue 801 open "finding,sev:high,due:after-freeze,area:web" 2026-11-01T10:00:00Z "PR80 overflow-high: a HIGH filed in a follow-ups issue (after freeze)"
 mkissue 802 open "finding,sev:medium,due:before-freeze,area:web" 2026-11-13T10:00:00Z "PR81 med-before: a MEDIUM that is due before the freeze"
@@ -331,7 +331,7 @@ run batch --print
 order="$(grep -o 'batch-item:#[0-9/a-z]*' <<<"$out" | sed 's/batch-item://' | tr '\n' ' ' || true)"
 [ "$order" = "#802 #801 " ] && ok "before-freeze items are ranked first, whatever their severity: $order" || ko "due rank ($order)"
 
-# ---------- a batch closed by the no-commit path (marker batch-handled, run 43633446506 on #226) ----------
+# ---------- a batch closed by the no-commit path (marker batch-handled) ----------
 # Its ticked items got a verdict and stay open for the owner: they stay out of new batches until they change (their row
 # text: title, severity, area). Its unticked items had no verdict and come back. The next run moves on to waiting items.
 handled_close() { # BATCH KEY...: ticks the keys, then closes the batch the way `review-autofix.py nothing` does (WITH_MARK=0: without the marker)
@@ -369,7 +369,7 @@ run batch
 read -r -a bs <<<"$(batches)"
 grep -q 'batch-item:#204 ' <<<"$(get "${bs[-1]}" body)" && ok "a ticked item of a batch closed another way (no batch-handled marker) is not held" || ko "no marker ($(get "${bs[-1]}" body))"
 
-# Owner decision (2026-11-14): the review batch runs every 2 hours.
+# The review batch runs every 2 hours.
 grep -qE '^\s*- cron: "0 \*/2 \* \* \*"$' "$root/.github/workflows/review-batch.yml" && ! grep -qE 'cron: "[^"]*\*/5' "$root/.github/workflows/review-batch.yml" && ok "review-batch.yml: the schedule is every 2 hours (0 */2 * * *)" || ko "batch cron is not every 2 hours"
 
 finish

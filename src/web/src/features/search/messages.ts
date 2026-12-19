@@ -28,6 +28,7 @@ export const fr = {
   'search.none.ask': 'Poser la question',
 } as const;
 
+/** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
   'quick.trigger': 'Search',
   'quick.placeholder': 'Question, API, article, page',

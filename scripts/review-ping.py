@@ -5,13 +5,16 @@ or CRITICAL still pings, the owner settles it; an unknown status is open). It re
 decision is read from the ledger, not guessed, and it works the same whatever the model wrote.
 
 - Reads the newest bot comment that carries a valid ledger (the parser of scripts/review-context.py).
-- A CRITICAL or HIGH finding not marked fixed: POST the label `needs-owner`; request the owner's review unless the owner wrote the pull
-  request (GitHub refuses a review request to the author).
+- A CRITICAL or HIGH finding not marked fixed: POST the label `needs-owner`; request the owner's review when PR_AUTHOR
+  is set and is not the owner (GitHub refuses a review request to the author).
 - Nothing serious open: remove the label only when the Actions bot added it (the last labeled event); one the owner or
   anyone else added stays (#212 L1).
 - Uses `gh api` only: `gh pr edit` fails on the Projects classic GraphQL API.
 
-Fail OPEN: any GitHub error is printed and the exit code stays 0, so an outage never fails a pull request.
+Fail OPEN: the exit code is always 0, so an outage never fails a pull request. A failure to read the comments or the
+ledger, or to start `gh`, is printed as NOT RUN; the exit status of the label and review-request calls themselves is
+not checked, so a refused call is silent.
+Side effects: adds or removes the `needs-owner` label and requests a review through the GitHub API.
 Environment: REPO (owner/name), PR_NUMBER, PR_AUTHOR, OWNER (default Y4NN777), GH_BIN (default gh, GH_TOKEN auth).
 """
 import importlib.util
@@ -50,6 +53,7 @@ def load_context_module():
 
 
 def gh(binary, *args):
+    """Run the gh CLI and return (succeeded, stdout); never raises on a non-zero exit."""
     done = subprocess.run([binary, *args], capture_output=True, text=True, timeout=60, check=False)
     return done.returncode == 0, done.stdout
 

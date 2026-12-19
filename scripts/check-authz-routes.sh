@@ -16,21 +16,24 @@
 #
 # Mechanism: scripts/authz/routes_check.go.txt is injected into the httpx package as an external
 # test file through `go test -overlay` (internal packages cannot be imported from scripts/), so no
-# application file is edited. Exit 0 = pass, 1 = fail.
+# application file is edited. The only side effect is a temp dir, removed on exit.
+# Env: GOTOOLCHAIN (default go1.27.4); GOFLAGS, GOENV and GOWORK are forced off.
+# Exit codes: 0 pass, 1 fail or BLOCKED (a required file is missing or `go list` failed), 2 bad hook argument,
+# 64 unknown option.
 #
 # Usage: scripts/check-authz-routes.sh [--router-override FILE] [--lists-dir DIR] [--scan-extra DIR]
 #   Test hooks (used only by scripts/tests/authz-routes_test.sh, never passed by the Makefile):
 #   --router-override FILE  compile FILE instead of router.go
-#   --lists-dir DIR         read the three list files from DIR instead of scripts/
+#   --lists-dir DIR         read the four list files (the three above and router-middleware.txt) from DIR instead of scripts/
 #   --scan-extra DIR        also scan DIR for routes built outside NewRouter and for Test functions
-#   --server-override FILE  compile FILE instead of src/api/internal/app/server.go (an implemented operation)
+#   --server-override FILE  compile FILE instead of src/api/internal/app/server.go (to add an implemented operation)
 #   --scan-extra-module DIR a scratch Go module whose test files count like the project's
 #   --test-run-pattern RE   run another go test pattern (proves a run that matches nothing is not a pass)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.4}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"
 # The gate must not be steered by the caller's Go environment (GOFLAGS=-exec could forge a PASS).
 export GOFLAGS="" GOENV=off GOWORK=off
 

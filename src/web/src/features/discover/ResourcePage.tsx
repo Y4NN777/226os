@@ -290,6 +290,7 @@ function ResourcePageState({ children }: { children: ReactNode }) {
   return <div className="ui-page discover-page">{children}</div>;
 }
 
+/** One resource with its sources and limitations. Public to read; members can report an error. A 404 shows a not-found state. */
 export function ResourcePage() {
   const { t } = useI18n();
   const { resourceId } = useParams({ from: '/app/discover/$resourceId' });

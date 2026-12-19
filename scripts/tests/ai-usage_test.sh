@@ -85,7 +85,7 @@ run build
 [ "$rc" -eq 2 ] && grep -q 'contributor' <<<"$out" && ok "a record without a contributor is refused" || ko "no contributor (rc=$rc out=$out)"
 
 # --only-on-promotion (what `make docs-check` passes in CI): the stale check runs only on a pull request INTO main, where
-# the submission goes through; on a pull request into develop the file is stale by design (review note on #120).
+# the submission goes through; on a pull request into develop the file is stale by design.
 fresh
 record 2026-11-13-one "One" 2026-11-13
 run build

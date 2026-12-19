@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Static checks of the triggers of .github/workflows/review-batch.yml (ADR-0015 phase 0, issue #264): the `0 */2 * * *` cron
-# fired once as `schedule` on 2026-11-15 and every other run was a manual dispatch (GitHub schedules are best effort), so the
+# Static checks of the triggers of .github/workflows/review-batch.yml (ADR-0015 phase 0): the `0 */2 * * *` cron
+# fired once as `schedule` and every other run was a manual dispatch (GitHub schedules are best effort), so the
 # pipeline also starts the batch itself, after a merge into develop has been settled: `workflow_run` of "Review merged".
 # The cron stays as the fallback. Stdlib only, like the other workflow tests: the file is read as text, job by job.
 # Usage: scripts/tests/review-batch-trigger_test.sh

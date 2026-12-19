@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Static test of the review workflows' runner needs (first live auto-fix run, PR #199, run 43625357930):
+# Static test of the review workflows' runner needs:
 #  1. every job that runs anthropics/claude-code-action installs bubblewrap and socat (apt, no other package) in a step
 #     BEFORE the action: Claude Code's Linux Bash sandbox needs them, the fixer cannot test or commit without them;
 #  2. every job that writes a label on a pull request (labels API, or a trusted script that does) has

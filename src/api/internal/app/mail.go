@@ -19,6 +19,7 @@ func newMailer(cfg config.Config, logger *slog.Logger) mailer.Mailer {
 	return mailer.NewSMTP(smtpConfig(cfg.SMTP))
 }
 
+// smtpConfig converts the loaded SMTP settings to the adapter configuration.
 func smtpConfig(s *config.SMTP) mailer.SMTPConfig {
 	return mailer.SMTPConfig{Host: s.Host, Port: s.Port, Username: s.Username, Password: s.Password, From: s.From, TLS: mailer.Mode(s.TLS)}
 }

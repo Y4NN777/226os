@@ -3,6 +3,7 @@ import { linkTypes, isValidLinkId, TITLE_MAX, type LinkType } from './validate';
 
 type QuestionState = components['schemas']['QuestionState'];
 
+/** The derived solve states the `state` filter accepts; anything else in the URL is dropped. */
 export const questionStates = [
   'open',
   'answered',
@@ -33,6 +34,11 @@ export function parseLink(value: string | undefined): { type: LinkType; id: stri
   return known && isValidLinkId(id) ? { type: known, id: id.toLowerCase() } : undefined;
 }
 
+/**
+ * Normalises the raw URL query into `SolveSearch`. Unknown keys and invalid values are dropped, never rejected, so
+ * a hand-edited URL still loads. `q` is trimmed and cut to 200 characters, `title` to `TITLE_MAX` code points,
+ * `link` lowercased and kept only if `parseLink` accepts it. `sort` absent means the default order.
+ */
 export function validateSolveSearch(raw: Record<string, unknown>): SolveSearch {
   const out: SolveSearch = {};
   if (typeof raw.q === 'string' && raw.q.trim()) out.q = raw.q.trim().slice(0, 200);

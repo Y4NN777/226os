@@ -21,8 +21,10 @@ export const topicCodes = [
   'african-languages',
 ] as const;
 
+/** One of the topic codes above. */
 export type TopicCode = (typeof topicCodes)[number];
 
+/** The message key naming a topic. */
 export function topicKey(code: TopicCode): MessageKey {
   return `learn.topic.${code}`;
 }

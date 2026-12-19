@@ -156,7 +156,7 @@ reset; FAKE_GH_FAIL=1 run on
 reset; FAKE_MERGE_FAIL=1 run on
 [ "$rc" -eq 0 ] && grep -q 'GitHub refused the merge' <<<"$out" && ! grep -q 'update-branch' <<<"$calls" && ok "a merge GitHub refuses (conflict, unresolved thread) is reported, exit 0, no update-branch" || ko "merge fail (rc=$rc $out)"
 
-# --- review of PR 168: stale owner approval, owner identity, level without a finding ---
+# --- stale owner approval, owner identity, level without a finding ---
 SENS_OK="{\"sha\":\"$H\",\"findings\":[],\"deep\":{\"status\":\"PASS\",\"sha\":\"$H\"}}"
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; printf '[{"user":{"login":"Y4NN777"},"state":"APPROVED","commit_id":"%s","submitted_at":"2026-11-14T10:00:00Z"}]' "$OLD" >"$tmp/fx/reviews.json"
 refused 'owner' "an owner approval of an older commit does not cover the head"
@@ -166,7 +166,7 @@ grep -q 'pr merge 7' <<<"$calls" && ok "an owner-authored sensitive change whose
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '[]' Y4NN777
 printf '[{"sha":"%s","author":{"login":"Y4NN777"}},{"sha":"%s","author":{"login":"someone"}}]' "$OLD" "$H" >"$tmp/fx/commits.json"
 refused 'owner' "an owner-authored PR with a commit by someone else is not owner-authored"
-# --- #212 L9: a check counts only when its workflow file is the expected one ---
+# --- a check counts only when its workflow file is the expected one ---
 reset; FORGE=quality checks "${GOOD_CHECKS[@]}"
 refused "required check quality has not reported" "L9: a check named quality that comes from another workflow file is ignored"
 reset; FORGE="Review gate" checks "${GOOD_CHECKS[@]}"
@@ -175,7 +175,7 @@ reset; printf '' >"$tmp/fx/runs.json"
 FAKE_GH_FAIL=1 run on
 [ "$rc" -eq 0 ] && ! grep -q 'pr merge' <<<"$calls" && ok "L9: unreadable workflow runs never merge" || ko "L9 unreadable ($out)"
 
-# --- #212 M8 + L3: verified commits only, 250 cap, the owner's standing CHANGES_REQUESTED ---
+# --- verified commits only, 250 cap, the owner's standing CHANGES_REQUESTED ---
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '[]' Y4NN777
 printf '[{"sha":"%s","author":{"login":"Y4NN777"},"commit":{"message":"x","verification":{"verified":false}}}]' "$H" >"$tmp/fx/commits.json"
 refused 'owner' "M8: an owner commit that is not verified (a forged author email) is not owner-authored"
@@ -188,7 +188,7 @@ reset; printf '[{"user":{"login":"Y4NN777"},"state":"CHANGES_REQUESTED","commit_
 run on
 grep -q 'pr merge 7' <<<"$calls" && ok "L3: a later owner approval lifts the CHANGES_REQUESTED refusal" || ko "L3 lifted ($out)"
 
-# --- review of PR 185: pipeline commits carry the owner's identity and token, so they are never "owner authored" ---
+# --- pipeline commits carry the owner's identity and token, so they are never "owner authored" ---
 TRAILER_MSG='fix(review): x\n\nReview-Pipeline: review-batch/123'
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '[]' Y4NN777
 printf '[{"sha":"%s","author":{"login":"Y4NN777"},"commit":{"message":"own work"}},{"sha":"%s","author":{"login":"Y4NN777"},"commit":{"message":"%s"}}]' "$OLD" "$H" "$TRAILER_MSG" >"$tmp/fx/commits.json"
@@ -203,7 +203,7 @@ refused 'owner' "a fix/review/ head branch is never owner-authored, even without
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '["autofix-1"]' Y4NN777
 refused 'owner' "an autofix label means the pull request is never owner-authored"
 
-# --- owner decision 2026-11-14, withdrawn after the independent review of #187: a review batch pull request has NO
+# --- a review batch pull request has NO
 # exemption. On a sensitive path it needs the owner's approval of the head like any pipeline-made commit; a batch pull
 # request that touches no sensitive path still auto-merges.
 BATCH=fix/review/batch-2026-11-14
@@ -239,14 +239,14 @@ refused 'owner' "an owner-authored pipeline batch PR touching an owner path (db/
 reset; files scripts/review-x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '[]' Y4NN777 $BATCH; pipeline_commits
 run on
 [ "$rc" -eq 0 ] && grep -q 'REFUSE #7' <<<"$out" && grep -q 'review pipeline' <<<"$out" && ! grep -q 'pr merge' <<<"$calls" && ok "batch PR touching a pipeline path: still refused (the owner merges it)" || ko "batch pipeline path (rc=$rc out=$out)"
-# #212 group 6 brings the exemption back, but only behind the HMAC: the code may exist only with the signature check in it.
+# The exemption exists only behind the HMAC: the code may exist only with the signature check in it.
 grep -q 'not key or not str' "$tool" && grep -q 'all(signed_by_pipeline(c, key) for c in commits)' "$tool" && ok "review-automerge.py has a batch exemption only behind the HMAC check (no key, no exemption)" || ko "the batch exemption is not behind the HMAC"
 reset; files scripts/x.sh; review_comment "Triage: NONE | blast radius: x" "$SENS_OK"; pull open develop o/r false '["autofix-1"]' Y4NN777 feature/x
 printf '[{"sha":"%s","author":{"login":"Y4NN777"},"commit":{"message":"fix\n\nReview-Pipeline: autofix/9"}}]' "$H" >"$tmp/fx/commits.json"
 refused 'owner' "an autofix commit on a normal PR + sensitive path still needs the owner's approval of the head"
 
-# H4 (independent review of #187): only an explicit `fixed` removes a HIGH or CRITICAL from the open set; answered or
-# accepted MEDIUM and LOW keep today's behaviour. M1: an unknown status is open.
+# Only an explicit `fixed` removes a HIGH or CRITICAL from the open set; answered or
+# accepted MEDIUM and LOW keep today's behaviour. An unknown status is open.
 reset; review_comment "Triage: HIGH | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"a1\",\"kind\":\"finding\",\"class\":\"static\",\"rule\":\"gosec:G104\",\"sev\":\"HIGH\",\"status\":\"answered\"}]}"; refused 'open finding\(s\): a1' "an answered HIGH still blocks (only fixed removes it)"
 reset; review_comment "Triage: HIGH | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"a2\",\"kind\":\"finding\",\"sev\":\"CRITICAL\",\"status\":\"accepted\"}]}"; refused 'open finding\(s\): a2' "an accepted CRITICAL still blocks"
 reset; review_comment "Triage: NONE | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"a3\",\"kind\":\"finding\",\"sev\":\"MEDIUM\",\"status\":\"answered\"},{\"id\":\"a4\",\"kind\":\"finding\",\"sev\":\"LOW\",\"status\":\"accepted\"}]}"
@@ -255,11 +255,11 @@ grep -q 'pr merge 7' <<<"$calls" && ok "an answered MEDIUM and an accepted LOW d
 reset; review_comment "Triage: MEDIUM | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"u1\",\"kind\":\"finding\",\"class\":\"static\",\"rule\":\"gosec:G104\",\"sev\":\"MEDIUM\",\"status\":\"Pending\"}]}"; refused 'open finding\(s\): u1' "an unknown status is open (M1)"
 reset; review_comment "Triage: MEDIUM | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"u2\",\"kind\":\"finding\",\"class\":\"static\",\"rule\":\"gosec:G104\",\"sev\":\"MEDIUM\"}]}"; refused 'open finding\(s\): u2' "a missing status is open (M1)"
 # ADR-0015 point 7: the same open MEDIUM without a blocking class (prose, classless) never blocks the merge (it goes to
-# the batch); the H4/M1 fixtures above name a blocking class (static with a known rule) to keep testing the status rules.
+# the batch); the fixtures above name a blocking class (static with a known rule) to keep testing the status rules.
 reset; review_comment "Triage: NONE | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"p1\",\"kind\":\"finding\",\"sev\":\"MEDIUM\",\"status\":\"open\",\"class\":\"prose\"},{\"id\":\"p2\",\"kind\":\"finding\",\"sev\":\"HIGH\",\"status\":\"answered\",\"class\":\"prose\",\"p0\":false}]}"
 run on
 grep -q 'pr merge 7' <<<"$calls" && ok "an open prose MEDIUM and an answered prose HIGH off the P0 paths do not block auto-merge (ADR-0015 point 7)" || ko "prose merge ($out)"
-# Owner answers (a) and (b): a classless finding (a ledger written before phase 1) and a prose HIGH on a P0 path (or
+# A classless finding (a ledger written before phase 1) and a prose HIGH on a P0 path (or
 # with no p0 stamp) keep blocking the merge.
 reset; review_comment "Triage: MEDIUM | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"old1\",\"kind\":\"finding\",\"sev\":\"MEDIUM\",\"status\":\"open\"}]}"; refused 'open finding\(s\): old1' "(a) a classless open MEDIUM (ledger before phase 1) still blocks auto-merge"
 reset; review_comment "Triage: NONE | blast radius: x" "{\"sha\":\"$H\",\"findings\":[{\"id\":\"pp\",\"kind\":\"finding\",\"sev\":\"HIGH\",\"status\":\"answered\",\"class\":\"prose\",\"p0\":true}]}"; refused 'open finding\(s\): pp' "(b) an answered prose HIGH on a P0 path still blocks auto-merge"
@@ -292,7 +292,7 @@ PY2
 run on
 grep -q 'pr merge 7' <<<"$calls" && ok "auto-merge reads the newest created review comment (its ledger covers the head)" || ko "newest run automerge ($out)"
 
-# --- #212 HMAC: the no-click batch exemption returns only for commits signed by the trusted publish job ---
+# --- the no-click batch exemption returns only for commits signed by the trusted publish job ---
 # signed_commits KEY [TREE]: the batch commit of the head, signed over (tree, parent, workflow, run id).
 signed_commits() {
   python3 -I -c '
@@ -323,7 +323,7 @@ reset; files scripts/review-x.sh; review_comment "Triage: NONE | blast radius: x
 HMAC_KEY=right-key run on
 grep -q 'REFUSE #7' <<<"$out" && grep -q 'review pipeline' <<<"$out" && ! grep -q 'pr merge' <<<"$calls" && ok "HMAC: a signed batch touching a pipeline path is still refused (the owner merges it)" || ko "hmac pipeline path (out=$out)"
 
-# B2: the exemption covers documentation-only sensitive paths; any other sensitive path needs the owner.
+# The exemption covers documentation-only sensitive paths; any other sensitive path needs the owner.
 hmac_case; files docs/decisions/0099-x.md; signed_commits right-key
 HMAC_KEY=right-key run on
 grep -q 'pr merge 7' <<<"$calls" && ok "HMAC: a signed batch touching only docs/decisions is exempt from the owner click" || ko "docs exempt ($out)"
@@ -339,7 +339,7 @@ done
 hmac_case; files src/api/internal/platform/x.go; signed_commits right-key
 HMAC_KEY=right-key refused 'owner' "HMAC: a signed batch touching only src/api/internal/platform is refused"
 
-# Behavioural cases that must REFUSE (skeptic follow-up): the exemption holds only when every condition does.
+# Behavioural cases that must REFUSE: the exemption holds only when every condition does.
 # batch_commits KEY N [unsigned-index] [merge-index]: N commits, each signed over its own tree and parent.
 batch_commits() {
   python3 -I -c '
@@ -403,7 +403,7 @@ reset; PRN='7;x' run report
 grep -q 'NOT RUN' <<<"$out" && [ -z "$calls" ] && ok "a malformed PR_NUMBER is NOT RUN" || ko "bad pr number ($out)"
 
 
-# H2/H3 (independent review of #187): the pipeline's own tests are pipeline paths (auto-merge sends them to the owner) and
+# The pipeline's own tests are pipeline paths (auto-merge sends them to the owner) and
 # owner paths for the fixer (review-autofix.py FORBIDDEN_GLOB): a fix pull request cannot weaken the tests that guard it.
 python3 -I - "$root" <<'PY' && ok "the real .github/pipeline-paths.txt and the fixer's FORBIDDEN_GLOB cover the review and findings tests and lib.sh" || ko "pipeline tests not protected"
 import fnmatch, importlib.util, os, sys

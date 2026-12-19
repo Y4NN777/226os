@@ -3,6 +3,7 @@ import { Text } from '@astryxdesign/core/Text';
 import type { ReactNode, Ref } from 'react';
 import { Breadcrumbs, type Crumb } from './Breadcrumbs';
 
+/** Props of `PageHeader`; `title` is the page's only h1. */
 export interface PageHeaderProps {
   /** The page's one h1. */
   title: string;

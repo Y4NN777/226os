@@ -138,8 +138,8 @@ func (s *Service) Ask(ctx context.Context, sub subject.Subject, req Request) (do
 	return s.generate(ctx, question, lang, passages)
 }
 
-// allow takes one hit. A limiter failure fails closed with 503 and the provider Retry-After; a spent budget is 429 for the member
-// bucket and 503 for the global guard, both with Retry-After.
+// allow takes one hit. A limiter failure fails closed with 503 and the provider Retry-After; a spent
+// budget is 429 for the member bucket and 503 for the global guard, both with Retry-After.
 func (s *Service) allow(ctx context.Context, scope, key string, limit int, window time.Duration, spent apperr.Code) error {
 	ok, retry, err := s.limiter.Hit(ctx, scope, key, limit, window)
 	switch {

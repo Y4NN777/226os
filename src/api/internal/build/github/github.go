@@ -1,6 +1,6 @@
 // Package github is the read-only GitHub API adapter of Build (K10): one GET per project
-// registration (authenticated only when a token is configured), with timeouts, a body cap, no redirects, no proxy, and a dial check that only
-// lets public unicast addresses on port 443 through.
+// registration (authenticated only when a token is configured), with timeouts, a body cap, no
+// redirects, no proxy, and a dial check that only lets public unicast addresses on port 443 through.
 package github
 
 import (

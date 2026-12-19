@@ -139,6 +139,7 @@ function LoadFailure({ error, onRetry }: { error: unknown; onRetry: () => void }
   );
 }
 
+/** The spaces announced as « Bientôt »; none has a route yet. */
 const spaces: readonly {
   key: 'country' | 'tech' | 'topic';
   icon: SvgIcon;
@@ -197,7 +198,7 @@ function ExternalFooter({ generatedAt }: { generatedAt: string }) {
   );
 }
 
-// Opt-out requests (ADR-0016 point 6) go privately to support, never to a public issue (owner, 2026-11-15).
+/** Opt-out requests (ADR-0016 point 6) go privately to support, never to a public issue. */
 const OPT_OUT_URL = `mailto:support@226os.tech?subject=${encodeURIComponent('Retrait de l’annuaire Connect')}`;
 
 /**

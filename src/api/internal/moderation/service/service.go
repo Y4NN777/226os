@@ -18,23 +18,31 @@ const (
 	writeWindow = time.Minute
 )
 
+// Store is the persistence port. Each call changes the target and writes its
+// audit row in one transaction.
 type Store interface {
 	Hide(context.Context, string, string, string, string, string) error
 	Restore(context.Context, string, string, string, string, string) error
 	ResolveReport(context.Context, string, string, string, string, string) (domain.ErrorReport, error)
 }
 
+// Limiter counts a hit for (scope, key) and reports whether it is allowed and,
+// if not, how long to wait.
 type Limiter interface {
 	Hit(context.Context, string, string, int, time.Duration) (bool, time.Duration, error)
 }
 
+// Service implements the moderator use cases.
 type Service struct {
 	store   Store
 	limiter Limiter
 }
 
+// New returns a Service over the given store and limiter.
 func New(store Store, limiter Limiter) *Service { return &Service{store: store, limiter: limiter} }
 
+// authorize requires an authenticated moderator (401, then 403) and then
+// applies the per-user write rate limit.
 func (s *Service) authorize(ctx context.Context, sub subject.Subject) error {
 	if sub.Anonymous() {
 		return apperr.New(apperr.CodeUnauthenticated, "Authentication required.")
@@ -52,6 +60,7 @@ func (s *Service) authorize(ctx context.Context, sub subject.Subject) error {
 	return nil
 }
 
+// Hide hides the target of the given kind on behalf of a moderator.
 func (s *Service) Hide(ctx context.Context, sub subject.Subject, kind, id, reason, requestID string) error {
 	if err := s.authorize(ctx, sub); err != nil {
 		return err
@@ -59,6 +68,7 @@ func (s *Service) Hide(ctx context.Context, sub subject.Subject, kind, id, reaso
 	return mapStoreError(s.store.Hide(ctx, kind, id, sub.UserID, reason, requestID))
 }
 
+// Restore reverses a hide on behalf of a moderator.
 func (s *Service) Restore(ctx context.Context, sub subject.Subject, kind, id, reason, requestID string) error {
 	if err := s.authorize(ctx, sub); err != nil {
 		return err
@@ -66,6 +76,7 @@ func (s *Service) Restore(ctx context.Context, sub subject.Subject, kind, id, re
 	return mapStoreError(s.store.Restore(ctx, kind, id, sub.UserID, reason, requestID))
 }
 
+// ResolveReport closes an open error report as resolved or rejected.
 func (s *Service) ResolveReport(ctx context.Context, sub subject.Subject, id, status, note, requestID string) (domain.ErrorReport, error) {
 	if err := s.authorize(ctx, sub); err != nil {
 		return domain.ErrorReport{}, err
@@ -74,6 +85,8 @@ func (s *Service) ResolveReport(ctx context.Context, sub subject.Subject, id, st
 	return r, mapStoreError(err)
 }
 
+// mapStoreError turns repository sentinels into API errors; anything else is
+// an internal error whose cause is kept for logs only.
 func mapStoreError(err error) error {
 	switch {
 	case err == nil:

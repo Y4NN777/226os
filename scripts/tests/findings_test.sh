@@ -155,14 +155,14 @@ ledger_comments "[$F_HIGH]" >"$tmp/st/comments.json"
 FAKE_GH_FAIL=1 run harvest
 [ "$rc" -eq 0 ] && grep -q 'NOT RUN' <<<"$out" && ok "a GitHub error fails open (NOT RUN, exit 0)" || ko "gh failure (rc=$rc out=$out)"
 
-# A stray @name in the ledger text must not notify anyone (review note on #115): the mention is neutralised.
+# A stray @name in the ledger text must not notify anyone the mention is neutralised.
 reset
 F_MENTION='{"id":"mention","sev":"HIGH","file":"a.go","line":1,"scenario":"@Y4NN777 should look: a bad scenario","status":"open"}'
 ledger_comments "[$F_MENTION]" >"$tmp/st/comments.json"
 run harvest
 [ "$(count_issues)" -eq 1 ] && ! grep -q '@Y4NN777' <<<"$(field 0 title) $(field 0 body)" && grep -q 'Y4NN777' <<<"$(field 0 body)" && ok "an @mention in the ledger text is neutralised in the issue (the name stays readable)" || ko "mention (n=$(count_issues) t=$(field 0 title) b=$(field 0 body))"
 
-# A human who removed the marker from an issue body must not cause a duplicate on a re-run (review note on #115): the
+# A human who removed the marker from an issue body must not cause a duplicate on a re-run: the
 # title of the issue is checked too.
 reset
 ledger_comments "[$F_HIGH,$F_MED1]" >"$tmp/st/comments.json"
@@ -171,7 +171,7 @@ run harvest
 [ "$(count_issues)" -eq 2 ] && ok "an issue whose marker was edited away is recognised by its title: no duplicate" || ko "title dedupe (n=$(count_issues) out=$out)"
 
 # The title carries the pull request number, so the title check is per pull request: the same finding id and wording on
-# another pull request is a different issue (review note on #115).
+# another pull request is a different issue.
 reset
 ledger_comments "[$F_HIGH]" >"$tmp/st/comments.json"
 printf '[{"number":100,"title":"PR90 skills-upsert: double submit returns 500","body":"<!-- finding:PR90#skills-upsert -->","state":"open","state_reason":null,"labels":["finding"],"created_at":"2026-11-13T09:00:00Z"}]' >"$tmp/st/issues.json"
@@ -179,7 +179,7 @@ run harvest
 [ "$(count_issues)" -eq 2 ] && grep -q '^PR94 skills-upsert' <<<"$(field 1 title)" && ok "the same finding on another pull request is filed (titles are per pull request)" || ko "per-PR title (n=$(count_issues) t=$(field 1 title))"
 
 # A finding whose file changed after the commit the review looked at may already be fixed: it is still filed (nobody
-# loses a finding), but the issue says so, and the first thing to do is to verify it (review note on #115).
+# loses a finding), but the issue says so, and the first thing to do is to verify it.
 reset
 ledger_comments "[$F_HIGH,$F_MED1]" >"$tmp/st/comments.json"
 printf '{"files":[{"filename":"db/queries/identity.sql"}]}' >"$tmp/st/compare.json"

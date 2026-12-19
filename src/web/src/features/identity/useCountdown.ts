@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Whole seconds left before a retry is allowed (from Retry-After); 0 means free. */
+/** Counts down once per second, then stops at 0. `start(seconds)` begins a countdown. */
 export function useCountdown() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {

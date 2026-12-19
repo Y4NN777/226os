@@ -15,6 +15,9 @@ import (
 
 // ---------- profiles ----------
 
+// ProfileByUserID returns the whole profile of a user, hidden fields
+// included: visibility is applied by the service, not here. A malformed UUID
+// is reported as domain.ErrNotFound.
 func (r *Repository) ProfileByUserID(ctx context.Context, userID string) (domain.Profile, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -36,6 +39,8 @@ func (r *Repository) ProfileByUserID(ctx context.Context, userID string) (domain
 		row.ProfileVisibility, row.CreatedAt, row.UpdatedAt, row.Skills), nil
 }
 
+// ProfileByUsername returns the profile with the account status, join date
+// and demo provenance the service needs to decide what a viewer may see.
 func (r *Repository) ProfileByUsername(ctx context.Context, username string) (domain.ProfileRecord, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -57,8 +62,8 @@ func (r *Repository) ProfileByUsername(ctx context.Context, username string) (do
 	}, nil
 }
 
-// profileFromRow maps the shared projection. skillsArr is []string thanks to
-// the explicit ::text[] cast in the query.
+// profileFromRow maps the projection shared by both profile queries. skills
+// is a []string thanks to the explicit ::text[] cast in the query.
 func profileFromRow(userID pgtype.UUID, username, displayName string, intent, country pgtype.Text,
 	languages []string, github, bio pgtype.Text, openToCollab bool,
 	visCountry, visLanguages, visSkills, visGitHub, visBio, visOpenCollab, visProfile string,
@@ -78,6 +83,9 @@ func profileFromRow(userID pgtype.UUID, username, displayName string, intent, co
 	return p
 }
 
+// ResolveSkillSlugs maps skill slugs to tag ids. Unknown or inactive slugs
+// are simply absent from the result: the service rejects the patch when the
+// count differs.
 func (r *Repository) ResolveSkillSlugs(ctx context.Context, slugs []string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -94,7 +102,9 @@ func (r *Repository) ResolveSkillSlugs(ctx context.Context, slugs []string) ([]s
 
 // UpdateProfile translates the resolved patch into the guarded UPDATE. Each
 // PatchField becomes a set-flag plus a value; a present field with a nil value
-// clears the column to NULL.
+// clears the column to NULL (languages become an empty list, since the column
+// is NOT NULL). An unknown country code is reported as domain.ErrCountryUnknown
+// and a missing profile as domain.ErrNotFound.
 func (r *Repository) UpdateProfile(ctx context.Context, userID string, w domain.ProfileWrite) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()

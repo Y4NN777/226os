@@ -1,5 +1,6 @@
 import { readStorage, writeStorage } from '../app/storage';
 
+/** How a results list is laid out. */
 export type ListView = 'cards' | 'list';
 
 /** The pages that offer the switch; each remembers its own choice. */

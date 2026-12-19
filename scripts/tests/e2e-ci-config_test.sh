@@ -19,7 +19,7 @@ grep -q 'test-results/junit.xml' "$wf" && ! grep -q 'playwright-report' "$wf" &&
 ! grep -q 'no secrets in it' "$wf" && ok "no 'no secrets' claim" || ko "claim"
 
 # --- the E2E suite runs in its OWN job and environment: npm and Playwright code never meets the deploy secrets ------
-# (finding deploy-secrets-reach-e2e). Read with PyYAML (the workflow parsed as data, not grepped).
+# Read with PyYAML (the workflow parsed as data, not grepped).
 facts="$(python3 -I - "$wf" <<'PY'
 import json, sys, yaml
 w = yaml.safe_load(open(sys.argv[1]))
@@ -69,7 +69,7 @@ q '.deploy.text' | grep -q 'test:e2e' && ko "the deploy job still mentions the E
 q '.deploy.outputs | index("base_url")' | grep -q '^[0-9]' && ok "the deploy job still outputs base_url" || ko "base_url output"
 q '.deploy.outputs | index("e2e_ran")' | grep -q '^[0-9]' && ko "e2e_ran is still an output of deploy" || ok "e2e_ran is no longer an output of deploy"
 
-# Order and clean-up (review): the account is checked and masked before any npm code; the deploy job has ONE always()
+# Order and clean-up: the account is checked and masked before any npm code; the deploy job has ONE always()
 # clean-up of the deploy secrets; the junit report is checked for the account before it can be uploaded.
 order="$(python3 -I - "$wf" <<'PY'
 import json, sys, yaml

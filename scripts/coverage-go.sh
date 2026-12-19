@@ -2,7 +2,9 @@
 # Go first-party statement coverage gate (G2): exactly 100.00%.
 # Exclusions come only from the `coverage-exclude-go` block of
 # docs/quality/COVERAGE_SCOPE.md; the script fails closed if that file is absent.
-# Usage: scripts/coverage-go.sh [output-dir]
+# Usage: scripts/coverage-go.sh [output-dir]      (default: coverage/; writes go.raw.out and the filtered go.out)
+# Env: GOTOOLCHAIN (defaults to the pinned toolchain). Exit codes: 0 exactly 100.00%; 1 anything else, a missing
+# scope file, an invalid exclusion or a failing test run.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,7 +17,7 @@ if [[ ! -f "$scope" ]]; then
   exit 1
 fi
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.4}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"
 mkdir -p "$out"
 
 # Exclusion patterns: lines between the ```coverage-exclude-go fence markers.

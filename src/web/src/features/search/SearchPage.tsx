@@ -157,6 +157,10 @@ function Outcome({ q }: { q: string }) {
   return <Results q={q} data={query.data} />;
 }
 
+/**
+ * The site search page: the query lives in the URL (`q`), a query under the minimum length is explained instead of
+ * sent, and a searchable one shows the grouped results with a line that opens the assistant with that question.
+ */
 export function SearchPage() {
   const { t } = useI18n();
   const { q: rawQ } = useSearch({ strict: false });

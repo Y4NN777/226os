@@ -6,6 +6,7 @@ import { githubProfileUrl } from '../profile/github';
 import { inCountry } from './place';
 import type { ExternalDeveloper } from './queries';
 
+/** The only host a GitHub avatar may load from (privacy review); any other URL is not fetched. */
 const AVATAR_HOST = 'https://avatars.githubusercontent.com/';
 
 /** The GitHub avatar from its own host only; the initials when it is elsewhere or fails. */

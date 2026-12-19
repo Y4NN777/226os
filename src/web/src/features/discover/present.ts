@@ -15,6 +15,7 @@ export const statusKind = {
   disputed: 'disputed',
 } as const satisfies Record<VerificationStatus, StatusKind>;
 
+/** The message key naming each verification status. */
 export const statusKey = {
   verified: 'discover.status.verified',
   claimed: 'discover.status.claimed',
@@ -23,6 +24,7 @@ export const statusKey = {
   disputed: 'discover.status.disputed',
 } as const satisfies Record<VerificationStatus, MessageKey>;
 
+/** The message key naming each resource type. */
 export const typeKey = {
   api: 'discover.type.api',
   sdk: 'discover.type.sdk',
@@ -34,6 +36,7 @@ export function showsVerifiedDate(status: VerificationStatus): boolean {
   return status !== 'claimed' && status !== 'unverified';
 }
 
+/** Formats an ISO timestamp as a medium date in UTC, so the day never shifts with the visitor's time zone. */
 export function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(iso),
@@ -45,6 +48,7 @@ export function countryName(code: string, locale: Locale): string {
   return sharedCountryName(code, locale);
 }
 
+/** The language's name in the UI locale, or the code itself when the code is not a valid language tag. */
 export function languageName(code: string, locale: Locale): string {
   try {
     return new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code;
@@ -53,8 +57,10 @@ export function languageName(code: string, locale: Locale): string {
   }
 }
 
+/** The kind of a resource source: official documentation, changelog, pricing, community, other or a provider claim. */
 export type SourceKind = components['schemas']['ResourceSource']['kind'];
 
+/** The message key naming each source kind. */
 export const kindKey = {
   official_docs: 'discover.kind.official_docs',
   changelog: 'discover.kind.changelog',
@@ -69,6 +75,7 @@ export function sourceStatus(source: components['schemas']['ResourceSource']): V
   return source.kind === 'claim' && source.status === 'verified' ? 'claimed' : source.status;
 }
 
+/** The host of a source URL, shown instead of the full link; falls back to the raw text when it does not parse. */
 export function hostOf(url: string): string {
   try {
     return new URL(url).host;

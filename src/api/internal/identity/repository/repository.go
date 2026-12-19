@@ -58,6 +58,8 @@ func (r *Repository) CreateAccount(ctx context.Context, in service.NewAccount) (
 		user.CreatedAt, in.PasswordHash, in.Username, in.DisplayName), nil
 }
 
+// AccountByEmail returns the account with the given email, including its
+// PHC password hash, or domain.ErrNotFound.
 func (r *Repository) AccountByEmail(ctx context.Context, email string) (domain.Account, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -69,6 +71,8 @@ func (r *Repository) AccountByEmail(ctx context.Context, email string) (domain.A
 		row.CreatedAt, row.PasswordHash, row.Username, row.DisplayName), nil
 }
 
+// AccountByID returns the account with the given id. A malformed UUID is
+// reported as domain.ErrNotFound, like an unknown one.
 func (r *Repository) AccountByID(ctx context.Context, id string) (domain.Account, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -102,6 +106,8 @@ func accountErr(err error, what string) error {
 
 // ---------- sessions ----------
 
+// CreateSession stores a session by the hashes of its cookie token and CSRF
+// token (never the plaintext) and returns its id.
 func (r *Repository) CreateSession(ctx context.Context, s domain.Session) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -124,6 +130,9 @@ func (r *Repository) CreateSession(ctx context.Context, s domain.Session) (strin
 	return s.ID, nil
 }
 
+// SessionByTokenHash returns the session whose cookie token hashes to hash,
+// revoked or expired ones included, so the service decides the outcome; it
+// returns domain.ErrNotFound when none matches.
 func (r *Repository) SessionByTokenHash(ctx context.Context, hash [32]byte) (domain.Session, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -154,6 +163,8 @@ func sessionFromRow(row dbgen.GetSessionByTokenHashRow) domain.Session {
 	return s
 }
 
+// RevokeSession revokes an open session with the given reason. An already
+// revoked or unknown session is left as is without an error.
 func (r *Repository) RevokeSession(ctx context.Context, id, reason string, now time.Time) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -169,6 +180,8 @@ func (r *Repository) RevokeSession(ctx context.Context, id, reason string, now t
 	return nil
 }
 
+// RevokeUserSessions revokes every open session of the user with the given
+// reason, except keepID when it is not empty (the caller's own session).
 func (r *Repository) RevokeUserSessions(ctx context.Context, userID, reason string, now time.Time, keepID string) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -192,6 +205,8 @@ func (r *Repository) RevokeUserSessions(ctx context.Context, userID, reason stri
 	return nil
 }
 
+// TouchSession records activity on an open session: it moves lastSeenAt and
+// the idle deadline. A revoked session is not touched.
 func (r *Repository) TouchSession(ctx context.Context, id string, lastSeenAt, idleExpiresAt time.Time) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -209,6 +224,9 @@ func (r *Repository) TouchSession(ctx context.Context, id string, lastSeenAt, id
 
 // ---------- tokens ----------
 
+// CreateEmailVerification stores the hash of a new verification code and, in
+// the same statement, burns every earlier open code of the account, so a
+// resend invalidates the previous mails.
 func (r *Repository) CreateEmailVerification(ctx context.Context, userID, email string, hash [32]byte, expiresAt time.Time) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
@@ -240,6 +258,8 @@ func (r *Repository) VerifyEmail(ctx context.Context, hash [32]byte, now time.Ti
 	return nil
 }
 
+// CreatePasswordReset stores the hash of a password reset token. Earlier open
+// tokens are burnt when one is consumed by ResetPassword, not here.
 func (r *Repository) CreatePasswordReset(ctx context.Context, userID string, hash [32]byte, expiresAt time.Time) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()

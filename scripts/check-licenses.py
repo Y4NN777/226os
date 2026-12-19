@@ -9,7 +9,12 @@ Allowed: MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, Unlicense.
 SPDX expressions: `A OR B` passes when ANY alternative is allowed; `A AND B` needs every part
 allowed; parentheses are honoured. Anything else (off-list, UNKNOWN, empty, non-SPDX such as
 `MIT*`) fails. An empty inventory fails: nothing proved is not a PASS.
-Exit 0 = every dependency allowed, 1 = at least one violation or unreadable input.
+
+Usage: check-licenses.py --go-csv FILE --js-json FILE --out DIR --first-party MODULE_PREFIX
+  --first-party  Go module path (or prefix) of this repository: those modules are listed but not checked.
+  --out          directory (created if needed) that receives licenses-inventory.csv and licenses-summary.txt; both
+                 are written even when the gate fails.
+Exit codes: 0 every dependency allowed, 1 at least one violation or unreadable input, 2 missing or unknown argument.
 """
 import argparse
 import csv
@@ -37,6 +42,7 @@ TOKEN = re.compile(r"\(|\)|\bOR\b|\bAND\b|[^\s()]+(?:\s+(?!OR\b|AND\b)[^\s()]+)*
 
 
 def normalise(name):
+    """The allow-list spelling of a licence id, or the trimmed input when it is not a known spelling."""
     key = name.strip()
     low = key.lower()
     if low in SYNONYMS:

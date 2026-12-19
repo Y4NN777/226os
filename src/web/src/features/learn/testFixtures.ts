@@ -1,6 +1,7 @@
 import type { components } from '../../api/schema';
 import { jsonResponse } from '../../test/render';
 
+/* Test fixtures for the Learn screens: contract-shaped synthetic data and helpers that mock the API. */
 export type Article = components['schemas']['Article'];
 export type ArticleSummary = components['schemas']['ArticleSummary'];
 export type SeriesSummary = components['schemas']['SeriesSummary'];
@@ -32,6 +33,7 @@ export function summary(overrides: Partial<ArticleSummary> = {}): ArticleSummary
   };
 }
 
+/** Contract-shaped full article. */
 export function article(overrides: Partial<Article> = {}): Article {
   return {
     ...summary(),
@@ -43,6 +45,7 @@ export function article(overrides: Partial<Article> = {}): Article {
   };
 }
 
+/** Contract-shaped training series summary. */
 export function seriesSummary(overrides: Partial<SeriesSummary> = {}): SeriesSummary {
   return {
     id: seriesId,
@@ -57,6 +60,7 @@ export function seriesSummary(overrides: Partial<SeriesSummary> = {}): SeriesSum
   };
 }
 
+/** Contract-shaped training series with its lessons. */
 export function series(overrides: Partial<TrainingSeries> = {}): TrainingSeries {
   return {
     ...seriesSummary(),

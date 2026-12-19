@@ -181,7 +181,7 @@ function HeroSearch() {
   );
 }
 
-// The five spaces, Découvrir and Connect first: one icon, one name, one line and a route each.
+/** The five spaces, Découvrir and Connect first: one icon, one name, one line and a route each. */
 const spaces: readonly { id: string; href: string; icon: SvgIcon; wide?: boolean }[] = [
   { id: 'discover', href: '/discover', icon: CompassIcon, wide: true },
   { id: 'connect', href: '/connect', icon: UsersIcon, wide: true },
@@ -293,8 +293,9 @@ function Spaces() {
 }
 
 /**
- * Public GitHub ranking of the West African countries (committers.top), each rank with its country. Each entry opens the GitHub profile in
- * a new tab. No data, or a failed request, renders no section.
+ * Public GitHub ranking of the West African countries (committers.top), each rank with its
+ * country. Each entry opens the GitHub profile in a new tab. No data, or a failed request,
+ * renders no section.
  */
 function Talents() {
   const { t, locale } = useI18n();
@@ -541,7 +542,7 @@ function Join() {
   );
 }
 
-// The full ranking, every country. A constant, not a JSX string: `&` in a JSX attribute breaks Semgrep's TSX parser.
+/** The full ranking, every country. A constant, not a JSX string: `&` in a JSX attribute breaks Semgrep's TSX parser. */
 const TALENTS_HREF = '/connect?source=github';
 
 /**

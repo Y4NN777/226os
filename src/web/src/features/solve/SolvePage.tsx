@@ -203,6 +203,10 @@ function AskView({
   );
 }
 
+/**
+ * The questions list with its filters kept in the URL, and the ask view (`#ask`, or a pre-filled link or title).
+ * Reading is public; asking needs a session, otherwise the ask action leads to sign-in.
+ */
 export function SolvePage() {
   const { t } = useI18n();
   // Router merges the raw search over the validated one: validate again so unknown values go.
