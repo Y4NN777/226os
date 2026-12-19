@@ -47,34 +47,6 @@
   margin: 0;
   color: var(--color-text-secondary);
 }
-.srch-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: var(--sp-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.srch-topic {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--sp-7);
-  padding: 0 var(--sp-4);
-  border-radius: var(--radius-button);
-  background: var(--color-background-muted);
-  color: var(--color-text-primary);
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-/* Astryx Link sets its own size on the inner text. */
-.srch-topic * {
-  font-size: inherit;
-  font-weight: inherit;
-}
-.srch-topic:hover {
-  text-decoration: underline;
-}
 .srch-groups {
   display: grid;
   gap: var(--sp-7);

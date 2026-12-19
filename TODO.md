@@ -620,6 +620,7 @@ Look
 - [x] « Lectures partagées », server side: a verified member recommends a page in their own words, the server never opens it (ADR-0020 part B). Tests: `readings/**`, `pgtest/readings_integration_test.go`.
 - [x] « Lectures partagées », pages: recommend a page, see who recommends it and where it leads, take back one's own; a visitor and an unverified member are told what to do. Tests: `readings/Readings.test.tsx`.
 - [x] « Où s'informer »: a curated list of plain links by profession, French and African sources first, filters in the address (ADR-0020 part C). Tests: `sources/sources.test.ts`, `sources/SourcesPage.test.tsx`.
+- [x] Subjects and skills by their readable names in Résoudre, Apprendre, the profile and the search. Tests: `solve/**`, `learn/**`, `profile/ProfilePage.test.tsx`, `search/SearchPage.test.tsx`.
 - [ ] A reader reports a reading, or any other member content: one report for all, after ADR-0017's messages.
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
