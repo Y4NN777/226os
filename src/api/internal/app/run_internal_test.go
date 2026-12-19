@@ -33,12 +33,16 @@ type fakePool struct {
 	purged chan struct{} // receives once per purge statement, when non-nil
 }
 
+// purgeSQL is the statement of the purge of the stored replies.
+const purgeSQL = "DELETE FROM idempotency_keys"
+
 func (f *fakePool) Exec(_ context.Context, sql string, _ ...any) (pgconn.CommandTag, error) {
 	f.mu.Lock()
 	f.execed = append(f.execed, sql)
 	ch := f.purged
 	f.mu.Unlock()
-	if ch != nil {
+	// Several jobs write at the start, in any order: only the purge counts here.
+	if ch != nil && strings.Contains(sql, purgeSQL) {
 		select {
 		case ch <- struct{}{}:
 		default:
@@ -151,7 +155,7 @@ func TestRunWiresTheStoreToThePoolAndStopsThePurgeJob(t *testing.T) {
 	}
 	pool.mu.Lock()
 	defer pool.mu.Unlock()
-	if len(pool.execed) == 0 || !strings.Contains(pool.execed[0], "DELETE FROM idempotency_keys") || !pool.closed {
+	if !strings.Contains(strings.Join(pool.execed, "\n"), purgeSQL) || !pool.closed {
 		t.Fatalf("execed = %v closed = %v", pool.execed, pool.closed)
 	}
 }

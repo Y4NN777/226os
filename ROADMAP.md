@@ -2,6 +2,8 @@
 
 > **How to use this file.** It is the stable plan from Thu 2026-11-12 to Sun 2026-11-15. The live task state is in [TODO.md](TODO.md). Update this file in the same PR as the work that changes it, one line per change. Never rewrite someone else's entry. Add decisions only to the dated log at the end. People are named by GitHub login only.
 
+> **After the submission** (2026-12-19): this plan is history. What stays before the opening to the public, and the order of what comes next, are in [TODO.md](TODO.md), section S18.
+>
 > **Live status is in [TODO.md](TODO.md). History is in [docs/archive/tracker/](docs/archive/tracker/)** (what was moved out of this file: [ROADMAP-archive-2026-11-12.md](docs/archive/tracker/ROADMAP-archive-2026-11-12.md)).
 >
 > **Sources.** Every fact cites a repository file. **GUESS** marks an estimate with no repository source. **INFERRED** marks a conclusion drawn from files but not executed. All times are GMT.

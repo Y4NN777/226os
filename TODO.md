@@ -604,11 +604,10 @@ Web (`feature/build/channels-page`)
 
 ## S14 — The validated mockup in the site (owner request 2026-12-19)
 
-- Owner: `Y4NN777` · Status: PLANNED · Reference: the mockup frozen on 2026-12-19
+- Owner: `Y4NN777` · Status: IN PROGRESS, first part merged into `develop` on 2026-12-19 (#403) · What stays before the opening: S18
 
 Look
-- [ ] Round shapes and tokens, weave by subject, official technology logos, content-type pills.
-- [ ] The assistant named 226, with the ribbons of the logo.
+- [x] Round shapes and tokens, weave by subject, official technology logos, content-type pills. Tests: `components/ui.test.tsx`, `components/TopicTag.test.tsx`.
 - [x] Djéli, the face of the agent: normal, thinking, doubt, and a small form. Tests: `components/Djeli.test.tsx`.
 - [x] Djéli's panel: round button, one question and three examples, « Je cherche », no visible scrollbar, focus back to the button. Tests: `assistant/Assistant.test.tsx`.
 - [x] Weave drawn from a name and its subjects. Tests: `landing/weave.test.tsx`.
@@ -633,7 +632,7 @@ Look
 - [ ] Copy of the adversarial review (hero, « Proposer mon aide », « À voir aussi »…).
 
 Projects
-- [ ] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
+- [x] « Projets » first in the menu, the home and the visitor page; grid of four, filter by technology.
 - [x] Projects page: grid of four, woven covers, purpose, people, country, green badge, filters by name, country, skill and technology in the address.
 - [x] Project page: cover, presentation, needs, channels and team.
 - [x] Signed-in home: the problem in words, a trade that changes the order and is kept on the device, your projects, projects to join. Tests: `home/HomePage.test.tsx`.
@@ -648,7 +647,7 @@ Projects
 - [x] A way of working, its page: steps, files as inert text with copy, source, « Reprendre », report or removal. Tests: `setups/SetupPage.test.tsx`.
 - [x] « Ma façon de travailler »: link, folder, zip or text, what is kept and set aside before publishing, secrets pointed out while typing, the draft kept after a failure. Tests: `setups/WriteSetupPage.test.tsx`, `setups/validate.test.ts`.
 - [x] « Comment ils travaillent » in Connect, three at most, only an invitation when there is none. Tests: `setups/LatestSetups.test.tsx`.
-- [ ] A way of working on the profile and on the project: `SetupsOfMember` and `SetupsOfProject` are ready (`setups/placements.test.tsx`), to be placed in their pages.
+- [x] A way of working on the profile and on the project. Tests: `setups/placements.test.tsx`.
 
 Content (`feature/build/projects-first`, 2026-12-19)
 - [x] Every environment knows 94 subjects, at least five for each of the eight fields of work of the home (migration 00022), and all are offered in the fields. Tests: `components/vocabulary.test.ts` (one list in the database and the interface), `pgtest/migrate_integration_test.go`.
@@ -671,7 +670,7 @@ People
 - [x] A new profile shows only its username and name: the other fields start private. Existing profiles keep their choices.
 - [x] A person without an account is shown by login only, in the API and in the import (ADR-0018).
 - [x] Delete the account (14 days to cancel) and download the data, server side (ADR-0019). Off until `ACCOUNT_DELETION=true`.
-- [ ] The screens of account deletion and of the download; the privacy page says what backups keep.
+- [x] The screens of account deletion and of the download; the privacy page says what backups keep. Tests: `settings/YourData.test.tsx`.
 - [ ] README and activity on the profile: off until the member turns them on, with an audience each.
 - [ ] One screen to see and change who sees what, with « voir comme un visiteur ».
 - [x] The link of a portfolio on the profile, server side: https on a domain name only, its own audience, never opened by the server.
@@ -689,7 +688,7 @@ Reading and solving (`feature/learn/faithful-reading`, 2026-12-19)
 - [x] « Trouver une solution »: what already exists and Djéli beside the form. Tests: `solve/SolvePage.test.tsx`.
 - [x] One question: small vote, « À voir aussi », « Adapter à mon cas », the next question. Tests: `solve/QuestionPage.test.tsx`.
 - [x] No banned word in any message catalogue. Tests: `i18n/vocabulary.test.ts`.
-- [ ] `experiment` as an article type in the contract: then send it in `articleFilters` and offer it in `ArticleForm`.
+- [x] `experiment` as an article type in the contract, in the filters and in the form.
 
 Around
 - [ ] Notifications in the site, with a setting per kind.
@@ -743,6 +742,31 @@ Help and errors (`feature/platform/help-and-errors`, 2026-12-19)
 - [x] DESIGN.md forbids decorative bars and edges.
 - [ ] The site: page titles, texts, logo (the ribbons and « Open Stack »), e-mails.
 - Kept on purpose: the repository, the domain `226os.tech`, package and image names, storage keys, cookies, problem types.
+
+## S18 — Before the opening to the public (2026-12-19)
+
+State: the interface of S14 is on `develop`. Staging waits for a deployment, production has not moved. Account deletion and « À suivre » are accepted (ADR-0019, ADR-0020) and stay off until they are switched on.
+
+Owner
+- [ ] Approve the staging deployment of the current `develop`; a waiting run of an older commit is rejected, not approved.
+- [ ] The name: a trademark search on « Open Stack », close to the existing OpenStack, before any announcement.
+- [ ] Legal texts read by a competent person: controller, applicable law, retention, host, contact.
+- [ ] Open `support@226os.tech` (also in S14, Connect).
+- [ ] Name who reads the reports (ADR-0021) and give that account the moderator role.
+- [ ] Decide ADR-0023: a way of working follows the visibility of its author's profile.
+- [ ] Say when account deletion and « À suivre » are switched on, staging first.
+
+Checks
+- [ ] The journeys on a real phone with a slow connection, and with a screen reader.
+- [ ] The starting content on staging, then in production (`docs/runbooks/starting-content.md`).
+
+Product, in this order
+- [ ] Covers chosen by the author (cloth and colour), and the edition of a way of working by its author.
+- [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
+- [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
+- [ ] Follow and notifications.
+- [ ] README and activity of a project.
+- [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.
 
 ## S16 — One standard for the comments (owner request 2026-12-19)
 

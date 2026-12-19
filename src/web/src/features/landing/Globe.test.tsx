@@ -25,14 +25,14 @@ const project = (n: number, country: string | null): Project => ({
   updated_at: '2026-11-14T10:00:00Z',
 });
 
-async function open(projects: Project[]) {
+async function open(projects: Project[], tools: object[] = []) {
   setLanguages(['fr-FR']);
   const empty = () => jsonResponse({ items: [], next_cursor: null });
   mockApi({
     'GET /projects': () => jsonResponse({ items: projects, next_cursor: null }),
     'GET /profiles': empty,
     'GET /learn/articles': empty,
-    'GET /resources': empty,
+    'GET /resources': () => jsonResponse({ items: tools, next_cursor: null }),
   });
   const timers = vi.spyOn(window, 'setInterval');
   const view = await renderApp('/');
@@ -85,6 +85,37 @@ describe('the card that travels around the map', () => {
     });
     expect(container.querySelectorAll('.lp-place')).toHaveLength(2);
     expect(container.querySelectorAll('.lp-place[data-on="true"]')).toHaveLength(1);
+  });
+
+  it('adds real tools of other countries while few projects say where they are', async () => {
+    const tool = (id: string, name: string, countries: string[], provenance = 'live') => ({
+      id,
+      name,
+      countries,
+      provenance,
+      category: 'sms-ussd',
+      sdk_languages: [],
+      summary: '',
+      verification_status: 'verified',
+      updated_at: '2026-11-14T10:00:00Z',
+    });
+    const { card, tick } = await open(
+      [project(1, 'BF')],
+      [
+        tool('t1', 'Outil de démo', ['GH'], 'demo'),
+        tool('t2', 'Outil burkinabè', ['BF']),
+        tool('t3', 'Outil kényan', ['KE']),
+      ],
+    );
+    await waitFor(() => {
+      expect(card()).toHaveTextContent('Projet 1');
+    });
+    tick();
+    // Burkina Faso already has its project, and a demo entry never travels.
+    expect(card()).toHaveTextContent('Outil kényan');
+    expect(card()).toHaveAttribute('href', '/discover/t3');
+    tick();
+    expect(card()).toHaveTextContent('Projet 1');
   });
 
   it('is absent when no project names a country; the map stays', async () => {

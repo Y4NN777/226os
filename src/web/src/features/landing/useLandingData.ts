@@ -68,14 +68,38 @@ export function useLandingArticles() {
   });
 }
 
+/** A catalogue entry as the contract gives it. */
+export type Resource = components['schemas']['Resource'];
+
+/** One request for the two views of the catalogue below. */
+const landingResources = {
+  retry: false,
+  queryKey: ['resources', 'list', 'landing', { limit: RECENT }],
+  queryFn: () =>
+    api.call(() => api.client.GET('/resources', { params: { query: { limit: RECENT } } })),
+} as const;
+
+const isReal = (resource: Resource) => resource.provenance !== 'demo';
+
 /** The newest catalogue entries. */
 export function useLandingResources() {
   return useQuery({
-    retry: false,
-    queryKey: ['resources', 'list', 'landing', { limit: RECENT }],
-    queryFn: () =>
-      api.call(() => api.client.GET('/resources', { params: { query: { limit: RECENT } } })),
-    select: (page) =>
-      page.items.filter((resource) => resource.provenance !== 'demo').slice(0, SHOWN.resources),
+    ...landingResources,
+    select: (page) => page.items.filter(isReal).slice(0, SHOWN.resources),
+  });
+}
+
+/** One catalogue entry per country, for the map: what exists there when few projects say where they are. */
+export function useLandingTools() {
+  return useQuery({
+    ...landingResources,
+    select: (page) => {
+      const byCountry = new Map<string, Resource>();
+      for (const resource of page.items.filter(isReal)) {
+        const country = resource.countries[0];
+        if (country !== undefined && !byCountry.has(country)) byCountry.set(country, resource);
+      }
+      return [...byCountry.values()];
+    },
   });
 }

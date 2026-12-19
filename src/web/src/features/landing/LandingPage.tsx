@@ -23,6 +23,7 @@ import {
   useLandingPeople,
   useLandingProjects,
   useLandingResources,
+  useLandingTools,
   type Project,
 } from './useLandingData';
 import { useLandingMotion } from './useLandingMotion';
@@ -76,6 +77,7 @@ function Hero() {
   const { t } = useI18n();
   const motion = useLandingMotion();
   const projects = useLandingProjects().data ?? [];
+  const tools = useLandingTools().data ?? [];
   return (
     <section ref={motion} id="accueil" className="lp-hero lp-dark" aria-labelledby="landing-title">
       <div className="lp-hero-grid">
@@ -94,7 +96,7 @@ function Hero() {
           </div>
           <HeroSearch />
         </div>
-        <Globe projects={projects} />
+        <Globe projects={projects} tools={tools} />
       </div>
     </section>
   );
