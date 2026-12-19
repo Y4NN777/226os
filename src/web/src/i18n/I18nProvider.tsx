@@ -23,7 +23,15 @@ function initialLocale(): Locale {
 }
 
 // Astryx ships its own component strings (e.g. the Button "Loading" announcement).
-const astryxMessages = { 'fr-FR': frFR };
+// Its French file (0.7.14) lacks these strings, which would show in English.
+const astryxMessages = {
+  'fr-FR': {
+    ...frFR,
+    '@astryx.codeBlock.copyFailed': 'Copie impossible',
+    '@astryx.commandPalette.input.label': 'Recherche',
+    '@astryx.tokenizer.create': 'Ajouter «\u00A0{value}\u00A0»',
+  },
+};
 const astryxLocale: Record<Locale, string> = { fr: 'fr-FR', en: 'en' };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
