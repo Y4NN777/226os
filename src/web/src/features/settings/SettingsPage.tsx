@@ -155,7 +155,7 @@ const sections = [
 ] as const satisfies readonly { id: string; title: MessageKey; icon: SvgIcon }[];
 type SectionId = (typeof sections)[number]['id'];
 
-/** Addresses of the former single page. */
+/** Other anchors that links and bookmarks carry, with the section that answers them. */
 const moved: Record<string, SectionId> = { liens: 'profil', preferences: 'apparence' };
 
 const contents: Record<SectionId, ReactNode> = {

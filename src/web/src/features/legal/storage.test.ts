@@ -22,7 +22,7 @@ function isListed(key: string) {
   );
 }
 
-/** Deleted on sight, never written: an earlier version kept the display name in the browser. */
+/** Deleted on sight, never written: they must not stay in a browser that still holds them. */
 const onlyDeleted = ['226os.displayName', '226os.sideNavCollapsed'];
 
 // The cookies page must tell the truth: a new cookie or key fails here until it is listed.

@@ -21,7 +21,7 @@ export function writeStorage(key: string, value: string): void {
 
 /**
  * Keys an earlier version wrote: the display name, which now lives on the account only and must not
- * outlive a sign-out on a shared device, and the folded state of a menu that no longer folds.
+ * outlive a sign-out on a shared device, and the state of a menu that nothing reads.
  */
 const LEGACY_KEYS = ['226os.displayName', '226os.sideNavCollapsed'];
 
