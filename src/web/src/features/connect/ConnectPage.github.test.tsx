@@ -36,7 +36,7 @@ describe('ConnectPage GitHub developers', () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /profiles': () => page([awa], [ade, koffi]) });
     await renderApp('/connect');
-    const name = await screen.findByRole('link', { name: /Adé Ouédraogo/ });
+    const name = await screen.findByRole('link', { name: /ade-dev/ });
     expect(name).toHaveAttribute('href', 'https://github.com/ade-dev');
     expect(name).toHaveAttribute('target', '_blank');
     const row = name.closest('li') as HTMLElement;
@@ -49,10 +49,11 @@ describe('ConnectPage GitHub developers', () => {
     // French typography: non-breaking spaces after n° and before ? and :.
     expect(row.textContent).toContain('n°\u00A03');
     expect(row.textContent).toContain('vous\u00A0?');
-    const img = row.querySelector('img') as HTMLImageElement;
-    expect(img.src).toBe('https://avatars.githubusercontent.com/u/1?v=4');
-    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
-    const ci = (await screen.findByRole('link', { name: /Koffi/ })).closest('li') as HTMLElement;
+    // Someone who never signed up here: the login only, no real name and no photo of a face.
+    expect(document.body.textContent).not.toContain('Adé Ouédraogo');
+    expect(row.querySelector('img')).toBeNull();
+    expect(row.querySelector('.astryx-avatar')).not.toBeNull();
+    const ci = (await screen.findByRole('link', { name: /koffi/ })).closest('li') as HTMLElement;
     expect(within(ci).getByText(/n°\s1 en Côte d’Ivoire/)).toBeVisible();
     expect(
       screen.getByText(/^Source\s: committers\.top · généré le 14 novembre 2026$/),
@@ -75,9 +76,7 @@ describe('ConnectPage GitHub developers', () => {
     setLanguages(['en-US']);
     mockApi({ 'GET /profiles': () => page([], [ade]) });
     await renderApp('/connect');
-    const row = (await screen.findByRole('link', { name: /Adé Ouédraogo/ })).closest(
-      'li',
-    ) as HTMLElement;
+    const row = (await screen.findByRole('link', { name: /ade-dev/ })).closest('li') as HTMLElement;
     expect(
       within(row).getByText('Public GitHub profile · No. 3 in Burkina Faso (committers.top)'),
     ).toBeVisible();
@@ -87,7 +86,7 @@ describe('ConnectPage GitHub developers', () => {
     ).toBeVisible();
   });
 
-  it('draws no avatar from another host and no link for a malformed login', async () => {
+  it('draws no link for a malformed login', async () => {
     setLanguages(['fr-FR']);
     mockApi({
       'GET /profiles': () =>
@@ -96,14 +95,14 @@ describe('ConnectPage GitHub developers', () => {
     await renderApp('/connect');
     const row = (await screen.findByText(/Profil GitHub public/)).closest('li') as HTMLElement;
     expect(row.querySelector('img')).toBeNull();
-    expect(within(row).queryByRole('link', { name: /Adé/ })).not.toBeInTheDocument();
+    expect(within(row).queryByRole('link', { name: /Adé|x/ })).not.toBeInTheDocument();
   });
 
   it('sends no source by default and the GitHub segment once picked', async () => {
     setLanguages(['fr-FR']);
     const api = mockApi({ 'GET /profiles': () => page([awa], [ade]) });
     await renderApp('/connect');
-    await screen.findByRole('link', { name: /Adé Ouédraogo/ });
+    await screen.findByRole('link', { name: /ade-dev/ });
     expect(params(callsTo(api, 'GET /profiles')[0]).has('source')).toBe(false);
     await selectSegment(screen.getByRole('radio', { name: 'GitHub' }));
     await waitFor(() => {
@@ -124,7 +123,7 @@ describe('ConnectPage GitHub developers', () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /profiles': () => page([], [ade]) });
     await renderApp('/connect?source=github');
-    await screen.findByRole('link', { name: /Adé Ouédraogo/ });
+    await screen.findByRole('link', { name: /ade-dev/ });
     expect(screen.queryByRole('heading', { name: 'Membres' })).not.toBeInTheDocument();
   });
 

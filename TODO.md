@@ -632,6 +632,7 @@ Name, consent and privacy (`feature/platform/consent-and-name`, 2026-12-19)
 - [x] Base look: round cards and fields, quiet outline, no line under the top bar, outlined tags, one coloured pill per content type (`components/ContentPill.tsx`), contrast AA in light and dark. Tests: `theme/theme226os.test.tsx`, `components/ContentPill.test.tsx`.
 - [x] Cookie choice: nothing optional before it, refusing as visible as accepting, one switch per purpose, asked again after six months, reopened from every footer, a withdrawal deletes what the purpose stored (`features/consent/`). Tests: `consent.test.ts`, `ConsentLayer.test.tsx`.
 - [x] `/cookies`, `/confidentialite`, `/conditions` in French and English, marked as drafts for a lawyer, linked from the app and account footers. A new cookie or storage key fails a test until it is listed. Tests: `features/legal/`.
+- [x] A pseudonym is never written twice (`components/personName.ts`); the imported GitHub people show their login and initials only, no real name and no photo. Tests: `personName.test.ts`, `Avatar.pseudonym.test.tsx`, `ConnectPage.github.test.tsx`.
 - [ ] Account export and account deletion: not in the contract, so the privacy page does not promise them.
 
 ## S15 — The name Open Stack (owner request 2026-12-19)

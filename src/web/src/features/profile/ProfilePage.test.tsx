@@ -77,6 +77,17 @@ describe('ProfilePage view', () => {
     );
   });
 
+  it('shows a member known by a pseudonym once, without repeating it as a handle', async () => {
+    setLanguages(['fr-FR']);
+    mockApi({
+      'GET /profiles/awa': () => jsonResponse(publicProfile({ display_name: 'awa' })),
+    });
+    await renderApp('/profils/awa');
+    const hero = within(await screen.findByRole('region', { name: 'awa' }));
+    expect(hero.getByRole('heading', { level: 1, name: 'awa' })).toBeVisible();
+    expect(hero.queryByText('@awa')).toBeNull();
+  });
+
   it('shows the hero meta line: country code and name, languages and join date', async () => {
     setLanguages(['fr-FR']);
     mockApi({ 'GET /profiles/awa': () => jsonResponse(publicProfile()) });

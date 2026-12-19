@@ -20,6 +20,7 @@ import {
 } from '../../components/icons';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta, MetaItem } from '../../components/Meta';
+import { personName } from '../../components/personName';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { TagList } from '../../components/Tag';
@@ -41,6 +42,7 @@ import './profile.css';
 function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
   const { t, locale } = useI18n();
   const headingId = useId();
+  const { name, handle } = personName(profile);
   const githubUrl = profile.github ? githubProfileUrl(profile.github) : null;
   const languages =
     profile.languages && profile.languages.length > 0
@@ -59,10 +61,10 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
     // The prototype's hero card (`.id-hero`): the shared header on the panel surface.
     <section aria-labelledby={headingId} className="ui-panel profile-hero">
       <PageHeader
-        title={profile.display_name}
+        title={name}
         headingId={headingId}
-        media={<ProfilePhoto name={profile.display_name} github={profile.github} size="xl" />}
-        subtitle={`@${profile.username}`}
+        media={<ProfilePhoto name={name} github={profile.github} size="xl" />}
+        subtitle={handle}
         meta={
           <>
             {profile.country ? (
@@ -98,7 +100,7 @@ function Hero({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
         {/* A visitor sees why the page is bare; the member sees the checklist instead. */}
         {isEmpty && !isOwn ? (
           <Text as="p" type="supporting">
-            {t('profile.empty', { name: profile.display_name })}
+            {t('profile.empty', { name })}
           </Text>
         ) : null}
         {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
@@ -175,7 +177,7 @@ export function ProfilePage() {
         items={[
           { label: t('nav.home'), href: '/' },
           { label: t('connect.title'), href: '/connect' },
-          { label: query.data.display_name },
+          { label: personName(query.data).name },
         ]}
       />
       {/* Who the page is about first; the member's own checklist follows. */}

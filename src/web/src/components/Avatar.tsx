@@ -60,7 +60,18 @@ export function Avatar({
     );
   }
   const avatar = (
-    <AstryxAvatar name={name} size={personSize[size]} tooltip={false} className="ui-avatar" />
+    // « traore_dev » reads as two words for the initials (TD); its name stays whole.
+    <AstryxAvatar
+      name={
+        baseName(name)
+          .replace(/[_.-]+/gu, ' ')
+          .trim() || name
+      }
+      aria-label={name}
+      size={personSize[size]}
+      tooltip={false}
+      className="ui-avatar"
+    />
   );
   return isDecorative ? (
     <span aria-hidden="true" className="ui-avatar-wrap">

@@ -1,5 +1,4 @@
 import { AppShell, useAppShellMobile } from '@astryxdesign/core/AppShell';
-import { Avatar } from '@astryxdesign/core/Avatar';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import {
@@ -24,6 +23,7 @@ import {
 import { TopNav } from '@astryxdesign/core/TopNav';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { lazy, Suspense, useCallback, useState, useSyncExternalStore } from 'react';
+import { Avatar } from '../components/Avatar';
 import { Brand } from '../components/Brand';
 import { RouterAnchor } from '../components/RouterAnchor';
 import {
@@ -177,7 +177,7 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
             {...props}
             variant="ghost"
             label={user.display_name}
-            icon={<Avatar name={user.display_name} size="sm" tooltip={false} />}
+            icon={<Avatar name={user.display_name} size="sm" />}
           />
         )}
       >

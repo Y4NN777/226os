@@ -1,40 +1,14 @@
 import { Link } from '@astryxdesign/core/Link';
-import { useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { useI18n } from '../../i18n/I18nProvider';
 import { githubProfileUrl } from '../profile/github';
 import { inCountry } from './place';
 import type { ExternalDeveloper } from './queries';
 
-/** The only host a GitHub avatar may load from (privacy review); any other URL is not fetched. */
-const AVATAR_HOST = 'https://avatars.githubusercontent.com/';
-
-/** The GitHub avatar from its own host only; the initials when it is elsewhere or fails. */
-function ExternalAvatar({ dev }: { dev: ExternalDeveloper }) {
-  const [failed, setFailed] = useState(false);
-  if (failed || !dev.avatar_url.startsWith(AVATAR_HOST)) {
-    return <Avatar name={dev.name} size="md" isDecorative />;
-  }
-  return (
-    <img
-      src={dev.avatar_url}
-      alt=""
-      width={36}
-      height={36}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      style={{ borderRadius: '50%', objectFit: 'cover', flex: 'none' }}
-      onError={() => {
-        setFailed(true);
-      }}
-    />
-  );
-}
-
 /**
  * A public GitHub developer ranked by committers.top (ADR-0016), in the row layout of `PersonRow`. It is
- * not an account: the name opens GitHub in a new tab, the label says where the entry comes from, and a
+ * not an account, so only the GitHub login is written, never the imported name, and the avatar is the
+ * initials, never a photo. The login opens GitHub in a new tab, the label says where the entry comes from, and a
  * link invites the person to join.
  */
 export function GithubDevRow({ dev }: { dev: ExternalDeveloper }) {
@@ -43,16 +17,16 @@ export function GithubDevRow({ dev }: { dev: ExternalDeveloper }) {
   return (
     <li className="ui-row has-lead">
       <div className="ui-row-lead">
-        <ExternalAvatar dev={dev} />
+        <Avatar name={dev.login} />
       </div>
       <div className="ui-row-main">
         <h3 className="ui-row-title">
           {url ? (
             <Link href={url} isExternalLink newTabLabel={t('discover.newTab')}>
-              {dev.name}
+              {dev.login}
             </Link>
           ) : (
-            dev.name
+            dev.login
           )}
         </h3>
         <p className="ui-row-subtitle">
