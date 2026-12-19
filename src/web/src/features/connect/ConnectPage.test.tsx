@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../api/schema';
 import { callsTo, mockApi, problemResponse } from '../../test/api';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
+import { selectOption } from '../../test/select';
+import { fillTags } from '../../test/tags';
 import { validateConnectSearch } from './routeSearch';
 
 type Summary = components['schemas']['ProfileSummary'];
@@ -149,7 +151,7 @@ describe('ConnectPage filters', () => {
     const user = userEvent.setup();
     const { router } = await renderApp('/connect');
     await screen.findByRole('link', { name: 'Awa Traoré' });
-    await user.click(screen.getByRole('combobox', { name: 'Pays' }));
+    await user.click(screen.getByRole('button', { name: /^Pays/ }));
     await user.click(await screen.findByRole('option', { name: 'Sénégal' }));
     await waitFor(() => {
       expect(params(callsTo(fetchMock, 'GET /profiles').at(-1)).get('country')).toBe('SN');
@@ -157,14 +159,16 @@ describe('ConnectPage filters', () => {
     expect(router.state.location.search).toMatchObject({ country: 'SN' });
   });
 
-  it('applies a language and a skill typed in the form', async () => {
+  it('applies a language picked by name, then a skill as soon as it is typed', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
-    const user = userEvent.setup();
     const { router } = await renderApp('/connect');
     await screen.findByRole('link', { name: 'Awa Traoré' });
-    await user.type(screen.getByRole('textbox', { name: 'Langue' }), 'FR');
-    await user.type(screen.getByRole('textbox', { name: 'Compétence' }), ' Go{Enter}');
+    await selectOption(screen.getByRole('button', { name: /^Langue/ }), 'Français');
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ language: 'fr' });
+    });
+    await fillTags(screen.getByRole('combobox', { name: 'Compétence' }), ' Go');
     await waitFor(() => {
       const query = params(callsTo(fetchMock, 'GET /profiles').at(-1));
       expect(query.get('language')).toBe('fr');
@@ -173,14 +177,13 @@ describe('ConnectPage filters', () => {
     expect(router.state.location.search).toMatchObject({ language: 'fr', skill: 'go' });
   });
 
-  it('ignores a typed value that is not a valid tag', async () => {
+  it('keeps the list as it is when the typed skill cannot be a tag', async () => {
     setLanguages(['fr-FR']);
     const fetchMock = mockApi(base);
-    const user = userEvent.setup();
     const { router } = await renderApp('/connect');
     await screen.findByRole('link', { name: 'Awa Traoré' });
-    await user.type(screen.getByRole('textbox', { name: 'Langue' }), 'français{Enter}');
-    expect(router.state.location.search).not.toHaveProperty('language');
+    await fillTags(screen.getByRole('combobox', { name: 'Compétence' }), '!!');
+    expect(router.state.location.search).not.toHaveProperty('skill');
     expect(callsTo(fetchMock, 'GET /profiles')).toHaveLength(1);
   });
 
@@ -217,7 +220,8 @@ describe('ConnectPage filters', () => {
       expect(params(callsTo(fetchMock, 'GET /profiles').at(-1)).has('country')).toBe(false);
     });
     expect(router.state.location.search).toEqual({});
-    expect(screen.getByRole('textbox', { name: 'Compétence' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Compétence' })).toHaveValue('');
+    expect(screen.queryByRole('button', { name: /go$/ })).not.toBeInTheDocument();
   });
 });
 

@@ -567,6 +567,7 @@ Open owner items outside CADEV (IDs and decisions in ROADMAP section 8, 10 and 1
   - 2026-12-19 (`Y4NN777`): heights from tokens (40px with a mouse, 44px with a finger), the green halo removed from fields, secondary surfaces back in the palette.
 - [x] Code blocks on the night surface with the brand syntax colors (DESIGN.md section 2.2).
 - [x] `TagField`: tags and skills with suggestions, in the question, article and project need forms.
+- [x] Country, languages and skills chosen by name in the profile checklist and the Connect filters.
 
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
