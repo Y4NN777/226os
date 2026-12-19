@@ -63,7 +63,8 @@ function TurnView({ turn }: { turn: Turn }) {
  * The assistant beside the page (S9). Members only. Each message is one POST /assistant/answers,
  * answered on its own: the API keeps no conversation, and neither does this panel after a reload.
  * Nothing is sent by itself: every message waits for the member, under the notice that says where
- * it goes.
+ * it goes. What leaves the browser is the message text, the UI language and, unless the member
+ * removes it, the title of the public page being read, appended to the message.
  */
 export default function AssistantDock() {
   const { t, locale } = useI18n();
