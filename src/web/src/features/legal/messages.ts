@@ -43,7 +43,7 @@ export const fr = {
     'Ce que vous publiez\u00A0: projets, messages, questions, réponses, articles.',
   'legal.privacy.keep.profile':
     'Ce que vous ajoutez au profil\u00A0: pays, langues, compétences, présentation, liens.',
-  'legal.privacy.keep.progress': 'Votre avancée dans les formations.',
+  'legal.privacy.keep.progress': 'Votre avancée dans les séries d’articles.',
   'legal.privacy.keep.logs':
     'Des journaux techniques du serveur\u00A0: adresse IP, navigateur, page demandée.',
   'legal.privacy.public': 'Ce qui est public',
@@ -142,7 +142,7 @@ export const en: Record<keyof typeof fr, string> = {
     'What you publish: projects, messages, questions, answers, articles.',
   'legal.privacy.keep.profile':
     'What you add to your profile: country, languages, skills, introduction, links.',
-  'legal.privacy.keep.progress': 'Your progress in the courses.',
+  'legal.privacy.keep.progress': 'Your progress in the series of articles.',
   'legal.privacy.keep.logs': 'Technical server logs: IP address, browser, page requested.',
   'legal.privacy.public': 'What is public',
   'legal.privacy.public.default':
