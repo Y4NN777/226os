@@ -624,6 +624,12 @@ Around
 - [ ] Notifications in the site, with a setting per kind.
 - [ ] Project activity: aggregates only, no person tracked; visits counted without identifying anyone.
 
+## S16 — One standard for the comments (owner request 2026-12-19)
+
+- Owner: `Y4NN777` · Status: REVIEW · Branch: `docs/platform/code-comments`
+
+- [x] Go, TypeScript, SQL and scripts follow the written standard of their language. Comments only: no behaviour changes.
+
 ## Release-day checklist (owner `Y4NN777`; target SHA recorded on each line; S8 holds the build tasks, this is the single deployment list)
 
 - [ ] `develop` SHA frozen at Sat 18:00. `make quality-full` run on it, with its result (G1 to G6).
