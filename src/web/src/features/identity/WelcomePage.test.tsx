@@ -44,7 +44,7 @@ describe('WelcomePage', () => {
     mockApi();
     await renderApp('/bienvenue');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bienvenue sur Open Stack' }),
+      await screen.findByRole('heading', { level: 1, name: 'Bienvenue sur Tiseo' }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',

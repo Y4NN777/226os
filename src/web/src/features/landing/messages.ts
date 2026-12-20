@@ -9,7 +9,7 @@ export const fr = {
     'Votre projet open source mérite une équipe. IA, données, blockchain, mobile, embarqué\u00A0: montrez-le, trouvez du renfort et des gens de votre métier, dans votre pays et au-delà.',
   'landing.hero.projects': 'Voir les projets',
   'landing.hero.publish': 'Publier le mien',
-  'landing.search.label': 'Rechercher sur Open Stack',
+  'landing.search.label': 'Rechercher sur Tiseo',
   'landing.search.placeholder': 'Un projet, une API, un problème',
   'landing.search.submit': 'Rechercher',
 
@@ -43,7 +43,7 @@ export const fr = {
 
   'landing.nav.label': 'Rubriques',
   'landing.nav.menu': 'Menu',
-  'landing.nav.home': 'Open Stack, accueil',
+  'landing.nav.home': 'Tiseo, accueil',
   'landing.nav.projects': 'Projets',
   'landing.nav.solve': 'Résoudre',
   'landing.nav.discover': 'Découvrir',
@@ -88,7 +88,7 @@ export const en: Record<keyof typeof fr, string> = {
     'Your open source project deserves a team. AI, data, blockchain, mobile, embedded: show it, find help and people in your field, in your country and beyond.',
   'landing.hero.projects': 'See the projects',
   'landing.hero.publish': 'Publish mine',
-  'landing.search.label': 'Search Open Stack',
+  'landing.search.label': 'Search Tiseo',
   'landing.search.placeholder': 'A project, an API, a problem',
   'landing.search.submit': 'Search',
 
@@ -120,7 +120,7 @@ export const en: Record<keyof typeof fr, string> = {
 
   'landing.nav.label': 'Areas',
   'landing.nav.menu': 'Menu',
-  'landing.nav.home': 'Open Stack, home',
+  'landing.nav.home': 'Tiseo, home',
   'landing.nav.projects': 'Projects',
   'landing.nav.solve': 'Solve',
   'landing.nav.discover': 'Discover',

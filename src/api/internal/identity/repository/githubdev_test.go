@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
 )
 
 var ghTime = time.Date(2026, 11, 14, 6, 0, 0, 0, time.UTC)

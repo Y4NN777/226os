@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
-	"github.com/Y4NN777/226os/src/api/internal/readings/repository"
-	"github.com/Y4NN777/226os/src/api/internal/readings/service"
-	"github.com/Y4NN777/226os/src/api/internal/readings/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/readings/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/readings/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/readings/transport"
 )
 
 // NewHandler wires the shared readings. A nil logger discards logs.

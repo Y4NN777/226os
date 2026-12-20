@@ -20,9 +20,9 @@ import (
 	"github.com/getkin/kin-openapi/routers"
 	"github.com/getkin/kin-openapi/routers/legacy"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/bodylimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/bodylimit"
 )
 
 // maxViolations bounds the violations[] array of one problem response.

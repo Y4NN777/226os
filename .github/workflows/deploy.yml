@@ -1,6 +1,6 @@
 name: Deploy
 
-# Delivery of 226os to two separate servers (docs/SHIP.md section 2, docs/runbooks/deploy-setup.md, ADR-0006).
+# Delivery of Tiseo to two separate servers (docs/SHIP.md section 2, docs/runbooks/deploy-setup.md, ADR-0006).
 #
 #   staging (profile staging-test)   every push to develop, once the Quality workflow is green on that exact SHA
 #                                    (workflow_run). Builds the three images, scans them, pushes them to GHCR by SHA,
@@ -174,7 +174,7 @@ jobs:
           for v in API WEB MIGRATE; do
             n="${v}_IMAGE"
             lower="$(tr '[:upper:]' '[:lower:]' <<<"$v")"
-            [[ "${!n}" =~ ^ghcr\.io/[a-z0-9._-]+/226os-${lower}@sha256:[0-9a-f]{64}$ ]] || { echo "::error title=Image digests not found::The build job did not give a digest reference for ${n}."; exit 1; }
+            [[ "${!n}" =~ ^ghcr\.io/[a-z0-9._-]+/tiseo-${lower}@sha256:[0-9a-f]{64}$ ]] || { echo "::error title=Image digests not found::The build job did not give a digest reference for ${n}."; exit 1; }
             echo "${n}=${!n}" >>"$RUNNER_TEMP/images.env"
           done
 
@@ -519,7 +519,7 @@ jobs:
         with:
           subject-name: ${{ steps.subjects.outputs.api_name }}
           subject-digest: ${{ steps.subjects.outputs.api_digest }}
-          predicate-type: https://226os.tech/attestations/tested-on-staging/v1
+          predicate-type: https://tiseo.tech/attestations/tested-on-staging/v1
           predicate: ${{ steps.subjects.outputs.predicate }}
           # `gh attestation verify` reads the attestations API: nothing goes to the registry (the default).
           create-storage-record: false
@@ -529,7 +529,7 @@ jobs:
         with:
           subject-name: ${{ steps.subjects.outputs.web_name }}
           subject-digest: ${{ steps.subjects.outputs.web_digest }}
-          predicate-type: https://226os.tech/attestations/tested-on-staging/v1
+          predicate-type: https://tiseo.tech/attestations/tested-on-staging/v1
           predicate: ${{ steps.subjects.outputs.predicate }}
           # `gh attestation verify` reads the attestations API: nothing goes to the registry (the default).
           create-storage-record: false
@@ -539,7 +539,7 @@ jobs:
         with:
           subject-name: ${{ steps.subjects.outputs.migrate_name }}
           subject-digest: ${{ steps.subjects.outputs.migrate_digest }}
-          predicate-type: https://226os.tech/attestations/tested-on-staging/v1
+          predicate-type: https://tiseo.tech/attestations/tested-on-staging/v1
           predicate: ${{ steps.subjects.outputs.predicate }}
           # `gh attestation verify` reads the attestations API: nothing goes to the registry (the default).
           create-storage-record: false

@@ -4,7 +4,7 @@
 # dummy env files are generated in a temp dir. Exit 0 only when every check passes.
 #
 # Usage: scripts/verify-containers.sh [--no-build]
-#   --no-build   skip `docker build` and inspect the 226os-{api,migrate,web}:dev images that already exist
+#   --no-build   skip `docker build` and inspect the tiseo-{api,migrate,web}:dev images that already exist
 # Side effects: without --no-build it builds and tags those three local images (needs the Docker daemon); the temp
 # dir with the dummy env files is removed on exit. Exit codes: 0 all checks pass, 1 at least one check failed or
 # docker or python3 is missing (BLOCKED).
@@ -43,8 +43,8 @@ bad=0
 while IFS= read -r line; do
   ref="${line#*image:}"; ref="${ref# }"
   if [[ "$ref" =~ @sha256:[0-9a-f]{64}$ ]]; then continue; fi
-  # Locally built images are variables whose default is a 226os-* tag (deployed profiles override with a digest).
-  if [[ "$ref" =~ ^\$\{[A-Z_]+:-226os-[a-z]+:dev\}$ ]]; then continue; fi
+  # Locally built images are variables whose default is a tiseo-* tag (deployed profiles override with a digest).
+  if [[ "$ref" =~ ^\$\{[A-Z_]+:-tiseo-[a-z]+:dev\}$ ]]; then continue; fi
   fail "compose.yaml: image '$ref' is not pinned by digest"; bad=1
 done < <(grep -E '^[[:space:]]+image:' compose.yaml)
 [ "$bad" -eq 0 ] && pass "compose.yaml: external images pinned by digest"
@@ -179,14 +179,14 @@ else pass "APP_ENV/profile mismatch refused"; fi
 # 3. Build and inspect.
 if [ "$build" -eq 1 ]; then
   rev="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-  for spec in "api:src/api/Dockerfile:226os-api:dev" "migrate:src/api/Dockerfile:226os-migrate:dev" "web:src/web/Dockerfile:226os-web:dev"; do
+  for spec in "api:src/api/Dockerfile:tiseo-api:dev" "migrate:src/api/Dockerfile:tiseo-migrate:dev" "web:src/web/Dockerfile:tiseo-web:dev"; do
     IFS=: read -r target file img tag <<<"$spec"
     if docker build -q -f "$file" --target "$target" --build-arg "VCS_REF=$rev" -t "$img:$tag" . >/dev/null; then
       pass "docker build $img:$tag"
     else fail "docker build $img:$tag"; fi
   done
 fi
-for img in 226os-api:dev 226os-migrate:dev 226os-web:dev; do
+for img in tiseo-api:dev tiseo-migrate:dev tiseo-web:dev; do
   if ! docker image inspect "$img" >/dev/null 2>&1; then fail "image $img missing (build first)"; continue; fi
   user="$(docker image inspect "$img" --format '{{.Config.User}}')"
   if [[ "$user" =~ ^[1-9][0-9]*(:[1-9][0-9]*)?$ ]]; then pass "$img runs as numeric non-root user $user"; else fail "$img user is '$user'"; fi

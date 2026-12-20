@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/search/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
 )
 
 // With Fuzzy on, a group whose full text finds nothing falls back to the trigram query; a group with

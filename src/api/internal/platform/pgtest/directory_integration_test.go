@@ -14,8 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
 )
 
 // E5 people directory (GET /profiles, C14b) on the production router over a migrated database. Every

@@ -1,4 +1,4 @@
-# Open Stack — Engineering Rules & Non-Negotiables
+# Tiseo — Engineering Rules & Non-Negotiables
 
 **Portée :** humains, agents IA et CI. **Priorité :** sécurité/intégrité > PRD > SPEC > ADR acceptés > règles techniques > préférences locales (les permissions, gates et preuves des agents sont dans [AGENTS](../AGENTS.md)). Aucune règle de ce fichier ne permet d'ignorer des contraintes supérieures.
 
@@ -27,6 +27,11 @@
 ## Exploitation
 15. DB privée, TLS, images immuables, healthchecks, sauvegarde et rollback testés ; release protégée et traçable commit/digest ([SHIP](SHIP.md)).
 16. PRs petites ; revue humaine pour choix produit, sécurité, migrations, dépôts tiers et architecture.
+
+## Commentaires
+17. Tout identifiant exporté dit à quoi il sert. En Go, un commentaire de documentation qui commence par son nom ; en TypeScript, un commentaire TSDoc `/** ... */` sur chaque fonction, composant, hook, type et constante exportés. Seules exceptions : une famille présentée par un commentaire de groupe placé juste au-dessus (les icônes) et les catalogues de messages `fr` et `en`.
+18. Un commentaire dit à quoi sert la chose, ses limites ou pourquoi elle est faite ainsi. Il ne répète ni le nom ni le code, et ne raconte ni un changement, ni un ticket, ni qui l'a écrit. Une norme (RFC, WCAG) n'est citée, avec son numéro, que si elle est réellement appliquée.
+19. Anglais simple, phrases courtes, au présent. Les migrations SQL et les scripts gardent leur en-tête. Un commentaire faux ou périmé à côté d'un changement est corrigé avec lui.
 
 ## Exceptions
 L'agent ne peut pas s'accorder seul une dérogation. Une exception exige `owner`, justification, risque, durée, compensations et décision humaine versionnée. Aucune exception pour divulgation de secret ou preuve falsifiée.

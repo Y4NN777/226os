@@ -17,8 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/search"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search"
 )
 
 // All text below is synthetic. Ids are deterministic: sid(n).

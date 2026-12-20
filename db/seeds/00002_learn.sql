@@ -1,4 +1,4 @@
--- Demo fixtures 226os: learn (articles, article tags). No series: the series pages are tested on their own fixtures.
+-- Demo fixtures tiseo: learn (articles, article tags). No series: the series pages are tested on their own fixtures.
 -- Contract: db/seeds/README.md. Deterministic, idempotent, local-dev and staging-test only.
 -- The texts are four of the six articles of scripts/content/starting-content.sql. Where the team has published the real
 -- ones, the demo copies step aside.

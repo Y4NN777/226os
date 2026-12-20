@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 // unsafeMethods are the HTTP methods a mutation can arrive on (ADR-0003:

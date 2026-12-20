@@ -24,7 +24,7 @@ reports="${REPORTS_DIR:-reports}/trivy"
 mkdir -p "$reports"
 # Trivy database cache on the host (owned by the caller): a fresh named volume is root-owned and the
 # scanner runs as the caller's uid. Holds only the public vulnerability DB.
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/226os-trivy"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/tiseo-trivy"
 mkdir -p "$cache"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -38,7 +38,7 @@ if [ -f .trivyignore ]; then
 fi
 
 fail=0
-for name in 226os-api 226os-migrate 226os-web; do
+for name in tiseo-api tiseo-migrate tiseo-web; do
   img="$name:$tag"
   docker image inspect "$img" >/dev/null 2>&1 || { printf 'image-scan: BLOCKED: %s not built (run make build)\n' "$img" >&2; exit 1; }
   docker save --output "$tmp/$name.tar" "$img"

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 const catGamma = "019a0000-0000-7000-8000-0000000000b6"

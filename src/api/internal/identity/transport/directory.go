@@ -3,10 +3,10 @@ package transport
 import (
 	"net/http"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // ListProfiles serves GET /profiles, the read-only people directory (E5):

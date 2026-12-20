@@ -1,8 +1,8 @@
 ---
 name: engineering-principles
-description: Cross-cutting 226os design and review standards: SOLID applied concretely to Go and React/TS, clean/hexagonal boundaries inside the Go modular monolith, KISS/YAGNI, DRY vs coupling, naming, error handling, the TDD refactor step, and code-review standards. Use when touching src/**, db/** or api/**.
+description: Cross-cutting Tiseo design and review standards: SOLID applied concretely to Go and React/TS, clean/hexagonal boundaries inside the Go modular monolith, KISS/YAGNI, DRY vs coupling, naming, error handling, the TDD refactor step, and code-review standards. Use when touching src/**, db/** or api/**.
 ---
-# 226os Engineering Principles
+# Tiseo Engineering Principles
 
 ## Scope and triggers
 - Any design, implementation, refactor or review under `src/api/**`, `src/web/**`, `db/**` or `api/**`.
@@ -61,18 +61,18 @@ description: Cross-cutting 226os design and review standards: SOLID applied conc
 - Define interfaces where they are consumed, keep them small, and don't define one until a real caller needs it. Never create interfaces on the implementor side "for mocking" ([Go CodeReviewComments: Interfaces](https://go.dev/wiki/CodeReviewComments#interfaces)).
 - "Accept interfaces, return structs." Require no more and promise no less ([Cheney, SOLID Go Design](https://dave.cheney.net/2016/08/20/solid-go-design)).
 - Push concrete wiring toward `main`/`cmd` and keep the import graph acyclic and flat ([Cheney](https://dave.cheney.net/2016/08/20/solid-go-design)).
-- Inject dependencies through constructors, for example `NewService(repo QuestionStore, clock Clock) *Service`. No package-level mutable singletons and no DI container (226os convention; DIP per [Cheney](https://dave.cheney.net/2016/08/20/solid-go-design)).
+- Inject dependencies through constructors, for example `NewService(repo QuestionStore, clock Clock) *Service`. No package-level mutable singletons and no DI container (Tiseo convention; DIP per [Cheney](https://dave.cheney.net/2016/08/20/solid-go-design)).
 
 **Naming**
 - Name packages for what they provide. Avoid names like `util`, `common`, `misc`, `types` and `interfaces`. Don't stutter: `question.Store`, not `question.QuestionStore` ([CodeReviewComments](https://go.dev/wiki/CodeReviewComments#package-names)).
 - Receiver names are short and consistent ([CodeReviewComments](https://go.dev/wiki/CodeReviewComments#receiver-names)).
-- Domain names follow the SPEC vocabulary (question, answer, contribution need, application), not internal jargon (226os convention; `docs/SPEC.md:83-94`).
+- Domain names follow the SPEC vocabulary (question, answer, contribution need, application), not internal jargon (Tiseo convention; `docs/SPEC.md:83-94`).
 
 **Go errors**
 - Never discard an error with `_` ([CodeReviewComments](https://go.dev/wiki/CodeReviewComments#handle-errors)).
 - Error strings are lowercase with no trailing punctuation.
 - Wrap with `%w` only when callers should inspect the cause. Use `%v` to avoid leaking an implementation detail such as `pgx.ErrNoRows` into a module's API ([Go blog: errors](https://go.dev/blog/go1.13-errors)).
-- Repository errors become domain sentinels such as `ErrNotFound`, `ErrConflict` or `ErrForbidden`. The transport layer maps them, through one table, to problem+json `code` and `status` (226os convention; `docs/spec-kit/API_CONTRACT.md:57`).
+- Repository errors become domain sentinels such as `ErrNotFound`, `ErrConflict` or `ErrForbidden`. The transport layer maps them, through one table, to problem+json `code` and `status` (Tiseo convention; `docs/spec-kit/API_CONTRACT.md:57`).
 
 **Hexagonal boundaries**
 - The domain/service core must be drivable by HTTP, tests and batch jobs, isolated from the DB and devices ([Cockburn, Hexagonal](https://alistair.cockburn.us/hexagonal-architecture/)).
@@ -84,7 +84,7 @@ description: Cross-cutting 226os design and review standards: SOLID applied conc
 **KISS, YAGNI and DRY**
 - YAGNI applies to speculative features, not to refactoring that makes code easier to change ([Fowler, Yagni](https://martinfowler.com/bliki/Yagni.html)).
 - "Duplication is far cheaper than the wrong abstraction." Wait for the third real occurrence with the same reason to change before extracting. Inline a wrong abstraction rather than adding parameters to it ([Metz](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)).
-- DRY applies to knowledge, not text. Two domains sharing a struct shape is not a reason to share a type across boundaries, because that couples their change cycles. Map at the boundary instead (226os convention; `docs/architecture/ARCHITECTURE.md §1`).
+- DRY applies to knowledge, not text. Two domains sharing a struct shape is not a reason to share a type across boundaries, because that couples their change cycles. Map at the boundary instead (Tiseo convention; `docs/architecture/ARCHITECTURE.md §1`).
 
 **Refactor step**
 - A refactor changes internal structure without changing observable behaviour ([Fowler, Definition of Refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)).

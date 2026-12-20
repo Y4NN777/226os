@@ -9,10 +9,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/password"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/password"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // Deleting an account and downloading its data (ADR-0019).
@@ -84,12 +84,12 @@ func (s *Service) RequestDeletion(ctx context.Context, acct domain.Account, plai
 		return time.Time{}, unauthenticated()
 	}
 	s.sendAccountMail(ctx, mailer.Message{
-		To: []string{acct.Email}, Subject: "Open Stack : suppression de votre compte / your account deletion",
-		Text: fmt.Sprintf("Vous avez demandé la suppression de votre compte Open Stack. Il n'est plus visible.\n"+
+		To: []string{acct.Email}, Subject: "Tiseo : suppression de votre compte / your account deletion",
+		Text: fmt.Sprintf("Vous avez demandé la suppression de votre compte Tiseo. Il n'est plus visible.\n"+
 			"Il sera effacé définitivement à partir du %[1]s (UTC).\n"+
 			"Pour le garder, connectez-vous avant cette date avec votre mot de passe et choisissez d'annuler.\n"+
 			"Ce n'était pas vous ? Annulez, puis changez votre mot de passe.\n\n"+
-			"You asked us to delete your Open Stack account. It is no longer visible.\n"+
+			"You asked us to delete your Tiseo account. It is no longer visible.\n"+
 			"It will be erased for good from %[1]s (UTC).\n"+
 			"To keep it, sign in with your password before that date and choose to cancel.\n"+
 			"Was it not you? Cancel, then change your password.", eraseAfter.Format("2006-01-02 15:04")),
@@ -119,10 +119,10 @@ func (s *Service) CancelDeletion(ctx context.Context, in SignInInput) error {
 	}
 	release()
 	s.sendAccountMail(ctx, mailer.Message{
-		To: []string{acct.Email}, Subject: "Open Stack : votre compte est conservé / your account is kept",
-		Text: "La suppression de votre compte Open Stack est annulée. Rien n'a été effacé.\n" +
+		To: []string{acct.Email}, Subject: "Tiseo : votre compte est conservé / your account is kept",
+		Text: "La suppression de votre compte Tiseo est annulée. Rien n'a été effacé.\n" +
 			"Ce n'était pas vous ? Changez votre mot de passe.\n\n" +
-			"The deletion of your Open Stack account is cancelled. Nothing was erased.\n" +
+			"The deletion of your Tiseo account is cancelled. Nothing was erased.\n" +
 			"Was it not you? Change your password.",
 	})
 	return nil

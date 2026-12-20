@@ -39,7 +39,7 @@ describe('BuildPage cards', () => {
 
   it('keeps the choice made in this browser, and ignores the view of an old address', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.view.build', 'list');
+    localStorage.setItem('tiseo.view.build', 'list');
     mockApi({ 'GET /projects': () => page([project()]) });
     await renderApp('/build?view=cards');
     expect(await listOf()).toHaveClass('ui-list');

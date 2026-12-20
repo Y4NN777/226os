@@ -11,9 +11,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	builddomain "github.com/Y4NN777/226os/src/api/internal/build/domain"
-	buildrepository "github.com/Y4NN777/226os/src/api/internal/build/repository"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	builddomain "github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
+	buildrepository "github.com/Y4NN777/Tiseo/src/api/internal/build/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // US-COLLAB-001 (ADR-0017) on the production router over a migrated database: default channels, the

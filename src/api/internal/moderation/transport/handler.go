@@ -9,12 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/moderation/domain"
-	"github.com/Y4NN777/226os/src/api/internal/moderation/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // Handler serves the moderator-only endpoints.

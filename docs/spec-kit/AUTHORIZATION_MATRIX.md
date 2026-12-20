@@ -1,4 +1,4 @@
-# Open Stack P0 Authentication and Authorization Matrix
+# Tiseo P0 Authentication and Authorization Matrix
 
 **Status:** ACCEPTED (ADR-0003, 2026-11-11, approver `Y4NN777`)
 **Subject roles:** anonymous, member, moderator, owner. `owner` always means ownership of the specific resource, not a global administrator. "Collaborator" is **not** a role: it is a resource-scoped relationship (an applicant whose application was accepted on a project, ADR-0005). A `project_maintainers` row grants no right at P0: project actions belong to the project owner only (C1, ROADMAP section 10; the project rows below).
@@ -8,11 +8,11 @@
 
 The policy (Argon2id parameters, session lifetimes, cookie and CSRF rules, token lifetimes, 401/403/404 rule, unverified-email limits, rate limits) is owned by [ADR-0003](../decisions/0003-authentication-sessions-csrf-rate-limits.md) and is not repeated here. Rule used below: 403 if the object is visible to the caller, 404 if its existence must not leak. Publishing needs a verified email (403 `EMAIL_NOT_VERIFIED`).
 
-**Status:** negative authorization tests mapped: 22 routes in `scripts/authz-tests.txt` (2026-11-15: identity, discover error reports, learn, build, solve, the assistant and the three moderation routes, PR #220); slices add their lines with their routes (checked by `scripts/check-authz-routes.sh`). Only the four P1 routes still answer 501 (`scripts/unimplemented-routes.txt`).
+**Status (2026-12-19):** 41 routes have a mapped negative authorization test (`scripts/authz-tests.txt`), 34 are public by design with a reason (`scripts/public-routes.txt`, health probes included), and 4 P1 routes answer 501 (`scripts/unimplemented-routes.txt`). Every mounted route is in exactly one of the three lists (checked by `scripts/check-authz-routes.sh`).
 
 ## Matrix
 
-Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule above), `O` allowed only for the resource owner, `M` moderator-scoped, `C` authenticated member (verified email when the action publishes), `V` visibility-dependent public read, `P1` not in P0.
+Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule above), `O` allowed only for the resource owner, `M` moderator-scoped, `C` authenticated member (verified email when the action publishes), `V` visibility-dependent public read, `P1` not built yet (501).
 
 | Capability / endpoint (OpenAPI) | Anonymous | Member | Owner | Moderator | Required negative cases |
 |---|---:|---:|---:|---:|---|
@@ -27,7 +27,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `POST /learn/readings` (shareReading, ADR-0020) | D | C (verified) | C | C | anonymous 401, unverified 403; http, IP address, password or localhost in the address 422; title or reason too short once trimmed 422; an address already there 409 and the first one stays; 5 a day per member then 429; the server never opens the address |
 | `DELETE /learn/readings/{id}` (removeSharedReading, ADR-0020) | D | C (own) | C (own) | C (own) | somebody else's 403, moderator included (they hide through `/moderation`); unknown or hidden 404 |
 | `GET /learn/series`, `/learn/series/{seriesId}` | V | V | V | V | public; `my_progress` only with a session |
-| `GET /auth/csrf`, `POST /auth/sign-up`, `/auth/sign-in`, `/auth/password-reset/*`, `/auth/verify-email` | A | A | A | A | rate limit, generic errors, no enumeration, CSRF |
+| `GET /auth/csrf`, `POST /auth/sign-up`, `/auth/sign-in`, `/auth/password-reset/*`, `/auth/verify-email`, `/auth/verify-email/resend` | A | A | A | A | rate limit, generic errors, no enumeration, CSRF |
 | `POST /auth/sign-out`, `GET /auth/session` | D / A (session state) | A | A | A | cannot revoke another user's session |
 | `GET /me`, `PATCH /me/profile` | D | C | C | C | anonymous and cross-user access denied; `portfolio_url` other than https on a domain name is 422 and the server never opens it |
 | `POST /me/deletion` (requestAccountDeletion, ADR-0019) | D | C (own account, current password again) | C | C | anonymous 401; wrong password 422 and nothing changes; 429 past 5 tries in 15 minutes, in a bucket apart from sign-in; every session ends; 503 while `ACCOUNT_DELETION` is off |
@@ -41,7 +41,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `PATCH /setups/{id}` (updateSetup, ADR-0023) | D | C (own, verified) | C (own) | C (own) | anonymous 401, unverified 403; somebody else's, moderator included, unknown or hidden: the same 404; same refusals, body limit and hourly budget as createSetup; files replaced only when files or a text are sent |
 | `DELETE /setups/{id}` (deleteSetup, ADR-0023) | D | C (own) | C (own) | C (own) | somebody else's, moderator included, unknown or hidden: the same 404 |
 | `POST /questions` | D | C (verified) | C | C | unauthenticated, unverified, CSRF, invalid body |
-| `POST /assistant/answers` (askAssistant; ADR-0012) | D (401) | C (verified) | C | C | unauthenticated 401; unverified 403 `EMAIL_NOT_VERIFIED`; missing or wrong CSRF 403; malformed JSON 400, oversized body 413, unknown field or `question` outside 3 to 1000 characters 422; 11th call in the hour 429 `RATE_LIMITED` with `Retry-After` (`assistant:user`, 10 per member per hour); 503 `SERVICE_UNAVAILABLE` when disabled, on provider error, provider 429, timeout (20 s) or empty output (`Retry-After: 30`), when the global guard is spent (`assistant:global`, 12 provider calls per hour, with `Retry-After`) or when the limiter fails (fail closed); the 400, 401, 403, 413, 422 and 429 answers, the disabled and spent-guard 503 and `no_source` never call the provider, and a provider failure is one call, never retried; private, removed, draft and archived content is never retrieved or cited; no `questions`, `answers` or `votes` row |
+| `POST /assistant/answers` (askAssistant; ADR-0012) | D (401) | C (verified) | C | C | unauthenticated 401; unverified 403 `EMAIL_NOT_VERIFIED`; missing or wrong CSRF 403; malformed JSON 400, oversized body 413, unknown field or `question` outside 3 to 1000 characters 422; 11th call in the hour 429 `RATE_LIMITED` with `Retry-After` (`assistant:user`, 10 per member per hour), or past 3 provider calls in the hour for one member (`assistant:share`); 503 `SERVICE_UNAVAILABLE` when disabled, on provider error, provider 429, timeout (20 s) or empty output (`Retry-After: 30`), when the global guard is spent (`assistant:global`, 12 provider calls per hour, with `Retry-After`) or when the limiter fails (fail closed); the 400, 401, 403, 413, 422 and 429 answers, the disabled and spent-guard 503 and `no_source` never call the provider, and a provider failure is one call, never retried; private, removed, draft and archived content is never retrieved or cited; no `questions`, `answers` or `votes` row |
 | `PATCH /questions/{questionId}` | D | O | O | D (moderators never edit others' content) | non-owner 403 on a visible object; `If-Match` required |
 | `DELETE /questions/{id}` | not in P0 | not in P0 | not in P0 | hide only (below) | no delete endpoint at P0 |
 | `POST /questions/{questionId}/answers` | D | C (verified) | C | C | unauthenticated, unverified, CSRF, closed question |
@@ -82,7 +82,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 
 ## Moderator scope at P0
 
-Hide and restore content (questions, answers, resources, projects, articles, content relations) and resolve error reports. Nothing else. Every action writes an `audit_log` row in the same transaction. Moderators never edit others' content. The role is granted by the repository owner (ADR-0003).
+Hide and restore content (questions, answers, resources, projects, articles, content relations, channel messages, shared readings, setups), resolve error reports, and decide on reported messages, readings and setups (ADR-0021). Nothing else. A report shows the reported text only: not the channel around it, nor who reported it. Every action writes an `audit_log` row in the same transaction. Moderators never edit others' content. The role is granted by the repository owner (ADR-0003).
 
 ## Required authorization properties
 

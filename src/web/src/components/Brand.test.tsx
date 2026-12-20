@@ -4,13 +4,13 @@ import { mockApi } from '../test/api';
 import { renderApp, setLanguages } from '../test/render';
 
 describe('Brand', () => {
-  it('is the ribbons followed by « Open Stack » as text, without the old image', async () => {
+  it('is the woven mark followed by « Tiseo » as text, without the old image', async () => {
     setLanguages(['fr-FR']);
     mockApi();
     await renderApp('/connexion');
-    const home = await screen.findByRole('link', { name: 'Open Stack, accueil' });
+    const home = await screen.findByRole('link', { name: 'Tiseo, accueil' });
     expect(home).toHaveAttribute('href', '/');
-    expect(within(home).getByText('Open Stack')).toBeVisible();
+    expect(within(home).getByText('Tiseo')).toBeVisible();
     expect(home.querySelector('img')).toBeNull();
     expect(home.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });

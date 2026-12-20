@@ -35,14 +35,14 @@ describe('ThemePreferenceProvider', () => {
   });
 
   it('restores a stored preference and applies it to <html> through Astryx Theme', () => {
-    localStorage.setItem('226os.theme', 'dark');
+    localStorage.setItem('tiseo.theme', 'dark');
     renderProbe();
     expect(screen.getByText('mode:dark')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 
   it('ignores an invalid stored preference', () => {
-    localStorage.setItem('226os.theme', 'neon');
+    localStorage.setItem('tiseo.theme', 'neon');
     renderProbe();
     expect(screen.getByText('mode:system')).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('ThemePreferenceProvider', () => {
     await userEvent.setup({ delay: null }).click(screen.getByRole('button', { name: 'dark' }));
     expect(screen.getByText('mode:dark')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(localStorage.getItem('226os.theme')).toBe('dark');
+    expect(localStorage.getItem('tiseo.theme')).toBe('dark');
   });
 
   it('throws when used outside the provider', () => {

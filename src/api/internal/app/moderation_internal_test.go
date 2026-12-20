@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/moderation"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // The moderation routes keep the generated 501 fallback until the moderation handler is wired.

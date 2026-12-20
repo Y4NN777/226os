@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 func TestViewerScopedVariesByCookieAndStaysPrivate(t *testing.T) {

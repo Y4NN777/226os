@@ -1,14 +1,14 @@
-# Open Stack : page d'accueil de l'équipe
+# Tiseo : page d'accueil de l'équipe
 
-> **Lis ceci en premier.** Point d'entrée de l'équipe : contexte, carte des documents, ta mission, les règles. Ce fichier ne remplace rien : le plan fait foi dans [ROADMAP.md](../../ROADMAP.md), le suivi vivant dans [TODO.md](../../TODO.md). En cas de désaccord, on corrige ce fichier.
+> **Lis ceci en premier.** Point d'entrée de l'équipe : contexte, carte des documents, ta mission, les règles. Ce fichier ne remplace rien : le suivi vivant et l'ordre de la suite sont dans [TODO.md](../../TODO.md) (section S18) ; [ROADMAP.md](../../ROADMAP.md) est le plan de novembre, gardé comme historique. En cas de désaccord, on corrige ce fichier.
 >
 > **Maintenu par :** `Y4NN777`. Les heures sont en GMT.
 
 ## 1. Contexte
 
-**Open Stack** relie l'entraide technique, les API et outils utiles aux développeurs africains, les projets open source, l'apprentissage et les personnes. L'état du dépôt (ce qui existe, ce qui est construit, ce qui est déployé) est dans le [README](../../README.md) et dans [TODO](../../TODO.md#now) : on ne le recopie pas ici. Les décisions sont dans le [registre des ADR](../decisions/README.md) et le [journal des décisions](../../ROADMAP.md#14-decisions-log) de la ROADMAP.
+**Tiseo** relie l'entraide technique, les API et outils utiles aux développeurs africains, les projets open source, l'apprentissage et les personnes. L'état du dépôt (ce qui existe, ce qui est construit, ce qui est déployé) est dans le [README](../../README.md) et dans [TODO](../../TODO.md#now) : on ne le recopie pas ici. Les décisions sont dans le [registre des ADR](../decisions/README.md) et le [journal des décisions](../../ROADMAP.md#14-decisions-log) de la ROADMAP.
 
-Règles d'honnêteté : G5 et G6 ne sont pas implémentés, G7 est `NOT RUN`, rien n'est déployé tant que la checklist de déploiement de TODO ne le dit pas. S10 (canaux en direct) n'est pas construit : il reste P2, décision du point d'étape du 14 novembre à 12:00 ([ROADMAP, section 14](../../ROADMAP.md#14-decisions-log)).
+Règles d'honnêteté : G5 se lance à part, contre un site déployé ; G6 n'est pas implémenté ; G7 est `NOT RUN` sans preuve pour le SHA. L'état des environnements est dans TODO, section S18. S10 (canaux en direct) n'est pas construit : il reste P2, décision du point d'étape du 14 novembre à 12:00 ([ROADMAP, section 14](../../ROADMAP.md#14-decisions-log)).
 
 **Jour 1 :** identité Git, `make doctor`, `make setup`, clé age pour les secrets, `make up-local-dev` : tout est dans [CONTRIBUTING, « Day one »](../../CONTRIBUTING.md#day-one).
 

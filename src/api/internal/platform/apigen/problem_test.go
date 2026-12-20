@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // Problem is the RFC 9457 body (ADR-0004 point 4): known members are typed and
 // extension members are preserved.
 func TestProblemRoundTripKeepsExtensionMembers(t *testing.T) {
-	in := `{"type":"urn:226os:problem:NOT_FOUND","title":"Not found","status":404,"code":"NOT_FOUND","request_id":"req-1","detail":"d","instance":"/x","violations":[{"field":"a","code":"REQUIRED"}],"extra":{"k":1}}`
+	in := `{"type":"urn:tiseo:problem:NOT_FOUND","title":"Not found","status":404,"code":"NOT_FOUND","request_id":"req-1","detail":"d","instance":"/x","violations":[{"field":"a","code":"REQUIRED"}],"extra":{"k":1}}`
 	var p apigen.Problem
 	if err := json.Unmarshal([]byte(in), &p); err != nil {
 		t.Fatal(err)

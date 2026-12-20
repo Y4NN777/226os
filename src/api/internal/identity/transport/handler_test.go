@@ -72,8 +72,8 @@ func TestSessionCookieFlagsPerProfile(t *testing.T) {
 		wantName   string
 		wantSecure bool
 	}{
-		{false, "226os_session", false},
-		{true, "__Host-226os_session", true},
+		{false, "tiseo_session", false},
+		{true, "__Host-tiseo_session", true},
 	} {
 		h, _, _, _ := testStack(t, tc.secure)
 		rec := doJSON(t, h.SignUp, "/api/v1/auth/sign-up",
@@ -118,7 +118,7 @@ func TestGetSessionNever401(t *testing.T) {
 	// The anonymous answer sets the pre-session cookie.
 	var pre *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			pre = c
 		}
 	}
@@ -131,7 +131,7 @@ func TestGetSessionAuthenticated(t *testing.T) {
 	h, _, _, _ := testStack(t, false)
 	plain, _ := signupAndSignIn(t, h, "sess@example.com")
 	req := doReq(t, http.MethodGet, "/api/v1/auth/session", nil,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	rec := call(t, h.GetSession, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("%d %s", rec.Code, rec.Body.String())
@@ -176,7 +176,7 @@ func TestSignOutRevokesOwnSession(t *testing.T) {
 	h, _, _, _ := testStack(t, false)
 	plain, _ := signupAndSignIn(t, h, "out@example.com")
 	req := doReq(t, http.MethodPost, "/api/v1/auth/sign-out", nil,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	// put a member subject in the context like subject.Middleware would
 	req = req.WithContext(withSubject(req, "member"))
 	rec := call(t, h.SignOut, req)
@@ -185,7 +185,7 @@ func TestSignOutRevokesOwnSession(t *testing.T) {
 	}
 	// The revoked session no longer resolves.
 	req = doReq(t, http.MethodGet, "/api/v1/auth/session", nil,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	rec = call(t, h.GetSession, req)
 	var state struct {
 		Authenticated bool `json:"authenticated"`

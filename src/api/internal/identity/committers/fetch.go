@@ -20,7 +20,7 @@ const (
 	requestTimeout = 5 * time.Second
 	dialTimeout    = 3 * time.Second
 	maxBody        = 2 << 20
-	userAgent      = "226os-connect"
+	userAgent      = "tiseo-connect"
 )
 
 var (

@@ -39,8 +39,8 @@ export const defaultLocale: Locale = 'fr';
 // Each feature owns its catalogue in features/<feature>/messages.ts (same rules);
 // this file only merges them.
 const core = {
-  'app.name': 'Open Stack',
-  'app.home': 'Open Stack, accueil',
+  'app.name': 'Tiseo',
+  'app.home': 'Tiseo, accueil',
   'nav.label': 'Navigation principale',
   'nav.home': 'Accueil',
   'nav.settings': 'Paramètres',
@@ -211,8 +211,8 @@ const core = {
 } as const;
 
 const coreEn: Record<keyof typeof core, string> = {
-  'app.name': 'Open Stack',
-  'app.home': 'Open Stack, home',
+  'app.name': 'Tiseo',
+  'app.home': 'Tiseo, home',
   'nav.label': 'Main navigation',
   'nav.home': 'Home',
   'nav.settings': 'Settings',

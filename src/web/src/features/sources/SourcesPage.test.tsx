@@ -56,7 +56,7 @@ describe('« Où s’informer »', () => {
   });
 
   it('starts with the profession chosen on this device', async () => {
-    localStorage.setItem('226os.trade', 'mobile');
+    localStorage.setItem('tiseo.trade', 'mobile');
     await open();
     expect(sections()[0]).toBe('Mobile');
   });

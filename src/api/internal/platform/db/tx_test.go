@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/db"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/db"
 )
 
 type fakeTx struct {

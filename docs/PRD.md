@@ -1,16 +1,32 @@
-# Open Stack — Product Requirements Document
+# Tiseo — Product Requirements Document
 
-**Version :** 3.3 (amendement 3.3 approuvé le 2026-11-15 ; amendement 3.2 approuvé le 2026-11-12 ; version 3.1 approuvée le 2026-11-11). **Statut :** périmètre produit approuvé, plan de réalisation adaptable. **Date :** 2026-11-15.  
-**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Open Stack. **Domaine :** 226os.tech (réservé par le propriétaire, rien n'y est encore déployé).
+**Version :** 3.4 (amendement 3.4 du 2026-12-19 ; amendement 3.3 approuvé le 2026-11-15 ; amendement 3.2 approuvé le 2026-11-12 ; version 3.1 approuvée le 2026-11-11). **Statut :** périmètre produit approuvé, plan de réalisation adaptable. **Date :** 2026-12-19.  
+**Équipe :** 7's (4 membres, inscrits à CADEV ; voir la section 12). **Produit :** Tiseo. **Domaine :** tiseo.tech (DNS à créer ; 226os.tech reste et redirigera ; le produit n'est pas encore ouvert au public, voir [TODO.md](../TODO.md), section S18).
+
+## Amendement 3.4 — Tiseo, les projets d'abord, la façon de travailler d'une personne
+
+**Date :** 2026-12-19. **Version :** 3.3 → 3.4. **Statut :** ACCEPTÉ par le propriétaire du dépôt (`Y4NN777`) le 2026-12-19, sauf la règle de visibilité de [ADR-0023](decisions/0023-how-a-member-works.md), encore proposée. Les neuf domaines restent ; l'ordre de présentation et les ajouts ci-dessous changent.
+
+- **Nom.** Le produit s'appelle **Tiseo**. Le nom précédent était trop proche d'une marque existante, et celui d'un pays pouvait laisser croire que les autres n'étaient pas concernés. Le dépôt, le module Go, les images, les cookies et le domaine (`tiseo.tech`) suivent ; deux noms de serveur restent ([DEV](DEV.md), section 8). La recherche d'antériorité sur « Tiseo » reste à faire avant toute annonce.
+- **Les projets d'abord.** « Projets » (domaine Build) passe en tête du menu, de l'accueil et de la page publique, devant Résoudre, Découvrir, Apprendre et Connect. Cet ordre remplace la mise en avant d'Apprendre et de Connect de l'amendement 3.2. Raison : un projet montre ce qui se construit et donne une action immédiate, proposer son aide.
+- **Tous les métiers du développement.** IA, données, blockchain, web, mobile, embarqué, sécurité et infrastructure ont les mêmes sujets connus et les mêmes exemples. Aucun métier ne sert d'exemple unique.
+- **La façon de travailler fait partie d'une personne** (Connect, P1). Un membre publie ses agents, skills, règles et étapes : une adresse GitHub, un dossier, un zip ou un texte. Elle est sur son profil et dans Connect, pas dans une rubrique à part. Le serveur garde du texte, n'ouvre et n'exécute rien, et refuse un fichier qui semble contenir un secret. L'auteur la modifie et la retire ; un lecteur parcourt ses fichiers et les télécharge.
+- **Un pseudonyme suffit.** Le vrai nom n'est jamais demandé. Les champs d'un nouveau profil sont privés tant que la personne ne les ouvre pas. Une personne sans compte n'apparaît que par son pseudo GitHub public ([ADR-0018](decisions/0018-no-real-name-without-an-account.md)). Chacun télécharge ses données, et peut supprimer son compte là où la fonction est activée ([ADR-0019](decisions/0019-account-deletion-and-data-download.md)).
+- **« À suivre »** (Apprendre, P1, [ADR-0020](decisions/0020-industry-feed.md)). Trois parties distinctes : des liens automatiques vers des sources sous licence ouverte, désactivés par défaut ; des lectures que les membres recommandent avec leurs mots ; « Où s'informer », une liste tenue à la main. Le texte d'un article extérieur n'est jamais copié.
+- **Couvertures.** L'auteur d'un projet, d'un article ou d'une façon de travailler choisit la couverture tissée et sa couleur. Sans choix, la page la tisse à partir du titre et des sujets. Aucune image n'est téléversée.
+- **Vocabulaire d'Apprendre.** Un article sert à **Comprendre**, **Mettre en œuvre** ou **Expérimenter**. Une série est faite d'articles **à suivre dans l'ordre**. Les mots « tutoriel », « formation » et « leçon » quittent l'interface et les sections vivantes de ce document.
+- **Rien n'est annoncé avant d'exister.** Les parcours non construits ne sont plus affichés « bientôt » : ils restent dans ce document et dans la feuille de route.
+
+**Impact documentaire :** SPEC (US-CONNECT-001, US-LEARN-001, US-BUILD-001), ARCHITECTURE, API_CONTRACT, AUTHORIZATION_MATRIX, DATABASE_DESIGN, DESIGN, README, TODO (S14, S18).
 
 ## Amendement 3.3 — Positionnement : né au Burkina Faso
 
 **Date :** 2026-11-15. **Version :** 3.2 → 3.3. **Statut :** APPROUVÉ par le propriétaire du dépôt (`Y4NN777`) le 2026-11-15, décision consignée dans le journal des décisions de [ROADMAP.md](../ROADMAP.md) (section 14). Ce changement porte sur le positionnement seulement : le périmètre, les piliers, le modèle de données et l'interface FR/EN ne changent pas.
 
-- **Positionnement : né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** Il remplace « l'Afrique de l'Ouest d'abord, puis toute l'Afrique » de l'amendement 3.2. 226 est l'indicatif du Burkina Faso : Open Stack vise d'abord à devenir la référence des développeurs, ingénieurs et techies burkinabè, puis à s'étendre dans la sous-région par des partenariats (communautés tech, hubs, écoles), puis à l'Afrique.
+- **Positionnement : né au Burkina Faso, ouvert à l'Afrique de l'Ouest, puis à tout le continent.** Il remplace « l'Afrique de l'Ouest d'abord, puis toute l'Afrique » de l'amendement 3.2. 226 est l'indicatif du Burkina Faso : Tiseo vise d'abord à devenir la référence des développeurs, ingénieurs et techies burkinabè, puis à s'étendre dans la sous-région par des partenariats (communautés tech, hubs, écoles), puis à l'Afrique.
 - **Trois cercles.** Le cœur, le Burkina Faso : les membres, les solutions faites au Burkina (paiement mobile, agritech, services publics numériques) et le contenu de lancement. La sous-région : chaque partenariat apporte une communauté, du contenu et des solutions. L'Afrique : l'horizon.
 - **Ce qui ne change pas dans le produit.** La plateforme reste ouverte à tous ; la région « Afrique de l'Ouest » (16 pays, `TODO.md` S7) est un choix en un clic dans Découvrir, qui montre tous les pays par défaut (maquette validée le 2026-12-19, pour que personne ne se sente exclu). L'ordre Burkina, sous-région, Afrique guide le contenu de lancement, l'effort communautaire et les partenariats, pas l'accès.
-- **Mesure.** La première question est : un développeur burkinabè trouve-t-il sur Open Stack une réponse, une API ou un projet qu'il ne trouvait pas ailleurs ?
+- **Mesure.** La première question est : un développeur burkinabè trouve-t-il sur Tiseo une réponse, une API ou un projet qu'il ne trouvait pas ailleurs ?
 
 **Impact documentaire :** README, ROADMAP (journal des décisions), TODO (S7), `docs/research/REFERENCES.md`. Les textes de positionnement de l'interface (accueil et Découvrir, FR et EN) suivent dans une pull request web.
 
@@ -23,7 +39,7 @@
 - **Connect au P0, minimal et réel** (section 5.5) : annuaire des membres en lecture seule, avec un réglage de visibilité du profil dans Identity (section 5.4). Le reste de Connect reste P1 ou P2, affiché « bientôt ».
 - **Apprendre** (section 5.9) : thèmes réorientés vers le développement à l'ère des agents IA, bouton « Poser une question sur cette leçon » et fils par thème ; salons en direct conditionnels au point d'étape du samedi 2026-11-14 à 12:00 GMT. Le détail des thèmes et des catégories est dans la SPEC et dans [DATABASE_DESIGN.md](spec-kit/DATABASE_DESIGN.md).
 - **Contenu original, sans contenu tiers.** En production, le contenu est créé par les comptes réels de l'équipe. Les données de démonstration existent en `local-dev` et en préproduction (`staging-test`), jamais en production ; en préproduction, l'annuaire Connect ne liste pas les comptes de démonstration. La série gratuite publique (US-LEARN-001) est une courte série originale, chargée une seule fois par un script revu en PR et lancé par le propriétaire.
-- **Positionnement : l'Afrique de l'Ouest d'abord, puis toute l'Afrique.** Ce libellé remplace « plateforme panafricaine » ; l'ouverture panafricaine vient ensuite. Le modèle de données et l'interface FR/EN ne changent pas ; la région est une constante côté interface (la liste des 16 pays est DÉCIDÉE dans `TODO.md`, S7 ; les propositions d'interface y restent au statut PROPOSÉ). Open Stack se lit « 226 Open Stack » ; 226 est l'indicatif téléphonique du Burkina Faso.
+- **Positionnement : l'Afrique de l'Ouest d'abord, puis toute l'Afrique.** Ce libellé remplace « plateforme panafricaine » ; l'ouverture panafricaine vient ensuite. Le modèle de données et l'interface FR/EN ne changent pas ; la région est une constante côté interface (la liste des 16 pays est DÉCIDÉE dans `TODO.md`, S7 ; les propositions d'interface y restent au statut PROPOSÉ). 226os se lit « 226 Open Stack » ; 226 est l'indicatif téléphonique du Burkina Faso.
 - **Équipe et calendrier.** Quatre personnes inscrites à CADEV. Soumission avant le 2026-11-15 à 17:00 GMT ; vote du 2026-11-15 18:00 au 2026-11-16 23:59 GMT.
 
 **Impact documentaire :** SPEC (US-INTEL-001, US-CONNECT-001, US-LEARN-002, extension de US-IDENTITY-001), DATABASE_DESIGN, README, ROADMAP et TODO. Les opérations de l'annuaire et de l'assistant entrent dans `api/openapi.yaml` par des PR de contrat séparées.
@@ -39,19 +55,19 @@
 **Priorités :** la répartition P0/P1/P2 de la section 5.9 est **validée par le propriétaire le 2026-11-11**. Une publication sans session est refusée avec 401 ; un refus pour un membre authentifié non autorisé reste 403. Les quatre expériences différenciantes sont inchangées. **Impact documentaire :** SPEC (US-LEARN-001), TRACEABILITY (DOM-LEARN), TASKS, README.
 
 ## Objet et séparation des responsabilités
-Ce document est la **source de vérité du QUOI et du POURQUOI**. Il ne prescrit ni l'implémentation détaillée ni les commandes d'outillage. Les domaines P1/P2 demeurent dans le produit ; une priorité est un ordre de livraison, jamais une suppression. **Aucune nouvelle fonctionnalité n'est ajoutée par ce découpage** ; les amendements 3.1 et 3.2 ci-dessus sont les seules extensions de périmètre, avec accord humain explicite (pour 3.2, l'approbation du propriétaire sur la PR qui l'introduit).
+Ce document est la **source de vérité du QUOI et du POURQUOI**. Il ne prescrit ni l'implémentation détaillée ni les commandes d'outillage. Les domaines P1/P2 demeurent dans le produit ; une priorité est un ordre de livraison, jamais une suppression. **Aucune nouvelle fonctionnalité n'est ajoutée par ce découpage** ; les amendements 3.1, 3.2 et 3.4 ci-dessus sont les seules extensions de périmètre, avec accord humain explicite.
 
 Documents liés : [SPEC](SPEC.md) (comportements et contrats), [DEV](DEV.md) (mise en œuvre), [TEST](TEST.md) (preuves), [SHIP](SHIP.md) (mise en production), [RULES](RULES.md) (normes), [AGENTS](../AGENTS.md) (orchestration).
 
 ## 1. Résumé exécutif
 
-Open Stack est une plateforme construite pour et par les développeurs, née au Burkina Faso, qui s'ouvre à l'Afrique de l'Ouest puis à toute l'Afrique (amendement 3.3). Elle réunit l'entraide technique, les connaissances vérifiables, la découverte d'API/SDK et de services locaux, les projets open source, la collaboration et les opportunités de carrière dans un écosystème commun. Elle vise à franchir les barrières géographiques, linguistiques et de connectivité.
+Tiseo est une plateforme construite pour et par les développeurs, née au Burkina Faso, qui s'ouvre à l'Afrique de l'Ouest puis à toute l'Afrique (amendement 3.3). Elle réunit l'entraide technique, les connaissances vérifiables, la découverte d'API/SDK et de services locaux, les projets open source, la collaboration et les opportunités de carrière dans un écosystème commun. Elle vise à franchir les barrières géographiques, linguistiques et de connectivité.
 
 **Positionnement :** « L'écosystème où les développeurs africains partagent leurs connaissances, résolvent leurs défis et construisent ensemble. »
 
-**Différence recherchée :** relier une question technique à une réponse expliquée et sourcée, à des ressources pertinentes, puis à un projet ou une opportunité de collaboration, et à des articles, tutoriels et formations qui permettent d'apprendre et de transmettre. Open Stack n'est ni un clone de Stack Overflow, ni un simple annuaire open source.
+**Différence recherchée :** relier une question technique à une réponse expliquée et sourcée, à des ressources pertinentes, puis à un projet ou une opportunité de collaboration, et à des articles qui permettent de comprendre, de mettre en œuvre et d'expérimenter. Tiseo n'est ni un clone de Stack Overflow, ni un simple annuaire open source.
 
-**Référence de marché :** 225os (`https://www.225os.com/`) est une inspiration en matière de découverte de projets et d'identité communautaire ; Open Stack ne doit pas en reproduire le produit ni le code.
+**Référence de marché :** 225os (`https://www.225os.com/`) est une inspiration en matière de découverte de projets et d'identité communautaire ; Tiseo ne doit pas en reproduire le produit ni le code.
 
 ## 2. Problèmes utilisateurs et objectifs
 
@@ -66,7 +82,7 @@ Open Stack est une plateforme construite pour et par les développeurs, née au 
 ### Objectifs produit
 
 - Résoudre et capitaliser des problèmes techniques.
-- Apprendre et transmettre : articles, tutoriels et formations, dont des formations gratuites à l'IA, ouverts à la publication par tous les membres.
+- Apprendre et transmettre : articles pour comprendre, mettre en œuvre ou expérimenter, dont des séries gratuites à suivre dans l'ordre, ouverts à la publication par tous les membres.
 - Rendre visibles et exploitables des ressources et projets africains.
 - Permettre la collaboration et la contribution open source.
 - Connecter personnes, connaissances, outils et opportunités.
@@ -94,7 +110,7 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 - **L'utilité avant la quantité :** chaque capacité doit résoudre un problème réel et démontrable.
 - **Evidence-based :** conserver les références, versions, contexte d'exécution et dates de mise à jour lorsque pertinentes.
 - **Open source & attribution :** favoriser la contribution sans présenter des travaux tiers comme originaux.
-- **Africa-first, not Africa-only :** contexte africain fort, accès possible au-delà des frontières, identité Open Stack conservée.
+- **Africa-first, not Africa-only :** contexte africain fort, accès possible au-delà des frontières, identité Tiseo conservée.
 - **Mobile-first, FR/EN, faible bande passante :** expériences utilisables dans des conditions réelles.
 - **Sécurité et modération intégrées :** protections de base dès la première livraison.
 
@@ -107,7 +123,7 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 - Markdown, blocs de code et coloration syntaxique ; extraits réutilisables.
 - Votes, réponse acceptée, réputation et badges.
 - Revue de code collaborative.
-- Retours d'expérience (les articles, tutoriels et formations relèvent du domaine LEARN, section 5.9, depuis l'amendement 3.1).
+- Retours d'expérience (les articles et les séries relèvent du domaine LEARN, section 5.9, depuis l'amendement 3.1).
 - Recherche par mots-clés, langage, technologie, difficulté, tags et statut.
 - Discussions thématiques et liens vers ressources/projets.
 - Contexte technique : langage, version, environnement, erreurs, description des tentatives.
@@ -145,6 +161,8 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 - Visibilité des contributions communautaires et des profils associés.
 - Liens entre projets, problèmes Solve et ressources Discover.
 - Découverte de projets par pays, technologies et centres d'intérêt.
+- Équipe et canaux d'un projet, chaque canal avec l'audience choisie par son propriétaire (ajouté, [ADR-0017](decisions/0017-project-teams-channels-audiences.md)).
+- Couverture choisie par l'auteur du projet (ajouté, 3.4).
 
 **Parcours minimal :** A importe un dépôt public, publie un besoin « Go/backend » ; B découvre le projet, consulte le profil et manifeste son intérêt ; A peut voir la demande. Une question Solve ou fiche d'API peut être associée au projet.
 
@@ -153,7 +171,8 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 ### 5.4 IDENTITY & COMMUNITY — Profils et vie communautaire
 
 **Fonctionnalités conservées :**
-- Profils : nom public, bio, pays, langues, technologies/compétences, GitHub, portfolio.
+- Profils : pseudonyme, nom affiché facultatif, bio, pays, langues, technologies/compétences, GitHub, portfolio ; chaque champ a son audience, privée au départ (3.4).
+- Téléchargement de ses données et suppression de son compte (ajouté, 3.4).
 - Réputation, badges et contributions visibles.
 - Découverte de membres selon compétences, intérêts et pays.
 - Communautés/espaces par pays, technologies et centres d'intérêt.
@@ -170,8 +189,9 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 - Offres de stages, emplois et missions à distance.
 - Parcours d'apprentissage, groupes d'étude et sessions communautaires de programmation.
 - Annuaire des membres en lecture seule, filtrable par pays, langue et compétence (ajouté, 3.2).
+- Façon de travailler d'un membre : agents, skills, règles, étapes et fichiers, à parcourir et à reprendre (ajouté, 3.4).
 
-**Priorités de réalisation :** conserver les parcours et entités dans la roadmap ; ne pas annoncer de mise en relation complète en CADEV si elle n'est pas réellement fonctionnelle. Un pilote est envisageable après validation du cœur de l'application. Amendement 3.2 (approuvé) : P0 annuaire en lecture seule, sans jamais exposer l'adresse e-mail ni un champ non visible pour l'appelant ; règles détaillées dans la SPEC (US-CONNECT-001). Les autres parcours (mentorat, relecture de CV, entretiens, offres, groupes d'étude, espaces communautaires) restent P1 ou P2 et sont affichés « bientôt », sans écran factice. Les permanences sont un processus d'équipe, pas une fonctionnalité.
+**Priorités de réalisation :** conserver les parcours et entités dans la roadmap ; ne pas annoncer de mise en relation complète en CADEV si elle n'est pas réellement fonctionnelle. Un pilote est envisageable après validation du cœur de l'application. Amendement 3.2 (approuvé) : P0 annuaire en lecture seule, sans jamais exposer l'adresse e-mail ni un champ non visible pour l'appelant ; règles détaillées dans la SPEC (US-CONNECT-001). Les autres parcours (mentorat, relecture de CV, entretiens, offres, groupes d'étude, espaces communautaires) restent P1 ou P2 et ne sont pas annoncés dans l'interface (3.4). Les permanences sont un processus d'équipe, pas une fonctionnalité.
 
 ### 5.6 LANGUAGE — Collaboration panafricaine multilingue
 
@@ -209,25 +229,26 @@ Pour CADEV : parcours de démonstration fonctionnels, disponibilité HTTPS, aucu
 
 **Priorités :** P0 recherche textuelle et liens contextuels déterministes ; P1 suggestions simples, mode « indice d'abord » et demande de la tentative (3.2) ; P2 recherche sémantique et résumés. **Amendement 3.2 (approuvé) :** l'assistant contextuel sourcé passe de P2 à **P0**. Il répond uniquement à partir des contenus publiés et cite ses sources, refuse sans source, ne promet aucune garantie sur une API ni sur la vérification d'une solution, termine par « Comment vérifier », est étiqueté IA (ni votable, ni acceptable comme réponse), n'envoie au fournisseur que la question et des contenus publics, et est limité en débit ; les règles complètes sont dans la SPEC (US-INTEL-001) et le choix du fournisseur dans [ADR-0011](decisions/0011-ai-assistant-provider.md). L'IA ne doit pas inventer des garanties sur une API ou la vérification d'une solution.
 
-### 5.9 LEARN — Apprendre : articles, tutoriels et formations
+### 5.9 LEARN — Apprendre : comprendre, mettre en œuvre, expérimenter
 
-Pilier public de même poids que Questions, API & outils et Projets open source (amendement 3.1). Libellé FR « Apprendre », EN « Learn ». L'amendement 3.2 (approuvé) le met en avant avec Connect, sans changement de périmètre pour les autres piliers.
+Pilier public de même poids que Questions, API & outils et Projets open source (amendement 3.1). Libellé FR « Apprendre », EN « Learn ». L'ordre de présentation des piliers est celui de l'amendement 3.4.
 
 **Fonctionnalités :**
-- Articles et tutoriels : Markdown, blocs de code, tags, niveau et langue ; consultation publique.
-- Formations gratuites à l'IA, données personnellement par le fondateur à travers ses articles et tutoriels, lisibles publiquement.
-- Publication ouverte : chaque membre est invité à publier ses propres articles, tutoriels et formations.
+- Articles de trois sortes, Comprendre, Mettre en œuvre et Expérimenter : Markdown, blocs de code, tags, niveau et langue ; consultation publique.
+- Séries gratuites d'articles du fondateur, à suivre dans l'ordre, lisibles publiquement.
+- Publication ouverte : chaque membre est invité à publier ses propres articles.
 - Liens explicites vers les questions, API/outils et projets concernés, et retour depuis ceux-ci.
-- Séries de formation structurées avec progression, mises en avant d'auteurs, formats plus riches.
+- Progression dans une série, mises en avant d'auteurs, formats plus riches.
+- « À suivre », lectures partagées par les membres et « Où s'informer » (ajouté, 3.4).
 - Certificats et exercices interactifs.
 - Thèmes tournés vers le développement à l'ère des agents IA (ajouté, 3.2 ; liste dans la SPEC et DATABASE_DESIGN).
-- Bouton « Poser une question sur cette leçon » et fils par thème, sans nouvelle table (ajouté, 3.2).
-- Salons en direct rattachés à une série (ajouté, 3.2 ; conditionnels : ils ne sont construits que si le point d'étape du samedi 2026-11-14 à 12:00 GMT le permet, sinon P2 et présentés comme non construits).
+- Question ouverte depuis un article (« Un cas différent chez vous ? ») et fils par thème, sans nouvelle table (ajouté, 3.2).
+- Échanges en direct rattachés à une série (ajouté, 3.2 ; non construits, P2 depuis le point d'étape du 2026-11-14).
 
-**Parcours minimal :** un visiteur lit un tutoriel, suit la série gratuite sur l'IA, puis ouvre la question ou le projet lié ; un membre publie son propre article.
+**Parcours minimal :** un visiteur lit un article, suit une série dans l'ordre, puis ouvre la question ou le projet lié ; un membre publie son propre article.
 
-**Priorités de réalisation (validées par le propriétaire le 2026-11-11) :** P0 lire et publier des articles et tutoriels (Markdown, code, tags, niveau, langue) avec liens vers questions/API/projets, et série de formations gratuites lisible publiquement ; P1 séries de formation structurées avec progression, mises en avant d'auteurs, formats plus riches ; P2 certificats, exercices interactifs. Le contenu original reste identifiable selon sa langue (FR/EN), sans traduction automatique implicite.
-Ajouts de l'amendement 3.2 (approuvé) au P0 : thèmes réorientés, bouton « Poser une question sur cette leçon » et fils par thème. Aucun contenu tiers n'est importé.
+**Priorités de réalisation (validées par le propriétaire le 2026-11-11) :** P0 lire et publier des articles (Markdown, code, tags, niveau, langue) avec liens vers questions/API/projets, et série gratuite lisible publiquement ; P1 progression dans une série, mises en avant d'auteurs, formats plus riches ; P2 certificats, exercices interactifs. Le contenu original reste identifiable selon sa langue (FR/EN), sans traduction automatique implicite.
+Ajouts de l'amendement 3.2 (approuvé) au P0 : thèmes réorientés, question ouverte depuis un article et fils par thème. Le texte d'un contenu tiers n'est jamais importé.
 
 ## 6. Quatre expériences différenciantes à démontrer ou préparer
 
@@ -236,7 +257,7 @@ Ajouts de l'amendement 3.2 (approuvé) au P0 : thèmes réorientés, bouton « P
 3. **Cross-Border Developer Collaboration** — faire découvrir une collaboration selon les compétences au-delà des langues et pays ; UI bilingue dès le début et traduction assistée ultérieure.
 4. **Evidence-Based Technical Knowledge** — mettre en avant versions, sources, reproductibilité, confirmations et date de mise à jour plutôt que les votes seuls.
 
-Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** quatre nouveaux produits à construire. Le partage des connaissances (domaine LEARN) les nourrit : un article ou un tutoriel s'appuie sur les mêmes sources, versions et liens contextuels.
+Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** quatre nouveaux produits à construire. Le partage des connaissances (domaine LEARN) les nourrit : un article s'appuie sur les mêmes sources, versions et liens contextuels.
 
 ## 7. Parcours utilisateurs et critères d'acceptation
 
@@ -258,7 +279,7 @@ Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** 
 
 ### E — Participer au-delà des frontières
 
-**Étant donné** deux membres de pays/langues différents, **quand** ils consultent Open Stack, **alors** l'interface peut être affichée en FR ou EN, tandis que le contenu original reste identifiable. Les traductions automatisées ne sont pas implicitement promises pour le MVP.
+**Étant donné** deux membres de pays/langues différents, **quand** ils consultent Tiseo, **alors** l'interface peut être affichée en FR ou EN, tandis que le contenu original reste identifiable. Les traductions automatisées ne sont pas implicitement promises pour le MVP.
 
 ### F — Réseau limité
 
@@ -266,21 +287,21 @@ Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** 
 
 ### G — Apprendre et publier un contenu (VALIDÉ par le propriétaire le 2026-11-11)
 
-**Étant donné** un visiteur, **quand** il ouvre un article, un tutoriel ou la série de formations gratuites, **alors** il peut le lire sans compte ; **étant donné** un membre connecté, **quand** il publie un article avec titre, contenu Markdown, tags, niveau et langue, **alors** il apparaît dans Apprendre et la recherche, avec ses liens vers questions, API ou projets. Un visiteur non connecté ne peut pas publier.
+**Étant donné** un visiteur, **quand** il ouvre un article ou une série, **alors** il peut le lire sans compte ; **étant donné** un membre connecté, **quand** il publie un article avec titre, contenu Markdown, tags, niveau et langue, **alors** il apparaît dans Apprendre et la recherche, avec ses liens vers questions, API ou projets. Un visiteur non connecté ne peut pas publier.
 
 ## 8. Priorisation de livraison CADEV (sans réduction de la vision)
 
 | Domaine | Démonstration CADEV / P0 | Suite prévue (P1/P2) |
 |---|---|---|
 | Solve | Q&A, snippets, réponse acceptée, votes, recherche | Réputation, discussions et revue de code avancée |
-| Learn (validé 2026-11-11) | Lecture et publication d'articles et tutoriels, série gratuite lisible publiquement ; ajouts 3.2 (section 5.9) | Séries structurées, mises en avant d'auteurs, formats riches ; certificats et exercices (P2) ; salons conditionnels (sinon P2) |
+| Learn (validé 2026-11-11) | Lecture et publication d'articles, série gratuite lisible publiquement ; ajouts 3.2 et 3.4 (section 5.9) | Progression dans une série, mises en avant d'auteurs, formats riches ; certificats, exercices et échanges en direct (P2) |
 | Discover | Catalogue API/SDK, fiches sourcées, pays, catégories | Comparaison, feedback et vérifications |
 | Build | Projets GitHub, besoins, candidatures et liens | Matching et synchronisation avancée |
 | Identity & Community | Auth, profils, visibilité du profil (3.2), identité reliée aux contenus | Réputation, fil, communautés, découverte enrichie |
-| Connect (mis en avant, 3.2 approuvé) | Annuaire des membres en lecture seule (3.2) ; le reste « bientôt » | Mentorat, carrière, opportunités, groupes d'étude, espaces |
+| Connect | Annuaire des membres en lecture seule (3.2) ; façons de travailler (3.4) | Mentorat, carrière, opportunités, groupes d'étude, espaces |
 | Language | Interface FR/EN | Traduction des contenus, recherche translingue |
 | Access | Responsive et optimisation réseau vérifiable | Cache avancé, brouillons offline |
-| Intelligence | Recherche PostgreSQL + liens contextuels ; assistant sourcé P0 (3.2 approuvé, désactivé par configuration tant qu'il n'est pas intégré) | Suggestions, « indice d'abord » (P1) ; sémantique et résumés (P2) |
+| Intelligence | Recherche PostgreSQL + liens contextuels ; assistant sourcé P0 (3.2 approuvé, intégré, désactivé par défaut : `AI_ENABLED`) | Suggestions, « indice d'abord » (P1) ; sémantique et résumés (P2) |
 
 **Règle de livraison :** viser des flux complets et fiables plutôt qu'une succession d'écrans non fonctionnels. L'équipe peut augmenter le périmètre selon l'arrivée des renforts sans réécrire ce PRD.
 
@@ -291,14 +312,14 @@ Ces expériences résultent des fonctionnalités ci-dessus ; ce ne sont **pas** 
 | Zone | Pages/écrans attendus |
 |---|---|
 | Explore | Accueil, recherche unifiée (avec le panneau de l'assistant, 3.2), contenus et projets à découvrir |
-| Solve | Questions, détail, poser une question (avec le panneau de l'assistant, 3.2), réponses |
-| Learn | Liste d'articles/tutoriels/formations, lecture, publier un article, fils par thème, « Poser une question sur cette leçon » (3.2) |
+| Solve | Questions, détail, « Trouver une solution » (avec le panneau de l'assistant, 3.2), réponses |
+| Learn | Liste d'articles et de séries, lecture, publier un article, fils par thème, question depuis un article (3.2) ; « À suivre », « Où s'informer » (3.4) |
 | Discover | Annuaire d'API/outils, filtres, fiche ressource, liens documentaires |
-| Build | Annuaire de projets, détail, publier, besoin de contribution, candidature |
-| Identity | Inscription, connexion, profil public, paramètres (dont la visibilité du profil, 3.2) |
-| Community / Connect | Annuaire des membres au P0 (3.2) ; espaces, activité, mentorat et opportunités affichés « bientôt », à réaliser selon la roadmap |
+| Build | Annuaire de projets, détail, publier, besoin de contribution, candidature, canaux, équipe |
+| Identity | Inscription, connexion, profil public, paramètres (dont la visibilité du profil, 3.2 ; ses données et son compte, 3.4) |
+| Community / Connect | Annuaire des membres au P0 (3.2) ; façons de travailler : lire, publier, modifier (3.4) ; espaces, activité, mentorat et opportunités à réaliser selon la roadmap, sans annonce dans l'interface |
 
-**Navigation (amendement 3.2, approuvé) :** Apprendre et Connect sont mis en avant dans la navigation et sur l'accueil ; les autres zones restent accessibles depuis la même navigation, sur ordinateur comme sur mobile. Aucune zone n'est retirée ; une zone non construite est signalée « bientôt », jamais présentée comme disponible.
+**Navigation (amendement 3.4) :** une seule liste, sur ordinateur comme sur mobile : Accueil, Projets, Résoudre, Découvrir, Apprendre, Connect. Aucune zone n'est retirée ; une zone non construite n'est jamais présentée comme disponible.
 
 Le design system doit être cohérent sur l'ensemble des domaines : navigation partagée, états chargement/erreur/vide, composants de code, tags, pays et technologies, mode mobile et FR/EN.
 

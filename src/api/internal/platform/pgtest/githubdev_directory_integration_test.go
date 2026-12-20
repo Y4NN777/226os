@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
 )
 
 // ADR-0016 on the production router over a migrated database: external committers.top entries in GET

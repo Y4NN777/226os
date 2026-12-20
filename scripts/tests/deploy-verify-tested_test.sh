@@ -11,7 +11,7 @@ root="$(cd "$here/../.." && pwd)"
 source "$here/lib.sh"
 verify="$root/scripts/deploy-verify-tested.sh"
 wf="$root/.github/workflows/deploy.yml"
-ptype='https://226os.tech/attestations/tested-on-staging/v1'
+ptype='https://tiseo.tech/attestations/tested-on-staging/v1'
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -21,9 +21,9 @@ d_api="sha256:$(printf 'a%.0s' {1..64})"
 d_web="sha256:$(printf 'b%.0s' {1..64})"
 d_mig="sha256:$(printf 'c%.0s' {1..64})"
 cat >"$tmp/images.env" <<EOF
-API_IMAGE=$ns/226os-api@$d_api
-WEB_IMAGE=$ns/226os-web@$d_web
-MIGRATE_IMAGE=$ns/226os-migrate@$d_mig
+API_IMAGE=$ns/tiseo-api@$d_api
+WEB_IMAGE=$ns/tiseo-web@$d_web
+MIGRATE_IMAGE=$ns/tiseo-migrate@$d_mig
 EOF
 
 # The fake gh logs its argv and prints $FAKE_GH_OUT/<name>.json for the image asked (name = api, web or migrate),
@@ -33,7 +33,7 @@ cat >"$tmp/bin/gh" <<'EOF'
 printf '%s\n' "$*" >>"$FAKE_GH_LOG"
 [ -z "${FAKE_GH_RC:-}" ] || { printf "%s\n" "${FAKE_GH_MSG:-gh: boom}" >&2; exit "$FAKE_GH_RC"; }
 case "$1 $2" in "attestation verify") ;; *) echo "unexpected gh call" >&2; exit 99 ;; esac
-name="${3#oci://*/226os-}"
+name="${3#oci://*/tiseo-}"
 name="${name%%@*}"
 [ -f "$FAKE_GH_OUT/$name.json" ] || { echo "no attestations found" >&2; exit 1; }
 cat "$FAKE_GH_OUT/$name.json"
@@ -55,10 +55,10 @@ setup_all "$tree"
 run "$verify" "$tree" "$tmp/images.env"
 if [ "$rc" -eq 0 ] && [ "$(grep -c '^attestation verify' "$tmp/log")" -eq 3 ]; then ok "valid attestations of the right tree: the three images are accepted"; else ko "valid (rc=$rc out=$out)"; fi
 
-for flag in "--repo Y4NN777/226os" "--signer-workflow Y4NN777/226os/.github/workflows/deploy.yml" "--source-ref refs/heads/develop" "--predicate-type $ptype" "--format json"; do
+for flag in "--repo Y4NN777/Tiseo" "--signer-workflow Y4NN777/Tiseo/.github/workflows/deploy.yml" "--source-ref refs/heads/develop" "--predicate-type $ptype" "--format json"; do
   [ "$(grep -c -- "$flag" "$tmp/log")" -eq 3 ] && ok "every verification passes $flag" || ko "flag $flag missing in $(cat "$tmp/log")"
 done
-grep -q "oci://$ns/226os-api@$d_api" "$tmp/log" && grep -q "oci://$ns/226os-migrate@$d_mig" "$tmp/log" && ok "images are verified by digest" || ko "digest ref"
+grep -q "oci://$ns/tiseo-api@$d_api" "$tmp/log" && grep -q "oci://$ns/tiseo-migrate@$d_mig" "$tmp/log" && ok "images are verified by digest" || ko "digest ref"
 
 setup_all "$other"
 run "$verify" "$tree" "$tmp/images.env"
@@ -107,7 +107,7 @@ run "$verify" "$tree" "$tmp/images.env"
 setup_all "$tree"
 run "$verify" 'x;y' "$tmp/images.env"
 [ "$rc" -ne 0 ] && ! [ -s "$tmp/log" ] && ok "a tree with shell characters is refused before any call" || ko "bad tree (rc=$rc)"
-printf 'API_IMAGE=%s/226os-api:tested-t1\nWEB_IMAGE=%s/226os-web@%s\nMIGRATE_IMAGE=%s/226os-migrate@%s\n' "$ns" "$ns" "$d_web" "$ns" "$d_mig" >"$tmp/bad.env"
+printf 'API_IMAGE=%s/tiseo-api:tested-t1\nWEB_IMAGE=%s/tiseo-web@%s\nMIGRATE_IMAGE=%s/tiseo-migrate@%s\n' "$ns" "$ns" "$d_web" "$ns" "$d_mig" >"$tmp/bad.env"
 run "$verify" "$tree" "$tmp/bad.env"
 [ "$rc" -ne 0 ] && ok "an image reference by tag (not by digest) is refused" || ko "tag ref (rc=$rc)"
 grep -v '^WEB_IMAGE=' "$tmp/images.env" >"$tmp/short.env"

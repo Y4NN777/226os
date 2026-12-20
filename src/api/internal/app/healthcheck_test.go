@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
 )
 
 func envOf(m map[string]string) func(string) string { return func(k string) string { return m[k] } }

@@ -17,12 +17,12 @@ import (
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // preSessionMaxAge bounds the anonymous CSRF cookie (ADR-0003: short-lived).
@@ -59,8 +59,8 @@ type Handler struct {
 }
 
 // New returns a handler. secure selects the deployed cookie profile
-// (__Host-226os_session/__Host-226os_csrf, Secure) versus local-dev
-// (226os_session/226os_csrf, plain HTTP). logger may be nil.
+// (__Host-tiseo_session/__Host-tiseo_csrf, Secure) versus local-dev
+// (tiseo_session/tiseo_csrf, plain HTTP). logger may be nil.
 func New(svc Service, secure bool, logger *slog.Logger) *Handler {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
@@ -72,16 +72,16 @@ func New(svc Service, secure bool, logger *slog.Logger) *Handler {
 // for the deployment profile: __Host- prefixed + Secure when deployed.
 func sessionCookieName(secure bool) string {
 	if secure {
-		return "__Host-226os_session"
+		return "__Host-tiseo_session"
 	}
-	return "226os_session"
+	return "tiseo_session"
 }
 
 func preSessionCookieName(secure bool) string {
 	if secure {
-		return "__Host-226os_csrf"
+		return "__Host-tiseo_csrf"
 	}
-	return "226os_csrf"
+	return "tiseo_csrf"
 }
 
 func (h *Handler) sessionCookie() string    { return sessionCookieName(h.secure) }

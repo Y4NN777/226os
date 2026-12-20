@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 )
 
 // A choice comes back as it was sent, through the columns and the JSON of a response.

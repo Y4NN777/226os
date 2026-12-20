@@ -21,8 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/ratelimit"
 )
 
 func limiterPool(ctx context.Context, t *testing.T) (*pgxpool.Pool, *pgx.Conn) {
@@ -81,7 +81,7 @@ func TestRateLimiterFixedWindowAndRetryAfter(t *testing.T) {
 
 // hmacKey is the documented derivation, computed independently of the package.
 func hmacKey(scope, value string) []byte {
-	const info = "226os/ratelimit/bucket"
+	const info = "tiseo/ratelimit/bucket"
 	sub, err := hkdf.Expand(sha256.New, s2Secret, info, 32)
 	if err != nil {
 		panic(err)

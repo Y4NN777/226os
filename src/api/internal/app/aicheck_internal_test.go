@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm"
-	"github.com/Y4NN777/226os/src/api/internal/platform/llm/aistest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/llm/aistest"
 )
 
 // aiFixtureKey is built at run time so no key-shaped literal sits in the source.

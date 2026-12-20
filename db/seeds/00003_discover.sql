@@ -1,4 +1,4 @@
--- Demo fixtures 226os: discover (providers, resources, sources, countries, tags, SDK languages).
+-- Demo fixtures tiseo: discover (providers, resources, sources, countries, tags, SDK languages).
 -- Contract: db/seeds/README.md. Deterministic, idempotent, local-dev and staging-test only.
 -- No BEGIN/COMMIT: make seed wraps every file in one psql -1 transaction.
 

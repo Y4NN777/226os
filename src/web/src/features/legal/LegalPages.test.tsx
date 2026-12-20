@@ -25,7 +25,7 @@ describe('the legal pages', () => {
   ])('%s in %s has its title and says it is a draft', async (path, language, title) => {
     expect(await open(path, language)).toHaveTextContent(title);
     await waitFor(() => {
-      expect(document.title).toBe(`${title} · Open Stack`);
+      expect(document.title).toBe(`${title} · Tiseo`);
     });
     const note = screen.getByRole('note');
     expect(note).toHaveTextContent(language === 'fr-FR' ? /juriste/ : /lawyer/);
@@ -56,7 +56,7 @@ describe('the legal pages', () => {
   it('lists what is stored, and says that no audience tool is installed', async () => {
     await open('/cookies');
     const table = within(screen.getByRole('table'));
-    expect(table.getByText('__Host-226os_session')).toBeInTheDocument();
+    expect(table.getByText('__Host-tiseo_session')).toBeInTheDocument();
     expect(table.getByText(/Aucun outil n’est installé/)).toBeInTheDocument();
     expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       'Nom',

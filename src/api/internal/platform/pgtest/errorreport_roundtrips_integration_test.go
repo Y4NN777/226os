@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/discover/domain"
-	discoverrepo "github.com/Y4NN777/226os/src/api/internal/discover/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/discover/domain"
+	discoverrepo "github.com/Y4NN777/Tiseo/src/api/internal/discover/repository"
 )
 
 // Issue #117 (note-404-round-trips): reporting on an invisible resource used to cost four round trips

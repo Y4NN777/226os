@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer/smtptest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer/smtptest"
 )
 
 // main exits only on failure, so the success path is the one a test can run in-process.
@@ -15,7 +15,7 @@ func TestMainSendsTheMailAndReturns(t *testing.T) {
 	t.Setenv("SMTP_HOST", s.Host())
 	t.Setenv("SMTP_PORT", strconv.Itoa(s.Port()))
 	t.Setenv("SMTP_TLS", "none")
-	t.Setenv("SMTP_FROM", "no-reply@226os.local")
+	t.Setenv("SMTP_FROM", "no-reply@tiseo.local")
 	old := os.Args
 	os.Args = []string{"mailcheck", "dev@example.net"}
 	t.Cleanup(func() { os.Args = old })

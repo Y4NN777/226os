@@ -23,7 +23,7 @@ export function writeStorage(key: string, value: string): void {
  * Keys an earlier version wrote: the display name, which now lives on the account only and must not
  * outlive a sign-out on a shared device, and the state of a menu that nothing reads.
  */
-const LEGACY_KEYS = ['226os.displayName', '226os.sideNavCollapsed'];
+const LEGACY_KEYS = ['tiseo.displayName', 'tiseo.sideNavCollapsed'];
 
 /** Deletes what earlier versions left in this browser. */
 export function removeLegacyKeys(): void {

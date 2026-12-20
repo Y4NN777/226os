@@ -29,7 +29,7 @@ func TestGetCsrfTokenFlows(t *testing.T) {
 	}
 	var secret *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			secret = c
 		}
 	}
@@ -62,7 +62,7 @@ func TestGetCsrfTokenFlows(t *testing.T) {
 	// Live session: session-bound token wins.
 	plain, sessCSRF := signupAndSignIn(t, h, "csrfflow@example.com")
 	rec = call(t, h.GetCsrfToken, doReq(t, http.MethodGet, "/api/v1/auth/csrf", nil,
-		&http.Cookie{Name: "226os_session", Value: plain}, secret))
+		&http.Cookie{Name: "tiseo_session", Value: plain}, secret))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("session: %d", rec.Code)
 	}
@@ -79,7 +79,7 @@ func TestGetCsrfTokenInternalError(t *testing.T) {
 	h, _, st, _ := testStack(t, false)
 	st.failSessionLookup = true
 	rec := call(t, h.GetCsrfToken, doReq(t, http.MethodGet, "/api/v1/auth/csrf", nil,
-		&http.Cookie{Name: "226os_session", Value: validTokenPlain()}))
+		&http.Cookie{Name: "tiseo_session", Value: validTokenPlain()}))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("store error: %d %s", rec.Code, rec.Body.String())
 	}
@@ -128,12 +128,12 @@ func TestSignInDecodeErrorAndRotation(t *testing.T) {
 	plain, _ := signupAndSignIn(t, h, "rot@example.com")
 	rec = doJSONWithCookie(t, h.SignIn, "/api/v1/auth/sign-in",
 		`{"email":"rot@example.com","password":"correct-horse-battery"}`,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("rotating sign-in: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = call(t, h.GetSession, doReq(t, http.MethodGet, "/api/v1/auth/session", nil,
-		&http.Cookie{Name: "226os_session", Value: plain}))
+		&http.Cookie{Name: "tiseo_session", Value: plain}))
 	var state struct {
 		Authenticated bool `json:"authenticated"`
 	}
@@ -177,7 +177,7 @@ func TestSignOutServiceError(t *testing.T) {
 	plain, _ := signupAndSignIn(t, h, "outerr@example.com")
 	st.failRevoke = true
 	req := doReq(t, http.MethodPost, "/api/v1/auth/sign-out", nil,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	req = req.WithContext(withSubject(req, "member"))
 	rec := call(t, h.SignOut, req)
 	if rec.Code != http.StatusInternalServerError {
@@ -191,7 +191,7 @@ func TestGetSessionErrorPaths(t *testing.T) {
 	// Store failure on session lookup -> 500, never anonymous fallback.
 	st.failSessionLookup = true
 	rec := call(t, h.GetSession, doReq(t, http.MethodGet, "/api/v1/auth/session", nil,
-		&http.Cookie{Name: "226os_session", Value: validTokenPlain()}))
+		&http.Cookie{Name: "tiseo_session", Value: validTokenPlain()}))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("lookup error: %d", rec.Code)
 	}
@@ -206,7 +206,7 @@ func TestGetSessionErrorPaths(t *testing.T) {
 		}
 	}
 	rec = call(t, h.GetSession, doReq(t, http.MethodGet, "/api/v1/auth/session", nil,
-		&http.Cookie{Name: "226os_session", Value: plain}))
+		&http.Cookie{Name: "tiseo_session", Value: plain}))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("encode error: %d %s", rec.Code, rec.Body.String())
 	}
@@ -218,7 +218,7 @@ func TestGetSessionPreSessionAndSecureProfile(t *testing.T) {
 	rec := call(t, h.GetSession, doReq(t, http.MethodGet, "/api/v1/auth/session", nil))
 	var secret *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			secret = c
 		}
 	}
@@ -238,12 +238,12 @@ func TestGetSessionPreSessionAndSecureProfile(t *testing.T) {
 		t.Fatalf("pre-session reuse: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Deployed profile: anonymous session answer sets __Host-226os_csrf.
+	// Deployed profile: anonymous session answer sets __Host-tiseo_csrf.
 	hSecure, _, _, _ := testStack(t, true)
 	rec = call(t, hSecure.GetSession, doReq(t, http.MethodGet, "/api/v1/auth/session", nil))
 	var pre *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "__Host-226os_csrf" {
+		if c.Name == "__Host-tiseo_csrf" {
 			pre = c
 		}
 	}
@@ -327,14 +327,14 @@ func TestConfirmPasswordResetFlows(t *testing.T) {
 	token := tokenFromMail(t, sent[len(sent)-1].Text, "Reset your password:")
 	rec = doJSONWithCookie(t, h.ConfirmPasswordReset, "/api/v1/auth/password-reset/confirm",
 		`{"token":"`+token+`","new_password":"another-good-password"}`,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("confirm: %d %s", rec.Code, rec.Body.String())
 	}
 	// Session cookie cleared.
 	cleared := false
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_session" && c.MaxAge < 0 {
+		if c.Name == "tiseo_session" && c.MaxAge < 0 {
 			cleared = true
 		}
 	}
@@ -395,7 +395,7 @@ func TestCSRFMiddlewareInternalError(t *testing.T) {
 	mw := CSRFMiddleware(svc, false, nil)
 	req := csrfReq(http.MethodPost, "/api/v1/auth/sign-out",
 		map[string]string{"X-Csrf-Token": "x"},
-		&http.Cookie{Name: "226os_session", Value: validTokenPlain()})
+		&http.Cookie{Name: "tiseo_session", Value: validTokenPlain()})
 	rec := httptest.NewRecorder()
 	mw(okHandler()).ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError {
@@ -408,7 +408,7 @@ func TestResolverInternalError(t *testing.T) {
 	st.failSessionLookup = true
 	res := NewResolver(svc, false)
 	req := doReq(t, http.MethodGet, "/api/v1/x", nil,
-		&http.Cookie{Name: "226os_session", Value: validTokenPlain()})
+		&http.Cookie{Name: "tiseo_session", Value: validTokenPlain()})
 	if _, err := res.Resolve(req); err == nil {
 		t.Fatal("store error swallowed")
 	}

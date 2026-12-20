@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // stubStore fails every call: enough to prove the Server delegates to the

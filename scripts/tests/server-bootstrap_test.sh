@@ -11,7 +11,7 @@ root="$(cd "$here/../.." && pwd)"
 source "$here/lib.sh"
 script="$root/scripts/server-bootstrap.sh"
 
-key='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake ci@226os'
+key='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFakeFakeFakeFakeFakeFakeFakeFakeFakeFake ci@tiseo'
 
 run() { rc=0; out="$("$script" "$@" 2>&1)" || rc=$?; }
 

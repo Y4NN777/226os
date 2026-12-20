@@ -10,7 +10,7 @@ import { useAssistant } from '../assistant/AssistantProvider';
 import './welcome.css';
 
 /** Set as soon as the welcome has been shown on this device. Holds nothing else. */
-const SEEN_KEY = '226os.djeliWelcomed';
+const SEEN_KEY = 'tiseo.djeliWelcomed';
 /** Time left to read the page first; less for someone who already scrolls. */
 const WAIT_MS = 4500;
 const WAIT_SCROLLING_MS = 1800;

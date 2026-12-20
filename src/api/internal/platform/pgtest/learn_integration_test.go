@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Y4NN777/226os/src/api/internal/learn"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // US-LEARN-001 on the production router over a migrated database: public reads, member publishing,
@@ -474,7 +474,7 @@ func TestStartingContentScript(t *testing.T) {
 			t.Fatalf("owner %q accepted", owner)
 		}
 	}
-	exec(`UPDATE profiles SET display_name = 'Équipe Open Stack' WHERE username = 'equipe-os'`)
+	exec(`UPDATE profiles SET display_name = 'Équipe Tiseo' WHERE username = 'equipe-os'`)
 	// A question that is already there under the same title, as the demo seed has it, is not asked twice.
 	exec(`INSERT INTO questions (author_id, title, body_md, language) SELECT user_id, 'Un webhook peut-il arriver dans le désordre ?', 'x', 'fr' FROM profiles WHERE username = 'equipe-os'`)
 	if err := run("equipe-os"); err != nil {
@@ -510,7 +510,7 @@ func TestStartingContentScript(t *testing.T) {
 	  WHERE NOT EXISTS (SELECT 1 FROM question_tags x JOIN tags t ON t.id = x.tag_id WHERE t.slug = f.slug)`, 0)
 	check("words the site does not use, or its internal name", `SELECT count(*) FROM (SELECT title || summary || body_md AS words FROM learn_articles
 	  UNION ALL SELECT title || body_md FROM questions UNION ALL SELECT body_md FROM answers UNION ALL SELECT name || summary FROM resources) w
-	  WHERE words ~* '\m(leçon|lecon|formation|atelier|tutoriel|programme)s?\M|(?<!\men )\mcours\M|poser une question|226os'`, 0)
+	  WHERE words ~* '\m(leçon|lecon|formation|atelier|tutoriel|programme)s?\M|(?<!\men )\mcours\M|poser une question|tiseo'`, 0)
 	for _, path := range []string{"/api/v1/resources/01900000-0000-7000-8226-000000020001", "/api/v1/learn/articles/01900000-0000-7000-8226-000000030001"} {
 		if rec := s.do(t, http.MethodGet, path, "", nil); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d: %s", path, rec.Code, rec.Body.String())

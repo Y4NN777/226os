@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 func listProfiles(t *testing.T, h *Handler, params apigen.ListProfilesParams, member bool) (code int, header http.Header, body string) {

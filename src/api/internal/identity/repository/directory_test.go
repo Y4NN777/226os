@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
 )
 
 // directoryRow is one ListDirectoryProfiles row in scan order: user_id, username, display_name,

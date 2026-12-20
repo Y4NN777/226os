@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/industry/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/domain"
 )
 
 const (

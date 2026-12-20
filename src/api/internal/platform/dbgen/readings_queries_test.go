@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 // Contract test for db/queries/readings.sql and the moderation of a reading (ADR-0020). Behaviour on real PostgreSQL is

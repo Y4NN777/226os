@@ -143,7 +143,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     );
     await findVisibleText('Nom enregistré.');
     expect(await screen.findByRole('button', { name: 'Awa K.' })).toBeInTheDocument();
-    expect(localStorage.getItem('226os.displayName')).toBeNull();
+    expect(localStorage.getItem('tiseo.displayName')).toBeNull();
   });
 
   it('offers the pseudonym alone, previews it and makes it the shown name', async () => {
@@ -229,7 +229,7 @@ describe('SettingsPage display-name form (live profile)', () => {
     await renderApp('/parametres#apparence');
     await selectSegment(await screen.findByRole('radio', { name: 'English' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    expect(localStorage.getItem('226os.locale')).toBe('en');
+    expect(localStorage.getItem('tiseo.locale')).toBe('en');
   });
 
   it('lets the user choose a theme preference', async () => {
@@ -242,7 +242,7 @@ describe('SettingsPage display-name form (live profile)', () => {
       expect(screen.getByRole('radio', { name: 'Sombre' })).toBeChecked();
     });
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(localStorage.getItem('226os.theme')).toBe('dark');
+    expect(localStorage.getItem('tiseo.theme')).toBe('dark');
   });
 });
 

@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 )
 
 // ACCOUNT_DELETION is off in every environment unless somebody writes true (ADR-0019).

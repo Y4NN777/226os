@@ -9,7 +9,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
 )
 
 // TestOperationsMatchTheContract fails when the code and api/openapi.yaml

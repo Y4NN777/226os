@@ -1,6 +1,6 @@
-# 226os API image (ADR-0006). Build from the repository root:
-#   docker build -f src/api/Dockerfile --target api     -t 226os-api .
-#   docker build -f src/api/Dockerfile --target migrate -t 226os-migrate .
+# Tiseo API image (ADR-0006). Build from the repository root:
+#   docker build -f src/api/Dockerfile --target api     -t tiseo-api .
+#   docker build -f src/api/Dockerfile --target migrate -t tiseo-migrate .
 # Every base image is pinned by digest; the tag is kept in the comment above it.
 
 # golang:1.27.5-alpine (Go toolchain 1.27.5, matching go.mod)
@@ -22,7 +22,7 @@ RUN go build -trimpath -ldflags="-s -w -buildid=" \
 # gcr.io/distroless/static-debian13:nonroot (no shell, no package manager, uid 65532)
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329 AS migrate
 ARG VCS_REF=unknown
-LABEL org.opencontainers.image.title="226os-migrate" org.opencontainers.image.revision="${VCS_REF}"
+LABEL org.opencontainers.image.title="tiseo-migrate" org.opencontainers.image.revision="${VCS_REF}"
 COPY --from=build /out/goose /goose
 COPY db/migrations /migrations
 # GOOSE_DRIVER / GOOSE_DBSTRING come from the environment (never from arguments, so the
@@ -34,7 +34,7 @@ CMD ["up"]
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329 AS api
 ARG VCS_REF=unknown
-LABEL org.opencontainers.image.title="226os-api" org.opencontainers.image.revision="${VCS_REF}"
+LABEL org.opencontainers.image.title="tiseo-api" org.opencontainers.image.revision="${VCS_REF}"
 COPY --from=build /out/api /api
 COPY --from=build /out/healthcheck /healthcheck
 USER 65532:65532

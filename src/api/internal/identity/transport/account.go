@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 // RequestAccountDeletion serves POST /me/deletion (ADR-0019): the member, with their password again. The session cookie
@@ -68,7 +68,7 @@ func (h *Handler) ExportMyData(w http.ResponseWriter, r *http.Request) {
 		writeErr(h.logger, w, r, apperr.Wrap(apperr.CodeInternal, err))
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="open-stack-export.json"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="tiseo-export.json"`)
 	writeJSON(w, http.StatusOK, body)
 }
 

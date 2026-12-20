@@ -6,7 +6,7 @@
 --   12 catalogue entries that exist, each with its repository, its licence and the date both were read;
 --   6 articles; 11 questions with one answer each; the links between them.
 -- Everything is signed by one account of the team, looked up by username from the session setting
--- content.owner_username. The account must be active and shown as « Équipe Open Stack »: a person never signs this
+-- content.owner_username. The account must be active and shown as « Équipe Tiseo »: a person never signs this
 -- content, and no person is invented to sign it.
 -- Idempotent: every row has a fixed identifier (01900000-0000-7000-8226-...). What is already there, changed or removed
 -- since is left as it is, and a question or an entry that exists under the same title or address name is skipped.
@@ -26,9 +26,9 @@ BEGIN
   END IF;
   SELECT u.id INTO v_owner
   FROM profiles p JOIN users u ON u.id = p.user_id
-  WHERE p.username = v_owner_name AND u.status = 'active' AND p.display_name = 'Équipe Open Stack';
+  WHERE p.username = v_owner_name AND u.status = 'active' AND p.display_name = 'Équipe Tiseo';
   IF v_owner IS NULL THEN
-    RAISE EXCEPTION 'no active account % shown as Équipe Open Stack', v_owner_name;
+    RAISE EXCEPTION 'no active account % shown as Équipe Tiseo', v_owner_name;
   END IF;
   -- 1. Catalogue: facts read in each repository on 2026-12-19.
   FOR item IN

@@ -4,10 +4,10 @@ package learn
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/learn/repository"
-	"github.com/Y4NN777/226os/src/api/internal/learn/service"
-	"github.com/Y4NN777/226os/src/api/internal/learn/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 // NewHandler wires the Learn reads and article creation. limiter counts article creation on the

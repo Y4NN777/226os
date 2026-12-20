@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // List sort (prototype data gaps, owner decision 2026-11-15): listResources, listProjects and

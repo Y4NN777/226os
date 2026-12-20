@@ -4,9 +4,9 @@ What a visitor finds before the members have written anything: 12 catalogue entr
 
 ## The account that signs
 
-One account of the team signs everything. No person signs this content, and nobody is invented to sign it. The script refuses any account that is not shown as « Équipe Open Stack ».
+One account of the team signs everything. No person signs this content, and nobody is invented to sign it. The script refuses any account that is not shown as « Équipe Tiseo ».
 
-1. Sign up in the site with an address the team reads, the pseudonym `equipe-open-stack` and the shown name `Équipe Open Stack`.
+1. Sign up in the site with an address the team reads, the pseudonym `equipe-tiseo` and the shown name `Équipe Tiseo`.
 2. Confirm the address. In `local-dev` the message is in Mailpit, `http://127.0.0.1:8025`.
 
 Answers and comments on this content reach that account, so somebody must look at it.
@@ -18,13 +18,13 @@ The database must be migrated up to `00022` or later: the subjects come from the
 On a developer's machine:
 
 ```sh
-OWNER_USERNAME=equipe-open-stack scripts/content/run-content.sh starting-content local-dev
+OWNER_USERNAME=equipe-tiseo scripts/content/run-content.sh starting-content local-dev
 ```
 
 On a shared environment, after the approval of the owner, staging first. The command refuses without the confirmation and without the path of an existing backup record, which `scripts/backup.sh` prints:
 
 ```sh
-OWNER_USERNAME=equipe-open-stack CONTENT_CONFIRM=staging-test BACKUP_EVIDENCE=<path> \
+OWNER_USERNAME=equipe-tiseo CONTENT_CONFIRM=staging-test BACKUP_EVIDENCE=<path> \
   scripts/content/run-content.sh starting-content staging-test
 ```
 

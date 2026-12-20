@@ -426,7 +426,7 @@ function ProjectLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-/** « Open Stack », the project documents that exist, the legal pages and the cookie choice. */
+/** « Tiseo », the project documents that exist, the legal pages and the cookie choice. */
 function SiteFooter() {
   const { t } = useI18n();
   return (

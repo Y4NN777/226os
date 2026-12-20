@@ -27,7 +27,7 @@
 #   BROWSE_BIN (default $HOME/.claude/skills/gstack/browse/dist/browse), in its own tab named by
 #   BROWSE_SESSION (default "capture-fidelity").
 # Language and theme: the prototypes read ?lang=fr&theme=..., the app does not. For the app the
-# script writes the app's own preferences in localStorage (226os.locale=fr, 226os.theme=<theme>)
+# script writes the app's own preferences in localStorage (tiseo.locale=fr, tiseo.theme=<theme>)
 # on the app origin, then loads the route. The app is captured without a session; the prototype
 # is loaded with ?session=out by default so both show the signed-out header (see -p).
 set -euo pipefail
@@ -105,7 +105,7 @@ for pair in "$@"; do
       case "$theme" in light | dark) ;; *) echo "capture-fidelity: unknown theme '$theme'" >&2; exit 2 ;; esac
       # App: set the app's own preferences on its origin, then load the route.
       b goto "$base_url/"
-      b js "localStorage.setItem('226os.locale', 'fr'); localStorage.setItem('226os.theme', '$theme'); true"
+      b js "localStorage.setItem('tiseo.locale', 'fr'); localStorage.setItem('tiseo.theme', '$theme'); true"
       b goto "$base_url$route"
       settle
       shoot "$out_dir/$slug-app-$width-$theme.png"

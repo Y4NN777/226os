@@ -1,6 +1,6 @@
 ---
 name: bdd-acceptance
-description: Acceptance tests for 226os. Given/When/Then is taken verbatim from docs/SPEC.md, traced to US-* IDs, and run as Playwright E2E with FR/EN, mobile, slow network, accessibility and negative cases (G5). Use when touching tests/e2e/**, e2e/**, **/*.feature, src/web/e2e/**.
+description: Acceptance tests for tiseo. Given/When/Then is taken verbatim from docs/SPEC.md, traced to US-* IDs, and run as Playwright E2E with FR/EN, mobile, slow network, accessibility and negative cases (G5). Use when touching tests/e2e/**, e2e/**, **/*.feature, src/web/e2e/**.
 ---
 # BDD Acceptance and E2E (G5)
 

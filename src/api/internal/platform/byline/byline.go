@@ -5,7 +5,7 @@ package byline
 import (
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // DeletedUsername is what the bylines view gives for an account that is closing or deleted. Sign-up refuses the

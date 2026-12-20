@@ -7,7 +7,7 @@ import { locales, type Locale, type MessageKey } from './messages';
 import { translate, type Params } from './translate';
 
 /** localStorage key of the explicit language choice. */
-const STORAGE_KEY = '226os.locale';
+const STORAGE_KEY = 'tiseo.locale';
 
 /** What `useI18n` returns. */
 interface I18nValue {

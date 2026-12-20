@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time preparation of a FRESH Ubuntu or Debian server for the 226os deploy workflow (docs/runbooks/deploy-setup.md).
+# One-time preparation of a FRESH Ubuntu or Debian server for the Tiseo deploy workflow (docs/runbooks/deploy-setup.md).
 # Run once by the owner, as root, on the server. Idempotent: running it again changes nothing that is already right.
 #
 # Usage: server-bootstrap.sh [--dry-run] [--ssh-fingerprint SHA256:...] "<ssh public key of the CI deploy key>"
@@ -160,7 +160,7 @@ fi
 # --- 6. sshd -----------------------------------------------------------------------------------------------------------------
 step "sshd: no password login"
 if [ "$dry" -eq 1 ]; then
-  printf '    (dry run) warn; require --ssh-fingerprint (or the typed answer) to be a key of /root/.ssh/authorized_keys; write /etc/ssh/sshd_config.d/50-226os.conf (PasswordAuthentication no), sshd -t, reload sshd, verify sshd -T, roll back if it does not say passwordauthentication no\n'
+  printf '    (dry run) warn; require --ssh-fingerprint (or the typed answer) to be a key of /root/.ssh/authorized_keys; write /etc/ssh/sshd_config.d/50-tiseo.conf (PasswordAuthentication no), sshd -t, reload sshd, verify sshd -T, roll back if it does not say passwordauthentication no\n'
 else
   echo "    WARNING: after this, only SSH keys can log in. Keep THIS session open and test a key login from another terminal."
   if [ ! -s /root/.ssh/authorized_keys ]; then
@@ -178,7 +178,7 @@ else
       printf '    SKIPPED: that fingerprint is not a key of /root/.ssh/authorized_keys: password login stays enabled.\n'
     else
       install -d -m 755 /etc/ssh/sshd_config.d
-      printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' >/etc/ssh/sshd_config.d/50-226os.conf
+      printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' >/etc/ssh/sshd_config.d/50-tiseo.conf
       reload_sshd() { systemctl reload ssh 2>/dev/null || systemctl reload sshd; }
       if sshd -t; then
         reload_sshd
@@ -186,12 +186,12 @@ else
         if grep -qi '^passwordauthentication no' <<<"$sshd_after"; then
           echo "    password login disabled (sshd reloaded, existing sessions kept, verified with sshd -T)"
         else
-          rm -f /etc/ssh/sshd_config.d/50-226os.conf
+          rm -f /etc/ssh/sshd_config.d/50-tiseo.conf
           reload_sshd
           refuse "sshd -T does not report passwordauthentication no after the reload (another file wins?): the change was removed"
         fi
       else
-        rm -f /etc/ssh/sshd_config.d/50-226os.conf
+        rm -f /etc/ssh/sshd_config.d/50-tiseo.conf
         refuse "sshd -t rejected the configuration: the change was removed, sshd is untouched"
       fi
     fi

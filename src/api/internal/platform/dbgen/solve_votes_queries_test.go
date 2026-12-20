@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 // Contract test for the Solve vote and accept queries (db/queries/solve.sql): SQL sent, bind order, scan

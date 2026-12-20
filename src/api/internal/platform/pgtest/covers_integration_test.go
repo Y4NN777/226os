@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/erasure"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 )
 
 // coverText is a cover in one word: variant, then family.

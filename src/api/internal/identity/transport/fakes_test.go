@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // fakeStore is an in-memory service.Store for transport tests, mirroring the
@@ -341,7 +341,7 @@ func signupAndSignIn(t *testing.T, h *Handler, email string) (sessionPlain, csrf
 		t.Fatalf("sign-in %d %s", rec.Code, rec.Body.String())
 	}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == sessionCookieName(false) || strings.HasPrefix(c.Name, "__Host-226os_session") {
+		if c.Name == sessionCookieName(false) || strings.HasPrefix(c.Name, "__Host-tiseo_session") {
 			sessionPlain = c.Value
 		}
 	}

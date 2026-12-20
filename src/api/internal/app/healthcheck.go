@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 )
 
 const (

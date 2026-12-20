@@ -12,7 +12,7 @@ import { renderWithProviders, setLanguages } from '../../test/render';
 import { AssistantProvider } from '../assistant/AssistantProvider';
 import { DjeliWelcome } from './DjeliWelcome';
 
-const SEEN = '226os.djeliWelcomed';
+const SEEN = 'tiseo.djeliWelcomed';
 const round = { name: 'Demander à Djéli, l’agent' };
 const bubble = { name: 'Djéli vous accueille' };
 

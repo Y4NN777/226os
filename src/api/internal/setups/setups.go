@@ -5,10 +5,10 @@ package setups
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/setups/repository"
-	"github.com/Y4NN777/226os/src/api/internal/setups/service"
-	"github.com/Y4NN777/226os/src/api/internal/setups/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/setups/transport"
 )
 
 // NewHandler wires the setups. A nil logger discards logs.

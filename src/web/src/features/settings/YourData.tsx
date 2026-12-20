@@ -27,7 +27,7 @@ function saveFile(data: AccountExport) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `open-stack-${data.exported_at.slice(0, 10)}.json`;
+  link.download = `tiseo-${data.exported_at.slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(url);
 }

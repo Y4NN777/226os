@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
-	"github.com/Y4NN777/226os/src/api/internal/search/domain"
-	"github.com/Y4NN777/226os/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/service"
 )
 
 const hitID = "00000000-0000-7000-8000-0000000000a1"

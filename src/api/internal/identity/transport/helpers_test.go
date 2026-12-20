@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // waitMail polls until the fake mailer holds at least n messages: sends go

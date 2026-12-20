@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 )
 
 // Fixture credentials are built at run time so no secret-shaped literal sits in the source.
@@ -86,7 +86,7 @@ func TestLoadSMTPRejects(t *testing.T) {
 		{"username without password", smtpEnv(map[string]string{"SMTP_PASSWORD": ""}), "local-dev", "SMTP_USERNAME"},
 		{"password without username", smtpEnv(map[string]string{"SMTP_USERNAME": ""}), "local-dev", "SMTP_USERNAME"},
 		{"bad tls", smtpEnv(map[string]string{"SMTP_TLS": "ssl"}), "local-dev", "SMTP_TLS"},
-		{"from display name", smtpEnv(map[string]string{"SMTP_FROM": "226os <no-reply@example.org>"}), "local-dev", "SMTP_FROM"},
+		{"from display name", smtpEnv(map[string]string{"SMTP_FROM": "tiseo <no-reply@example.org>"}), "local-dev", "SMTP_FROM"},
 		{"from angle brackets", smtpEnv(map[string]string{"SMTP_FROM": "<no-reply@example.org>"}), "local-dev", "SMTP_FROM"},
 		{"from quoted injection", smtpEnv(map[string]string{"SMTP_FROM": `"a> BODY=8BITMIME"@example.org`}), "local-dev", "SMTP_FROM"},
 		{"from non-ASCII", smtpEnv(map[string]string{"SMTP_FROM": "é@example.org"}), "local-dev", "SMTP_FROM"},

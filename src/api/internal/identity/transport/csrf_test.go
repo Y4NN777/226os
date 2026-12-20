@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 func csrfReq(method, path string, headers map[string]string, cookies ...*http.Cookie) *http.Request {
@@ -61,7 +61,7 @@ func preSessionFixture(t *testing.T, h *Handler) (*http.Cookie, string) {
 	rec := call(t, h.GetCsrfToken, doReq(t, http.MethodGet, "/api/v1/auth/csrf", nil))
 	var secret *http.Cookie
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			secret = c
 		}
 	}
@@ -108,7 +108,7 @@ func TestCSRFSessionBound(t *testing.T) {
 	h, svc, _, _ := testStack(t, false)
 	plain, csrf := signupAndSignIn(t, h, "csrf@example.com")
 	mw := CSRFMiddleware(svc, false, nil)
-	sess := &http.Cookie{Name: "226os_session", Value: plain}
+	sess := &http.Cookie{Name: "tiseo_session", Value: plain}
 
 	// Session cookie + session-bound token -> pass.
 	rec := httptest.NewRecorder()
@@ -142,7 +142,7 @@ func TestCSRFOriginAndFetchSite(t *testing.T) {
 	// Hostile Origin -> 403 even with a valid token.
 	req := &http.Request{Method: http.MethodPost, URL: mustURL("/api/v1/auth/sign-up"),
 		Header: http.Header{"Origin": {"https://evil.example"}, "X-Csrf-Token": {token}},
-		Host:   "226os.tech"}
+		Host:   "tiseo.tech"}
 	req.AddCookie(secret)
 	rec := httptest.NewRecorder()
 	mw(okHandler()).ServeHTTP(rec, req)
@@ -153,7 +153,7 @@ func TestCSRFOriginAndFetchSite(t *testing.T) {
 	// Sec-Fetch-Site: cross-site -> 403.
 	req = &http.Request{Method: http.MethodPost, URL: mustURL("/api/v1/auth/sign-up"),
 		Header: http.Header{"Sec-Fetch-Site": {"cross-site"}, "X-Csrf-Token": {token}},
-		Host:   "226os.tech"}
+		Host:   "tiseo.tech"}
 	req.AddCookie(secret)
 	rec = httptest.NewRecorder()
 	mw(okHandler()).ServeHTTP(rec, req)
@@ -164,11 +164,11 @@ func TestCSRFOriginAndFetchSite(t *testing.T) {
 	// Same-origin Origin + same-origin fetch site + valid token -> pass.
 	req = &http.Request{Method: http.MethodPost, URL: mustURL("/api/v1/auth/sign-up"),
 		Header: http.Header{
-			"Origin":         {"https://226os.tech"},
+			"Origin":         {"https://tiseo.tech"},
 			"Sec-Fetch-Site": {"same-origin"},
 			"X-Csrf-Token":   {token},
 		},
-		Host: "226os.tech"}
+		Host: "tiseo.tech"}
 	req.AddCookie(secret)
 	rec = httptest.NewRecorder()
 	mw(okHandler()).ServeHTTP(rec, req)
@@ -178,7 +178,7 @@ func TestCSRFOriginAndFetchSite(t *testing.T) {
 }
 
 func mustURL(path string) *url.URL {
-	u, err := url.Parse("http://226os.tech" + path)
+	u, err := url.Parse("http://tiseo.tech" + path)
 	if err != nil {
 		panic(err)
 	}
@@ -199,7 +199,7 @@ func TestResolverBuildsSubjectFromSession(t *testing.T) {
 	plain, _ := signupAndSignIn(t, h, "sub@example.com")
 	res := NewResolver(svc, false)
 	req := doReq(t, http.MethodGet, "/api/v1/x", nil,
-		&http.Cookie{Name: "226os_session", Value: plain})
+		&http.Cookie{Name: "tiseo_session", Value: plain})
 	s, err := res.Resolve(req)
 	if err != nil {
 		t.Fatal(err)
@@ -216,7 +216,7 @@ func TestResolverUnknownCookieIsAnonymous(t *testing.T) {
 	_, svc, _, _ := testStack(t, false)
 	res := NewResolver(svc, false)
 	req := doReq(t, http.MethodGet, "/api/v1/x", nil,
-		&http.Cookie{Name: "226os_session", Value: "bogus-token"})
+		&http.Cookie{Name: "tiseo_session", Value: "bogus-token"})
 	s, err := res.Resolve(req)
 	if err != nil || !s.Anonymous() {
 		t.Fatalf("bogus: %+v %v", s, err)

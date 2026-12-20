@@ -21,7 +21,7 @@ export function parseView(raw: unknown): ListView | undefined {
   return raw === 'cards' || raw === 'list' ? raw : undefined;
 }
 
-const storageKey = (page: ViewPage) => `226os.view.${page}`;
+const storageKey = (page: ViewPage) => `tiseo.view.${page}`;
 
 /** The view of a list page and the way to change it. The choice is kept in this browser. */
 export function useListView(page: ViewPage): [ListView, (next: ListView) => void] {

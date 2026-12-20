@@ -64,7 +64,7 @@ export const tokens: Record<string, Token> = {
   '--color-icon-warning': ['#8A540D', '#F3C46F'],
   '--color-icon-error': ['#B42318', '#FFB0A8'],
   '--color-skeleton': ['#E3EADC', '#2C3926'],
-  // The two green ribbons of the mark; the first one takes the text colour.
+  // The two green bands of the mark; its bar takes the text colour.
   '--color-brand-middle': ['#4D721D', '#86B843'],
   '--color-brand-base': ['#A9DC55', '#A9DC55'],
   // Content pills, each a fill and its text: 4.5:1 or more, tested.
@@ -116,9 +116,9 @@ export const codeColors = {
 } as const;
 
 /** The Astryx theme of the site, light and dark. */
-export const theme226os = defineTheme({
-  name: '226os',
-  syntax: defineSyntaxTheme({ name: '226os-code', tokens: codeColors }),
+export const tiseoTheme = defineTheme({
+  name: 'tiseo',
+  syntax: defineSyntaxTheme({ name: 'tiseo-code', tokens: codeColors }),
   // DESIGN.md: 16px body text (Astryx core default is 14px). ratio 1.2 is the documented default.
   typography: { scale: { base: 16, ratio: 1.2 } },
   tokens,

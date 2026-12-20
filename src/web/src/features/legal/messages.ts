@@ -92,7 +92,7 @@ export const fr = {
     'Le respect n’est pas négociable. La modération peut masquer un contenu, avec un motif.',
   'legal.terms.projects': 'Les projets',
   'legal.terms.projects.text':
-    'Open Stack met en relation. L’accord entre un projet et un contributeur reste le leur, sous la licence du dépôt.',
+    'Tiseo met en relation. L’accord entre un projet et un contributeur reste le leur, sous la licence du dépôt.',
   'legal.terms.answers': 'Les réponses',
   'legal.terms.answers.text':
     'Elles aident, elles ne remplacent pas votre vérification, surtout pour la sécurité et l’argent.',
@@ -190,7 +190,7 @@ export const en: Record<keyof typeof fr, string> = {
     'Respect is not negotiable. Moderation can hide content, with a reason.',
   'legal.terms.projects': 'Projects',
   'legal.terms.projects.text':
-    'Open Stack brings people together. The agreement between a project and a contributor stays theirs, under the licence of the repository.',
+    'Tiseo brings people together. The agreement between a project and a contributor stays theirs, under the licence of the repository.',
   'legal.terms.answers': 'Answers',
   'legal.terms.answers.text':
     'They help, they do not replace your own checks, above all for security and money.',

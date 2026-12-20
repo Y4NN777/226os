@@ -121,7 +121,7 @@ export function SeeAlso({ question, exclude }: { question: Question; exclude: re
   return <EntryCard title={t('solve.near.next')} entries={entries} />;
 }
 
-/** « Déjà sur Open Stack », beside the form: what may already solve the problem, while it is written. */
+/** « Déjà sur Tiseo », beside the form: what may already solve the problem, while it is written. */
 export function AlreadyHere({ text }: { text: string }) {
   const { t } = useI18n();
   return (

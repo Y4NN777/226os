@@ -120,7 +120,7 @@ function Composer({
   return (
     <section className="feed-hero" aria-labelledby={headingId}>
       <span className="feed-weave" aria-hidden="true">
-        <Weave name="Open Stack" subjects={subjectsOfTrade(trade)} width={360} height={420} />
+        <Weave name="Tiseo" subjects={subjectsOfTrade(trade)} width={360} height={420} />
       </span>
       <h1 id={headingId}>{t('feed.hello', { name })}</h1>
       <div className="feed-trades" role="group" aria-label={t('feed.trade.label')}>
@@ -251,7 +251,7 @@ export function HomePage() {
       {isReady && !own.isPending && ownItems.length === 0 ? (
         <section className="feed-show" aria-labelledby={showId}>
           <span className="feed-weave" aria-hidden="true">
-            <Weave name="Open Stack" width={360} height={420} />
+            <Weave name="Tiseo" width={360} height={420} />
           </span>
           <h2 id={showId}>{t('feed.show.title')}</h2>
           <p>{t('feed.show.body')}</p>

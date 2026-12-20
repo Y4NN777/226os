@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/industry/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/industry/domain"
 )
 
 type fakeFetcher map[string]func(domain.Validators) (Response, error)

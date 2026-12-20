@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 )
 
 // Full text never reads tags: content tagged « webhooks » whose text does not say the word is still found,

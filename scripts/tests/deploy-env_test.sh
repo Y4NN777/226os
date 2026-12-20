@@ -17,14 +17,14 @@ ns=ghcr.io/y4nn777
 da="sha256:$(printf 'a%.0s' {1..64})"
 dw="sha256:$(printf 'b%.0s' {1..64})"
 dm="sha256:$(printf 'c%.0s' {1..64})"
-export API_IMAGE="$ns/226os-api@$da" WEB_IMAGE="$ns/226os-web@$dw" MIGRATE_IMAGE="$ns/226os-migrate@$dm"
+export API_IMAGE="$ns/tiseo-api@$da" WEB_IMAGE="$ns/tiseo-web@$dw" MIGRATE_IMAGE="$ns/tiseo-migrate@$dm"
 
 mkenv() { # mkenv PROFILE HOST
   cat >"$tmp/in.env" <<EOF
 APP_ENV=$1
-API_IMAGE=226os-api:dev
-WEB_IMAGE=226os-web:dev
-MIGRATE_IMAGE=226os-migrate:dev
+API_IMAGE=tiseo-api:dev
+WEB_IMAGE=tiseo-web:dev
+MIGRATE_IMAGE=tiseo-migrate:dev
 POSTGRES_PASSWORD=hunter2-not-a-real-secret
 PUBLIC_HOST=$2
 ACME_EMAIL=ops@example.test
@@ -64,10 +64,10 @@ run local-dev staging.example.test
 [ "$rc" -eq 64 ] && ok "local-dev is not a deploy profile" || ko "local-dev (rc=$rc)"
 
 mkenv staging-test staging.example.test
-API_IMAGE="$ns/226os-api:latest" run staging-test staging.example.test
+API_IMAGE="$ns/tiseo-api:latest" run staging-test staging.example.test
 [ "$rc" -ne 0 ] && grep -q 'API_IMAGE' <<<"$err" && ok "an image by tag is refused" || ko "tag image (rc=$rc err=$err)"
 
-API_IMAGE="$ns/226os-web@$da" run staging-test staging.example.test
+API_IMAGE="$ns/tiseo-web@$da" run staging-test staging.example.test
 [ "$rc" -ne 0 ] && ok "an image of the wrong name in a variable is refused" || ko "wrong name (rc=$rc)"
 
 mkenv staging-test staging.example.test

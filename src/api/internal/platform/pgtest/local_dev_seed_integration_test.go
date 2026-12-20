@@ -51,7 +51,7 @@ func TestLocalDevSeedMembers(t *testing.T) {
 	}
 	// Invented people only: a demo account, a pseudonym that says so, an address that receives nothing, no GitHub login.
 	if got := scalarInt(ctx, t, conn, members+` AND u.provenance = 'demo' AND p.username LIKE 'demo-%' AND p.display_name LIKE '% (démo)'
-	  AND u.email = p.username || '@demo.226os.invalid' AND p.github_username IS NULL AND p.bio IS NULL AND p.intent IS NULL
+	  AND u.email = p.username || '@demo.tiseo.invalid' AND p.github_username IS NULL AND p.bio IS NULL AND p.intent IS NULL
 	  AND NOT EXISTS (SELECT 1 FROM user_credentials c WHERE c.user_id = u.id)`); got != n {
 		t.Fatalf("%d of %d members are clearly fictional demo accounts", got, n)
 	}
@@ -94,7 +94,7 @@ func TestLocalDevSeedMembers(t *testing.T) {
 func TestLocalDevSeedSkipsTakenUsernameAndEmail(t *testing.T) {
 	ctx, conn, _ := seededDB(t)
 	for _, s := range []string{
-		`INSERT INTO users (id, email) VALUES ('01900000-0000-7000-8000-00000000f001', 'live1@example.org'), ('01900000-0000-7000-8000-00000000f003', 'demo-fonio@demo.226os.invalid')`,
+		`INSERT INTO users (id, email) VALUES ('01900000-0000-7000-8000-00000000f001', 'live1@example.org'), ('01900000-0000-7000-8000-00000000f003', 'demo-fonio@demo.tiseo.invalid')`,
 		`INSERT INTO profiles (user_id, username, display_name) VALUES ('01900000-0000-7000-8000-00000000f001', 'demo-karite', 'Live one')`,
 	} {
 		if _, err := conn.Exec(ctx, s); err != nil {
@@ -109,7 +109,7 @@ func TestLocalDevSeedSkipsTakenUsernameAndEmail(t *testing.T) {
 		want        int
 	}{
 		{"the live profile is unchanged", `SELECT count(*) FROM profiles WHERE username = 'demo-karite' AND display_name = 'Live one'`, 1},
-		{"no user without its profile", `SELECT count(*) FROM users WHERE email = 'demo-karite@demo.226os.invalid'`, 0},
+		{"no user without its profile", `SELECT count(*) FROM users WHERE email = 'demo-karite@demo.tiseo.invalid'`, 0},
 		{"the taken address gives no profile", `SELECT count(*) FROM profiles WHERE username = 'demo-fonio'`, 0},
 		{"the live accounts get no skill", `SELECT count(*) FROM user_skills WHERE user_id IN ('01900000-0000-7000-8000-00000000f001', '01900000-0000-7000-8000-00000000f003')`, 0},
 		{"the rest is loaded", `SELECT count(*) FROM profiles WHERE username = 'demo-harmattan'`, 1},

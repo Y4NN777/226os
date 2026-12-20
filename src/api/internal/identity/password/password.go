@@ -106,7 +106,7 @@ func Verify(pw, phc string) (bool, error) {
 // a fixed salt so package init needs no entropy. It lets an unknown-email
 // sign-in pay the same Argon2id cost as a real one.
 var dummyHash = encode("dummy-password-for-timing-equalization",
-	[]byte("226os-dummy-salt!"), memKiB, time, uint8(threads))
+	[]byte("tiseo-dummy-salt!"), memKiB, time, uint8(threads))
 
 // VerifyDummy runs one Argon2id against the dummy hash and always reports a
 // mismatch. Callers use it on the unknown-email path to equalize timing.

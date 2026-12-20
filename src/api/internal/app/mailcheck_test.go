@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer/smtptest"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer/smtptest"
 )
 
 func mailEnv(s *smtptest.Server, extra map[string]string) func(string) string {
 	m := map[string]string{
 		"APP_ENV": "local-dev", "SMTP_HOST": s.Host(), "SMTP_PORT": strconv.Itoa(s.Port()),
-		"SMTP_TLS": "none", "SMTP_FROM": "no-reply@226os.local",
+		"SMTP_TLS": "none", "SMTP_FROM": "no-reply@tiseo.local",
 	}
 	for k, v := range extra {
 		m[k] = v
@@ -41,14 +41,14 @@ func TestMailCheckSendsOneMessage(t *testing.T) {
 		t.Fatalf("code = %d out = %q err = %q", code, out, errOut)
 	}
 	got := s.Messages()
-	if len(got) != 1 || got[0].From != "no-reply@226os.local" || len(got[0].To) != 1 || got[0].To[0] != "dev@example.net" {
+	if len(got) != 1 || got[0].From != "no-reply@tiseo.local" || len(got[0].To) != 1 || got[0].To[0] != "dev@example.net" {
 		t.Fatalf("messages = %+v", got)
 	}
 	msg, err := mail.ReadMessage(strings.NewReader(got[0].Data))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`^Open Stack mail check (\S+)$`).FindStringSubmatch(msg.Header.Get("Subject"))
+	m := regexp.MustCompile(`^Tiseo mail check (\S+)$`).FindStringSubmatch(msg.Header.Get("Subject"))
 	if m == nil {
 		t.Fatalf("Subject = %q", msg.Header.Get("Subject"))
 	}
@@ -59,7 +59,7 @@ func TestMailCheckSendsOneMessage(t *testing.T) {
 	if _, err := body.ReadFrom(quotedprintable.NewReader(msg.Body)); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(body.String(), "local-dev") || !strings.Contains(body.String(), "test message from Open Stack") {
+	if !strings.Contains(body.String(), "local-dev") || !strings.Contains(body.String(), "test message from Tiseo") {
 		t.Fatalf("body = %q", body.String())
 	}
 }

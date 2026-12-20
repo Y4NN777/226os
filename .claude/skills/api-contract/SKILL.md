@@ -1,6 +1,6 @@
 ---
 name: api-contract
-description: 226os design-first REST contract (OpenAPI 3.1 in api/openapi.yaml, RFC 9457 problem+json, REST verbs + action endpoints, opaque cursor pagination, Idempotency-Key, codegen and drift checks). Use when touching api/openapi.yaml, api/**, generated server/client code, or HTTP status/error mapping.
+description: Tiseo design-first REST contract (OpenAPI 3.1 in api/openapi.yaml, RFC 9457 problem+json, REST verbs + action endpoints, opaque cursor pagination, Idempotency-Key, codegen and drift checks). Use when touching api/openapi.yaml, api/**, generated server/client code, or HTTP status/error mapping.
 ---
 # API Contract (OpenAPI 3.1, design-first)
 
@@ -24,7 +24,7 @@ description: 226os design-first REST contract (OpenAPI 3.1 in api/openapi.yaml, 
 - Status map: 400 malformed, 401 no/invalid session, 403 forbidden, 404 absent or intentionally undisclosed, 409 conflict, 413 too large, 422 semantic validation, 429 rate limit, 500, 503; `Retry-After` on 429/503; bounded error bodies (`docs/spec-kit/API_CONTRACT.md`).
 - Required contract tests: CSRF rejection, session rotation/revocation, malformed JSON, unknown fields, oversized bodies, invalid cursors, replay, duplicate idempotency key same/different hash, redaction, OpenAPI lint, examples, generated-client drift (`docs/spec-kit/API_CONTRACT.md`). G1 requires reproducible OpenAPI generation (`AGENTS.md:47`); G3 requires OpenAPI diff (`docs/TEST.md:46`).
 - Doc tension: US-SOLVE-001 demands 403 when Bob accepts (`docs/SPEC.md:27`) vs "don't reveal private-object existence" (`docs/spec-kit/AUTHORIZATION_MATRIX.md:48`). Rule: public/visible object -> 403; private or existence-sensitive -> 404. Record per operation in the spec.
-- `type` is `urn:226os:problem:<code>`, a non-dereferenceable identifier (ADR-0004). Codegen: oapi-codegen for Go, openapi-typescript for web, via `make generate` (ADR-0004; ogen is the documented fallback).
+- `type` is `urn:tiseo:problem:<code>`, a non-dereferenceable identifier (ADR-0004). Codegen: oapi-codegen for Go, openapi-typescript for web, via `make generate` (ADR-0004; ogen is the documented fallback).
 
 ## Expert practices
 - Write OpenAPI first, review, then generate; spec lives in one file, `$ref` into `components/{schemas,parameters,responses}`. [OpenAPI 3.1.0](https://spec.openapis.org/oas/v3.1.0)

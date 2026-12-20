@@ -6,7 +6,7 @@ import type { MessageKey } from '../../i18n/messages';
 import './help.css';
 
 /** The public tracker: the domain receives no mail, so no address is shown. */
-const ISSUES = 'https://github.com/Y4NN777/226os/issues';
+const ISSUES = 'https://github.com/Y4NN777/Tiseo/issues';
 
 /** Only what works today. */
 const direct: readonly { href: string; label: MessageKey; hint?: MessageKey }[] = [

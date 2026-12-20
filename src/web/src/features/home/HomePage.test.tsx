@@ -525,7 +525,7 @@ describe('HomePage for a member with a profile', () => {
       'aria-pressed',
       'true',
     );
-    expect(localStorage.getItem('226os.trade')).toBe('blockchain');
+    expect(localStorage.getItem('tiseo.trade')).toBe('blockchain');
     // The choice is nobody else's business: nothing was sent.
     expect(fetchMock.mock.calls.length).toBe(before);
 
@@ -535,7 +535,7 @@ describe('HomePage for a member with a profile', () => {
 
   it('starts from the remembered trade and offers problems of that field', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.trade', 'embedded');
+    localStorage.setItem('tiseo.trade', 'embedded');
     withProfile(() => projects);
     const user = userEvent.setup({ delay: null });
     await renderApp('/');
@@ -550,7 +550,7 @@ describe('HomePage for a member with a profile', () => {
 
   it('ignores a remembered value that is not a trade', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.trade', 'wizard');
+    localStorage.setItem('tiseo.trade', 'wizard');
     withProfile(() => projects);
     await renderApp('/');
     const group = within(await screen.findByRole('group', { name: 'Votre métier' }));

@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
 )
 
 // These tests drive the error and branch handling of PgStore with a scripted
@@ -104,8 +104,8 @@ func TestPgStoreBegin(t *testing.T) {
 			idempotency.Replay, 0, idempotency.Response{Status: 201, ContentType: "application/json", Headers: map[string]string{"Location": "/x"}}, false},
 		{"legacy plain object replays as json", []rowFn{noRows, done(201, `{"id": "q", "v": 1}`)},
 			idempotency.Replay, 0, idempotency.Response{Status: 201, ContentType: "application/json", Body: []byte(`{"id": "q", "v": 1}`)}, false},
-		{"legacy object with a user type field is still json", []rowFn{noRows, done(201, `{"title": "urn:226os:problem:x"}`)},
-			idempotency.Replay, 0, idempotency.Response{Status: 201, ContentType: "application/json", Body: []byte(`{"title": "urn:226os:problem:x"}`)}, false},
+		{"legacy object with a user type field is still json", []rowFn{noRows, done(201, `{"title": "urn:tiseo:problem:x"}`)},
+			idempotency.Replay, 0, idempotency.Response{Status: 201, ContentType: "application/json", Body: []byte(`{"title": "urn:tiseo:problem:x"}`)}, false},
 		{"other envelope version replays as legacy", []rowFn{noRows, done(201, `{"v": 2, "body": {}}`)},
 			idempotency.Replay, 0, idempotency.Response{Status: 201, ContentType: "application/json", Body: []byte(`{"v": 2, "body": {}}`)}, false},
 		{"legacy NULL body", []rowFn{noRows, existingRow("POST", "/r", someHash, "completed", ptr(int16(204)), nil)},

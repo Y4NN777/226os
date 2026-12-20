@@ -37,7 +37,7 @@ describe('the help page', () => {
   ] as const)('leads to what works (%s)', async (language, title, links) => {
     expect(await open(language)).toHaveTextContent(title);
     await waitFor(() => {
-      expect(document.title).toBe(`${title} · Open Stack`);
+      expect(document.title).toBe(`${title} · Tiseo`);
     });
     const direct = within(screen.getByRole('region', { name: /^(Accès directs|Direct links)$/ }));
     expect(
@@ -56,7 +56,7 @@ describe('the help page', () => {
     expect(team.getByText(isPublic)).toBeVisible();
     expect(team.getByText(advice)).toBeVisible();
     const link = team.getByRole('link', { name: /GitHub/ });
-    expect(link).toHaveAttribute('href', 'https://github.com/Y4NN777/226os/issues');
+    expect(link).toHaveAttribute('href', 'https://github.com/Y4NN777/Tiseo/issues');
     expect(link).toHaveAttribute('target', '_blank');
   });
 

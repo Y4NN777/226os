@@ -158,7 +158,7 @@ func TestSeedDemoAccountsHaveNoCredentials(t *testing.T) {
 		query string
 	}{
 		{"username not demo-", `SELECT count(*) FROM profiles WHERE username NOT LIKE 'demo-%'`},
-		{"email outside demo domain", `SELECT count(*) FROM users WHERE email NOT LIKE '%@demo.226os.invalid'`},
+		{"email outside demo domain", `SELECT count(*) FROM users WHERE email NOT LIKE '%@demo.tiseo.invalid'`},
 		{"user_credentials", `SELECT count(*) FROM user_credentials`},
 		{"sessions", `SELECT count(*) FROM sessions`},
 		{"email_verifications", `SELECT count(*) FROM email_verifications`},
@@ -393,7 +393,7 @@ func TestSeedLeavesPublishedStartingContentAlone(t *testing.T) {
 	const team = seedID + "00000000fb01"
 	for _, sql := range []string{
 		`INSERT INTO users (id, email) VALUES ('` + team + `', 'team@example.org')`,
-		`INSERT INTO profiles (user_id, username, display_name) VALUES ('` + team + `', 'equipe-os', 'Équipe Open Stack')`,
+		`INSERT INTO profiles (user_id, username, display_name) VALUES ('` + team + `', 'equipe-os', 'Équipe Tiseo')`,
 		`SELECT set_config('content.owner_username', 'equipe-os', false)`,
 		string(script),
 	} {

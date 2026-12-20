@@ -1,10 +1,10 @@
-# 226os Third-Party Notices
+# Tiseo Third-Party Notices
 
 **Status:** Policy in force (ADR-0001, 2026-11-11). Direct-dependency inventory recorded 2026-11-12 (below); licences verified on 2026-11-13 against the upstream licence files (see "Verification" below); the few items that could not be verified are named there.
 
 ## Licence of original code
 
-Original 226os code is licensed under Apache-2.0 (`LICENSE`, `NOTICE`). Third-party components keep their own licences, listed below.
+Original Tiseo code is licensed under Apache-2.0 (`LICENSE`, `NOTICE`). Third-party components keep their own licences, listed below.
 
 ## Policy
 
@@ -99,7 +99,9 @@ Tags and digests are those pinned in the files. The licence column is the licenc
 
 ## Brand assets
 
-The 226os logo, symbol and app icons were produced with an AI image generator by the repository owner and resized with tooling (record: "Brand assets (concept D) record" in `AI_USAGE.md`). Copyright and trademark status: closed by the owner on 2026-11-13, no further review; not independently verified.
+The Tiseo mark (`docs/brand/`, `src/web/src/components/Brand.tsx`) is an original drawing; its wordmark uses the self-hosted Geist font (SIL Open Font License, `src/web/public/fonts/OFL-Geist.txt`; record: `docs/ai-usage/2026-12-19-name-tiseo.md`). No trademark search has been made on the name.
+
+The former 226os logo, symbol and app icons, no longer used, were produced with an AI image generator by the repository owner and resized with tooling (record: "Brand assets (concept D) record" in `AI_USAGE.md`). Copyright and trademark status: closed by the owner on 2026-11-13, no further review; not independently verified.
 
 ## Build and CI tooling (not distributed)
 

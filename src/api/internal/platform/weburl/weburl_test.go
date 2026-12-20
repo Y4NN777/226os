@@ -3,7 +3,7 @@ package weburl_test
 import (
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/weburl"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/weburl"
 )
 
 func TestValid(t *testing.T) {

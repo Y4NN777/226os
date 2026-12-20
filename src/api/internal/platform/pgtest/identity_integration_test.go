@@ -18,13 +18,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // identityStack wires the real S1 stack over a migrated database: sqlc
@@ -94,7 +94,7 @@ func (s *identityStack) csrfToken(t *testing.T) (*http.Cookie, string) {
 		t.Fatalf("csrf body %s", rec.Body.String())
 	}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_csrf" {
+		if c.Name == "tiseo_csrf" {
 			return c, body.CsrfToken
 		}
 	}
@@ -211,7 +211,7 @@ func TestIdentityEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_session" {
+		if c.Name == "tiseo_session" {
 			sess = c
 		}
 	}
@@ -265,7 +265,7 @@ func TestIdentitySignInRotationAndReset(t *testing.T) {
 			t.Fatalf("sign-in %d %s", rec.Code, rec.Body.String())
 		}
 		for _, c := range rec.Result().Cookies() {
-			if c.Name == "226os_session" {
+			if c.Name == "tiseo_session" {
 				return c
 			}
 		}
@@ -480,7 +480,7 @@ func (s *identityStack) signInMember(t *testing.T, email string) (*http.Cookie, 
 		t.Fatalf("sign-in body %s", rec.Body.String())
 	}
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_session" {
+		if c.Name == "tiseo_session" {
 			return c, state.CsrfToken
 		}
 	}

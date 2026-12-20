@@ -7,6 +7,6 @@ import { useEffect } from 'react';
  */
 export function usePageTitle(page: string) {
   useEffect(() => {
-    document.title = `${page} · Open Stack`;
+    document.title = `${page} · Tiseo`;
   }, [page]);
 }

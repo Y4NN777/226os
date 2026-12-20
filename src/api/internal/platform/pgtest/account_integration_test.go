@@ -18,11 +18,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/erasure"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/erasure"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 // Deleting an account and downloading its data (ADR-0019), on a migrated database.
@@ -157,7 +157,7 @@ func TestAccountDeletionFromTheRequestToTheErasure(t *testing.T) {
 	status(t, "sign in again", rec, http.StatusOK)
 	alice.csrf = decodeAs[apigen.SessionState](t, rec).CsrfToken
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == "226os_session" {
+		if c.Name == "tiseo_session" {
 			alice.session = c
 		}
 	}

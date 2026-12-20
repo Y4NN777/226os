@@ -8,7 +8,7 @@ import { FAMILY_COLORS, type TopicFamily } from './tagOptions';
 /** How many cloths are offered at a time. */
 const OFFERED = 6;
 /** The name that is woven while the title is still empty. */
-const UNNAMED = 'Open Stack';
+const UNNAMED = 'Tiseo';
 /** The last cloth of the contract. */
 const LAST = 999;
 const families = Object.keys(FAMILY_COLORS) as TopicFamily[];

@@ -16,8 +16,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 )
 
 const specPath = "../../../../../api/openapi.yaml"
@@ -96,7 +96,7 @@ func TestWriteErrorEveryCode(t *testing.T) {
 			if ct := rec.Header().Get("Content-Type"); ct != "application/problem+json" {
 				t.Fatalf("content-type = %q", ct)
 			}
-			if body.Type != "urn:226os:problem:"+string(code) || body.Code != string(code) {
+			if body.Type != "urn:tiseo:problem:"+string(code) || body.Code != string(code) {
 				t.Fatalf("type/code = %q / %q", body.Type, body.Code)
 			}
 			if body.Title == "" || body.Instance != "/api/v1/questions/42" || body.RequestID == "" {

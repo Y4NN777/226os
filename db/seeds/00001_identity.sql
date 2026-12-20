@@ -1,12 +1,12 @@
--- Demo fixtures 226os: identity (users, profiles, tags).
+-- Demo fixtures tiseo: identity (users, profiles, tags).
 -- Contract: db/seeds/README.md. Deterministic, idempotent, local-dev and staging-test only.
 -- No BEGIN/COMMIT: make seed wraps every file in one psql -1 transaction.
 
 -- 1. users
 INSERT INTO users (id, email, email_verified_at, role, status, provenance, created_at, updated_at, deleted_at) VALUES
-  ('01900000-0000-7000-8000-000000000001', 'demo-aicha@demo.226os.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL),
-  ('01900000-0000-7000-8000-000000000002', 'demo-kofi@demo.226os.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL),
-  ('01900000-0000-7000-8000-000000000003', 'demo-nadia@demo.226os.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL)
+  ('01900000-0000-7000-8000-000000000001', 'demo-aicha@demo.tiseo.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL),
+  ('01900000-0000-7000-8000-000000000002', 'demo-kofi@demo.tiseo.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL),
+  ('01900000-0000-7000-8000-000000000003', 'demo-nadia@demo.tiseo.invalid', '2026-11-14T08:05:00Z', 'member', 'active', 'demo', '2026-11-14T08:00:00Z', '2026-11-14T08:00:00Z', NULL)
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. profiles (user_id is the primary key)

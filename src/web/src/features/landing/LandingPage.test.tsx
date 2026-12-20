@@ -203,10 +203,10 @@ describe('hero', () => {
     setLanguages(['fr-FR']);
     const { main, router } = await open();
     const hero = within(main.getByRole('region', { name: h1Fr }));
-    const form = hero.getByRole('search', { name: 'Rechercher sur Open Stack' });
+    const form = hero.getByRole('search', { name: 'Rechercher sur Tiseo' });
     expect(form).toHaveAttribute('action', '/recherche');
     expect(form).toHaveAttribute('method', 'get');
-    const input = within(form).getByRole('searchbox', { name: 'Rechercher sur Open Stack' });
+    const input = within(form).getByRole('searchbox', { name: 'Rechercher sur Tiseo' });
     expect(input).toHaveAttribute('name', 'q');
     expect(input).toHaveAttribute('placeholder', 'Un projet, une API, un problème');
     const user = userEvent.setup({ delay: null });
@@ -234,7 +234,7 @@ describe('landing header and footer', () => {
     setLanguages(['fr-FR']);
     await open();
     const banner = within(screen.getByRole('banner'));
-    expect(banner.getByRole('link', { name: 'Open Stack, accueil' })).toHaveAttribute('href', '/');
+    expect(banner.getByRole('link', { name: 'Tiseo, accueil' })).toHaveAttribute('href', '/');
     const nav = within(banner.getByRole('navigation', { name: 'Rubriques' }));
     expect(nav.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Projets', '/build'],
@@ -341,10 +341,10 @@ describe('landing header and footer', () => {
     expect(end.getByRole('link', { name: 'Voir les projets' })).toHaveAttribute('href', '/build');
     const element = screen.getByRole('contentinfo');
     const footer = within(element);
-    expect(footer.getByText('Open Stack')).toBeInTheDocument();
+    expect(footer.getByText('Tiseo')).toBeInTheDocument();
     expect(footer.getByRole('link', { name: /Code source/ })).toHaveAttribute(
       'href',
-      'https://github.com/Y4NN777/226os',
+      'https://github.com/Y4NN777/Tiseo',
     );
     expect(footer.getByText('Licence Apache 2.0')).toBeInTheDocument();
     expect(element.textContent).not.toMatch(
@@ -370,7 +370,7 @@ describe('landing header and footer', () => {
 
   it('opens Djéli from the round button, over the landing', async () => {
     setLanguages(['fr-FR']);
-    localStorage.setItem('226os.djeliWelcomed', '1');
+    localStorage.setItem('tiseo.djeliWelcomed', '1');
     await open();
     const user = userEvent.setup({ delay: null });
     await user.click(screen.getByRole('button', { name: 'Demander à Djéli, l’agent' }));

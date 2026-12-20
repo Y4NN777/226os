@@ -1,24 +1,26 @@
-# Open Stack — Design System & Frontend Experience Specification
+# Tiseo — Design System & Frontend Experience Specification
 
 **Status:** Approved direction; implementation subject to validation gates  
-**Version:** 1.1 · 15 November 2026
-**Owner:** Y4NN777 · Open Stack  
+**Version:** 1.2 · 19 December 2026
+**Owner:** Y4NN777 · Tiseo  
 **Applies to:** `src/web`, shared UI packages, documentation and agent-authored UI  
 **Related:** `docs/PRD.md`, `docs/SPEC.md`, `docs/architecture/ARCHITECTURE.md`, `docs/DEV.md`, `docs/TEST.md`, `docs/RULES.md`, `AGENTS.md`
 
-> **Decision record.** The team selected the **Graphite & Lime** direction shown in the Open Stack dashboard exploration and chose **Meta Astryx** as the primary UI design system for **React 19 + TypeScript + Vite**. This document is the implementation contract, not a request to recreate the mockup pixel by pixel. Further visual polish must follow this system and explicit review. The illustrated dashboard, its people, numbers, imagery and events are illustrative—not shipped data or approved brand assets.
+> **Decision record.** The team selected the **Graphite & Lime** direction shown in the Tiseo dashboard exploration and chose **Meta Astryx** as the primary UI design system for **React 19 + TypeScript + Vite**. This document is the implementation contract, not a request to recreate the mockup pixel by pixel. Further visual polish must follow this system and explicit review. The illustrated dashboard, its people, numbers, imagery and events are illustrative—not shipped data or approved brand assets.
 
 > **Change note 1.1.** The public landing is now the visual reference for the signed-in product. Its self-hosted Geist family, spacing, layout, shape, elevation and motion scales are shared application foundations; page-by-page adoption is separate work.
 
+> **Change note 1.2.** This document now describes the interface as built: the Tiseo mark, woven thumbnails and covers, content pills, cards or list, Djéli, the file explorer, and the layer of a page.
+
 ## 1. Product context and design intent
 
-Open Stack connects African developers through technical questions, shared knowledge, African APIs and tools, open-source projects, collaboration, communities, mentorship, careers, multilingual access, and context-aware assistance. The interface must make these experiences feel like one product, not nine unrelated applications.
+Tiseo connects African developers through technical questions, shared knowledge, African APIs and tools, open-source projects, collaboration, communities, mentorship, careers, multilingual access, and context-aware assistance. The interface must make these experiences feel like one product, not nine unrelated applications.
 
 **Design attributes:** capable, clear, welcoming, technically credible, contemporary, purposeful.  
 **Avoid:** generic admin-template aesthetics, dense decorative graphics, culture-as-decoration, neon overload, exaggerated shadows, fake activity, inaccessible brand-colored text, and layouts that collapse on mobile.  
 **Forbidden:** decorative bars and edges: a coloured line on the side, top or bottom of a card, button, quote or notice, a patterned strip, an underline that marks the current tab. Colour lives in a whole surface, a pill or a real logo. A line is only used to separate rows or to outline a field.
 
-The name **Open Stack** belongs to no country, so that nobody feels left out; the domain `226os.tech` and the repository keep their technical names. Open Stack serves developers across Africa and beyond. Design and copy must not imply that one country represents the continent. The interface is **French/English**, responsive, keyboard-usable, and mindful of low-bandwidth users from day one.
+The name **Tiseo** belongs to no country, so that nobody feels left out; the domain is `tiseo.tech` (the former `226os.tech` stays and will redirect). Tiseo serves developers across Africa and beyond. Design and copy must not imply that one country represents the continent. The interface is **French/English**, responsive, keyboard-usable, and mindful of low-bandwidth users from day one.
 
 ### Experience principles
 
@@ -30,9 +32,15 @@ The name **Open Stack** belongs to no country, so that nobody feels left out; th
 6. **Performance is a product feature.** No heavy media or animation is necessary for core flows.
 7. **Honest UI.** Do not manufacture metrics, endorsements, events, contributions, AI answers or content availability.
 
+### The mark
+
+- A **T woven from four bands**, each one over and then under the others. `BrandMark` in `src/web/src/components/Brand.tsx` draws it: the bar takes the text colour and the two greens come from the theme, so it follows light, dark and night surfaces.
+- `BrandLogo` is the mark followed by the name as text; `Brand` links it to the home. The mark is decorative and hidden from assistive technology: the name is the text.
+- Files for use outside the site are in `docs/brand/`: `tiseo-mark.svg`, `tiseo-logo.png`, their `-white` versions for a dark surface, and `tiseo-social-preview.png`. Do not redraw, recolour or stretch them.
+
 ## 2. Approved color direction — Graphite & Lime
 
-The following are **Open Stack brand foundation colors**. Semantic CSS tokens are the actual API for application components.
+The following are **Tiseo brand foundation colors**. Semantic CSS tokens are the actual API for application components.
 
 | Role | Token | Hex | Use |
 | --- | --- | --- | --- |
@@ -57,7 +65,7 @@ The following are **Open Stack brand foundation colors**. Semantic CSS tokens ar
 
 ### 2.1 Semantic tokens — reference design values
 
-These are **Open Stack target values** to map onto Astryx token slots. They are not a claim that the names below are built-in Astryx variables. Do not replace Astryx internal token definitions or introduce two competing systems.
+These are **Tiseo target values** to map onto Astryx token slots. They are not a claim that the names below are built-in Astryx variables. Do not replace Astryx internal token definitions or introduce two competing systems.
 
 | Semantic role | Light mode | Dark mode | Notes |
 | --- | --- | --- | --- |
@@ -88,7 +96,7 @@ These are **Open Stack target values** to map onto Astryx token slots. They are 
 - Focus ring must be evident for keyboard users even on green buttons.
 - Never rely on green/orange alone to indicate state; include label, icon or shape.
 - Gradients are optional and restricted to limited promotional or onboarding areas—not data tables, code samples or forms.
-- Code blocks use the night canvas in light and dark mode, with the syntax colors of `codeColors` (`src/web/src/theme/theme226os.ts`), each at 4.5:1 or more.
+- Code blocks use the night canvas in light and dark mode, with the syntax colors of `codeColors` (`src/web/src/theme/tiseoTheme.ts`), each at 4.5:1 or more.
 - The night canvas belongs to the public header, hero, closing band and footer. In the signed-in app it is reserved for an intentional immersive region, not ordinary cards, forms, tables or every page header.
 - Night surfaces use the dedicated night text, line, focus and accent tokens. They do not depend on the visitor's light/dark preference; the sections between them continue to use semantic Astryx theme tokens.
 - Never infer country identity solely from color or flags.
@@ -97,7 +105,7 @@ These are **Open Stack target values** to map onto Astryx token slots. They are 
 
 **Decision:** Astryx is the **primary** accessible component foundation. Do not scaffold a parallel shadcn/ui library or recreate Astryx components unless a documented capability gap is demonstrated. This supersedes the previous unresolved Astryx-vs-shadcn comparison. Keep Tailwind only for layout and site-specific styling when useful, not as a second component system.
 
-**Compatibility:** React **19+**, Vite, TypeScript. Use precompiled Astryx CSS first; **no dedicated StyleX compiler or Vite plugin is required** for this consumer path. Astryx itself is built using StyleX; that does not require Open Stack to compile all its component source. Astryx is MIT-licensed; the final dependency inventory and transitive licenses must still pass the CADEV policy checks.
+**Compatibility:** React **19+**, Vite, TypeScript. Use precompiled Astryx CSS first; **no dedicated StyleX compiler or Vite plugin is required** for this consumer path. Astryx itself is built using StyleX; that does not require Tiseo to compile all its component source. Astryx is MIT-licensed; the final dependency inventory and transitive licenses must still pass the CADEV policy checks.
 
 ### 3.1 Installation and implementation contract
 
@@ -113,18 +121,18 @@ pnpm add -D @astryxdesign/cli
 /* src/web/src/styles/index.css — conceptual import order */
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
-/* Then the 226os theme (src/web/src/theme) and app styles. */
+/* Then the Tiseo theme (src/web/src/theme) and app styles. */
 ```
 
-For a Tailwind integration, follow **Astryx's official cascade-layer order** and use its optional `tailwind-theme.css` token bridge. Never guess the order: the upstream docs demonstrate that a wrong cascade can silently override components. The Astryx `Theme` provider should wrap the application once, using a Open Stack theme created with the supported `defineTheme()` API and an explicit light/dark/system mode strategy.
+For a Tailwind integration, follow **Astryx's official cascade-layer order** and use its optional `tailwind-theme.css` token bridge. Never guess the order: the upstream docs demonstrate that a wrong cascade can silently override components. The Astryx `Theme` provider should wrap the application once, using a Tiseo theme created with the supported `defineTheme()` API and an explicit light/dark/system mode strategy.
 
 **Theme authoring guidance (illustrative; verify against installed release):**
 
 ```tsx
 import {defineTheme} from '@astryxdesign/core/theme';
 
-export const theme226os = defineTheme({
-  name: '226os',
+export const tiseoTheme = defineTheme({
+  name: 'tiseo',
   tokens: {
     '--color-accent': ['#4D721D', '#BDE874'],
     '--color-background-surface': ['#FFFFFF', '#1B241A'],
@@ -142,7 +150,7 @@ Before an agent authors a UI component:
 1. Read this file plus the relevant requirement in `docs/SPEC.md` and the existing UI patterns.
 2. Inspect the **installed** Astryx CLI documentation: `pnpm exec astryx component --detail brief` (or `--list`), `pnpm exec astryx docs tokens`, `pnpm exec astryx docs theme`, and a targeted `pnpm exec astryx component <ComponentName>`.
 3. Prefer verified Astryx primitives and compositions; use typed, composable props and CSS variable overrides.
-4. Build reusable **Open Stack product components** out of Astryx primitives instead of patching vendor code.
+4. Build reusable **Tiseo product components** out of Astryx primitives instead of patching vendor code.
 5. If an Astryx component is missing or deficient, record the gap, evaluation and outcome before a custom accessible component is approved. `swizzle` is an exceptional escape hatch that brings ongoing maintenance and attribution responsibilities.
 6. Add interaction, keyboard and visual tests; do not call a component complete because it renders.
 7. Keep version-specific examples synchronized with the installed lockfile.
@@ -169,7 +177,7 @@ Useful upstream commands (verify current syntax against the installed CLI): `ast
 - Control heights come from `--control-sm`, `--control-md` and `--control-lg` (`src/web/src/styles/tokens.css`): 34, 40 and 46px with a mouse from 1024px; 36, 44 and 52px below 1024px or with a coarse pointer. Text inputs and selectors use the medium height. Segmented controls use the same overall height, with fully rounded tracks and items.
 - A field shows hover and focus by a darker outline only: no ring, halo, movement or size change. `prefers-contrast: more` uses the focus colour. Error, warning and success keep their own outline. Buttons and links keep the focus ring.
 - Content widths: generous for dashboards, constrained for reading and discussion detail pages; max reading line length ~70–85 characters.
-- Layering: app shell < sticky navigation < menus < dialogs < notifications; avoid arbitrary `z-index` values.
+- Layering: app shell < sticky navigation < menus < dialogs < notifications; avoid arbitrary `z-index` values. `.shell-page` (`styles/shell.css`) sets `isolation: isolate`: whatever a page stacks stays inside its own layer, under the bars. A page never raises a `z-index` to come above the shell.
 
 ### Motion
 
@@ -177,6 +185,24 @@ Useful upstream commands (verify current syntax against the installed CLI): `ast
 - Shared durations are 175ms for direct feedback, 300ms for surface changes, 450ms for exits, 700/800ms for reveal opacity/transform, 900ms for entrances, 1400ms for long entrances or line drawing, and 2800ms for sparse ambient loops.
 - Page reveals and decorative sequences may animate only `transform`, `opacity` and SVG `stroke-dashoffset`. Direct interaction feedback may transition color or background color; it must remain short and must not be the only state cue. Do not animate layout, dimensions or scroll position continuously.
 - Motion is progressive enhancement. Under `prefers-reduced-motion: reduce`, reveals render in their final state, ambient loops stop, press scaling stops and programmatic section scrolling is not smooth. Off-screen landing loops pause.
+
+### Woven thumbnails and covers
+
+- A content has a picture without an image file: a cloth woven in SVG from its title and its subjects (`features/landing/weave.tsx`). The same title always gives the same cloth; the families of its tags give the colours.
+- `Thumbnail` (84 × 63px in a row, 60 × 60px on a phone, the top of a card in the card view) has a white medallion with the official logo of the first technology, or the sign of the kind of content. `Illustration` is the large version, on a card or as a banner; its medallion always has the sign of the kind. Both are decorative: the row says all of it in words.
+- The author may choose the cover of a project, an article or a setup (`CoverField`): six cloths at a time, twelve colours, « D’autres tissus » and « Par défaut », with the preview. The choice replaces the cloth, never the medallion.
+- Only official technology logos, never an invented one.
+
+### Content pills
+
+- `ContentPill` says what an item is with the same word, icon and colour pair on every page: question, answer, announcement, discussion, need, message, article, listing, project, and the three kinds of article, Comprendre, Mettre en œuvre and Expérimenter. The word carries the meaning, not the colour.
+- Green is for needs, answers and « Mettre en œuvre »; red is kept for danger.
+
+### Djéli
+
+- Djéli is the face of the agent (`components/Djeli.tsx`), a woven head with a headband: `normal`, `thinking` while it searches, `doubt` when it has no source. The `mini` form has one colour and follows the text.
+- Its colours belong to the drawing, not to the theme. No other sign, sparkle included, stands for the assistant.
+- The round button that opens its panel moves away from a control it would cover, and the focus goes back to it when the panel closes. All of its motion stops with `prefers-reduced-motion`.
 
 ### Iconography and illustrations
 
@@ -190,6 +216,7 @@ Useful upstream commands (verify current syntax against the installed CLI): `ast
 ### Navigation model
 
 - The public landing header and the signed-in app header are two compositions of the same foundations: Geist, Graphite & Lime, shared gutters, target sizes, full-radius actions and restrained motion. The public header stays night and anchor-led; the app header keeps search, account and task navigation and follows the active app theme.
+- One flat list of areas, in this order: Accueil, Projets, Résoudre, Découvrir, Apprendre, Connect (`src/web/src/app/navigation.ts`). The phone bottom bar shows the first four, then « Plus ».
 - Desktop: stable left navigation plus global search; top-right account controls and an intentional creation action.
 - Tablet: compact or collapsible rail; search remains accessible.
 - Mobile: one-row app header with logo, an accessible expandable search trigger and the account action or member menu; secondary preferences live in the existing navigation drawer.
@@ -214,6 +241,12 @@ Useful upstream commands (verify current syntax against the installed CLI): `ast
 | Profile / Community | Skills, contributions, country, visible privacy settings | Reputation without a defined meaning |
 | Mentorship / Careers | Opportunity criteria and honest availability | Fictional jobs, mentors or matching |
 | Intelligence | Source-linked assistance and transparent limitations | Unattributed claims, invented answers |
+
+### Lists, filters and files
+
+- **Cards or list.** Projets, Résoudre, Découvrir, Apprendre and Connect offer `ViewToggle`, two buttons with `aria-pressed`. The default is cards for Projets and Connect, a list for the texts; each page remembers the choice in the browser (`useListView`).
+- **Keep the list on screen.** While the next filter loads, the current list stays (`placeholderData: keepPreviousData`). A change of filter never empties the page or makes it jump.
+- **File explorer** of a setup (`features/setups/FilesExplorer.tsx`): a tree grouped by kind, with counts and groups that fold, beside one open file, stacked on a phone. The address holds the open file, so a link and the back button work. Markdown reads as a page, without HTML, scripts or images; the plain text, a copy, the download of one file or of all in a zip are one action away.
 
 ### Responsive checkpoints
 
@@ -245,18 +278,19 @@ Actual `src/web/src` layout (adapt only through reviewed changes):
 src/web/src/
   app/                  # app shell, providers, code-based router (router.tsx)
   api/                  # generated OpenAPI client and typed fetch helpers
-  features/             # one folder per domain feature (health, settings so far)
+  components/           # shared product components (Brand, Thumbnail, ContentPill, ViewToggle, Djeli...)
+  features/             # one folder per feature: build, collab, learn, setups, connect, consent...
   i18n/                 # French and English message catalogs and provider
   styles/               # application CSS and Astryx imports
   test/                 # test setup and render helpers
-  theme/                # 226os theme and ThemeProvider
+  theme/                # Tiseo theme and ThemeProvider
 ```
 
 - Prefer Astryx source of truth for component behavior and CSS properties. UI compositions live in app code, not in a private fork of Astryx.
 - Product components are domain-agnostic only when reused meaningfully; avoid abstraction solely for aesthetic consistency.
 - Use TanStack Router for navigation, TanStack Query for server state and TanStack Form for forms; do not independently invent parallel state-management layers.
 - Never bypass established API contracts for convenience.
-- No arbitrary per-component hex colors; use semantic Open Stack theme mappings. Local visualization colors require deliberate exceptions.
+- No arbitrary per-component hex colors; use semantic Tiseo theme mappings. Local visualization colors require deliberate exceptions.
 - Avoid ad hoc `!important`, inline spacing hacks and copying identical markup across pages.
 - Build dark mode from the same semantic system, not a parallel stylesheet maintained by hand.
 
@@ -288,7 +322,8 @@ Quality gates must run through the documented `make` targets and GitHub Actions 
 | DES-03 Detailed light semantic palette | **Baseline; validate in implementation** | Contrast and component-state refinements |
 | DES-04 Detailed dark semantic palette | **Proposed baseline; approval after checks** | Contrast and usability |
 | DES-05 Self-hosted Geist product typography | **Approved** | Shared landing and app foundation; change via evidence-backed review |
-| DES-06 Final logo and illustration assets | **Not approved** | No invented identity assets |
+| DES-06 Logo | **In use** since 2026-12-19: the woven T of `docs/brand/`; trademark search still open | No other identity asset |
+| DES-08 Woven covers, content pills, Djéli, cards or list | **In use** since 2026-12-19 | One drawing and one word per kind, on every page |
 | DES-07 Content and performance budgets | **Pending measured baselines** | TEST/SHIP alignment |
 
 Changes to **approved** brand color roles or the primary component library require a human-approved ADR. Routine fixes for failing accessibility tests may adjust mapped token values with documented before/after evidence and review, without re-opening the entire brand direction.
@@ -296,7 +331,7 @@ Changes to **approved** brand color roles or the primary component library requi
 ### Required validation sequence
 
 1. Review official Astryx docs and lock compatible versions.
-2. Implement Open Stack theme mapping and minimal UI foundations.
+2. Implement Tiseo theme mapping and minimal UI foundations.
 3. Test three representative flows: **Solve question detail**, **Discover API detail**, **Build contribution request** (light and dark, desktop and mobile).
 4. Run automated accessibility/contrast and frontend test gates, plus keyboard and mobile manual checks.
 5. Record deviations, supported token mappings, measured performance and design decision evidence.
@@ -313,4 +348,4 @@ Changes to **approved** brand color roles or the primary component library requi
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - TanStack Router: https://tanstack.com/router/latest
 
-**Agent directive:** This file governs the Open Stack UI. Read it before making frontend changes; implement the selected direction through the installed Astryx version, not by copying the mockup or inventing UI APIs. On conflict, flag the disagreement with file evidence and request a design decision rather than silently changing architecture or product scope.
+**Agent directive:** This file governs the Tiseo UI. Read it before making frontend changes; implement the selected direction through the installed Astryx version, not by copying the mockup or inventing UI APIs. On conflict, flag the disagreement with file evidence and request a design decision rather than silently changing architecture or product scope.

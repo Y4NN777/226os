@@ -19,9 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
 )
 
 type fakePool struct {
@@ -199,7 +199,7 @@ func envWith(base func(string) string, k, v string) func(string) string {
 func TestRunRefusesABadAppBaseURLWithoutEchoingIt(t *testing.T) {
 	var out bytes.Buffer
 	pool := &fakePool{}
-	code := run(context.Background(), envWith(validEnv(t), "APP_BASE_URL", "https://pw0rd-s3cret@226os.example/x?y#z"), &out,
+	code := run(context.Background(), envWith(validEnv(t), "APP_BASE_URL", "https://pw0rd-s3cret@tiseo.example/x?y#z"), &out,
 		func(context.Context, net.Listener, http.Handler, time.Duration) error {
 			t.Fatal("serve should not be called")
 			return nil

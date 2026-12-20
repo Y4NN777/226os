@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
-	"github.com/Y4NN777/226os/src/api/internal/solve/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/domain"
 )
 
 // VoteTarget fails like the store would when its one scripted error is a missing or broken target.

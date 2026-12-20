@@ -1,4 +1,4 @@
-# Open Stack — Testing Strategy, BDD/TDD & Quality Gates
+# Tiseo — Testing Strategy, BDD/TDD & Quality Gates
 
 **Politique :** test-first + preuves reproductibles. Ce document fixe les critères; aucun résultat n'est présumé acquis.
 
@@ -15,7 +15,7 @@
 | Unit | domaines, validations, services, fonctions UI | Go `testing`/Vitest — obligatoire |
 | Integration | SQL, transactions, permissions, contrats API | PostgreSQL réel éphémère Docker + tests HTTP — obligatoire |
 | Contract | API réelle conforme à OpenAPI et client généré | validation schéma / génération diff — obligatoire |
-| E2E | Q&A, API Hub, collaboration, connexion, langue | Playwright — parcours P0 obligatoires (NOT IMPLEMENTED) |
+| E2E | Q&A, API Hub, collaboration, connexion, langue | Playwright — suite de fumée contre un site déployé (section 6 ter) ; tous les parcours P0 restent à couvrir |
 | Security | auth, IDOR, CSRF, XSS, SSRF, dépendances, secrets | tests négatifs + SAST/dependency scan |
 | Performance | SQL plans, temps réponse, poids JS, slow-network | baseline et rapport ; gate selon seuil validé |
 | Accessibility | clavier, labels, axe, contrastes | audit automatisé + revue manuelle ciblée |
@@ -79,7 +79,7 @@ Première fois : `pnpm --filter web exec playwright install chromium` (navigateu
 Contenu : un projet `desktop` (1280 × 800) et un projet `mobile` (375 × 667, tactile), interface en français.
 
 - Visiteur anonyme : accueil, Découvrir, Résoudre, Construire et Apprendre (liste puis page de détail), recherche, bascule FR → EN → FR.
-- Mobile : barre du bas (Résoudre, Découvrir), tiroir fermé par Échap, pas de défilement horizontal. La barre du bas arrive avec la coque du prototype ; avant, ce test échoue.
+- Mobile : barre du bas, tiroir fermé par Échap, pas de défilement horizontal.
 - Connecté : connexion, question au titre unique (horodaté), réponse, déconnexion. Elle **écrit** sur le site visé : à réserver au staging.
 - Sécurité : un `POST` sans en-tête CSRF est refusé en 403 `CSRF_FAILED` ; les lectures anonymes de `/api/v1` ne posent aucun `Set-Cookie`.
 

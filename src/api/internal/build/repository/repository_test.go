@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/build/domain"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/build/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 )
 
 const (

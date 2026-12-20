@@ -1307,8 +1307,8 @@ export interface components {
         Problem: {
             /**
              * Format: uri-reference
-             * @description Stable identifier of the problem type, `urn:226os:problem:<code>`; an identifier only, not dereferenceable at P0.
-             * @example urn:226os:problem:VALIDATION_ERROR
+             * @description Stable identifier of the problem type, `urn:tiseo:problem:<code>`; an identifier only, not dereferenceable at P0.
+             * @example urn:tiseo:problem:VALIDATION_ERROR
              */
             type: string;
             /** @description Stable per type. */
@@ -2251,7 +2251,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:MALFORMED_REQUEST",
+                 *       "type": "urn:tiseo:problem:MALFORMED_REQUEST",
                  *       "title": "Malformed request (syntax, invalid cursor)",
                  *       "status": 400,
                  *       "code": "MALFORMED_REQUEST",
@@ -2271,7 +2271,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:UNAUTHENTICATED",
+                 *       "type": "urn:tiseo:problem:UNAUTHENTICATED",
                  *       "title": "No valid session",
                  *       "status": 401,
                  *       "code": "UNAUTHENTICATED",
@@ -2291,7 +2291,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:FORBIDDEN",
+                 *       "type": "urn:tiseo:problem:FORBIDDEN",
                  *       "title": "Authenticated but not permitted, or CSRF check failed",
                  *       "status": 403,
                  *       "code": "FORBIDDEN",
@@ -2311,7 +2311,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:NOT_FOUND",
+                 *       "type": "urn:tiseo:problem:NOT_FOUND",
                  *       "title": "Absent, or private/non-visible object whose existence must not leak",
                  *       "status": 404,
                  *       "code": "NOT_FOUND",
@@ -2331,7 +2331,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:STATE_CONFLICT",
+                 *       "type": "urn:tiseo:problem:STATE_CONFLICT",
                  *       "title": "Uniqueness or state conflict, or in-flight idempotent duplicate",
                  *       "status": 409,
                  *       "code": "STATE_CONFLICT",
@@ -2351,7 +2351,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:PRECONDITION_FAILED",
+                 *       "type": "urn:tiseo:problem:PRECONDITION_FAILED",
                  *       "title": "If-Match does not match the current ETag",
                  *       "status": 412,
                  *       "code": "PRECONDITION_FAILED",
@@ -2371,7 +2371,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:PRECONDITION_REQUIRED",
+                 *       "type": "urn:tiseo:problem:PRECONDITION_REQUIRED",
                  *       "title": "If-Match header is required",
                  *       "status": 428,
                  *       "code": "PRECONDITION_REQUIRED",
@@ -2391,7 +2391,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:PAYLOAD_TOO_LARGE",
+                 *       "type": "urn:tiseo:problem:PAYLOAD_TOO_LARGE",
                  *       "title": "Body exceeds the size limit",
                  *       "status": 413,
                  *       "code": "PAYLOAD_TOO_LARGE",
@@ -2411,7 +2411,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:VALIDATION_ERROR",
+                 *       "type": "urn:tiseo:problem:VALIDATION_ERROR",
                  *       "title": "Semantic validation failed (violations[] lists fields)",
                  *       "status": 422,
                  *       "code": "VALIDATION_ERROR",
@@ -2432,7 +2432,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:RATE_LIMITED",
+                 *       "type": "urn:tiseo:problem:RATE_LIMITED",
                  *       "title": "Rate limit exceeded",
                  *       "status": 429,
                  *       "code": "RATE_LIMITED",
@@ -2452,7 +2452,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:INTERNAL_ERROR",
+                 *       "type": "urn:tiseo:problem:INTERNAL_ERROR",
                  *       "title": "Unexpected server failure (no internals disclosed)",
                  *       "status": 500,
                  *       "code": "INTERNAL_ERROR",
@@ -2473,7 +2473,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:226os:problem:SERVICE_UNAVAILABLE",
+                 *       "type": "urn:tiseo:problem:SERVICE_UNAVAILABLE",
                  *       "title": "Dependency unavailable (e.g. GitHub import)",
                  *       "status": 503,
                  *       "code": "SERVICE_UNAVAILABLE",

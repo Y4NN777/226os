@@ -17,9 +17,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 // testKey is built at run time: a literal key-shaped string in the source trips the secret scanner.
@@ -578,8 +578,8 @@ func (s *spyWriter) WriteHeader(code int) {
 }
 
 func TestReplayIsTheStoredResponse(t *testing.T) {
-	problem := `{"type":"urn:226os:problem:CONFLICT","status":409,"code":"CONFLICT"}`
-	userText := `{"title":"urn:226os:problem:not-a-problem"}`
+	problem := `{"type":"urn:tiseo:problem:CONFLICT","status":409,"code":"CONFLICT"}`
+	userText := `{"title":"urn:tiseo:problem:not-a-problem"}`
 	tests := []struct {
 		name     string
 		handler  func(w http.ResponseWriter)

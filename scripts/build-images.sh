@@ -2,7 +2,7 @@
 # `make build` (G7 input, ADR-0006): build the three multi-stage images (api, web, migrate)
 # tagged with the git SHA and record their digests in $REPORTS_DIR/image-digests.txt.
 #
-#   226os-api:<sha>  226os-web:<sha>  226os-migrate:<sha>
+#   tiseo-api:<sha>  tiseo-web:<sha>  tiseo-migrate:<sha>
 #
 # A dirty working tree gets the tag <sha>-dirty so a tag never claims a revision it does not match.
 # The recorded value is the local image ID (content digest of the image config/manifest in the
@@ -26,7 +26,7 @@ digests="$reports/image-digests.txt"
 printf '# image digests (local image ID) for revision %s (tag %s)\n' "$sha" "$tag" >"$digests"
 
 # name:dockerfile:target
-for spec in "226os-api:src/api/Dockerfile:api" "226os-migrate:src/api/Dockerfile:migrate" "226os-web:src/web/Dockerfile:web"; do
+for spec in "tiseo-api:src/api/Dockerfile:api" "tiseo-migrate:src/api/Dockerfile:migrate" "tiseo-web:src/web/Dockerfile:web"; do
   IFS=: read -r name file target <<<"$spec"
   docker build --file "$file" --target "$target" --build-arg "VCS_REF=$sha" --tag "$name:$tag" .
   id="$(docker image inspect "$name:$tag" --format '{{.Id}}')"

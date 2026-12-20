@@ -23,10 +23,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/identity/domain"
-	"github.com/Y4NN777/226os/src/api/internal/identity/password"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apperr"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/password"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // Session and token lifetimes. A session expires after idleTTL without
@@ -203,7 +203,7 @@ func WithGitHubDevelopers(g GitHubDevelopers) Option { return func(s *Service) {
 // high-entropy (at least 32 bytes), so the extract step is not needed.
 func subkey(secret []byte, purpose string) []byte {
 	m := hmac.New(sha256.New, secret)
-	m.Write([]byte("226os/identity/" + purpose))
+	m.Write([]byte("tiseo/identity/" + purpose))
 	m.Write([]byte{1})
 	return m.Sum(nil)
 }
@@ -307,7 +307,7 @@ func ipKey(ip string) string {
 func (s *Service) csrfToken(secret [32]byte) string {
 	m := hmac.New(sha256.New, s.csrfKey)
 	m.Write(secret[:])
-	m.Write([]byte("|226os-csrf"))
+	m.Write([]byte("|tiseo-csrf"))
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
 }
 
@@ -408,7 +408,7 @@ func (s *Service) sendVerification(ctx context.Context, acct domain.Account) {
 // verificationMail is the verification mail of a sign-up or a resend.
 func (s *Service) verificationMail(to, plain string) mailer.Message {
 	return mailer.Message{
-		To: []string{to}, Subject: "Verify your Open Stack e-mail",
+		To: []string{to}, Subject: "Verify your Tiseo e-mail",
 		Text: s.mailBody("Confirm your e-mail address:", "/verifier-email", plain, "24 hours"),
 	}
 }
@@ -689,7 +689,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 	// hits and one lookup), so neither the response time nor a store error
 	// tells them apart. A failed write simply sends no mail; the person asks again.
 	expires, msg := s.now().Add(resetTTL), mailer.Message{
-		To: []string{acct.Email}, Subject: "Reset your Open Stack password",
+		To: []string{acct.Email}, Subject: "Reset your Tiseo password",
 		Text: s.mailBody("Reset your password:", "/reinitialiser", plain, "30 minutes"),
 	}
 	s.spawn(func() {

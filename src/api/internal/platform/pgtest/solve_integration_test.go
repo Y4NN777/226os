@@ -17,18 +17,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
-	"github.com/Y4NN777/226os/src/api/internal/identity/repository"
-	"github.com/Y4NN777/226os/src/api/internal/identity/service"
-	identitytransport "github.com/Y4NN777/226os/src/api/internal/identity/transport"
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
-	"github.com/Y4NN777/226os/src/api/internal/platform/ratelimit"
-	"github.com/Y4NN777/226os/src/api/internal/solve"
-	"github.com/Y4NN777/226os/src/api/internal/solve/domain"
-	solverepo "github.com/Y4NN777/226os/src/api/internal/solve/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
+	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/ratelimit"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve/domain"
+	solverepo "github.com/Y4NN777/Tiseo/src/api/internal/solve/repository"
 )
 
 // US-SOLVE-001 (questions and answers) on the production router over a migrated database: public

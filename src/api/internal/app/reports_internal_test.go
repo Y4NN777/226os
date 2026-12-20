@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/Y4NN777/226os/src/api/internal/discover"
-	"github.com/Y4NN777/226os/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/discover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 )
 
 func TestErrorReportStaysUnimplementedWithoutAHandler(t *testing.T) {

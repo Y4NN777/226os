@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 	// maxWindow, so a purge can never delete a bucket that still counts.
 	retention = 2 * time.Hour
 	// hkdfInfo is the HKDF-Expand info string that separates this subkey from other uses of the secret.
-	hkdfInfo = "226os/ratelimit/bucket"
+	hkdfInfo = "tiseo/ratelimit/bucket"
 )
 
 // queries is the part of *dbgen.Queries the limiter uses.

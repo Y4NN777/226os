@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/Y4NN777/226os/src/api/internal/moderation/domain"
-	platformdb "github.com/Y4NN777/226os/src/api/internal/platform/db"
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/moderation/domain"
+	platformdb "github.com/Y4NN777/Tiseo/src/api/internal/platform/db"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 )
 
 const writeTimeout = 5 * time.Second

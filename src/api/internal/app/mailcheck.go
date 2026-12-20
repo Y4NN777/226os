@@ -6,8 +6,8 @@ import (
 	"io"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // Exit codes of MailCheck.
@@ -37,8 +37,8 @@ func MailCheck(ctx context.Context, args []string, getenv func(string) string, o
 	}
 	msg := mailer.Message{
 		To:      []string{args[0]},
-		Subject: "Open Stack mail check " + time.Now().UTC().Format(time.RFC3339),
-		Text:    fmt.Sprintf("This is a test message from Open Stack (APP_ENV=%s) sent by the mailcheck command.\nNo action is needed.\n", appEnv),
+		Subject: "Tiseo mail check " + time.Now().UTC().Format(time.RFC3339),
+		Text:    fmt.Sprintf("This is a test message from Tiseo (APP_ENV=%s) sent by the mailcheck command.\nNo action is needed.\n", appEnv),
 	}
 	if err := mailer.NewSMTP(smtpConfig(smtp)).Send(ctx, msg); err != nil {
 		say(errOut, "mail check: send failed: %v\n", err)

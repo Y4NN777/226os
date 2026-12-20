@@ -3,8 +3,8 @@ package app
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
-	"github.com/Y4NN777/226os/src/api/internal/platform/mailer"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
 // newMailer maps the SMTP configuration onto the SMTP adapter, or returns mailer.Disabled when

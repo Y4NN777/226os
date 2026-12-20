@@ -7,7 +7,7 @@ import (
 
 func TestNormalizeGitHubURLAcceptsAndCanonicalises(t *testing.T) {
 	tests := []struct{ name, in, want, owner, repo string }{
-		{"mixed case is lowered", "https://github.com/Y4NN777/226os", "https://github.com/y4nn777/226os", "y4nn777", "226os"},
+		{"mixed case is lowered", "https://github.com/Y4NN777/Tiseo", "https://github.com/y4nn777/tiseo", "y4nn777", "tiseo"},
 		{"host case and .git", "https://GitHub.com/Org/Repo.git", "https://github.com/org/repo", "org", "repo"},
 		{"trailing slash", "https://github.com/org/repo/", "https://github.com/org/repo", "org", "repo"},
 		{"dots, underscores and dashes", "https://github.com/org/my.repo_x-1", "https://github.com/org/my.repo_x-1", "org", "my.repo_x-1"},

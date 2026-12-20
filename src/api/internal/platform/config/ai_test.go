@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/config"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 )
 
 // aiKey is built at run time so no key-shaped literal sits in the source.

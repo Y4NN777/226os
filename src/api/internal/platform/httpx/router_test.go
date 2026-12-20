@@ -20,10 +20,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/apigen"
-	"github.com/Y4NN777/226os/src/api/internal/platform/httpx"
-	"github.com/Y4NN777/226os/src/api/internal/platform/idempotency"
-	"github.com/Y4NN777/226os/src/api/internal/platform/subject"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
 type okPinger struct{}
@@ -81,7 +81,7 @@ func TestUnknownRouteIsProblemJSON(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
 		t.Fatal(err)
 	}
-	if p["type"] != "urn:226os:problem:NOT_FOUND" || p["code"] != "NOT_FOUND" || p["status"] != float64(404) {
+	if p["type"] != "urn:tiseo:problem:NOT_FOUND" || p["code"] != "NOT_FOUND" || p["status"] != float64(404) {
 		t.Fatalf("problem = %v", p)
 	}
 	if p["request_id"] == "" || p["request_id"] == nil {

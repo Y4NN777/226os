@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Y4NN777/226os/src/api/internal/assistant/domain"
+	"github.com/Y4NN777/Tiseo/src/api/internal/assistant/domain"
 )
 
 func TestRedactRemovesEmailsAndSecrets(t *testing.T) {
@@ -31,9 +31,9 @@ func TestRedactRemovesEmailsAndSecrets(t *testing.T) {
 		{"authorization basic", "Authorization: Basic dXNlcjpw" + "YXNzd29yZDEyMw== and more", "dXNlcjpw"},
 		{"authorization token scheme", "authorization: Token abcdef" + "123456 then", "abcdef123456"},
 		{"authorization whole line", "Authorization: Digest user=\"bob\", response=\"cafe" + "babe\"\nnext", "cafebabe"},
-		{"cookie line", "Cookie: 226os_session=abc" + "DEF123456; other=1\nok", "abcDEF123456"},
-		{"set-cookie line", "Set-Cookie: __Host-226os_session=zzz" + "YYY987654; Path=/; HttpOnly", "zzzYYY987654"},
-		{"bare session cookie", "my 226os_session=qqq" + "RRR555666 failed", "qqqRRR555666"},
+		{"cookie line", "Cookie: tiseo_session=abc" + "DEF123456; other=1\nok", "abcDEF123456"},
+		{"set-cookie line", "Set-Cookie: __Host-tiseo_session=zzz" + "YYY987654; Path=/; HttpOnly", "zzzYYY987654"},
+		{"bare session cookie", "my tiseo_session=qqq" + "RRR555666 failed", "qqqRRR555666"},
 		{"password is", "my password is Hunter" + "2Hunter2", "Hunter2Hunter2"},
 		{"password colon", "password: Hunter" + "3Hunter3", "Hunter3Hunter3"},
 		{"mot de passe", "mon mot de passe : Chat" + "Noir42", "ChatNoir42"},
@@ -148,8 +148,8 @@ func TestSystemPrompt(t *testing.T) {
 		}
 	}
 	for lang, prompt := range map[string]string{"fr": fr, "en": en} {
-		if !strings.HasPrefix(prompt, "You are the Open Stack assistant for developers in Africa.") || strings.Contains(prompt, "226") {
-			t.Errorf("%s prompt does not name the product Open Stack: %q", lang, prompt[:60])
+		if !strings.HasPrefix(prompt, "You are the Tiseo assistant for developers in Africa.") || strings.Contains(prompt, "226") {
+			t.Errorf("%s prompt does not name the product Tiseo: %q", lang, prompt[:60])
 		}
 	}
 }

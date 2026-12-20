@@ -97,7 +97,7 @@ func (m *Memo) Do(key any, fn func() (any, error)) (any, error) {
 
 // fallbackProblem is the static RFC 9457 body of the nil-onError fallback: it carries no
 // request-supplied data and no error text. The app always passes httpx.WriteError instead.
-const fallbackProblem = `{"type":"urn:226os:problem:INTERNAL_ERROR","title":"Internal server error","status":500,"code":"INTERNAL_ERROR"}` + "\n"
+const fallbackProblem = `{"type":"urn:tiseo:problem:INTERNAL_ERROR","title":"Internal server error","status":500,"code":"INTERNAL_ERROR"}` + "\n"
 
 // Middleware resolves the Subject with res (nil means AnonymousResolver) and
 // stores it in the request context. On a resolver error it calls onError (a

@@ -1,6 +1,6 @@
 ---
 name: integration-testing
-description: 226os integration and contract tests (G3/G4). Covers real ephemeral PostgreSQL, fresh migrations, isolated deterministic fixtures, httptest against a real DB, OpenAPI conformance and drift, database invariants, and the negative authorization matrix. Use when touching **/integration/**, **/*_integration_test.go, tests/contract/**.
+description: Tiseo integration and contract tests (G3/G4). Covers real ephemeral PostgreSQL, fresh migrations, isolated deterministic fixtures, httptest against a real DB, OpenAPI conformance and drift, database invariants, and the negative authorization matrix. Use when touching **/integration/**, **/*_integration_test.go, tests/contract/**.
 ---
 # Integration, Contract and Invariant Tests (G3, authZ part of G4)
 

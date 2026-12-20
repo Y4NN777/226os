@@ -1,4 +1,4 @@
-# Open Stack Git Workflow
+# Tiseo Git Workflow
 
 **Status:** Accepted workflow ([ADR-0001](decisions/0001-g0-conditional-baseline.md), [ADR-0002](decisions/0002-interim-single-maintainer-ownership.md), [ADR-0008](decisions/0008-team-work-areas-and-ownership.md), [ADR-0010](decisions/0010-ci-parallel-gate-groups.md)). Repository administration settings belong to the owner.
 
@@ -70,4 +70,4 @@ Planned owner setting: decide a review rule for `main` once the team pushes (wit
 
 ## Current state
 
-The deployment workflow `.github/workflows/deploy.yml` exists (staging on every green push to `develop`, production on every push to `main` after the `production` environment approval, by the digests tested on staging). It has not run yet: the environments, secrets, DNS and servers are set up by the owner ([deploy-setup](runbooks/deploy-setup.md)); G7 stays NOT RUN until then.
+The deployment workflow `.github/workflows/deploy.yml` exists (staging on every green push to `develop`, production on every push to `main` after the `production` environment approval, by the digests tested on staging). The environments, secrets, DNS and servers are set up as described in [deploy-setup](runbooks/deploy-setup.md). The state of each environment is in [`TODO.md`](../TODO.md), section S18; G7 stays NOT RUN without evidence for the SHA.

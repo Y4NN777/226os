@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Y4NN777/226os/src/api/internal/app"
+	"github.com/Y4NN777/Tiseo/src/api/internal/app"
 )
 
 // The exported entry points never reach the production endpoint in tests: these cases stop before

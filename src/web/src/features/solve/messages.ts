@@ -1,7 +1,7 @@
 // solve (questions and answers), merged by src/i18n/messages.ts. Keys start with 'solve.'.
 // French typography rules are enforced by src/i18n/translate.test.ts.
 export const fr = {
-  'solve.near.writing': 'Déjà sur Open Stack',
+  'solve.near.writing': 'Déjà sur Tiseo',
   'solve.near.empty': 'Les réponses proches apparaissent pendant que vous écrivez.',
   'solve.form.title.placeholder': 'Ex. Pourquoi ma signature HMAC change-t-elle\u00A0?',
   'solve.near.next': 'À voir aussi',
@@ -118,7 +118,7 @@ export const fr = {
 
 /** The English catalogue: the type requires exactly the keys of `fr`. */
 export const en: Record<keyof typeof fr, string> = {
-  'solve.near.writing': 'Already on Open Stack',
+  'solve.near.writing': 'Already on Tiseo',
   'solve.near.empty': 'Close answers appear while you write.',
   'solve.form.title.placeholder': 'e.g. Why does my HMAC signature change?',
   'solve.near.next': 'See also',

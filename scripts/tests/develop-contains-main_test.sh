@@ -32,7 +32,7 @@ run() {
   local name="$1" expect="$2" needle="$3"
   shift 3
   local rc=0 out
-  out="$(env -i PATH="$tmp/bin:$PATH" GITHUB_REPOSITORY=Y4NN777/226os GH_TOKEN=x \
+  out="$(env -i PATH="$tmp/bin:$PATH" GITHUB_REPOSITORY=Y4NN777/Tiseo GH_TOKEN=x \
     BASE_REF=develop HEAD_REF=feature/platform/some-work HEAD_SHA=abc123 "$@" "$guard" 2>&1)" || rc=$?
   if [ "$expect" = pass ] && [ "$rc" -ne 0 ]; then ko "$name: should pass (rc=$rc, out=$out)"; return; fi
   if [ "$expect" = fail ] && [ "$rc" -eq 0 ]; then ko "$name: should fail but passed (out=$out)"; return; fi

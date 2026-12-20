@@ -4,10 +4,10 @@ package search
 import (
 	"log/slog"
 
-	"github.com/Y4NN777/226os/src/api/internal/platform/dbgen"
-	"github.com/Y4NN777/226os/src/api/internal/search/repository"
-	"github.com/Y4NN777/226os/src/api/internal/search/service"
-	"github.com/Y4NN777/226os/src/api/internal/search/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/repository"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/service"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search/transport"
 )
 
 // NewHandler wires GET /search. limiter counts anonymous requests (60 per client network per minute).
