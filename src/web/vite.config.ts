@@ -18,7 +18,8 @@ export default defineConfig({
     environment: 'jsdom',
     // jsdom page tests pass alone but hit the 5 s default when the machine also runs
     // integration suites; 15 s keeps a hung test visible without flaking.
-    testTimeout: 15_000,
+    // The widest forms take 4 s on a laptop and over 15 s on a CI runner that also measures coverage.
+    testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
