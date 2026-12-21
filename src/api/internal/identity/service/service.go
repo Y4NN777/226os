@@ -15,7 +15,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/netip"
 	"strings"
@@ -26,6 +25,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/password"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
@@ -389,8 +389,8 @@ func (s *Service) SignUp(ctx context.Context, in SignUpInput) error {
 	return nil
 }
 
-// sendVerification issues a 24 h single-use token and mails the link. Mail
-// failures are logged by the caller's mailer; they never change the response.
+// sendVerification issues a 24 h single-use token and mails the link. A
+// failure is logged; it never changes the response.
 func (s *Service) sendVerification(ctx context.Context, acct domain.Account) {
 	if s.mail == nil {
 		return
@@ -400,9 +400,10 @@ func (s *Service) sendVerification(ctx context.Context, acct domain.Account) {
 		return
 	}
 	if err := s.store.CreateEmailVerification(ctx, acct.ID, acct.Email, hash, s.now().Add(verifyTTL)); err != nil {
+		slog.WarnContext(ctx, "identity verification token write failed", requestID(ctx), slog.String("error", err.Error()))
 		return
 	}
-	s.sendMail(ctx, s.verificationMail(acct.Email, plain))
+	s.sendMail(ctx, "identity verification mail failed", s.verificationMail(acct.Email, plain))
 }
 
 // verificationMail is the verification mail of a sign-up or a resend.
@@ -428,13 +429,30 @@ func (s *Service) mailBody(intro, page, code, lifetime string) string {
 const mailTimeout = 30 * time.Second
 
 // sendMail delivers off the request path so silent and known-account
-// responses stay in the same time envelope (no SMTP-timing oracle).
-func (s *Service) sendMail(ctx context.Context, m mailer.Message) {
+// responses stay in the same time envelope (no SMTP-timing oracle). failed is
+// the warning of a lost mail.
+func (s *Service) sendMail(ctx context.Context, failed string, m mailer.Message) {
 	s.spawn(func() {
 		c, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailTimeout)
 		defer cancel()
-		_ = s.mail.Send(c, m)
+		s.deliver(c, failed, m)
 	})
+}
+
+// deliver sends m and reports whether it left. The caller of the API never
+// learns of a lost mail, so an operator must (#374): the warning says why,
+// never to whom.
+func (s *Service) deliver(ctx context.Context, failed string, m mailer.Message) bool {
+	err := s.mail.Send(ctx, m)
+	if err != nil {
+		slog.WarnContext(ctx, failed, requestID(ctx), slog.String("reason", mailer.Reason(err)))
+	}
+	return err == nil
+}
+
+// requestID links a log line to the access log of the request.
+func requestID(ctx context.Context) slog.Attr {
+	return slog.String("request_id", httpx.RequestID(ctx))
 }
 
 // ---------- sign-in ----------
@@ -651,14 +669,11 @@ func (s *Service) ResendEmailVerification(ctx context.Context, email, ip string)
 		c, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailTimeout)
 		defer cancel()
 		if err := s.store.CreateEmailVerification(c, acct.ID, acct.Email, hash, expires); err != nil {
-			slog.WarnContext(c, "identity verification resend token write failed", slog.String("error", err.Error()))
+			slog.WarnContext(c, "identity verification resend token write failed", requestID(c), slog.String("error", err.Error()))
 			return
 		}
-		// The earlier codes are already burned, so a lost mail is worth a warning (#291). The type only: a mailer
-		// error can carry the address.
-		if err := s.mail.Send(c, msg); err != nil {
-			slog.WarnContext(c, "identity verification resend mail failed", slog.String("error_type", fmt.Sprintf("%T", err)))
-		}
+		// The earlier codes are already burned, so a lost mail is worth a warning (#291).
+		s.deliver(c, "identity verification resend mail failed", msg)
 	})
 	return nil
 }
@@ -678,7 +693,13 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 	acct, err := s.store.AccountByEmail(ctx, normalized)
 	// A closing account may reset its password: without it, somebody who forgot it could not cancel the deletion.
 	if err != nil || (acct.Status != domain.StatusActive && acct.Status != domain.StatusClosing) || s.mail == nil {
-		return nil // unknown, inactive, lookup failure or no mailer: same silent 202
+		// Unknown, inactive, lookup failure or no mailer: same silent 202. Written off the request path, like the rest.
+		level, result := slog.LevelInfo, "ignored"
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
+			level, result = slog.LevelWarn, "failed"
+		}
+		s.spawn(func() { logReset(context.WithoutCancel(ctx), level, result) })
+		return nil
 	}
 	plain, hash, err := randToken()
 	if err != nil {
@@ -697,12 +718,20 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 		defer cancel()
 		if err := s.store.CreatePasswordReset(c, acct.ID, hash, expires); err != nil {
 			// Invisible to the caller by design; visible to operators (no email, no token).
-			slog.WarnContext(c, "identity password reset token write failed", slog.String("error", err.Error()))
+			slog.WarnContext(c, "identity password reset token write failed", requestID(c), slog.String("error", err.Error()))
 			return
 		}
-		_ = s.mail.Send(c, msg)
+		if s.deliver(c, "identity password reset mail failed", msg) {
+			logReset(c, slog.LevelInfo, "issued")
+		}
 	})
 	return nil
+}
+
+// logReset says what became of a reset request. It names no address and no
+// account: with the request id, it tells an ignored request from a failure.
+func logReset(ctx context.Context, level slog.Level, result string) {
+	slog.LogAttrs(ctx, level, "identity password reset requested", requestID(ctx), slog.String("result", result))
 }
 
 // ConfirmPasswordReset validates and hashes the new password first — a weak

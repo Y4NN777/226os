@@ -128,19 +128,12 @@ func (s *Service) CancelDeletion(ctx context.Context, in SignInInput) error {
 	return nil
 }
 
-// sendAccountMail mails off the request path. A lost mail is worth a warning, with the error type only: a mailer error
-// can carry the address.
+// sendAccountMail mails off the request path.
 func (s *Service) sendAccountMail(ctx context.Context, m mailer.Message) {
 	if s.mail == nil {
 		return
 	}
-	s.spawn(func() {
-		c, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailTimeout)
-		defer cancel()
-		if err := s.mail.Send(c, m); err != nil {
-			slog.WarnContext(c, "identity account mail failed", slog.String("error_type", fmt.Sprintf("%T", err)))
-		}
-	})
+	s.sendMail(ctx, "identity account mail failed", m)
 }
 
 // Export is everything the caller gave and wrote.
