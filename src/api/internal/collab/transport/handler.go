@@ -94,6 +94,7 @@ func (h *Handler) ListChannelMessages(w http.ResponseWriter, r *http.Request, ch
 	if page.NextCursor != "" {
 		out.NextCursor = &page.NextCursor
 	}
+	httpx.ViewerScoped(w)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -146,6 +147,7 @@ func (h *Handler) ListProjectMembers(w http.ResponseWriter, r *http.Request, pro
 			Listed: m.Listed, JoinedAt: m.JoinedAt.UTC(),
 		}
 	}
+	httpx.ViewerScoped(w) // the team and the name of the owner depend on who asks
 	writeJSON(w, http.StatusOK, apigen.ProjectMemberList{Items: items})
 }
 
@@ -200,6 +202,9 @@ func messageJSON(m domain.Message) apigen.ChannelMessage {
 }
 
 func person(p domain.Person) apigen.AuthorRef {
+	if p.Private {
+		return byline.Private()
+	}
 	return byline.Ref(mustID(p.ID), p.Username, p.DisplayName, "")
 }
 

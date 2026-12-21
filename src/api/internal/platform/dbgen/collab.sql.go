@@ -296,35 +296,39 @@ func (q *Queries) ListChannels(ctx context.Context, arg ListChannelsParams) ([]L
 const listMembers = `-- name: ListMembers :many
 SELECT x.project_id::uuid AS project_id, x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role,
        x.listed::boolean AS listed, x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title,
-       x.visible_members::int AS visible_members
+       x.visible_members::int AS visible_members,
+       (x.role = 'owner' AND (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND $1::uuid IS NOT NULL)
+          OR x.user_id IS NOT DISTINCT FROM $1::uuid))))::boolean AS owner_hidden
 FROM (
   SELECT y.project_id, y.user_id, y.role, y.listed, y.joined_at, y.need_title, row_number() OVER (PARTITION BY y.project_id ORDER BY (y.role = 'owner') DESC, y.joined_at, y.user_id) AS n,
          count(*) FILTER (WHERE y.role = 'member') OVER (PARTITION BY y.project_id) AS visible_members
   FROM (
     SELECT p.id AS project_id, p.owner_id AS user_id, 'owner' AS role, true AS listed, p.created_at AS joined_at, '' AS need_title
-    FROM projects p WHERE p.id = ANY ($1::uuid[])
+    FROM projects p WHERE p.id = ANY ($2::uuid[])
     UNION ALL
     SELECT m.project_id, m.user_id, 'member', m.listed, m.joined_at, COALESCE(n.title, '')
     FROM project_members m JOIN users mu ON mu.id = m.user_id AND mu.status NOT IN ('closing','deleted')
          JOIN profiles mp ON mp.user_id = m.user_id
          LEFT JOIN contribution_needs n ON n.id = m.need_id
-    WHERE m.project_id = ANY ($1::uuid[]) AND (m.listed OR $2::boolean)
-      AND (NOT $3::boolean OR mp.profile_visibility = 'public'
-           OR (mp.profile_visibility = 'members' AND $4::uuid IS NOT NULL)
-           OR m.user_id = $4::uuid)
+    WHERE m.project_id = ANY ($2::uuid[]) AND (m.listed OR $3::boolean)
+      AND (NOT $4::boolean OR mp.profile_visibility = 'public'
+           OR (mp.profile_visibility = 'members' AND $1::uuid IS NOT NULL)
+           OR m.user_id = $1::uuid)
   ) y
 ) x
 JOIN bylines pr ON pr.user_id = x.user_id
+JOIN users ou ON ou.id = x.user_id
 WHERE x.n <= $5::int
 ORDER BY x.project_id, x.n
 LIMIT 204
 `
 
 type ListMembersParams struct {
+	ViewerID         pgtype.UUID
 	ProjectIds       []pgtype.UUID
 	InTeam           bool
 	OpenProfilesOnly bool
-	ViewerID         pgtype.UUID
 	PerProject       int32
 }
 
@@ -338,18 +342,20 @@ type ListMembersRow struct {
 	JoinedAt       pgtype.Timestamptz
 	NeedTitle      string
 	VisibleMembers int32
+	OwnerHidden    bool
 }
 
 // The one rule of who is seen in a team (ADR-0017), for the members operation and for the faces on a project card. The
 // owner first. A member who chose not to be listed is returned to the team only, one who is leaving to nobody. With
 // open_profiles_only, a member is also left out when the caller may not open their profile. At most per_project rows
-// for each project; visible_members counts every member the caller may see, never the others.
+// for each project; visible_members counts every member the caller may see, never the others. owner_hidden: the row is
+// the owner, whose profile the caller may not open (GetProject).
 func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]ListMembersRow, error) {
 	rows, err := q.db.Query(ctx, listMembers,
+		arg.ViewerID,
 		arg.ProjectIds,
 		arg.InTeam,
 		arg.OpenProfilesOnly,
-		arg.ViewerID,
 		arg.PerProject,
 	)
 	if err != nil {
@@ -369,6 +375,7 @@ func (q *Queries) ListMembers(ctx context.Context, arg ListMembersParams) ([]Lis
 			&i.JoinedAt,
 			&i.NeedTitle,
 			&i.VisibleMembers,
+			&i.OwnerHidden,
 		); err != nil {
 			return nil, err
 		}
@@ -385,14 +392,18 @@ SELECT m.id, m.channel_id, m.author_id, pr.username, pr.display_name, m.body_md:
        (m.hidden_at IS NOT NULL)::boolean AS hidden,
        (CASE WHEN m.author_id = p.owner_id THEN 'owner'
              WHEN pm.user_id IS NOT NULL AND (pm.listed OR $1::boolean) THEN 'member'
-             ELSE '' END)::text AS author_role
+             ELSE '' END)::text AS author_role,
+       (m.author_id = p.owner_id AND (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND $2::uuid IS NOT NULL)
+          OR m.author_id IS NOT DISTINCT FROM $2::uuid))))::boolean AS author_hidden
 FROM channel_messages m
 JOIN project_channels c ON c.id = m.channel_id
 JOIN projects p ON p.id = c.project_id
 JOIN bylines pr ON pr.user_id = m.author_id
+JOIN users ou ON ou.id = m.author_id
 LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = m.author_id
-WHERE m.channel_id = $2::uuid AND m.removed_at IS NULL
-  AND (m.hidden_at IS NULL OR m.author_id = $3::uuid)
+WHERE m.channel_id = $3::uuid AND m.removed_at IS NULL
+  AND (m.hidden_at IS NULL OR m.author_id = $2::uuid)
   AND ($4::uuid IS NULL OR m.id = $4::uuid)
   AND ($5::timestamptz IS NULL
        OR (m.created_at, m.id) < ($5::timestamptz, $6::uuid))
@@ -402,8 +413,8 @@ LIMIT $7
 
 type ListMessagesParams struct {
 	InTeam       bool
-	ChannelID    pgtype.UUID
 	ViewerID     pgtype.UUID
+	ChannelID    pgtype.UUID
 	OnlyID       pgtype.UUID
 	AfterCreated pgtype.Timestamptz
 	AfterID      pgtype.UUID
@@ -411,24 +422,26 @@ type ListMessagesParams struct {
 }
 
 type ListMessagesRow struct {
-	ID          pgtype.UUID
-	ChannelID   pgtype.UUID
-	AuthorID    pgtype.UUID
-	Username    string
-	DisplayName string
-	BodyMd      string
-	CreatedAt   pgtype.Timestamptz
-	Hidden      bool
-	AuthorRole  string
+	ID           pgtype.UUID
+	ChannelID    pgtype.UUID
+	AuthorID     pgtype.UUID
+	Username     string
+	DisplayName  string
+	BodyMd       string
+	CreatedAt    pgtype.Timestamptz
+	Hidden       bool
+	AuthorRole   string
+	AuthorHidden bool
 }
 
 // Newest first (channel_messages_page_idx). author_role names the team only to the team itself, or when
 // the member chose to be listed. A message hidden by a moderator is returned to its author only, and says so.
+// author_hidden: written by the project owner, whose profile the caller may not open (GetProject, owner_hidden).
 func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]ListMessagesRow, error) {
 	rows, err := q.db.Query(ctx, listMessages,
 		arg.InTeam,
-		arg.ChannelID,
 		arg.ViewerID,
+		arg.ChannelID,
 		arg.OnlyID,
 		arg.AfterCreated,
 		arg.AfterID,
@@ -451,6 +464,7 @@ func (q *Queries) ListMessages(ctx context.Context, arg ListMessagesParams) ([]L
 			&i.CreatedAt,
 			&i.Hidden,
 			&i.AuthorRole,
+			&i.AuthorHidden,
 		); err != nil {
 			return nil, err
 		}

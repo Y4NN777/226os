@@ -333,6 +333,22 @@ Feature: Visibilité du profil
     And Alice a publié une question
     When un visiteur non authentifié lit cette question
     Then il voit le nom d'utilisateur et le nom affiché d'Alice comme autrice
+
+  Scenario Outline: La signature d'un projet suit le profil de sa responsable
+    Given Alice a deux projets publics et a écrit dans leurs annonces
+    And son profil est <état>
+    When <appelant> lit la liste des projets, une page, l'équipe ou les annonces
+    Then les projets sont lisibles et signés « <signature> »
+    And sans signature, rien dans la réponse ne relie les deux projets
+
+    Examples:
+      | état                    | appelant                    | signature    |
+      | public                  | un visiteur                 | Alice        |
+      | réservé aux membres     | un visiteur                 | Profil privé |
+      | réservé aux membres     | un membre                   | Alice        |
+      | privé                   | un membre de l'équipe       | Profil privé |
+      | privé                   | Alice elle-même             | Alice        |
+      | celui d'un compte suspendu | un visiteur ou un membre | Profil privé |
 ```
 
 **Extension : lien du portfolio (demande du propriétaire, 2026-12-19).** Le profil reçoit `portfolio_url`, avec son audience dans `field_visibility.portfolio` (privé par défaut, comme les autres champs du profil). Le serveur n'ouvre jamais ce lien.
