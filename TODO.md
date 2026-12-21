@@ -785,7 +785,7 @@ Checks
 Product, in this order
 - [x] Covers chosen by the author (cloth and colour), and the edition of a way of working by its author.
 - [x] The files of a way of working as an explorer: groups that fold, one file open and in the address, Markdown read as a page without HTML nor images, one file or all of them to download, « Reprendre » with the zip. Tests: `setups/FilesExplorer.test.tsx`, `setups/FileText.test.tsx`, `setups/tree.test.ts`, `setups/frontMatter.test.ts`, `setups/splitText.test.ts`, `setups/writeZip.test.ts`.
-- [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
+- [x] Edition and removal of an article by its author, cover included, `ETag` / `If-Match` on the edition; an article hidden by a moderator stays out of reach, one taken back cannot be restored (2026-12-21, #407, server only: no page calls it yet). Tests: `pgtest/learn_edit_integration_test.go`, `TestAuthzUpdateLearnArticleOthers`, `TestAuthzDeleteLearnArticleOthers`.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
 - [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
 - [ ] Follow and notifications.

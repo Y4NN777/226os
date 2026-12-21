@@ -3,12 +3,14 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Y4NN777/Tiseo/src/api/internal/learn/domain"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
@@ -42,6 +44,12 @@ type fakeStore struct {
 	lastSeriesQ domain.SeriesQuery
 	viewer      string
 
+	patch   *domain.ArticlePatch
+	locked  domain.Article
+	owner   string
+	removed string
+	editErr error
+
 	total           int
 	countErr        error
 	countedArticles domain.ArticleQuery
@@ -61,6 +69,23 @@ func (f *fakeStore) GetArticle(_ context.Context, _, viewer string) (domain.Arti
 func (f *fakeStore) CreateArticle(_ context.Context, in domain.NewArticle) (string, error) {
 	f.created = &in
 	return articleID, f.createErr
+}
+
+func (f *fakeStore) UpdateArticle(_ context.Context, _, author string, p domain.ArticlePatch, guard func(domain.Article) error) (domain.Article, error) {
+	f.owner = author
+	if f.editErr != nil {
+		return domain.Article{}, f.editErr
+	}
+	if err := guard(f.locked); err != nil {
+		return domain.Article{}, err
+	}
+	f.patch = &p
+	return f.article, nil
+}
+
+func (f *fakeStore) RemoveArticle(_ context.Context, id, author string) error {
+	f.owner, f.removed = author, id
+	return f.editErr
 }
 
 func (f *fakeStore) ListSeries(_ context.Context, q domain.SeriesQuery) ([]domain.SeriesSummary, error) {
@@ -531,5 +556,91 @@ func TestCreateViolationsUseContractCodesAndPointers(t *testing.T) {
 	var ae *apperr.Error
 	if !errors.As(err, &ae) || ae.Violations[0].Field != "q" || !contractCodes[ae.Violations[0].Code] {
 		t.Fatalf("q violation %v", err)
+	}
+}
+
+func accept(string) error { return nil }
+
+func TestUpdateArticlePassesAValidatedPatch(t *testing.T) {
+	st := &fakeStore{article: domain.Article{ID: articleID, Title: "Titre corrigé"}, locked: domain.Article{ID: articleID, UpdatedAt: when}}
+	lim := &fakeLimiter{allow: true}
+	var seen string
+	got, err := newSvc(t, st, lim).UpdateArticle(t.Context(), alice, articleID, UpdateRequest{
+		Kind: ptr("experiment"), Title: ptr("Titre corrigé"), Summary: ptr(""), BodyMD: ptr(" # Texte\r\n"),
+		Tags: &[]string{"paiement", "api", "paiement"}, Cover: cover.Patch{Present: true},
+	}, func(tag string) error { seen = tag; return nil })
+	if err != nil || got.Title != "Titre corrigé" || st.owner != aliceID {
+		t.Fatalf("%+v %v, author %q", got, err, st.owner)
+	}
+	if seen != ETag(st.locked) || seen == ETag(domain.Article{ID: articleID, UpdatedAt: when.Add(time.Microsecond)}) {
+		t.Fatalf("checked tag %q", seen)
+	}
+	p := st.patch
+	if *p.Kind != "experiment" || *p.BodyMD != " # Texte\r\n" || *p.Summary != "" || !p.Cover.Present || !slices.Equal(*p.Tags, []string{"api", "paiement"}) {
+		t.Fatalf("patch %+v", p)
+	}
+	if lim.scope != "write:user" || lim.value != aliceID || lim.limit != 60 {
+		t.Fatalf("budget %+v", lim)
+	}
+}
+
+func TestUpdateArticleRefusals(t *testing.T) {
+	precondition := apperr.New(apperr.CodePreconditionFailed, "stale")
+	good := UpdateRequest{Title: ptr("Titre corrigé")}
+	tests := []struct {
+		name  string
+		sub   subject.Subject
+		req   UpdateRequest
+		store fakeStore
+		limit fakeLimiter
+		check func(string) error
+		want  apperr.Code
+	}{
+		{"anonymous", anonymous, good, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeUnauthenticated},
+		{"unverified", unverified, good, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeEmailNotVerified},
+		{"blank title", alice, UpdateRequest{Title: ptr("   ")}, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeValidation},
+		{"blank body", alice, UpdateRequest{BodyMD: ptr("\n")}, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeValidation},
+		{"summary with NUL", alice, UpdateRequest{Summary: ptr("a\x00")}, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeValidation},
+		{"no tag", alice, UpdateRequest{Tags: &[]string{}}, fakeStore{}, fakeLimiter{allow: true}, accept, apperr.CodeValidation},
+		{"over the budget", alice, good, fakeStore{}, fakeLimiter{}, accept, apperr.CodeRateLimited},
+		{"budget unavailable", alice, good, fakeStore{}, fakeLimiter{err: errDB}, accept, apperr.CodeInternal},
+		{"not theirs, whatever the tag", alice, good, fakeStore{editErr: domain.ErrNotFound}, fakeLimiter{allow: true}, func(string) error { return precondition }, apperr.CodeNotFound},
+		{"stale tag", alice, good, fakeStore{}, fakeLimiter{allow: true}, func(string) error { return precondition }, apperr.CodePreconditionFailed},
+		{"store", alice, good, fakeStore{editErr: errDB}, fakeLimiter{allow: true}, accept, apperr.CodeInternal},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := newSvc(t, &tc.store, &tc.limit).UpdateArticle(t.Context(), tc.sub, articleID, tc.req, tc.check)
+			if code(err) != tc.want || tc.store.patch != nil {
+				t.Fatalf("err %v, want %s; patch %+v", err, tc.want, tc.store.patch)
+			}
+		})
+	}
+}
+
+func TestRemoveArticle(t *testing.T) {
+	st := &fakeStore{}
+	if err := newSvc(t, st, &fakeLimiter{allow: true}).RemoveArticle(t.Context(), alice, articleID); err != nil || st.removed != articleID || st.owner != aliceID {
+		t.Fatalf("err %v, removed %q by %q", err, st.removed, st.owner)
+	}
+	tests := []struct {
+		name  string
+		sub   subject.Subject
+		store fakeStore
+		limit fakeLimiter
+		want  apperr.Code
+	}{
+		{"anonymous", anonymous, fakeStore{}, fakeLimiter{allow: true}, apperr.CodeUnauthenticated},
+		{"unverified", unverified, fakeStore{}, fakeLimiter{allow: true}, apperr.CodeEmailNotVerified},
+		{"over the budget", alice, fakeStore{}, fakeLimiter{}, apperr.CodeRateLimited},
+		{"not theirs", alice, fakeStore{editErr: domain.ErrNotFound}, fakeLimiter{allow: true}, apperr.CodeNotFound},
+		{"store", alice, fakeStore{editErr: errDB}, fakeLimiter{allow: true}, apperr.CodeInternal},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := newSvc(t, &tc.store, &tc.limit).RemoveArticle(t.Context(), tc.sub, articleID); code(err) != tc.want {
+				t.Fatalf("err %v, want %s", err, tc.want)
+			}
+		})
 	}
 }

@@ -350,6 +350,8 @@ Table names follow ADR-0005 point 7 (`learn_articles`, `training_series`, `train
 
 DDL: see `db/migrations/00008_learn.sql`.
 
+An article its author takes back is `removed` without a `published_at`; one hidden by a moderator keeps its date. Only the second can be restored, and the erasure of the account empties the first.
+
 (`learn_articles_topic_fk_idx` duplicates the leading column of `learn_articles_topic_idx`; drop it in review if the topic index stays. Kept here only to make the "every FK is indexed" check visible.)
 
 **`training_series`** - a free training series (P0: one public series readable without login, PRD 5.9). `origin = 'platform'` marks the founder/team series with the "Formation gratuite" label; `author_id` is always a real account (accountability), so the label is data, not a claim by absence of author.

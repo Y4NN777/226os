@@ -298,9 +298,11 @@ func (q *Queries) LockModerationAnswerQuestion(ctx context.Context, id pgtype.UU
 }
 
 const lockModerationArticle = `-- name: LockModerationArticle :one
-SELECT status FROM learn_articles WHERE id = $1 FOR UPDATE
+SELECT (CASE WHEN status = 'removed' AND published_at IS NULL THEN 'withdrawn' ELSE status END)::text AS status
+FROM learn_articles WHERE id = $1 FOR UPDATE
 `
 
+// Removed without a publication date: taken back by its author, or emptied with the account. Nobody restores it.
 func (q *Queries) LockModerationArticle(ctx context.Context, id pgtype.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, lockModerationArticle, id)
 	var status string

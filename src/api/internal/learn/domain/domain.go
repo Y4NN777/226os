@@ -72,6 +72,13 @@ type NewArticle struct {
 	Cover                                                              *cover.Cover
 }
 
+// ArticlePatch is a validated edition. A nil member stays as it is; an empty Summary removes it.
+type ArticlePatch struct {
+	Kind, Title, Summary, BodyMD *string
+	Tags                         *[]string
+	Cover                        cover.Patch
+}
+
 // ArticleQuery is one article page. Empty filters are unset. Limit includes the look-ahead row.
 type ArticleQuery struct {
 	Q, Kind, Topic, Level, Lang string

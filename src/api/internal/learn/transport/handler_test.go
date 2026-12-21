@@ -37,6 +37,27 @@ type fakeStore struct {
 	one      domain.Series
 	err      error
 	created  []domain.NewArticle
+	patches  []domain.ArticlePatch
+	removed  int
+}
+
+func (f *fakeStore) UpdateArticle(_ context.Context, _, author string, p domain.ArticlePatch, guard func(domain.Article) error) (domain.Article, error) {
+	if author != f.article.Author.ID {
+		return domain.Article{}, domain.ErrNotFound
+	}
+	if err := guard(f.article); err != nil {
+		return domain.Article{}, err
+	}
+	f.patches = append(f.patches, p)
+	return f.article, nil
+}
+
+func (f *fakeStore) RemoveArticle(_ context.Context, _, author string) error {
+	if author != f.article.Author.ID {
+		return domain.ErrNotFound
+	}
+	f.removed++
+	return nil
 }
 
 func (f *fakeStore) ListArticles(context.Context, domain.ArticleQuery) ([]domain.ArticleSummary, error) {
@@ -294,5 +315,106 @@ func TestGetTrainingSeriesHasLessonsAndNoProgress(t *testing.T) {
 func TestNewHandlerWithNilLogger(t *testing.T) {
 	if New(nil, nil).logger == nil {
 		t.Fatal("nil logger")
+	}
+}
+
+const otherID = "00000000-0000-7000-8000-0000000000a2"
+
+func call(t *testing.T, h *Handler, sub subject.Subject, method, body, ifMatch string) *httptest.ResponseRecorder {
+	t.Helper()
+	r := httptest.NewRequestWithContext(subject.With(t.Context(), sub), method, "/api/v1/learn/articles/"+articleID, strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	if ifMatch != "" {
+		r.Header.Set("If-Match", ifMatch)
+	}
+	rec := httptest.NewRecorder()
+	if method == http.MethodDelete {
+		h.DeleteLearnArticle(rec, r, uuid.MustParse(articleID))
+	} else {
+		h.UpdateLearnArticle(rec, r, uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
+	}
+	return rec
+}
+
+func TestUpdateLearnArticleReadsAMergePatch(t *testing.T) {
+	st := &fakeStore{article: article()}
+	h := handler(t, st)
+	owner := subject.Subject{UserID: userID, EmailVerified: true}
+	read := httptest.NewRecorder()
+	h.GetLearnArticle(read, get(t, owner), uuid.MustParse(articleID))
+	tag := read.Header().Get("ETag")
+
+	rec := call(t, h, owner, http.MethodPatch, `{"type":"experiment","title":"Autre titre","summary":"","body_md":"x","tags":["go"],"cover":{"variant":3}}`, tag)
+	if rec.Code != http.StatusOK || rec.Header().Get("ETag") != tag || !decode[apigen.Article](t, rec).UpdatedAt.Equal(when) {
+		t.Fatalf("%d %q %s", rec.Code, rec.Header().Get("ETag"), rec.Body.String())
+	}
+	if p := st.patches[0]; *p.Kind != "experiment" || *p.Title != "Autre titre" || *p.Summary != "" || *p.BodyMD != "x" || (*p.Tags)[0] != "go" || p.Cover.Cover.Variant != 3 {
+		t.Fatalf("patch %+v", p)
+	}
+	call(t, h, owner, http.MethodPatch, `{"cover":null}`, tag)
+	call(t, h, owner, http.MethodPatch, `{"title":"Autre titre"}`, tag)
+	if p := st.patches[1]; !p.Cover.Present || p.Cover.Cover != nil || p.Title != nil {
+		t.Fatalf("null cover %+v", p)
+	}
+	if st.patches[2].Cover.Present {
+		t.Fatal("an absent cover is a change")
+	}
+	for name, tc := range map[string]struct {
+		body, tag string
+		want      int
+	}{
+		"no If-Match":   {`{"title":"Autre titre"}`, "", http.StatusPreconditionRequired},
+		"stale":         {`{"title":"Autre titre"}`, `"stale"`, http.StatusPreconditionFailed},
+		"unknown field": {`{"lang":"en"}`, tag, http.StatusUnprocessableEntity},
+	} {
+		if rec := call(t, h, owner, http.MethodPatch, tc.body, tc.tag); rec.Code != tc.want {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+	if len(st.patches) != 3 {
+		t.Fatal("a refused edition wrote")
+	}
+}
+
+// changeRefusals are the callers who cannot change an article: whoever is not its author gets the answer of an
+// unknown article, whatever the tag says.
+var changeRefusals = []struct {
+	name   string
+	sub    subject.Subject
+	status int
+}{
+	{"anonymous", subject.Subject{}, http.StatusUnauthorized},
+	{"author, email not verified", subject.Subject{UserID: userID}, http.StatusForbidden},
+	{"other member", subject.Subject{UserID: otherID, EmailVerified: true}, http.StatusNotFound},
+	{"moderator", subject.Subject{UserID: otherID, EmailVerified: true, Roles: []string{"moderator"}}, http.StatusNotFound},
+}
+
+// Negative authz for PATCH /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author): 401, 403, 404.
+func TestAuthzUpdateLearnArticleOthers(t *testing.T) {
+	for _, tc := range changeRefusals {
+		t.Run(tc.name, func(t *testing.T) {
+			st := &fakeStore{article: article()}
+			for _, tag := range []string{service.ETag(st.article), `"stale"`, ""} {
+				if rec := call(t, handler(t, st), tc.sub, http.MethodPatch, `{"title":"Autre titre"}`, tag); rec.Code != tc.status || len(st.patches) != 0 {
+					t.Fatalf("If-Match %q: %d %s", tag, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
+}
+
+// Negative authz for DELETE /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author): 401, 403, 404.
+func TestAuthzDeleteLearnArticleOthers(t *testing.T) {
+	for _, tc := range changeRefusals {
+		t.Run(tc.name, func(t *testing.T) {
+			st := &fakeStore{article: article()}
+			if rec := call(t, handler(t, st), tc.sub, http.MethodDelete, "", ""); rec.Code != tc.status || st.removed != 0 {
+				t.Fatalf("%d %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+	st := &fakeStore{article: article()}
+	if rec := call(t, handler(t, st), subject.Subject{UserID: userID, EmailVerified: true}, http.MethodDelete, "", ""); rec.Code != http.StatusNoContent || st.removed != 1 {
+		t.Fatalf("author: %d %s", rec.Code, rec.Body.String())
 	}
 }

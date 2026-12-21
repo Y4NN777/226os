@@ -140,3 +140,43 @@ func TestLearnQueries(t *testing.T) {
 		t.Fatalf("InsertLearnArticleTags err = %v", err)
 	}
 }
+
+// Edition and removal of an article by its author.
+func TestLearnArticleChangeQueries(t *testing.T) {
+	ctx := t.Context()
+	boom := errors.New("boom")
+	id := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	author := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	at := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
+	title := pgtype.Text{String: "Titre", Valid: true}
+
+	db := &fakeDB{rowVals: []any{id, author, at}}
+	row, err := dbgen.New(db).LockLearnArticle(ctx, dbgen.LockLearnArticleParams{ID: id, AuthorID: author})
+	if err != nil || row.ID != id || row.AuthorID != author || row.UpdatedAt != at {
+		t.Fatalf("LockLearnArticle = %+v, %v", row, err)
+	}
+	assertCall(t, db, "FOR UPDATE", []any{id, author})
+	if _, err := dbgen.New(&fakeDB{rowErr: boom}).LockLearnArticle(ctx, dbgen.LockLearnArticleParams{}); err == nil {
+		t.Fatal("expected LockLearnArticle error")
+	}
+
+	db = &fakeDB{}
+	if err := dbgen.New(db).UpdateLearnArticle(ctx, dbgen.UpdateLearnArticleParams{ID: id, Title: title, SetSummary: true}); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "UPDATE learn_articles SET", []any{pgtype.Text{}, title, true, pgtype.Text{}, pgtype.Text{}, false, pgtype.Int2{}, pgtype.Text{}, id})
+	db = &fakeDB{}
+	if err := dbgen.New(db).DeleteLearnArticleTags(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "DELETE FROM learn_article_tags", []any{id})
+
+	db = &fakeDB{}
+	if _, err := dbgen.New(db).RemoveLearnArticle(ctx, dbgen.RemoveLearnArticleParams{ID: id, AuthorID: author}); err != nil {
+		t.Fatal(err)
+	}
+	assertCall(t, db, "published_at = NULL", []any{id, author})
+	if _, err := dbgen.New(&fakeDB{execErr: boom}).RemoveLearnArticle(ctx, dbgen.RemoveLearnArticleParams{}); !errors.Is(err, boom) {
+		t.Fatalf("RemoveLearnArticle err = %v", err)
+	}
+}
