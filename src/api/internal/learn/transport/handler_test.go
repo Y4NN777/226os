@@ -320,19 +320,20 @@ func TestNewHandlerWithNilLogger(t *testing.T) {
 
 const otherID = "00000000-0000-7000-8000-0000000000a2"
 
-func call(t *testing.T, h *Handler, sub subject.Subject, method, body, ifMatch string) *httptest.ResponseRecorder {
+func changeRequest(t *testing.T, sub subject.Subject, method, body, ifMatch string) *http.Request {
 	t.Helper()
 	r := httptest.NewRequestWithContext(subject.With(t.Context(), sub), method, "/api/v1/learn/articles/"+articleID, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	if ifMatch != "" {
 		r.Header.Set("If-Match", ifMatch)
 	}
+	return r
+}
+
+func edit(t *testing.T, h *Handler, sub subject.Subject, body, ifMatch string) *httptest.ResponseRecorder {
+	t.Helper()
 	rec := httptest.NewRecorder()
-	if method == http.MethodDelete {
-		h.DeleteLearnArticle(rec, r, uuid.MustParse(articleID))
-	} else {
-		h.UpdateLearnArticle(rec, r, uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
-	}
+	h.UpdateLearnArticle(rec, changeRequest(t, sub, http.MethodPatch, body, ifMatch), uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
 	return rec
 }
 
@@ -344,15 +345,15 @@ func TestUpdateLearnArticleReadsAMergePatch(t *testing.T) {
 	h.GetLearnArticle(read, get(t, owner), uuid.MustParse(articleID))
 	tag := read.Header().Get("ETag")
 
-	rec := call(t, h, owner, http.MethodPatch, `{"type":"experiment","title":"Autre titre","summary":"","body_md":"x","tags":["go"],"cover":{"variant":3}}`, tag)
+	rec := edit(t, h, owner, `{"type":"experiment","title":"Autre titre","summary":"","body_md":"x","tags":["go"],"cover":{"variant":3}}`, tag)
 	if rec.Code != http.StatusOK || rec.Header().Get("ETag") != tag || !decode[apigen.Article](t, rec).UpdatedAt.Equal(when) {
 		t.Fatalf("%d %q %s", rec.Code, rec.Header().Get("ETag"), rec.Body.String())
 	}
 	if p := st.patches[0]; *p.Kind != "experiment" || *p.Title != "Autre titre" || *p.Summary != "" || *p.BodyMD != "x" || (*p.Tags)[0] != "go" || p.Cover.Cover.Variant != 3 {
 		t.Fatalf("patch %+v", p)
 	}
-	call(t, h, owner, http.MethodPatch, `{"cover":null}`, tag)
-	call(t, h, owner, http.MethodPatch, `{"title":"Autre titre"}`, tag)
+	edit(t, h, owner, `{"cover":null}`, tag)
+	edit(t, h, owner, `{"title":"Autre titre"}`, tag)
 	if p := st.patches[1]; !p.Cover.Present || p.Cover.Cover != nil || p.Title != nil {
 		t.Fatalf("null cover %+v", p)
 	}
@@ -367,7 +368,7 @@ func TestUpdateLearnArticleReadsAMergePatch(t *testing.T) {
 		"stale":         {`{"title":"Autre titre"}`, `"stale"`, http.StatusPreconditionFailed},
 		"unknown field": {`{"lang":"en"}`, tag, http.StatusUnprocessableEntity},
 	} {
-		if rec := call(t, h, owner, http.MethodPatch, tc.body, tc.tag); rec.Code != tc.want {
+		if rec := edit(t, h, owner, tc.body, tc.tag); rec.Code != tc.want {
 			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
 		}
 	}
@@ -376,26 +377,31 @@ func TestUpdateLearnArticleReadsAMergePatch(t *testing.T) {
 	}
 }
 
-// changeRefusals are the callers who cannot change an article: whoever is not its author gets the answer of an
-// unknown article, whatever the tag says.
-var changeRefusals = []struct {
-	name   string
-	sub    subject.Subject
-	status int
-}{
-	{"anonymous", subject.Subject{}, http.StatusUnauthorized},
-	{"author, email not verified", subject.Subject{UserID: userID}, http.StatusForbidden},
-	{"other member", subject.Subject{UserID: otherID, EmailVerified: true}, http.StatusNotFound},
-	{"moderator", subject.Subject{UserID: otherID, EmailVerified: true, Roles: []string{"moderator"}}, http.StatusNotFound},
-}
+// The callers who cannot change an article. Whoever is not its author gets the answer of an unknown article.
+var (
+	unverifiedAuthor = subject.Subject{UserID: userID}
+	otherMember      = subject.Subject{UserID: otherID, EmailVerified: true}
+	moderator        = subject.Subject{UserID: otherID, EmailVerified: true, Roles: []string{"moderator"}}
+)
 
-// Negative authz for PATCH /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author): 401, 403, 404.
+// Negative authz for PATCH /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author), whatever the tag says.
 func TestAuthzUpdateLearnArticleOthers(t *testing.T) {
-	for _, tc := range changeRefusals {
-		t.Run(tc.name, func(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sub    subject.Subject
+		status int
+	}{
+		"anonymous":                  {subject.Subject{}, http.StatusUnauthorized},
+		"author, email not verified": {unverifiedAuthor, http.StatusForbidden},
+		"other member":               {otherMember, http.StatusNotFound},
+		"moderator":                  {moderator, http.StatusNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
 			st := &fakeStore{article: article()}
 			for _, tag := range []string{service.ETag(st.article), `"stale"`, ""} {
-				if rec := call(t, handler(t, st), tc.sub, http.MethodPatch, `{"title":"Autre titre"}`, tag); rec.Code != tc.status || len(st.patches) != 0 {
+				rec := httptest.NewRecorder()
+				r := changeRequest(t, tc.sub, http.MethodPatch, `{"title":"Autre titre"}`, tag)
+				handler(t, st).UpdateLearnArticle(rec, r, uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
+				if rec.Code != tc.status || len(st.patches) != 0 {
 					t.Fatalf("If-Match %q: %d %s", tag, rec.Code, rec.Body.String())
 				}
 			}
@@ -403,18 +409,28 @@ func TestAuthzUpdateLearnArticleOthers(t *testing.T) {
 	}
 }
 
-// Negative authz for DELETE /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author): 401, 403, 404.
+// Negative authz for DELETE /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author).
 func TestAuthzDeleteLearnArticleOthers(t *testing.T) {
-	for _, tc := range changeRefusals {
-		t.Run(tc.name, func(t *testing.T) {
-			st := &fakeStore{article: article()}
-			if rec := call(t, handler(t, st), tc.sub, http.MethodDelete, "", ""); rec.Code != tc.status || st.removed != 0 {
-				t.Fatalf("%d %s", rec.Code, rec.Body.String())
-			}
-		})
-	}
 	st := &fakeStore{article: article()}
-	if rec := call(t, handler(t, st), subject.Subject{UserID: userID, EmailVerified: true}, http.MethodDelete, "", ""); rec.Code != http.StatusNoContent || st.removed != 1 {
-		t.Fatalf("author: %d %s", rec.Code, rec.Body.String())
+	remove := func(sub subject.Subject) int {
+		rec := httptest.NewRecorder()
+		handler(t, st).DeleteLearnArticle(rec, changeRequest(t, sub, http.MethodDelete, "", ""), uuid.MustParse(articleID))
+		return rec.Code
+	}
+	for name, tc := range map[string]struct {
+		sub    subject.Subject
+		status int
+	}{
+		"anonymous":                  {subject.Subject{}, http.StatusUnauthorized},
+		"author, email not verified": {unverifiedAuthor, http.StatusForbidden},
+		"other member":               {otherMember, http.StatusNotFound},
+		"moderator":                  {moderator, http.StatusNotFound},
+	} {
+		if code := remove(tc.sub); code != tc.status || st.removed != 0 {
+			t.Errorf("%s: %d, removed %d", name, code, st.removed)
+		}
+	}
+	if code := remove(subject.Subject{UserID: userID, EmailVerified: true}); code != http.StatusNoContent || st.removed != 1 {
+		t.Fatalf("author: %d", code)
 	}
 }
