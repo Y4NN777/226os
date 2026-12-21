@@ -147,7 +147,7 @@ const core = {
   'settings.visibility.title': 'Visibilité du profil',
   'settings.visibility.label': 'Qui peut voir votre profil ?',
   'settings.visibility.bylines':
-    'Ce que vous publiez reste signé, de votre pseudo ou du nom que vous avez choisi.',
+    'Ce que vous publiez reste signé, de votre pseudo ou du nom que vous avez choisi. Vos projets, eux, ne montrent votre nom qu’aux personnes qui peuvent voir votre profil.',
   'settings.visibility.public': 'Public',
   'settings.visibility.public.hint': 'Tout le monde, même sans compte.',
   'settings.visibility.members': 'Membres',
@@ -320,7 +320,7 @@ const coreEn: Record<keyof typeof core, string> = {
   'settings.visibility.title': 'Profile visibility',
   'settings.visibility.label': 'Who can see your profile?',
   'settings.visibility.bylines':
-    'What you publish stays signed, with your username or the name you chose.',
+    'What you publish stays signed, with your username or the name you chose. Your projects show your name only to people who can see your profile.',
   'settings.visibility.public': 'Public',
   'settings.visibility.public.hint': 'Everyone, even without an account.',
   'settings.visibility.members': 'Members',
