@@ -719,11 +719,14 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email, ip string) er
 		if err := s.store.CreatePasswordReset(c, acct.ID, hash, expires); err != nil {
 			// Invisible to the caller by design; visible to operators (no email, no token).
 			slog.WarnContext(c, "identity password reset token write failed", requestID(c), slog.String("error", err.Error()))
+			logReset(c, slog.LevelWarn, "failed")
 			return
 		}
-		if s.deliver(c, "identity password reset mail failed", msg) {
-			logReset(c, slog.LevelInfo, "issued")
+		if !s.deliver(c, "identity password reset mail failed", msg) {
+			logReset(c, slog.LevelWarn, "failed")
+			return
 		}
+		logReset(c, slog.LevelInfo, "issued")
 	})
 	return nil
 }

@@ -46,11 +46,11 @@ func TestPasswordResetSaysItsResultToOperators(t *testing.T) {
 		}, []string{"level=WARN", "result=failed"}},
 		"token write down": {"known@example.com", func(st *fakeStore, _ *mailer.Fake) {
 			st.errs = map[string]error{"CreatePasswordReset": errBoom}
-		}, []string{"level=WARN", "token write failed"}},
+		}, []string{"level=WARN", "token write failed", "result=failed"}},
 		"mail refused": {"known@example.com", func(_ *fakeStore, m *mailer.Fake) { m.FailWith(refused) },
-			[]string{"level=WARN", "identity password reset mail failed", "smtp auth: reply 535"}},
+			[]string{"level=WARN", "identity password reset mail failed", "smtp auth: reply 535", "result=failed"}},
 		"unexpected mail error": {"known@example.com", func(_ *fakeStore, m *mailer.Fake) { m.FailWith(errors.New("no route to known@example.com")) },
-			[]string{"level=WARN", "identity password reset mail failed", "*errors.errorString"}},
+			[]string{"level=WARN", "identity password reset mail failed", "*errors.errorString", "result=failed"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			logs := captureLogs(t)
