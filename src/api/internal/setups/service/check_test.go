@@ -42,7 +42,8 @@ func TestCheckCleansAndClassifies(t *testing.T) {
 	want := domain.NewSetup{
 		Title: "Mes notebooks relus", Summary: d.Summary, Lesson: "Trop long.", GitHubURL: "https://github.com/Org/repo",
 		Professions: d.Professions, Tools: d.Tools, Steps: d.Steps, Source: domain.SourceFiles,
-		Files: []domain.File{{Path: "skills/review/SKILL.md", Kind: domain.KindSkills, Content: "Lis avant."}, {Path: "notes.md", Kind: domain.KindOther}},
+		Files:      []domain.File{{Path: "skills/review/SKILL.md", Kind: domain.KindSkills, Content: "Lis avant."}, {Path: "notes.md", Kind: domain.KindOther}},
+		Visibility: domain.VisibilityProfile, // unless the member says otherwise
 	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("%+v %v", got, err)

@@ -1,8 +1,8 @@
 # Tiseo P0 PostgreSQL Schema and Migration Design
 
-**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00026` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
+**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00027` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
 **Target engine:** **PostgreSQL 18** with native `uuidv7()`. **Tooling:** goose forward-only SQL migrations under root `db/migrations/`, sqlc queries under `db/queries/`, `pgx` v5.
-**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00026` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 26), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
+**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00027` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 26), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
 
 References to other documents cite section names or IDs, not line numbers.
 
@@ -442,6 +442,7 @@ GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER B
 | A closing account has an erasure date, and only then | CHECK | `users_closing_ck` | ADR-0019 |
 | One shared reading per address | UNIQUE | `shared_readings_url_uq` | ADR-0020 |
 | A cover is a known cloth and family | CHECK | `projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck` | `00026` |
+| A setup follows the profile or is open to everybody | NOT NULL + CHECK | `setups_visibility_ck` | `00027` |
 | One progress row per user + lesson | PK | `learn_progress_pk` | PRD 5.9 (P1), ADR-0005 |
 | Lesson order unique per series | deferrable UNIQUE | `training_lessons_position_uq` | ADR-0005 point 7 |
 | Single-use hashed tokens | UNIQUE hash + `consumed_at` guard | `*_token_uq` | `G0 register (archived)`, `AUTHORIZATION_MATRIX` |
@@ -482,6 +483,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00024_learn_experiment` | `learn_articles_kind_ck` accepts `experiment` (3.6) | `ACCESS EXCLUSIVE` on `learn_articles` while the check reads the rows, small at P0. No row is written. |
 | `00025_setups` | `setups` and `setup_files` (ADR-0023), and `content_reports_target_type_ck` and `audit_log_target_type_ck` accept `setup` | Two new tables; `ACCESS EXCLUSIVE` on `content_reports` and `audit_log` while their checks read the rows, small at P0. The erasure deletes the rows. |
 | `00026_covers` | `cover_variant` and `cover_family` on `projects`, `learn_articles` and `setups`: the cloth the author chose, both empty without a choice | `ACCESS EXCLUSIVE` on the three tables while `projects_cover_ck`, `learn_articles_cover_ck` and `setups_cover_ck` read the rows, small at P0. No row is written. The families are the closed list of `CoverFamily` in the contract. |
+| `00027_setup_visibility` | `visibility` on `setups`: `profile` (follows the profile of the author, the default) or `everyone` (ADR-0023) | `ACCESS EXCLUSIVE` on `setups` while `setups_visibility_ck` reads the rows, small at P0. Constant default, no row is written. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 

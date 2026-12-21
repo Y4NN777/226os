@@ -22,6 +22,13 @@ func Private() apigen.AuthorRef {
 	return apigen.AuthorRef{Id: uuid.Nil, Username: PrivateUsername, DisplayName: "Profil privé", Private: &private}
 }
 
+// Pseudonym is the reference of a member who shows a text to everybody but not their profile: the username they chose,
+// nothing else, and nothing to open.
+func Pseudonym(username string) apigen.AuthorRef {
+	private := true
+	return apigen.AuthorRef{Id: uuid.Nil, Username: username, DisplayName: username, Private: &private}
+}
+
 // Ref is the author reference of id. For a deleted account it carries no id and no country: every deleted account
 // looks the same, so two texts of one person cannot be linked. An empty country is omitted.
 func Ref(id uuid.UUID, username, displayName, country string) apigen.AuthorRef {

@@ -456,6 +456,12 @@ const (
 	SetupSourceText   SetupSource = "text"
 )
 
+// Defines values for SetupVisibility.
+const (
+	Everyone SetupVisibility = "everyone"
+	Profile  SetupVisibility = "profile"
+)
+
 // Defines values for TeamRole.
 const (
 	TeamRoleMember TeamRole = "member"
@@ -852,7 +858,7 @@ type AuthorRef struct {
 	// Id Opaque identifier; never an authorization control.
 	Id Uuid `json:"id"`
 
-	// Private True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the same for everybody. Absent otherwise.
+	// Private True when this caller may not open the profile of this person: id is the nil UUID and there is no country. The names are the same for every owner of a project; both are the username for the author of a setup open to everybody. Absent otherwise.
 	Private  *bool    `json:"private,omitempty"`
 	Username Username `json:"username"`
 }
@@ -1994,6 +2000,9 @@ type Setup struct {
 	Summary     string       `json:"summary"`
 	Title       string       `json:"title"`
 	Tools       []string     `json:"tools"`
+
+	// Visibility The choice of its author, for them alone. Absent for anybody else.
+	Visibility *SetupVisibility `json:"visibility,omitempty"`
 }
 
 // SetupCreate defines model for SetupCreate.
@@ -2018,6 +2027,9 @@ type SetupCreate struct {
 	Text  *string  `json:"text,omitempty"`
 	Title string   `json:"title"`
 	Tools []string `json:"tools"`
+
+	// Visibility Omit it to follow the profile.
+	Visibility *SetupVisibility `json:"visibility,omitempty"`
 }
 
 // SetupFile defines model for SetupFile.
@@ -2113,7 +2125,13 @@ type SetupUpdate struct {
 	Text  *string   `json:"text,omitempty"`
 	Title *string   `json:"title,omitempty"`
 	Tools *[]string `json:"tools,omitempty"`
+
+	// Visibility Who reads a setup. profile: whoever may open the profile of its author. everyone: anybody; a reader who may not open that profile then gets the username of the author alone.
+	Visibility *SetupVisibility `json:"visibility,omitempty"`
 }
+
+// SetupVisibility Who reads a setup. profile: whoever may open the profile of its author. everyone: anybody; a reader who may not open that profile then gets the username of the author alone.
+type SetupVisibility string
 
 // SharedReading A page published elsewhere that a member recommends. Title and reason are the member's words.
 type SharedReading struct {

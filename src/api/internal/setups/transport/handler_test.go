@@ -205,6 +205,18 @@ func TestGetOnTheWire(t *testing.T) {
 	}
 }
 
+// An author whose profile the reader may not open is a username and nothing else, whatever the store gives.
+func TestPseudonymOnTheWire(t *testing.T) {
+	out := summaryJSON(domain.Setup{ID: setupID, Author: domain.Person{ID: aliceID, Username: "alice", DisplayName: "Alice", Country: "BF", Private: true}})
+	if a := out.Author; a.Id != uuid.Nil || a.Username != "alice" || a.DisplayName != "alice" || a.Country != nil || a.Private == nil || !*a.Private {
+		t.Fatalf("%+v", a)
+	}
+	own := setupJSON(domain.Setup{ID: setupID, Author: domain.Person{ID: aliceID, Username: "alice"}, Visibility: domain.VisibilityEveryone})
+	if own.Visibility == nil || *own.Visibility != "everyone" || own.Author.Private != nil {
+		t.Fatalf("own %+v", own)
+	}
+}
+
 func TestCreateAndDelete(t *testing.T) {
 	st := &store{}
 	rec := send(t, st, alice, create, newBody)
@@ -240,10 +252,10 @@ func TestUpdateOnTheWire(t *testing.T) {
 		st.updated.Title != "Un titre assez long" || st.updated.Lesson != "Trop long." || st.updated.GitHubURL == "" || *st.updated.Cover != (cover.Cover{Variant: 14, Family: "data"}) {
 		t.Fatalf("one field: %d %s %+v", rec.Code, rec.Body, st.updated)
 	}
-	body := `{"source":"files","lesson":null,"github_url":null,"cover":null,"professions":["web"],"tools":["Aider"],"steps":[],"files":[{"path":"AGENTS.md","content":"Lis."}]}`
+	body := `{"source":"files","lesson":null,"github_url":null,"cover":null,"professions":["web"],"tools":["Aider"],"steps":[],"files":[{"path":"AGENTS.md","content":"Lis."}],"visibility":"everyone"}`
 	want := domain.NewSetup{
 		Title: "Mes notebooks relus", Summary: "Moins d’erreurs avant l’envoi.", Professions: []string{"web"}, Tools: []string{"Aider"},
-		Source: domain.SourceFiles, Files: []domain.File{{Path: "AGENTS.md", Kind: domain.KindRules, Content: "Lis."}},
+		Source: domain.SourceFiles, Files: []domain.File{{Path: "AGENTS.md", Kind: domain.KindRules, Content: "Lis."}}, Visibility: domain.VisibilityEveryone,
 	}
 	if rec := send(t, st, alice, update, body); rec.Code != http.StatusOK || !reflect.DeepEqual(st.updated, want) {
 		t.Fatalf("null and files: %d %s %+v", rec.Code, rec.Body, st.updated)

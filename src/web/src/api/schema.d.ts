@@ -1523,7 +1523,7 @@ export interface components {
             country?: components["schemas"]["CountryCode"] | null;
             /** @description True when the account is closing or deleted; absent otherwise. */
             deleted?: boolean;
-            /** @description True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the same for everybody. Absent otherwise. */
+            /** @description True when this caller may not open the profile of this person: id is the nil UUID and there is no country. The names are the same for every owner of a project; both are the username for the author of a setup open to everybody. Absent otherwise. */
             private?: boolean;
         };
         /** @description Typed contextual link (write side). The server accepts only the source and target pairs it can store; an unsupported pair (for example an article linking to an article) is 422 with the field pointer of the link. */
@@ -2085,6 +2085,11 @@ export interface components {
         /** @enum {string} */
         SetupSource: "github" | "files" | "text";
         /**
+         * @description Who reads a setup. profile: whoever may open the profile of its author. everyone: anybody; a reader who may not open that profile then gets the username of the author alone.
+         * @enum {string}
+         */
+        SetupVisibility: "profile" | "everyone";
+        /**
          * @description What a file is for, computed by the server from its path.
          * @enum {string}
          */
@@ -2138,6 +2143,8 @@ export interface components {
             files: components["schemas"]["SetupFile"][];
             file_count: number;
             cover?: components["schemas"]["Cover"];
+            /** @description The choice of its author, for them alone. Absent for anybody else. */
+            visibility?: components["schemas"]["SetupVisibility"];
         };
         SetupFileCreate: {
             /** @description Relative, with "/" between its parts, without "." or ".." parts; unique in the setup. */
@@ -2161,6 +2168,8 @@ export interface components {
             /** @description For a text source only. Required unless there are at least two steps. */
             text?: string;
             cover?: components["schemas"]["Cover"];
+            /** @description Omit it to follow the profile. */
+            visibility?: components["schemas"]["SetupVisibility"];
         };
         /** @description JSON Merge Patch. An absent member stays as it is; null removes lesson, github_url or cover. */
         SetupUpdate: {
@@ -2180,6 +2189,7 @@ export interface components {
             text?: string;
             /** @description Replaced as a whole; null goes back to the pieces drawn on the cloth of the title. */
             cover?: components["schemas"]["Cover"] | null;
+            visibility?: components["schemas"]["SetupVisibility"];
         };
         SetupPage: {
             items: components["schemas"]["SetupSummary"][];

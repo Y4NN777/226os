@@ -490,6 +490,7 @@ type Setup struct {
 	RemovedAt    pgtype.Timestamptz
 	CoverVariant pgtype.Int2
 	CoverFamily  pgtype.Text
+	Visibility   string
 }
 
 type SetupFile struct {

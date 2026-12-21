@@ -18,7 +18,7 @@ func stored(source domain.Source, files int) domain.Setup {
 	return domain.Setup{
 		Title: "Mes notebooks relus par un agent", Summary: "Moins d’erreurs avant chaque envoi.", Lesson: "Trop long.",
 		GitHubURL: "https://github.com/org/repo", Professions: []string{"data"}, Tools: []string{"Cursor"}, Steps: []string{"Je relis"},
-		Source: source, FileCount: files, Cover: &cover.Cover{Variant: 4},
+		Source: source, FileCount: files, Cover: &cover.Cover{Variant: 4}, Visibility: domain.VisibilityEveryone,
 	}
 }
 
@@ -32,7 +32,7 @@ func TestUpdateChangesOnlyWhatIsSent(t *testing.T) {
 	want := domain.NewSetup{
 		Title: "Un tout autre titre", Summary: st.stored.Summary, Lesson: "Trop long.", GitHubURL: "https://github.com/org/repo",
 		Professions: []string{"data"}, Tools: []string{"Cursor"}, Steps: []string{"Je relis"}, Source: domain.SourceFiles,
-		Cover: &cover.Cover{Variant: 4}, KeepFiles: true,
+		Cover: &cover.Cover{Variant: 4}, Visibility: domain.VisibilityEveryone, KeepFiles: true,
 	}
 	if !reflect.DeepEqual(st.updated, []domain.NewSetup{want}) || len(l.scopes) != 1 || l.scopes[0] != publishScope {
 		t.Fatalf("%+v, scopes %v", st.updated, l.scopes)
@@ -40,10 +40,11 @@ func TestUpdateChangesOnlyWhatIsSent(t *testing.T) {
 	_, err := svc.Update(t.Context(), alice, firstID, domain.Change{
 		Lesson: ptr(""), GitHubURL: ptr(""), Cover: cover.Patch{Present: true}, Summary: ptr("Un résumé bien différent."),
 		Professions: &[]string{"web"}, Tools: &[]string{"Aider"}, Steps: &[]string{"Un", "Deux"}, Files: &[]domain.File{file("a.md", "a")},
+		Visibility: ptr(domain.VisibilityProfile),
 	})
 	want = domain.NewSetup{
 		Title: st.stored.Title, Summary: "Un résumé bien différent.", Professions: []string{"web"}, Tools: []string{"Aider"}, Steps: []string{"Un", "Deux"},
-		Source: domain.SourceFiles, Files: []domain.File{{Path: "a.md", Kind: domain.KindOther, Content: "a"}},
+		Source: domain.SourceFiles, Files: []domain.File{{Path: "a.md", Kind: domain.KindOther, Content: "a"}}, Visibility: domain.VisibilityProfile,
 	}
 	if err != nil || !reflect.DeepEqual(st.updated[1], want) {
 		t.Fatalf("%+v %v", st.updated[1], err)

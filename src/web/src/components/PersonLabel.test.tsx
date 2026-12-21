@@ -17,6 +17,17 @@ const hidden = {
   private: true,
 };
 
+describe('the author of a setup open to everybody, when their profile is hidden from the reader', () => {
+  it('is their username without a link', () => {
+    renderWithProviders(
+      <PersonLabel person={{ ...hidden, username: 'awa', display_name: 'awa' }} />,
+    );
+    expect(screen.getByText('awa')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(document.body.textContent).not.toContain('@');
+  });
+});
+
 describe('the owner of a project, when their profile is hidden from the reader', () => {
   it.each([
     ['fr-FR', 'Profil privé'],

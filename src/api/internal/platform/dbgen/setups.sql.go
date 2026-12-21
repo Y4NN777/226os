@@ -47,12 +47,12 @@ WITH f AS (
   JOIN unnest($3::text[]) WITH ORDINALITY AS c(content, position) USING (position)
 ), ins AS (
   INSERT INTO setups (author_id, title, summary, professions, tools, steps, lesson, source, github_url, file_count, file_bytes,
-                      cover_variant, cover_family)
+                      cover_variant, cover_family, visibility)
   SELECT $4::uuid, $5::text, $6::text, $7::text[],
          $8::text[], $9::text[], NULLIF($10::text, ''), $11::text,
          NULLIF($12::text, ''), (SELECT count(*) FROM f), (SELECT COALESCE(sum(octet_length(f.content)), 0) FROM f),
-         $13::smallint, $14::text
-  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $15::int
+         $13::smallint, $14::text, $15::text
+  WHERE (SELECT count(*) FROM setups m WHERE m.author_id = $4::uuid) < $16::int
   RETURNING id
 ), stored AS (
   INSERT INTO setup_files (setup_id, position, path, kind, content)
@@ -76,6 +76,7 @@ type InsertSetupParams struct {
 	GithubUrl    string
 	CoverVariant pgtype.Int2
 	CoverFamily  pgtype.Text
+	Visibility   string
 	MaxSetups    int32
 }
 
@@ -96,6 +97,7 @@ func (q *Queries) InsertSetup(ctx context.Context, arg InsertSetupParams) (pgtyp
 		arg.GithubUrl,
 		arg.CoverVariant,
 		arg.CoverFamily,
+		arg.Visibility,
 		arg.MaxSetups,
 	)
 	var id pgtype.UUID
@@ -162,12 +164,20 @@ func (q *Queries) ListSetupFiles(ctx context.Context, setupID pgtype.UUID) ([]Li
 const listSetups = `-- name: ListSetups :many
 
 SELECT s.id, s.title, s.summary, s.professions, s.tools, s.steps, COALESCE(s.lesson, '')::text AS lesson, s.source,
-       COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at, s.author_id, b.username, b.display_name,
+       COALESCE(s.github_url, '')::text AS github_url, s.file_count, s.created_at,
+       s.author_id, b.username,
+       (CASE WHEN r.profile THEN b.display_name ELSE b.username END)::text AS display_name, (NOT r.profile)::boolean AS author_hidden,
+       (CASE WHEN s.author_id = $1::uuid THEN s.visibility ELSE '' END)::text AS own_visibility, -- its author only
        COALESCE(CASE WHEN b.profile_visibility = 'public' AND b.country_visibility = 'public' THEN b.country_code END, '')::text AS country,
        n.agents, n.skills, n.rules, n.hooks, n.mcp, n.commands, s.cover_variant, s.cover_family
 FROM setups s
 JOIN users u ON u.id = s.author_id AND u.status = 'active'
 JOIN bylines b ON b.user_id = s.author_id
+CROSS JOIN LATERAL (
+  SELECT COALESCE(b.profile_visibility = 'public'
+                  OR ($1::uuid IS NOT NULL AND b.profile_visibility = 'members')
+                  OR s.author_id = $1::uuid, false) AS profile
+) r
 CROSS JOIN LATERAL (
   SELECT (count(*) FILTER (WHERE f.kind = 'agents'))::int AS agents, (count(*) FILTER (WHERE f.kind = 'skills'))::int AS skills,
          (count(*) FILTER (WHERE f.kind = 'rules'))::int AS rules, (count(*) FILTER (WHERE f.kind = 'hooks'))::int AS hooks,
@@ -175,9 +185,7 @@ CROSS JOIN LATERAL (
   FROM setup_files f WHERE f.setup_id = s.id
 ) n
 WHERE s.status = 'published'
-  AND (b.profile_visibility = 'public'
-       OR ($1::uuid IS NOT NULL AND b.profile_visibility = 'members')
-       OR s.author_id = $1::uuid)
+  AND (r.profile OR s.visibility = 'everyone')
   AND ($2::text IS NULL OR b.username = $2::text)
   AND ($3::text IS NULL OR s.repository = $3::text)
   AND ($4::uuid IS NULL OR s.id = $4::uuid)
@@ -198,33 +206,36 @@ type ListSetupsParams struct {
 }
 
 type ListSetupsRow struct {
-	ID           pgtype.UUID
-	Title        string
-	Summary      string
-	Professions  []string
-	Tools        []string
-	Steps        []string
-	Lesson       string
-	Source       string
-	GithubUrl    string
-	FileCount    int32
-	CreatedAt    pgtype.Timestamptz
-	AuthorID     pgtype.UUID
-	Username     string
-	DisplayName  string
-	Country      string
-	Agents       int32
-	Skills       int32
-	Rules        int32
-	Hooks        int32
-	Mcp          int32
-	Commands     int32
-	CoverVariant pgtype.Int2
-	CoverFamily  pgtype.Text
+	ID            pgtype.UUID
+	Title         string
+	Summary       string
+	Professions   []string
+	Tools         []string
+	Steps         []string
+	Lesson        string
+	Source        string
+	GithubUrl     string
+	FileCount     int32
+	CreatedAt     pgtype.Timestamptz
+	AuthorID      pgtype.UUID
+	Username      string
+	DisplayName   string
+	AuthorHidden  bool
+	OwnVisibility string
+	Country       string
+	Agents        int32
+	Skills        int32
+	Rules         int32
+	Hooks         int32
+	Mcp           int32
+	Commands      int32
+	CoverVariant  pgtype.Int2
+	CoverFamily   pgtype.Text
 }
 
 // How a member works (ADR-0023). A setup is part of the profile of its author: it is read under the rule of getProfile
-// (active account; profile public, for members to a member, or one's own), so that it never reveals a hidden person.
+// (active account; profile public, for members to a member, or one's own), unless its author opened it to everybody.
+// Whoever may not open the profile then gets the username alone: with author_hidden, author_id stays in the server.
 func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListSetupsRow, error) {
 	rows, err := q.db.Query(ctx, listSetups,
 		arg.ViewerID,
@@ -257,6 +268,8 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 			&i.AuthorID,
 			&i.Username,
 			&i.DisplayName,
+			&i.AuthorHidden,
+			&i.OwnVisibility,
 			&i.Country,
 			&i.Agents,
 			&i.Skills,
@@ -279,7 +292,7 @@ func (q *Queries) ListSetups(ctx context.Context, arg ListSetupsParams) ([]ListS
 
 const lockSetup = `-- name: LockSetup :one
 SELECT title, summary, professions, tools, steps, COALESCE(lesson, '')::text AS lesson, source, COALESCE(github_url, '')::text AS github_url,
-       file_count, cover_variant, cover_family
+       file_count, cover_variant, cover_family, visibility
 FROM setups WHERE id = $1::uuid AND author_id = $2::uuid AND status = 'published'
 FOR UPDATE
 `
@@ -301,6 +314,7 @@ type LockSetupRow struct {
 	FileCount    int32
 	CoverVariant pgtype.Int2
 	CoverFamily  pgtype.Text
+	Visibility   string
 }
 
 // A published setup of its author, locked for the transaction that changes it. No row for anybody else, nor for a hidden
@@ -320,6 +334,7 @@ func (q *Queries) LockSetup(ctx context.Context, arg LockSetupParams) (LockSetup
 		&i.FileCount,
 		&i.CoverVariant,
 		&i.CoverFamily,
+		&i.Visibility,
 	)
 	return i, err
 }
@@ -333,7 +348,7 @@ WITH live AS (
   JOIN users u ON u.id = s.author_id AND u.status = 'active'
   JOIN bylines b ON b.user_id = s.author_id
   WHERE s.id = $2::uuid AND s.status = 'published'
-    AND (b.profile_visibility IN ('public','members') OR s.author_id = $1::uuid)
+    AND (b.profile_visibility IN ('public','members') OR s.visibility = 'everyone' OR s.author_id = $1::uuid)
 ), ins AS (
   INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
   SELECT 'setup', l.id, l.author_id, $1::uuid, $3::text, NULLIF($4::text, ''), l.quote
@@ -380,8 +395,9 @@ UPDATE setups SET title = $1::text, summary = $2::text, professions = $3::text[]
   file_count = CASE WHEN $9::boolean THEN file_count ELSE cardinality($10::text[]) END,
   file_bytes = CASE WHEN $9::boolean THEN file_bytes
     ELSE (SELECT COALESCE(sum(octet_length(c)), 0) FROM unnest($10::text[]) AS c) END,
-  cover_variant = $11::smallint, cover_family = $12::text
-WHERE id = $13::uuid
+  cover_variant = $11::smallint, cover_family = $12::text,
+  visibility = $13::text
+WHERE id = $14::uuid
 `
 
 type UpdateSetupParams struct {
@@ -397,6 +413,7 @@ type UpdateSetupParams struct {
 	Contents     []string
 	CoverVariant pgtype.Int2
 	CoverFamily  pgtype.Text
+	Visibility   string
 	ID           pgtype.UUID
 }
 
@@ -415,6 +432,7 @@ func (q *Queries) UpdateSetup(ctx context.Context, arg UpdateSetupParams) error 
 		arg.Contents,
 		arg.CoverVariant,
 		arg.CoverFamily,
+		arg.Visibility,
 		arg.ID,
 	)
 	return err

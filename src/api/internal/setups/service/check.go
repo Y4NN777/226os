@@ -81,7 +81,11 @@ func check(d domain.Draft) (domain.NewSetup, error) {
 		Source:      d.Source,
 		GitHubURL:   f.address(d),
 		Cover:       d.Cover,
+		Visibility:  d.Visibility,
 		KeepFiles:   d.KeepFiles,
+	}
+	if out.Visibility == "" {
+		out.Visibility = domain.VisibilityProfile
 	}
 	seen := map[string]bool{}
 	for i, raw := range d.Tools {

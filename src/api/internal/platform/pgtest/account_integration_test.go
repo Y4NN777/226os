@@ -267,7 +267,7 @@ var textColumns = map[string]string{
 	"shared_readings.theme": "fixed list", "shared_readings.status": "fixed list",
 
 	"setups.title": "deleted", "setups.summary": "deleted", "setups.professions": "deleted", "setups.tools": "deleted", "setups.steps": "deleted",
-	"setups.lesson": "deleted", "setups.source": "deleted", "setups.github_url": "deleted", "setups.status": "deleted", "setups.cover_family": "deleted", // and their files with them
+	"setups.lesson": "deleted", "setups.source": "deleted", "setups.github_url": "deleted", "setups.status": "deleted", "setups.cover_family": "deleted", "setups.visibility": "deleted", // and their files with them
 
 	"tags.slug": "shared vocabulary", "tags.label": "shared vocabulary", "tags.status": "fixed list", "tags.provenance": "fixed list",
 	"content_relations.source_type": "fixed list", "content_relations.relation_kind": "fixed list", "content_relations.target_type": "fixed list", "content_relations.status": "fixed list",

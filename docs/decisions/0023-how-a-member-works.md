@@ -5,7 +5,7 @@
 - **Approver:** `Y4NN777`, repository owner
 - **Scope:** publishing, editing, reading, reporting and erasing a "setup": the agents, skills, rules and steps a member works with. The pages are a separate change.
 - **Extends:** [ADR-0021](0021-reporting-member-content.md) (one more kind of reported item) and [ADR-0019](0019-account-deletion-and-data-download.md) (one more thing erased and downloaded). Neither changes otherwise.
-- **Related:** migrations `00025_setups.sql` and `00026_covers.sql`; `db/queries/setups.sql`; `src/api/internal/setups`; [`AUTHORIZATION_MATRIX.md`](../spec-kit/AUTHORIZATION_MATRIX.md).
+- **Related:** migrations `00025_setups.sql`, `00026_covers.sql` and `00027_setup_visibility.sql`; `db/queries/setups.sql`; `src/api/internal/setups`; [`AUTHORIZATION_MATRIX.md`](../spec-kit/AUTHORIZATION_MATRIX.md).
 
 ## Context
 
@@ -14,6 +14,8 @@ People share how they work with coding agents as folders, archives or links. Suc
 ## Decision
 
 1. **A part of a person, not a section of the site.** A setup is read exactly when the profile of its author is: active account, and a public profile, or a members one for a member, or one's own. Otherwise the list leaves it out and its address answers the 404 of an unknown one. This is stricter than projects, which stay readable, unsigned since 2026-12-21 when the profile of their owner is hidden.
+   - **The author can open one setup to everybody** (added on 2026-12-21, #413). Each setup follows the profile (`profile`, the default, and what every setup already published keeps) or is `everyone`. It is then read by anybody while the account is active. A reader who may not open the profile gets the username alone: no name, no country, no id, no link.
+   - The choice is returned to the author only. The username of a hidden profile shows with the setup: that is what the author chooses.
 2. **Three sources:** a GitHub address, files, or a text. The address is stored and shown, never opened, so its pieces are zero. A text is kept as one file named `AGENTS.md`. At least two steps can stand alone.
 3. **Text only.** The browser reads the folder or the archive; the server receives a list of paths and texts. At most 300 files, 200 kB each, 2 MB in all. The server computes the kind of each file from its path and never takes it from the request.
 4. **A body of 5 MiB on the two operations that carry files only,** publishing and editing, because escaping line breaks and quotes in JSON can double 2 MB. Every other operation keeps 1 MiB (`platform/bodylimit`).
@@ -34,7 +36,7 @@ People share how they work with coding agents as folders, archives or links. Suc
 | Path traversal in whatever writes the files later | only relative paths without `..`, checked by the service, by the database, and by the browser before it writes a zip |
 | A script or markup in a file | content is data in JSON; the page shows it as text, or reads Markdown without HTML, scripts or images, and links only to web addresses |
 | A harmful instruction in a skill | a person reports it; the page says to read before using |
-| Finding out that a hidden person published | same empty page and same 404 as for nothing |
+| Finding out that a hidden person published | same empty page and same 404 as for nothing, except for what they opened to everybody themselves |
 | Publishing something harmless, then changing it | every rule of a publication applies again; a report can be made at any time |
 | Filling memory or storage | limits of points 3, 4 and 6 |
 
@@ -47,7 +49,3 @@ People share how they work with coding agents as folders, archives or links. Suc
 - The contract validator reads a body before it knows who sends it, so an anonymous request of 5 MiB is parsed, then refused.
 - The server reads a request for 15 seconds at most: 2 MB needs about 1.1 Mbit/s of upload.
 - After a rollback the previous image does not erase setups: keep account deletion off while it runs.
-
-## Question for the owner
-
-- Should a setup stay readable by everyone when the profile of its author is for members only or private, as a project does?

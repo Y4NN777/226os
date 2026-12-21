@@ -788,6 +788,7 @@ Product, in this order
 - [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
 - [x] 2026-12-21 (#405, `mibienpanjoe`, `fix/build/private-owner-byline`): a project is unsigned for whoever may not open the profile of its owner, on the list, the page, the team and the owner's messages; a suspended owner is hidden too and the project stays. Tests: `pgtest/project_owner_integration_test.go`, `components/PersonLabel.test.tsx`.
+- [x] 2026-12-21 (#413, `mibienpanjoe`, `feature/setups/visible-to-all`): a member opens a way of working to everybody, whatever their profile (migration 00027). Only the username signs it when the reader may not open the profile, and those already published keep following the profile. Server only: the form has no field for it yet. Tests: `TestASetupOpenToEverybody` in `pgtest/setups_integration_test.go`, `components/PersonLabel.test.tsx`.
 - [ ] Follow and notifications.
 - [ ] README and activity of a project.
 - [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.

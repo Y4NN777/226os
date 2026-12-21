@@ -101,7 +101,9 @@ func (r *Repository) list(ctx context.Context, params dbgen.ListSetupsParams) ([
 	for i, row := range rows {
 		out[i] = domain.Setup{
 			ID: idString(row.ID), Title: row.Title, Summary: row.Summary,
-			Author:      domain.Person{ID: idString(row.AuthorID), Username: row.Username, DisplayName: row.DisplayName, Country: row.Country},
+			Author: domain.Person{
+				ID: idString(row.AuthorID), Username: row.Username, DisplayName: row.DisplayName, Country: row.Country, Private: row.AuthorHidden,
+			},
 			Professions: row.Professions, Tools: row.Tools, Steps: row.Steps, Lesson: row.Lesson,
 			Source: domain.Source(row.Source), GitHubURL: row.GithubUrl,
 			Pieces: domain.Pieces{
@@ -109,6 +111,7 @@ func (r *Repository) list(ctx context.Context, params dbgen.ListSetupsParams) ([
 				Hooks: int(row.Hooks), MCP: int(row.Mcp), Commands: int(row.Commands),
 			},
 			FileCount: int(row.FileCount), CreatedAt: row.CreatedAt.Time, Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
+			Visibility: domain.Visibility(row.OwnVisibility),
 		}
 	}
 	return out, nil
@@ -127,7 +130,7 @@ func (r *Repository) Create(ctx context.Context, in domain.NewSetup, most int) (
 		AuthorID: author, Title: in.Title, Summary: in.Summary, Professions: in.Professions, Tools: in.Tools,
 		Steps:  append([]string{}, in.Steps...), // nil would be stored as NULL
 		Lesson: in.Lesson, Source: string(in.Source), GithubUrl: in.GitHubURL,
-		CoverVariant: variant, CoverFamily: family,
+		CoverVariant: variant, CoverFamily: family, Visibility: string(in.Visibility),
 		MaxSetups: int32(most), //nolint:gosec // the service passes a constant
 	}
 	params.Paths, params.Kinds, params.Contents = columns(in.Files)
@@ -170,7 +173,7 @@ func (r *Repository) Update(ctx context.Context, id, authorID string, change fun
 	in, err := change(domain.Setup{
 		ID: id, Title: row.Title, Summary: row.Summary, Professions: row.Professions, Tools: row.Tools, Steps: row.Steps,
 		Lesson: row.Lesson, Source: domain.Source(row.Source), GitHubURL: row.GithubUrl, FileCount: int(row.FileCount),
-		Cover: cover.FromRow(row.CoverVariant, row.CoverFamily),
+		Cover: cover.FromRow(row.CoverVariant, row.CoverFamily), Visibility: domain.Visibility(row.Visibility),
 	})
 	if err != nil {
 		return err
@@ -180,7 +183,7 @@ func (r *Repository) Update(ctx context.Context, id, authorID string, change fun
 	if err := q.UpdateSetup(ctx, dbgen.UpdateSetupParams{
 		ID: setup, Title: in.Title, Summary: in.Summary, Professions: in.Professions, Tools: in.Tools, Steps: append([]string{}, in.Steps...),
 		Lesson: in.Lesson, Source: string(in.Source), GithubUrl: in.GitHubURL, KeepFiles: in.KeepFiles, Contents: contents,
-		CoverVariant: variant, CoverFamily: family,
+		CoverVariant: variant, CoverFamily: family, Visibility: string(in.Visibility),
 	}); err != nil {
 		return fmt.Errorf("setups update: %w", err)
 	}
