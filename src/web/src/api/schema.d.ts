@@ -2225,6 +2225,9 @@ export interface components {
             /** @description Plain-text excerpt; no HTML. */
             snippet: string;
             lang?: components["schemas"]["Lang"] | null;
+            /** @description The first active tags of the content, in the order of its list; one hidden by a moderator never appears. */
+            tags: components["schemas"]["TagSlug"][];
+            cover?: components["schemas"]["Cover"];
         };
         SearchGroupResult: {
             items: components["schemas"]["SearchHit"][];

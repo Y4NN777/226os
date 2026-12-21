@@ -16,7 +16,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 
 | Capability / endpoint (OpenAPI) | Anonymous | Member | Owner | Moderator | Required negative cases |
 |---|---:|---:|---:|---:|---|
-| `GET /search`, public `GET /questions`, `/resources`, `/projects`, `/learn/*` | V | V | V | V | private, unpublished and removed content never leaks |
+| `GET /search`, public `GET /questions`, `/resources`, `/projects`, `/learn/*` | V | V | V | V | private, unpublished and removed content never leaks; the `tags` of a hit are active ones only, never one a moderator hid |
 | `GET /questions/{questionId}`, `GET /questions/{questionId}/answers` (getQuestion, listAnswers) | V | V | V | V | non-published question is 404 |
 | `GET /resources/{resourceId}/sources` (listResourceSources) | V | V | V | V | a stale source is never shown as verified |
 | `GET /resources/{resourceId}/reviews` (listResourceReviews) | P1 | P1 | P1 | P1 | P1 read, minimal |

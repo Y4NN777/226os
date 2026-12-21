@@ -788,6 +788,7 @@ Product, in this order
 - [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
 - [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
+- [x] 2026-12-21 (#406, `mibienpanjoe`, `feature/search/tags-cover`): a search hit carries its first three active tags and the cover its author chose, read with one statement for the whole page; the search page draws them. Tests: `TestSearchHitsCarryTheirTagsAndCover`, `search/service/cards_test.go`, `SearchPage.test.tsx`.
 - [ ] Follow and notifications.
 - [ ] README and activity of a project.
 - [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.
