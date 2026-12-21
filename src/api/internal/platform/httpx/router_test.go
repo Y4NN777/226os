@@ -219,8 +219,8 @@ func loadOps(t *testing.T) (specDoc, []specOp) {
 
 func TestEveryOperationIsMountedUnderAPIv1(t *testing.T) {
 	s, ops := loadOps(t)
-	if len(ops) != 77 {
-		t.Fatalf("spec has %d operations, want 77", len(ops))
+	if len(ops) != 78 {
+		t.Fatalf("spec has %d operations, want 78", len(ops))
 	}
 	var logs bytes.Buffer
 	h := newRouter(&logs)
