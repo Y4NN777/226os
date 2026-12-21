@@ -219,7 +219,7 @@ func (r *Repository) ListProjects(ctx context.Context, q domain.ProjectQuery) ([
 	rows, err := r.q.ListProjects(ctx, dbgen.ListProjectsParams{
 		ViewerID: viewer, Q: text(q.Q), Technology: text(q.Technology), Skill: text(q.Skill),
 		Stage: text(q.Stage), Country: text(q.Country), License: text(q.License), Owner: text(q.Owner),
-		OpenNeeds: q.OpenNeeds, Sort: q.Sort, AfterNeeds: int32(q.AfterNeeds), //nolint:gosec // a count of needs read from an int column
+		OpenNeeds: q.OpenNeeds, Member: q.Member, Sort: q.Sort, AfterNeeds: int32(q.AfterNeeds), //nolint:gosec // a count of needs read from an int column
 		AfterAt: timestamp(q.AfterAt), AfterID: after,
 		RowLimit: int32(q.Limit), //nolint:gosec // page size is at most 51
 	})
@@ -255,7 +255,7 @@ func (r *Repository) CountProjects(ctx context.Context, q domain.ProjectQuery) (
 	}
 	n, err := r.q.CountProjects(ctx, dbgen.CountProjectsParams{
 		ViewerID: viewer, Q: text(q.Q), Technology: text(q.Technology), Skill: text(q.Skill),
-		Stage: text(q.Stage), Country: text(q.Country), License: text(q.License), Owner: text(q.Owner), OpenNeeds: q.OpenNeeds,
+		Stage: text(q.Stage), Country: text(q.Country), License: text(q.License), Owner: text(q.Owner), OpenNeeds: q.OpenNeeds, Member: q.Member,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("build count projects: %w", err)
@@ -393,16 +393,55 @@ func (r *Repository) ListNeeds(ctx context.Context, q domain.NeedQuery) ([]domai
 	}
 	out := make([]domain.Need, len(rows))
 	for i, row := range rows {
-		out[i] = domain.Need{
-			ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
-			Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
-			Level: row.Level, Time: row.TimeCommitment,
-		}
-		if row.ViewerApplicationID.Valid {
-			out[i].ViewerApplication = &domain.ViewerApplication{ID: idString(row.ViewerApplicationID), Status: row.ViewerApplicationStatus.String}
+		out[i] = need(row)
+	}
+	return out, nil
+}
+
+// ListOpenNeeds returns up to q.Limit open needs of all public projects, newest first.
+func (r *Repository) ListOpenNeeds(ctx context.Context, q domain.OpenNeedQuery) ([]domain.OpenNeed, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	after, err := optionalID(q.AfterID)
+	if err != nil {
+		return nil, err
+	}
+	viewer, err := optionalID(q.ViewerID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.q.ListOpenNeeds(ctx, dbgen.ListOpenNeedsParams{
+		ViewerID: viewer, Skill: text(q.Skill), Country: text(q.Country), Time: text(q.Time), Level: text(q.Level),
+		AfterCreated: timestamp(q.AfterCreated), AfterID: after,
+		RowLimit: int32(q.Limit), //nolint:gosec // page size is at most 51
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build list open needs: %w", err)
+	}
+	out := make([]domain.OpenNeed, len(rows))
+	for i, row := range rows {
+		out[i] = domain.OpenNeed{
+			Need: need(dbgen.ListNeedsRow{
+				ID: row.ID, ProjectID: row.ProjectID, Title: row.Title, DescriptionMd: row.DescriptionMd, Language: row.Language,
+				Status: row.Status, CreatedAt: row.CreatedAt, Level: row.Level, TimeCommitment: row.TimeCommitment, Skills: row.Skills,
+				ViewerApplicationID: row.ViewerApplicationID, ViewerApplicationStatus: row.ViewerApplicationStatus,
+			}),
+			ProjectName: row.ProjectName, ProjectCountry: row.CountryCode, ProjectCover: cover.FromRow(row.CoverVariant, row.CoverFamily),
 		}
 	}
 	return out, nil
+}
+
+func need(row dbgen.ListNeedsRow) domain.Need {
+	n := domain.Need{
+		ID: idString(row.ID), ProjectID: idString(row.ProjectID), Title: row.Title, Description: row.DescriptionMd,
+		Lang: row.Language, Status: row.Status, Skills: orEmpty(row.Skills), CreatedAt: row.CreatedAt.Time,
+		Level: row.Level, Time: row.TimeCommitment,
+	}
+	if row.ViewerApplicationID.Valid {
+		n.ViewerApplication = &domain.ViewerApplication{ID: idString(row.ViewerApplicationID), Status: row.ViewerApplicationStatus.String}
+	}
+	return n
 }
 
 func lockAndAuthorize(ctx context.Context, q *dbgen.Queries, id pgtype.UUID, authorize func(domain.Access) error) error {

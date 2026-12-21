@@ -69,6 +69,16 @@ Feature: Collaboration
     Then il ne compte plus dans les besoins ouverts et ne reçoit plus de candidature
     And elle peut le rouvrir
     And toute autre personne est refusée (403 si le projet est visible, 404 s'il est privé)
+
+  Scenario: Partir de ses compétences pour proposer son aide
+    Given des projets publics ont des besoins ouverts
+    When un visiteur demande les besoins ouverts, filtrés par compétence, pays, temps ou niveau
+    Then il reçoit les plus récents d'abord, chacun avec son projet et sa couverture
+    And aucun besoin d'un projet privé ou retiré n'apparaît, même pour son auteur
+
+  Scenario: Retrouver les projets de ses équipes
+    When un membre demande les projets dont il est dans l'équipe
+    Then il reçoit ceux qu'il peut lire, et personne ne peut le demander pour quelqu'un d'autre
 ```
 
 **Extension : couverture choisie (2026-12-19, PRD amendement 3.4).** Elle vaut aussi pour un article (US-LEARN-001) et une façon de travailler (US-CONNECT-001). Le serveur garde un numéro de tissu, de 0 à 999, et une famille de sujets ; la page dessine.
@@ -782,7 +792,7 @@ Ce tableau est la seule carte de traçabilité au niveau des user stories ; [TRA
 | US-INTEL-001 (validé, PRD 3.2 ; ADR-0012) | `askAssistant` (`POST /assistant/answers`), `assistant`, search | réponse sourcée avec « Comment vérifier », refus `no_source` sans appel au fournisseur, citation d'un passage non retrouvé refusée, injection ignorée, aucun contenu privé, retiré, brouillon ou archivé, aucune donnée personnelle envoyée, étiquette IA sans ligne `answers` ni `votes`, 401, 403 `EMAIL_NOT_VERIFIED`, 403 CSRF, 422, 429 à la 11e question de l'heure ou au 4e appel d'un membre au fournisseur, 503 (désactivé, fournisseur en échec, garde globale épuisée) ; jeu d'évaluation G1 à G17 (adaptateur factice) | test/security/évaluation |
 | US-ACCESS-001 | frontend/infra | mobile + réseau simulé ; liste gardée pendant un changement de filtre ; cartes ou liste | perf/accessibility |
 
-Au 2026-12-19, `api/openapi.yaml` compte 77 opérations : 60 `x-priority: P0` et 17 `x-priority: P1`. 73 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
+Au 2026-12-21, `api/openapi.yaml` compte 78 opérations : 60 `x-priority: P0` et 18 `x-priority: P1`. 74 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
 
 ## 9. Références normatives
 `api/openapi.yaml` (accepté), `docs/spec-kit/DATABASE_DESIGN.md` (modèle accepté) et les ADR acceptés (voir l'[index des ADR](decisions/README.md)) sont normatifs. Les migrations `00001` à `00010` de `db/migrations` et le code généré depuis `api/openapi.yaml` existent depuis le bootstrap B0 (PR #24) ; les migrations `00011` à `00026` et le code applicatif des tranches livrées ont depuis été fusionnés (suivi dans [TODO.md](../TODO.md)), et les seeds de démo de `db/seeds/` aussi (PR #215). Ce document ne présume aucun statut d'exécution des gates G1 à G7.

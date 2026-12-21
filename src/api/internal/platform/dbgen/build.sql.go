@@ -40,6 +40,9 @@ WHERE p.status = 'published'
        WHERE n.project_id = p.id AND n.status = 'open' AND t.slug = $8::text AND t.status = 'active'))
   AND (NOT $9::boolean OR EXISTS (
        SELECT 1 FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'))
+  -- member: about the caller only; without one it matches nothing.
+  AND (NOT $10::boolean OR EXISTS (
+       SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = $1::uuid))
 `
 
 type CountProjectsParams struct {
@@ -52,6 +55,7 @@ type CountProjectsParams struct {
 	Technology pgtype.Text
 	Skill      pgtype.Text
 	OpenNeeds  bool
+	Member     bool
 }
 
 // listProjects total: the WHERE of ListProjects without the keyset, so it never counts a row the pages
@@ -67,6 +71,7 @@ func (q *Queries) CountProjects(ctx context.Context, arg CountProjectsParams) (i
 		arg.Technology,
 		arg.Skill,
 		arg.OpenNeeds,
+		arg.Member,
 	)
 	var total int32
 	err := row.Scan(&total)
@@ -534,6 +539,109 @@ func (q *Queries) ListNeeds(ctx context.Context, arg ListNeedsParams) ([]ListNee
 	return items, nil
 }
 
+const listOpenNeeds = `-- name: ListOpenNeeds :many
+SELECT n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
+       ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+             WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills,
+       va.id AS viewer_application_id, va.status AS viewer_application_status,
+       p.name AS project_name, COALESCE(p.country_code, '')::text AS country_code, p.cover_variant, p.cover_family
+FROM contribution_needs n
+JOIN projects p ON p.id = n.project_id AND p.status = 'published' AND p.visibility = 'public'
+LEFT JOIN applications va ON va.contribution_need_id = n.id AND va.user_id = $1::uuid
+WHERE n.status = 'open'
+  AND ($2::text IS NULL OR p.country_code = $2::text)
+  AND ($3::text IS NULL OR n.time_commitment = $3::text)
+  AND ($4::text IS NULL OR (n.level = $4::text AND n.time_commitment IS NOT NULL))
+  AND ($5::text IS NULL OR EXISTS (
+       SELECT 1 FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+       WHERE ns.need_id = n.id AND t.slug = $5::text AND t.status = 'active'))
+  AND ($6::timestamptz IS NULL
+       OR (n.created_at, n.id) < ($6::timestamptz, $7::uuid))
+ORDER BY n.created_at DESC, n.id DESC
+LIMIT $8
+`
+
+type ListOpenNeedsParams struct {
+	ViewerID     pgtype.UUID
+	Country      pgtype.Text
+	Time         pgtype.Text
+	Level        pgtype.Text
+	Skill        pgtype.Text
+	AfterCreated pgtype.Timestamptz
+	AfterID      pgtype.UUID
+	RowLimit     int32
+}
+
+type ListOpenNeedsRow struct {
+	ID                      pgtype.UUID
+	ProjectID               pgtype.UUID
+	Title                   string
+	DescriptionMd           string
+	Language                string
+	Status                  string
+	CreatedAt               pgtype.Timestamptz
+	Level                   string
+	TimeCommitment          string
+	Skills                  []string
+	ViewerApplicationID     pgtype.UUID
+	ViewerApplicationStatus pgtype.Text
+	ProjectName             string
+	CountryCode             string
+	CoverVariant            pgtype.Int2
+	CoverFamily             pgtype.Text
+}
+
+// The open needs of every published public project, newest first with a UUID tie-breaker
+// (contribution_needs_open_idx). A private project is left out for its owner too. The level counts only next to a time,
+// as in ListNeeds; viewer_application_* is the caller's own application, as there.
+func (q *Queries) ListOpenNeeds(ctx context.Context, arg ListOpenNeedsParams) ([]ListOpenNeedsRow, error) {
+	rows, err := q.db.Query(ctx, listOpenNeeds,
+		arg.ViewerID,
+		arg.Country,
+		arg.Time,
+		arg.Level,
+		arg.Skill,
+		arg.AfterCreated,
+		arg.AfterID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenNeedsRow{}
+	for rows.Next() {
+		var i ListOpenNeedsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Title,
+			&i.DescriptionMd,
+			&i.Language,
+			&i.Status,
+			&i.CreatedAt,
+			&i.Level,
+			&i.TimeCommitment,
+			&i.Skills,
+			&i.ViewerApplicationID,
+			&i.ViewerApplicationStatus,
+			&i.ProjectName,
+			&i.CountryCode,
+			&i.CoverVariant,
+			&i.CoverFamily,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjectApplications = `-- name: ListProjectApplications :many
 SELECT a.id, a.contribution_need_id, n.project_id, a.user_id, pr.username, pr.display_name, a.message,
        a.status, a.created_at, a.decided_at
@@ -650,14 +758,17 @@ WHERE p.status = 'published'
        WHERE n.project_id = p.id AND n.status = 'open' AND t.slug = $8::text AND t.status = 'active'))
   AND (NOT $9::boolean OR EXISTS (
        SELECT 1 FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'))
-  AND ($10::timestamptz IS NULL
-       OR (CASE WHEN $11::text = 'needs' THEN nc.open_needs ELSE 0 END,
-           CASE WHEN $11::text = 'created' THEN p.created_at ELSE p.updated_at END, p.id)
-          < ($12::int, $10::timestamptz, $13::uuid))
-ORDER BY CASE WHEN $11::text = 'needs' THEN nc.open_needs ELSE 0 END DESC,
-         CASE WHEN $11::text = 'created' THEN p.created_at ELSE p.updated_at END DESC,
+  -- member: about the caller only; without one it matches nothing.
+  AND (NOT $10::boolean OR EXISTS (
+       SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = $1::uuid))
+  AND ($11::timestamptz IS NULL
+       OR (CASE WHEN $12::text = 'needs' THEN nc.open_needs ELSE 0 END,
+           CASE WHEN $12::text = 'created' THEN p.created_at ELSE p.updated_at END, p.id)
+          < ($13::int, $11::timestamptz, $14::uuid))
+ORDER BY CASE WHEN $12::text = 'needs' THEN nc.open_needs ELSE 0 END DESC,
+         CASE WHEN $12::text = 'created' THEN p.created_at ELSE p.updated_at END DESC,
          p.id DESC
-LIMIT $14
+LIMIT $15
 `
 
 type ListProjectsParams struct {
@@ -670,6 +781,7 @@ type ListProjectsParams struct {
 	Technology pgtype.Text
 	Skill      pgtype.Text
 	OpenNeeds  bool
+	Member     bool
 	AfterAt    pgtype.Timestamptz
 	Sort       string
 	AfterNeeds int32
@@ -715,6 +827,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 		arg.Technology,
 		arg.Skill,
 		arg.OpenNeeds,
+		arg.Member,
 		arg.AfterAt,
 		arg.Sort,
 		arg.AfterNeeds,

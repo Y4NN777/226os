@@ -36,7 +36,7 @@ func New(svc *service.Service, logger *slog.Logger) *Handler {
 // ListProjects serves GET /projects.
 func (h *Handler) ListProjects(w http.ResponseWriter, r *http.Request, params apigen.ListProjectsParams) {
 	page, err := h.svc.ListProjects(r.Context(), subject.From(r.Context()), service.ProjectListRequest{
-		Q: params.Q, Technology: params.Technology, Skill: params.Skill, OpenNeeds: params.OpenNeeds,
+		Q: params.Q, Technology: params.Technology, Skill: params.Skill, OpenNeeds: params.OpenNeeds, Member: params.Member,
 		Stage: (*string)(params.Stage), Country: params.Country, License: params.License, Sort: (*string)(params.Sort),
 		Owner:  params.Owner,
 		Cursor: deref(params.Cursor), Limit: params.Limit, ClientIP: httpx.ClientIPKey(r),
@@ -121,6 +121,26 @@ func (h *Handler) ListContributionNeeds(w http.ResponseWriter, r *http.Request, 
 	}
 	httpx.ViewerScoped(w)
 	writeJSON(w, http.StatusOK, apigen.NeedPage{Items: items, NextCursor: next(page.NextCursor)})
+}
+
+// ListOpenNeeds serves GET /contribution-needs.
+func (h *Handler) ListOpenNeeds(w http.ResponseWriter, r *http.Request, params apigen.ListOpenNeedsParams) {
+	page, err := h.svc.ListOpenNeeds(r.Context(), subject.From(r.Context()), service.OpenNeedListRequest{
+		Skill: params.Skill, Country: params.Country, Time: (*string)(params.Time), Level: (*string)(params.Level),
+		Cursor: deref(params.Cursor), Limit: params.Limit,
+	})
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	items := make([]apigen.OpenNeed, len(page.Items))
+	for i, n := range page.Items {
+		items[i] = apigen.OpenNeed{Need: needJSON(n.Need), Project: apigen.NeedProject{
+			Id: mustID(n.Need.ProjectID), Name: n.ProjectName, CountryCode: orNull(n.ProjectCountry), Cover: n.ProjectCover.JSON(),
+		}}
+	}
+	httpx.ViewerScoped(w) // the caller's own applications
+	writeJSON(w, http.StatusOK, apigen.OpenNeedPage{Items: items, NextCursor: next(page.NextCursor)})
 }
 
 // CreateContributionNeed serves POST /projects/{projectId}/contribution-needs; Idempotency-Key is

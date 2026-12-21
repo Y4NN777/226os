@@ -591,6 +591,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contribution-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open needs of all public projects */
+        get: operations["listOpenNeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contribution-needs/{needId}": {
         parameters: {
             query?: never;
@@ -1835,6 +1852,24 @@ export interface components {
         };
         NeedPage: {
             items: components["schemas"]["ContributionNeed"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
+        /** @description An open need with the public project that asks for it. */
+        OpenNeed: {
+            need: components["schemas"]["ContributionNeed"];
+            project: components["schemas"]["NeedProject"];
+        };
+        /** @description What a list of needs shows of a project. */
+        NeedProject: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            /** @description Null when the project declares none. */
+            country_code: components["schemas"]["CountryCode"] | null;
+            cover?: components["schemas"]["Cover"];
+        };
+        OpenNeedPage: {
+            items: components["schemas"]["OpenNeed"][];
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
@@ -3769,6 +3804,8 @@ export interface operations {
                 license?: components["schemas"]["LicenseSpdx"];
                 /** @description Keep projects owned by this username (profile visibility applies; hidden means no match). */
                 owner?: components["schemas"]["Username"];
+                /** @description true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else; an empty page for an anonymous caller. */
+                member?: boolean;
                 /** @description Order of the page; the cursor is bound to it. */
                 sort?: components["schemas"]["ProjectSort"];
             };
@@ -3968,6 +4005,43 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listOpenNeeds: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Keep the needs that ask for this skill. */
+                skill?: components["schemas"]["Slug"];
+                /** @description Keep the needs of projects whose country is this ISO 3166-1 alpha-2 code. */
+                country?: components["schemas"]["CountryCode"];
+                /** @description Keep the needs that ask for this time per week. */
+                time?: components["schemas"]["NeedTime"];
+                /** @description Keep the needs that ask for this level. */
+                level?: components["schemas"]["NeedLevel"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of open needs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenNeedPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

@@ -110,6 +110,8 @@ type ProjectQuery struct {
 	// Owner is a username; the store matches it only when the viewer may see that profile.
 	Owner     string
 	OpenNeeds bool
+	// Member keeps the projects whose team the viewer is in; no viewer matches none.
+	Member bool
 	// Sort is SortUpdated, SortCreated or SortNeeds. The keyset is (AfterNeeds, AfterAt, AfterID):
 	// AfterNeeds is 0 outside SortNeeds, AfterAt is created_at for SortCreated and updated_at otherwise.
 	Sort       string
@@ -172,6 +174,24 @@ type NeedQuery struct {
 	ProjectID    string
 	AfterCreated *time.Time
 	AfterID      string
+	// ViewerID is the session subject whose own application each need carries; empty means anonymous.
+	ViewerID string
+	Limit    int
+}
+
+// OpenNeed is an open need with what a list shows of its public project.
+type OpenNeed struct {
+	Need Need
+	// ProjectCountry is empty when not declared, ProjectCover nil when the owner chose none.
+	ProjectName, ProjectCountry string
+	ProjectCover                *cover.Cover
+}
+
+// OpenNeedQuery is one listOpenNeeds page request. Limit is the page size plus one. Empty filters are unset.
+type OpenNeedQuery struct {
+	Skill, Country, Time, Level string
+	AfterCreated                *time.Time
+	AfterID                     string
 	// ViewerID is the session subject whose own application each need carries; empty means anonymous.
 	ViewerID string
 	Limit    int

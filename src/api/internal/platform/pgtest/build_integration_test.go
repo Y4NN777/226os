@@ -382,6 +382,12 @@ func TestBuildListPlansAreBounded(t *testing.T) {
 		{"needs of a project", "ListNeeds", func(w http.ResponseWriter, r *http.Request) {
 			h.ListContributionNeeds(w, r, p.Id, apigen.ListContributionNeedsParams{})
 		}},
+		{"open needs of all projects, by skill", "ListOpenNeeds", func(w http.ResponseWriter, r *http.Request) {
+			h.ListOpenNeeds(w, r, apigen.ListOpenNeedsParams{Skill: &skill})
+		}},
+		{"projects of my teams", "ListProjects", func(w http.ResponseWriter, r *http.Request) {
+			h.ListProjects(w, r, apigen.ListProjectsParams{Member: &open})
+		}},
 	}
 	for _, tc := range cases {
 		rec.reset()

@@ -538,3 +538,28 @@ func TestListNeeds(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestListOpenNeeds(t *testing.T) {
+	at := ts().Time
+	row := []any{uid(needID), uid(projID), "T", "D", "fr", "open", ts(), "advanced", "lt2", []string{"go"}, uid(userID), pgtype.Text{String: "pending", Valid: true},
+		"Repo", "BF", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}
+	bare := []any{uid(needID), uid(projID), "T", "D", "fr", "open", ts(), "", "", []string(nil), pgtype.UUID{}, pgtype.Text{}, "Repo", "", pgtype.Int2{}, pgtype.Text{}}
+	got, err := New(db(t, rows(row, bare))).ListOpenNeeds(t.Context(), domain.OpenNeedQuery{ViewerID: userID, AfterCreated: &at, AfterID: needID, Limit: 21})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("needs %+v %v", got, err)
+	}
+	if n := got[0]; n.Need.ProjectID != projID || n.Need.ViewerApplication == nil || n.ProjectName != "Repo" || n.ProjectCountry != "BF" || n.ProjectCover.Variant != 14 {
+		t.Fatalf("need %+v", n)
+	}
+	if n := got[1]; n.Need.Skills == nil || n.Need.ViewerApplication != nil || n.ProjectCover != nil {
+		t.Fatalf("bare need %+v", n)
+	}
+	for name, q := range map[string]domain.OpenNeedQuery{"viewer": {ViewerID: "x"}, "cursor": {AfterID: "x"}} {
+		if _, err := New(db(t)).ListOpenNeeds(t.Context(), q); err == nil {
+			t.Errorf("bad %s accepted", name)
+		}
+	}
+	if _, err := New(db(t, fail(errDB))).ListOpenNeeds(t.Context(), domain.OpenNeedQuery{}); !errors.Is(err, errDB) {
+		t.Fatalf("err %v", err)
+	}
+}

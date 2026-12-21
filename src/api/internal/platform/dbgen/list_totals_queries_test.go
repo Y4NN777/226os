@@ -25,8 +25,8 @@ func TestListTotalQueries(t *testing.T) {
 		args     []any
 	}{
 		{"CountProjects", func(db *fakeDB) (int32, error) {
-			return dbgen.New(db).CountProjects(ctx, dbgen.CountProjectsParams{ViewerID: id, Stage: a, Country: b, Owner: b, Q: a, OpenNeeds: true})
-		}, "FROM projects p", []any{id, a, b, none, b, a, none, none, true}},
+			return dbgen.New(db).CountProjects(ctx, dbgen.CountProjectsParams{ViewerID: id, Stage: a, Country: b, Owner: b, Q: a, OpenNeeds: true, Member: true})
+		}, "FROM projects p", []any{id, a, b, none, b, a, none, none, true, true}},
 		{"CountCatalogue", func(db *fakeDB) (int32, error) {
 			return dbgen.New(db).CountCatalogue(ctx, dbgen.CountCatalogueParams{Category: a, Countries: []string{"BF"}, Q: b})
 		}, "FROM resources r", []any{a, none, none, []string{"BF"}, none, none, b}},

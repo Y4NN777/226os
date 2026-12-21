@@ -105,6 +105,14 @@ func (f *fakeStore) ListNeeds(context.Context, domain.NeedQuery) ([]domain.Need,
 	return f.needs, f.err
 }
 
+func (f *fakeStore) ListOpenNeeds(context.Context, domain.OpenNeedQuery) ([]domain.OpenNeed, error) {
+	out := make([]domain.OpenNeed, len(f.needs))
+	for i, n := range f.needs {
+		out[i] = domain.OpenNeed{Need: n, ProjectName: "Repo", ProjectCountry: "BF", ProjectCover: &cover.Cover{Variant: 3}}
+	}
+	return out, f.err
+}
+
 type repoOK struct{}
 
 func (repoOK) Repo(context.Context, string, string) (domain.Repo, error) {
@@ -563,6 +571,9 @@ func TestErrorsNeverLeakTheCause(t *testing.T) {
 		"needs": func(rec *httptest.ResponseRecorder) {
 			h.ListContributionNeeds(rec, req(t, alice, http.MethodGet, ""), uuid.MustParse(projID), apigen.ListContributionNeedsParams{})
 		},
+		"open needs": func(rec *httptest.ResponseRecorder) {
+			h.ListOpenNeeds(rec, req(t, alice, http.MethodGet, ""), apigen.ListOpenNeedsParams{})
+		},
 		"need service": func(rec *httptest.ResponseRecorder) {
 			h.CreateContributionNeed(rec, req(t, alice, http.MethodPost, `{"title":"T","description":"D","lang":"fr","skills":["go"]}`), uuid.MustParse(projID), apigen.CreateContributionNeedParams{})
 		},
@@ -582,3 +593,20 @@ func TestNewHandlerWithNilLogger(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func TestListOpenNeeds(t *testing.T) {
+	rec := httptest.NewRecorder()
+	handler(t, &fakeStore{needs: []domain.Need{need(), need()}}).ListOpenNeeds(rec, req(t, subject.Subject{}, http.MethodGet, ""), apigen.ListOpenNeedsParams{Limit: ptr(1)})
+	page := decode[apigen.OpenNeedPage](t, rec)
+	if rec.Code != http.StatusOK || len(page.Items) != 1 || page.NextCursor == nil || rec.Header().Get("Vary") != "Cookie" {
+		t.Fatalf("%d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+	if got := page.Items[0]; got.Need.Title != "Backend Go" || got.Project.Id.String() != projID || got.Project.Name != "Repo" || *got.Project.CountryCode != "BF" || got.Project.Cover.Variant != 3 {
+		t.Fatalf("item %+v", got)
+	}
+	rec = httptest.NewRecorder()
+	handler(t, &fakeStore{}).ListOpenNeeds(rec, req(t, subject.Subject{}, http.MethodGet, ""), apigen.ListOpenNeedsParams{})
+	if !strings.Contains(rec.Body.String(), `"items":[]`) || !strings.Contains(rec.Body.String(), `"next_cursor":null`) {
+		t.Fatalf("empty %s", rec.Body)
+	}
+}

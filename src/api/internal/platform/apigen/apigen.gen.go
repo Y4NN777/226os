@@ -1331,6 +1331,19 @@ type NeedPage struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
+// NeedProject What a list of needs shows of a project.
+type NeedProject struct {
+	// CountryCode Null when the project declares none.
+	CountryCode *CountryCode `json:"country_code"`
+
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id   Uuid   `json:"id"`
+	Name string `json:"name"`
+}
+
 // NeedStatus defines model for NeedStatus.
 type NeedStatus string
 
@@ -1340,6 +1353,22 @@ type NeedTime string
 // NeedUpdate defines model for NeedUpdate.
 type NeedUpdate struct {
 	Status NeedStatus `json:"status"`
+}
+
+// OpenNeed An open need with the public project that asks for it.
+type OpenNeed struct {
+	Need ContributionNeed `json:"need"`
+
+	// Project What a list of needs shows of a project.
+	Project NeedProject `json:"project"`
+}
+
+// OpenNeedPage defines model for OpenNeedPage.
+type OpenNeedPage struct {
+	Items []OpenNeed `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
 }
 
 // PasswordResetConfirm defines model for PasswordResetConfirm.
@@ -2397,6 +2426,27 @@ type CreateChannelMessageParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// ListOpenNeedsParams defines parameters for ListOpenNeeds.
+type ListOpenNeedsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Skill Keep the needs that ask for this skill.
+	Skill *Slug `form:"skill,omitempty" json:"skill,omitempty"`
+
+	// Country Keep the needs of projects whose country is this ISO 3166-1 alpha-2 code.
+	Country *CountryCode `form:"country,omitempty" json:"country,omitempty"`
+
+	// Time Keep the needs that ask for this time per week.
+	Time *NeedTime `form:"time,omitempty" json:"time,omitempty"`
+
+	// Level Keep the needs that ask for this level.
+	Level *NeedLevel `form:"level,omitempty" json:"level,omitempty"`
+}
+
 // CreateApplicationParams defines parameters for CreateApplication.
 type CreateApplicationParams struct {
 	// IdempotencyKey Client-generated unique key (our own convention, inspired by an IETF draft that is not an RFC). Bound server-side to subject + route + request hash for 24 hours. Same key + same body replays the stored response; same key + different body -> 422 IDEMPOTENCY_KEY_REUSED; concurrent in-flight duplicate -> 409 IDEMPOTENCY_IN_PROGRESS.
@@ -2518,6 +2568,9 @@ type ListProjectsParams struct {
 
 	// Owner Keep projects owned by this username (profile visibility applies; hidden means no match).
 	Owner *Username `form:"owner,omitempty" json:"owner,omitempty"`
+
+	// Member true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else; an empty page for an anonymous caller.
+	Member *bool `form:"member,omitempty" json:"member,omitempty"`
 
 	// Sort Order of the page; the cursor is bound to it.
 	Sort *ProjectSort `form:"sort,omitempty" json:"sort,omitempty"`
@@ -3020,6 +3073,9 @@ type ServerInterface interface {
 	// CreateChannelMessage Write in a channel
 	// (POST /channels/{channelId}/messages)
 	CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams)
+	// ListOpenNeeds List the open needs of all public projects
+	// (GET /contribution-needs)
+	ListOpenNeeds(w http.ResponseWriter, r *http.Request, params ListOpenNeedsParams)
 	// UpdateContributionNeed Close or reopen a contribution need
 	// (PATCH /contribution-needs/{needId})
 	UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needId NeedId)
@@ -3305,6 +3361,12 @@ func (_ Unimplemented) ListChannelMessages(w http.ResponseWriter, r *http.Reques
 // CreateChannelMessage Write in a channel
 // (POST /channels/{channelId}/messages)
 func (_ Unimplemented) CreateChannelMessage(w http.ResponseWriter, r *http.Request, channelId ChannelId, params CreateChannelMessageParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListOpenNeeds List the open needs of all public projects
+// (GET /contribution-needs)
+func (_ Unimplemented) ListOpenNeeds(w http.ResponseWriter, r *http.Request, params ListOpenNeedsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4031,6 +4093,104 @@ func (siw *ServerInterfaceWrapper) CreateChannelMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateChannelMessage(w, r, channelId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOpenNeeds operation middleware
+func (siw *ServerInterfaceWrapper) ListOpenNeeds(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOpenNeedsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "skill" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "skill", r.URL.Query(), &params.Skill, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "skill"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "skill", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "country" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "country", r.URL.Query(), &params.Country, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "country"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "country", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "time" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "time", r.URL.Query(), &params.Time, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "time"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "time", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOpenNeeds(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5137,6 +5297,19 @@ func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "owner"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "owner", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "member" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "member", r.URL.Query(), &params.Member, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "member"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "member", Err: err})
 		}
 		return
 	}
@@ -6913,6 +7086,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/projects/{projectId}/contribution-needs", wrapper.CreateContributionNeed)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/contribution-needs", wrapper.ListOpenNeeds)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/contribution-needs/{needId}", wrapper.UpdateContributionNeed)

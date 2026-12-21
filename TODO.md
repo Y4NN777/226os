@@ -788,6 +788,7 @@ Product, in this order
 - [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
 - [ ] The byline of a project hides an owner whose profile is private, as a way of working already does (ADR-0023).
+- [x] 2026-12-21 (#409, `mibienpanjoe`, `feature/build/open-needs`): `GET /contribution-needs` lists the open needs of all public projects (skill, country, time, level), and `listProjects?member=true` the projects of one's own teams. Server only: no page calls them yet. Tests: `pgtest/open_needs_integration_test.go`.
 - [ ] Follow and notifications.
 - [ ] README and activity of a project.
 - [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.
