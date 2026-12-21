@@ -2569,7 +2569,7 @@ type ListProjectsParams struct {
 	// Owner Keep projects owned by this username (profile visibility applies; hidden means no match).
 	Owner *Username `form:"owner,omitempty" json:"owner,omitempty"`
 
-	// Member true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else; an empty page for an anonymous caller.
+	// Member true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else. A project the caller owns is left out (owner lists those); an empty page for an anonymous caller.
 	Member *bool `form:"member,omitempty" json:"member,omitempty"`
 
 	// Sort Order of the page; the cursor is bound to it.

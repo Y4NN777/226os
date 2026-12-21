@@ -3804,7 +3804,7 @@ export interface operations {
                 license?: components["schemas"]["LicenseSpdx"];
                 /** @description Keep projects owned by this username (profile visibility applies; hidden means no match). */
                 owner?: components["schemas"]["Username"];
-                /** @description true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else; an empty page for an anonymous caller. */
+                /** @description true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else. A project the caller owns is left out (owner lists those); an empty page for an anonymous caller. */
                 member?: boolean;
                 /** @description Order of the page; the cursor is bound to it. */
                 sort?: components["schemas"]["ProjectSort"];
