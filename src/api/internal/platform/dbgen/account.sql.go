@@ -118,7 +118,7 @@ WITH target AS (
 ), unpublished AS (
   UPDATE learn_articles x SET title = '-', summary = NULL, body_md = '-', cover_variant = NULL, cover_family = NULL, status = 'removed',
     removed_at = $1::timestamptz, updated_at = $1::timestamptz
-  FROM target t WHERE x.author_id = t.id AND x.status IN ('draft','archived')
+  FROM target t WHERE x.author_id = t.id AND (x.status IN ('draft','archived') OR (x.status = 'removed' AND x.published_at IS NULL))
 ), dropped AS (
   UPDATE projects x SET name = '-', summary = '-', description_md = NULL, github_url = NULL, stage = 'idea',
     license_spdx = NULL, country_code = NULL, cover_variant = NULL, cover_family = NULL, status = 'removed',

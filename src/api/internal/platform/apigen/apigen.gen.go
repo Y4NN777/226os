@@ -791,6 +791,18 @@ type ArticleSummary struct {
 // ArticleType What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
 type ArticleType string
 
+// ArticleUpdate JSON Merge Patch. An absent member stays as it is; an empty summary removes it, null removes the cover. lang is immutable (original language preserved). Requires If-Match (ETag of the current article).
+type ArticleUpdate struct {
+	BodyMd  *string    `json:"body_md,omitempty"`
+	Cover   *Cover     `json:"cover,omitempty"`
+	Summary *string    `json:"summary,omitempty"`
+	Tags    *[]TagSlug `json:"tags,omitempty"`
+	Title   *string    `json:"title,omitempty"`
+
+	// Type What the reader does with it: article to understand, tutorial to build, experiment to try and measure.
+	Type *ArticleType `json:"type,omitempty"`
+}
+
 // AssistantAnswer The assistant reply. Always labelled AI; it is never stored as an answer and cannot be voted or accepted.
 type AssistantAnswer struct {
 	// Answer Plain text or limited Markdown. No reasoning text, no guarantee about an API, no verified-solution claim.
@@ -2436,6 +2448,12 @@ type CreateLearnArticleParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// UpdateLearnArticleParams defines parameters for UpdateLearnArticle.
+type UpdateLearnArticleParams struct {
+	// IfMatch ETag of the representation being edited (412 PRECONDITION_FAILED on mismatch, 428 PRECONDITION_REQUIRED when missing).
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListIndustryLinksParams defines parameters for ListIndustryLinks.
 type ListIndustryLinksParams struct {
 	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
@@ -2741,6 +2759,9 @@ type CreateApplicationJSONRequestBody = ApplicationCreate
 // CreateLearnArticleJSONRequestBody defines body for CreateLearnArticle for application/json ContentType.
 type CreateLearnArticleJSONRequestBody = ArticleCreate
 
+// UpdateLearnArticleJSONRequestBody defines body for UpdateLearnArticle for application/json ContentType.
+type UpdateLearnArticleJSONRequestBody = ArticleUpdate
+
 // ShareReadingJSONRequestBody defines body for ShareReading for application/json ContentType.
 type ShareReadingJSONRequestBody = SharedReadingCreate
 
@@ -3041,9 +3062,15 @@ type ServerInterface interface {
 	// CreateLearnArticle Publish an article or tutorial
 	// (POST /learn/articles)
 	CreateLearnArticle(w http.ResponseWriter, r *http.Request, params CreateLearnArticleParams)
+	// DeleteLearnArticle Take back an article one published
+	// (DELETE /learn/articles/{articleId})
+	DeleteLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId)
 	// GetLearnArticle Read an article or tutorial
 	// (GET /learn/articles/{articleId})
 	GetLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId)
+	// UpdateLearnArticle Edit own article (JSON Merge Patch)
+	// (PATCH /learn/articles/{articleId})
+	UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId, params UpdateLearnArticleParams)
 	// ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
 	// (GET /learn/industry-links)
 	ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams)
@@ -3341,9 +3368,21 @@ func (_ Unimplemented) CreateLearnArticle(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// DeleteLearnArticle Take back an article one published
+// (DELETE /learn/articles/{articleId})
+func (_ Unimplemented) DeleteLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetLearnArticle Read an article or tutorial
 // (GET /learn/articles/{articleId})
 func (_ Unimplemented) GetLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateLearnArticle Edit own article (JSON Merge Patch)
+// (PATCH /learn/articles/{articleId})
+func (_ Unimplemented) UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId, params UpdateLearnArticleParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4277,6 +4316,32 @@ func (siw *ServerInterfaceWrapper) CreateLearnArticle(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteLearnArticle operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLearnArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "articleId" -------------
+	var articleId ArticleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "articleId", chi.URLParam(r, "articleId"), &articleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "articleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteLearnArticle(w, r, articleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetLearnArticle operation middleware
 func (siw *ServerInterfaceWrapper) GetLearnArticle(w http.ResponseWriter, r *http.Request) {
 
@@ -4294,6 +4359,60 @@ func (siw *ServerInterfaceWrapper) GetLearnArticle(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetLearnArticle(w, r, articleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLearnArticle operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLearnArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "articleId" -------------
+	var articleId ArticleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "articleId", chi.URLParam(r, "articleId"), &articleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "articleId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateLearnArticleParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLearnArticle(w, r, articleId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6972,7 +7091,13 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/learn/articles", wrapper.CreateLearnArticle)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/learn/articles/{articleId}", wrapper.DeleteLearnArticle)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/articles/{articleId}", wrapper.GetLearnArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/learn/articles/{articleId}", wrapper.UpdateLearnArticle)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/industry-links", wrapper.ListIndustryLinks)

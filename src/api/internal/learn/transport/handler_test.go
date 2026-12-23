@@ -37,6 +37,27 @@ type fakeStore struct {
 	one      domain.Series
 	err      error
 	created  []domain.NewArticle
+	patches  []domain.ArticlePatch
+	removed  int
+}
+
+func (f *fakeStore) UpdateArticle(_ context.Context, _, author string, p domain.ArticlePatch, guard func(domain.Article) error) (domain.Article, error) {
+	if author != f.article.Author.ID {
+		return domain.Article{}, domain.ErrNotFound
+	}
+	if err := guard(f.article); err != nil {
+		return domain.Article{}, err
+	}
+	f.patches = append(f.patches, p)
+	return f.article, nil
+}
+
+func (f *fakeStore) RemoveArticle(_ context.Context, _, author string) error {
+	if author != f.article.Author.ID {
+		return domain.ErrNotFound
+	}
+	f.removed++
+	return nil
 }
 
 func (f *fakeStore) ListArticles(context.Context, domain.ArticleQuery) ([]domain.ArticleSummary, error) {
@@ -294,5 +315,122 @@ func TestGetTrainingSeriesHasLessonsAndNoProgress(t *testing.T) {
 func TestNewHandlerWithNilLogger(t *testing.T) {
 	if New(nil, nil).logger == nil {
 		t.Fatal("nil logger")
+	}
+}
+
+const otherID = "00000000-0000-7000-8000-0000000000a2"
+
+func changeRequest(t *testing.T, sub subject.Subject, method, body, ifMatch string) *http.Request {
+	t.Helper()
+	r := httptest.NewRequestWithContext(subject.With(t.Context(), sub), method, "/api/v1/learn/articles/"+articleID, strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	if ifMatch != "" {
+		r.Header.Set("If-Match", ifMatch)
+	}
+	return r
+}
+
+func edit(t *testing.T, h *Handler, sub subject.Subject, body, ifMatch string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.UpdateLearnArticle(rec, changeRequest(t, sub, http.MethodPatch, body, ifMatch), uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
+	return rec
+}
+
+func TestUpdateLearnArticleReadsAMergePatch(t *testing.T) {
+	st := &fakeStore{article: article()}
+	h := handler(t, st)
+	owner := subject.Subject{UserID: userID, EmailVerified: true}
+	read := httptest.NewRecorder()
+	h.GetLearnArticle(read, get(t, owner), uuid.MustParse(articleID))
+	tag := read.Header().Get("ETag")
+
+	rec := edit(t, h, owner, `{"type":"experiment","title":"Autre titre","summary":"","body_md":"x","tags":["go"],"cover":{"variant":3}}`, tag)
+	if rec.Code != http.StatusOK || rec.Header().Get("ETag") != tag || !decode[apigen.Article](t, rec).UpdatedAt.Equal(when) {
+		t.Fatalf("%d %q %s", rec.Code, rec.Header().Get("ETag"), rec.Body.String())
+	}
+	if p := st.patches[0]; *p.Kind != "experiment" || *p.Title != "Autre titre" || *p.Summary != "" || *p.BodyMD != "x" || (*p.Tags)[0] != "go" || p.Cover.Cover.Variant != 3 {
+		t.Fatalf("patch %+v", p)
+	}
+	edit(t, h, owner, `{"cover":null}`, tag)
+	edit(t, h, owner, `{"title":"Autre titre"}`, tag)
+	if p := st.patches[1]; !p.Cover.Present || p.Cover.Cover != nil || p.Title != nil {
+		t.Fatalf("null cover %+v", p)
+	}
+	if st.patches[2].Cover.Present {
+		t.Fatal("an absent cover is a change")
+	}
+	for name, tc := range map[string]struct {
+		body, tag string
+		want      int
+	}{
+		"no If-Match":   {`{"title":"Autre titre"}`, "", http.StatusPreconditionRequired},
+		"stale":         {`{"title":"Autre titre"}`, `"stale"`, http.StatusPreconditionFailed},
+		"unknown field": {`{"lang":"en"}`, tag, http.StatusUnprocessableEntity},
+	} {
+		if rec := edit(t, h, owner, tc.body, tc.tag); rec.Code != tc.want {
+			t.Errorf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+	if len(st.patches) != 3 {
+		t.Fatal("a refused edition wrote")
+	}
+}
+
+// The callers who cannot change an article. Whoever is not its author gets the answer of an unknown article.
+var (
+	unverifiedAuthor = subject.Subject{UserID: userID}
+	otherMember      = subject.Subject{UserID: otherID, EmailVerified: true}
+	moderator        = subject.Subject{UserID: otherID, EmailVerified: true, Roles: []string{"moderator"}}
+)
+
+// Negative authz for PATCH /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author), whatever the tag says.
+func TestAuthzUpdateLearnArticleOthers(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sub    subject.Subject
+		status int
+	}{
+		"anonymous":                  {subject.Subject{}, http.StatusUnauthorized},
+		"author, email not verified": {unverifiedAuthor, http.StatusForbidden},
+		"other member":               {otherMember, http.StatusNotFound},
+		"moderator":                  {moderator, http.StatusNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			st := &fakeStore{article: article()}
+			for _, tag := range []string{service.ETag(st.article), `"stale"`, ""} {
+				rec := httptest.NewRecorder()
+				r := changeRequest(t, tc.sub, http.MethodPatch, `{"title":"Autre titre"}`, tag)
+				handler(t, st).UpdateLearnArticle(rec, r, uuid.MustParse(articleID), apigen.UpdateLearnArticleParams{})
+				if rec.Code != tc.status || len(st.patches) != 0 {
+					t.Fatalf("If-Match %q: %d %s", tag, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
+}
+
+// Negative authz for DELETE /api/v1/learn/articles/{articleId} (AUTHORIZATION_MATRIX, allow: author).
+func TestAuthzDeleteLearnArticleOthers(t *testing.T) {
+	st := &fakeStore{article: article()}
+	remove := func(sub subject.Subject) int {
+		rec := httptest.NewRecorder()
+		handler(t, st).DeleteLearnArticle(rec, changeRequest(t, sub, http.MethodDelete, "", ""), uuid.MustParse(articleID))
+		return rec.Code
+	}
+	for name, tc := range map[string]struct {
+		sub    subject.Subject
+		status int
+	}{
+		"anonymous":                  {subject.Subject{}, http.StatusUnauthorized},
+		"author, email not verified": {unverifiedAuthor, http.StatusForbidden},
+		"other member":               {otherMember, http.StatusNotFound},
+		"moderator":                  {moderator, http.StatusNotFound},
+	} {
+		if code := remove(tc.sub); code != tc.status || st.removed != 0 {
+			t.Errorf("%s: %d, removed %d", name, code, st.removed)
+		}
+	}
+	if code := remove(subject.Subject{UserID: userID, EmailVerified: true}); code != http.StatusNoContent || st.removed != 1 {
+		t.Fatalf("author: %d", code)
 	}
 }

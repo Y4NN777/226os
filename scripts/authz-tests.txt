@@ -18,6 +18,8 @@ GET /api/v1/me TestAuthzGetMeAnonymous   # member only: anonymous callers get 40
 PATCH /api/v1/me/profile TestAuthzUpdateMyProfileAnonymous   # member only + CSRF: anonymous callers get 401
 POST /api/v1/resources/{resourceId}/error-reports TestAuthzCreateResourceErrorReportAnonymous   # member with a verified email: anonymous 401, unverified 403
 POST /api/v1/learn/articles TestAuthzCreateLearnArticleAnonymous   # member + CSRF: anonymous 401 (also for a draft), unverified member publishing 403, nothing created
+PATCH /api/v1/learn/articles/{articleId} TestAuthzUpdateLearnArticleOthers   # author only: anonymous 401, unverified author 403, anybody else and moderator 404 whatever the If-Match, nothing written
+DELETE /api/v1/learn/articles/{articleId} TestAuthzDeleteLearnArticleOthers   # author only: anonymous 401, unverified author 403, anybody else and moderator 404, nothing removed
 POST /api/v1/learn/readings TestAuthzShareReadingAnonymous   # verified member + CSRF: anonymous 401, unverified 403, nothing stored
 DELETE /api/v1/learn/readings/{readingId} TestAuthzRemoveSharedReadingNonAuthor   # the member who shared it only: anonymous 401, somebody else and a moderator 403, unknown or hidden 404, nothing removed
 POST /api/v1/setups TestAuthzCreateSetupAnonymous   # verified member + CSRF: anonymous 401, unverified 403, nothing stored

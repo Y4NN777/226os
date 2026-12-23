@@ -71,6 +71,8 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `DELETE /projects/{projectId}/members/{username}` | D | oneself | O | D | third party 403 whether or not the person is in the team |
 | `GET /learn/series/{seriesId}/lessons/{lessonId}/progress`, `PUT` (lesson progress) | P1 | P1 | P1 | P1 | table deferred to a later migration |
 | `POST /learn/articles` | D (401) | C (verified) | C | C | unauthenticated 401, unverified 403, CSRF |
+| `PATCH /learn/articles/{id}` (updateLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; somebody else's, moderator included, unknown, or hidden by a moderator: the same 404 whatever tag `If-Match` holds, a stale one included; 428 without the header, 412 when one's own tag is stale |
+| `DELETE /learn/articles/{id}` (deleteLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; same 404; a moderator cannot restore it (409) |
 | content relations via `links[]` on create/update | D | C: only the author of the source item, only to published public targets | O of source | remove only (below) | dangling/private target, non-author link |
 | `POST /moderation/{targetType}/{targetId}/hide`, `/restore` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
 | `POST /channel-messages/{messageId}/reports` (reportChannelMessage, ADR-0021) | D | C (readable) | D (own) | C (readable) | anonymous 401, an unverified member may; what the caller cannot read, unknown, removed or hidden 404, moderator included; own message 403; a second report 409; 10 an hour, shared with readings, then 429; nobody is told who reported |

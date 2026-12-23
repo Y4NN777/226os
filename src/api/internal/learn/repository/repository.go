@@ -66,7 +66,7 @@ func (r *Repository) ListArticles(ctx context.Context, q domain.ArticleQuery) ([
 			Cover:  cover.FromRow(row.CoverVariant, row.CoverFamily),
 		}
 	}
-	tags, err := r.tags(ctx, ids)
+	tags, err := articleTags(ctx, r.q, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -112,18 +112,22 @@ func (r *Repository) GetArticle(ctx context.Context, id, viewerID string) (domai
 	if err != nil {
 		return domain.Article{}, err
 	}
-	row, err := r.q.GetLearnArticle(ctx, dbgen.GetLearnArticleParams{ID: aid, ViewerID: viewer})
+	return load(ctx, r.q, aid, viewer)
+}
+
+func load(ctx context.Context, q *dbgen.Queries, id, viewer pgtype.UUID) (domain.Article, error) {
+	row, err := q.GetLearnArticle(ctx, dbgen.GetLearnArticleParams{ID: id, ViewerID: viewer})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Article{}, domain.ErrNotFound
 	}
 	if err != nil {
 		return domain.Article{}, fmt.Errorf("learn get article: %w", err)
 	}
-	tags, err := r.tags(ctx, []pgtype.UUID{row.ID})
+	tags, err := articleTags(ctx, q, []pgtype.UUID{row.ID})
 	if err != nil {
 		return domain.Article{}, err
 	}
-	related, err := r.q.LearnArticleRelated(ctx, row.ID)
+	related, err := q.LearnArticleRelated(ctx, row.ID)
 	if err != nil {
 		return domain.Article{}, fmt.Errorf("learn article related: %w", err)
 	}
@@ -172,11 +176,8 @@ func (r *Repository) CreateArticle(ctx context.Context, in domain.NewArticle) (s
 		}
 		return "", fmt.Errorf("learn insert article: %w", err)
 	}
-	if err := q.EnsureTags(ctx, dbgen.EnsureTagsParams{Slugs: in.Tags, CreatedBy: authorID}); err != nil {
-		return "", fmt.Errorf("learn ensure tags: %w", err)
-	}
-	if err := q.InsertLearnArticleTags(ctx, dbgen.InsertLearnArticleTagsParams{ArticleID: id, Slugs: in.Tags}); err != nil {
-		return "", fmt.Errorf("learn article tags: %w", err)
+	if err := writeTags(ctx, q, id, authorID, in.Tags); err != nil {
+		return "", err
 	}
 	for _, l := range in.Links {
 		if err := link(ctx, q, id, authorID, l); err != nil {
@@ -187,6 +188,96 @@ func (r *Repository) CreateArticle(ctx context.Context, in domain.NewArticle) (s
 		return "", fmt.Errorf("learn create commit: %w", err)
 	}
 	return idString(id), nil
+}
+
+func writeTags(ctx context.Context, q *dbgen.Queries, articleID, by pgtype.UUID, slugs []string) error {
+	if err := q.EnsureTags(ctx, dbgen.EnsureTagsParams{Slugs: slugs, CreatedBy: by}); err != nil {
+		return fmt.Errorf("learn ensure tags: %w", err)
+	}
+	if err := q.InsertLearnArticleTags(ctx, dbgen.InsertLearnArticleTagsParams{ArticleID: articleID, Slugs: slugs}); err != nil {
+		return fmt.Errorf("learn article tags: %w", err)
+	}
+	return nil
+}
+
+// UpdateArticle applies a merge patch to authorID's own article under its row lock. guard decides on the locked row
+// (id and edition date); its error is returned unchanged and nothing is written.
+func (r *Repository) UpdateArticle(ctx context.Context, id, authorID string, patch domain.ArticlePatch,
+	guard func(domain.Article) error,
+) (domain.Article, error) {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	aid, by, err := ownIDs(id, authorID)
+	if err != nil {
+		return domain.Article{}, err
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return domain.Article{}, fmt.Errorf("learn update begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := dbgen.New(tx)
+	locked, err := q.LockLearnArticle(ctx, dbgen.LockLearnArticleParams{ID: aid, AuthorID: by})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Article{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.Article{}, fmt.Errorf("learn lock article: %w", err)
+	}
+	if err := guard(domain.Article{ID: idString(locked.ID), UpdatedAt: locked.UpdatedAt.Time}); err != nil {
+		return domain.Article{}, err
+	}
+	variant, family := patch.Cover.Cover.Columns()
+	if err := q.UpdateLearnArticle(ctx, dbgen.UpdateLearnArticleParams{
+		ID: aid, Kind: optionalText(patch.Kind), Title: optionalText(patch.Title), BodyMd: optionalText(patch.BodyMD),
+		SetSummary: patch.Summary != nil, Summary: optionalText(patch.Summary),
+		SetCover: patch.Cover.Present, CoverVariant: variant, CoverFamily: family,
+	}); err != nil {
+		return domain.Article{}, fmt.Errorf("learn update article: %w", err)
+	}
+	if patch.Tags != nil {
+		if err := q.DeleteLearnArticleTags(ctx, aid); err != nil {
+			return domain.Article{}, fmt.Errorf("learn delete tags: %w", err)
+		}
+		if err := writeTags(ctx, q, aid, by, *patch.Tags); err != nil {
+			return domain.Article{}, err
+		}
+	}
+	out, err := load(ctx, q, aid, by)
+	if err != nil {
+		return domain.Article{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.Article{}, fmt.Errorf("learn update commit: %w", err)
+	}
+	return out, nil
+}
+
+// RemoveArticle takes back authorID's own article.
+func (r *Repository) RemoveArticle(ctx context.Context, id, authorID string) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	aid, by, err := ownIDs(id, authorID)
+	if err != nil {
+		return err
+	}
+	n, err := r.q.RemoveLearnArticle(ctx, dbgen.RemoveLearnArticleParams{ID: aid, AuthorID: by})
+	if err != nil {
+		return fmt.Errorf("learn remove article: %w", err)
+	}
+	if n == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+// ownIDs reads the id of an article, unknown when malformed, and the one of its author.
+func ownIDs(id, authorID string) (article, author pgtype.UUID, err error) {
+	if article, err = requiredID(id); err != nil {
+		return article, author, domain.ErrNotFound
+	}
+	author, err = requiredID(authorID)
+	return article, author, err
 }
 
 func link(ctx context.Context, q *dbgen.Queries, articleID, by pgtype.UUID, l domain.LinkRef) error {
@@ -272,12 +363,12 @@ func (r *Repository) GetSeries(ctx context.Context, id string) (domain.Series, e
 	return out, nil
 }
 
-func (r *Repository) tags(ctx context.Context, ids []pgtype.UUID) (map[string][]string, error) {
+func articleTags(ctx context.Context, q *dbgen.Queries, ids []pgtype.UUID) (map[string][]string, error) {
 	out := map[string][]string{}
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := r.q.LearnArticleTags(ctx, ids)
+	rows, err := q.LearnArticleTags(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("learn article tags: %w", err)
 	}
@@ -297,6 +388,14 @@ func text(s string) pgtype.Text {
 		return pgtype.Text{}
 	}
 	return pgtype.Text{String: s, Valid: true}
+}
+
+// optionalText is NULL for an absent or an empty text.
+func optionalText(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+	return text(*s)
 }
 
 func timestamp(t *time.Time) pgtype.Timestamptz {
