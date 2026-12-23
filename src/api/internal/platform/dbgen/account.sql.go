@@ -135,6 +135,10 @@ WITH target AS (
   -- What they followed, who followed them, and the follows of the projects that go with them.
   DELETE FROM follows x USING target t
   WHERE x.follower_id = t.id OR x.person_id = t.id OR x.project_id IN (SELECT id FROM dropped)
+), notifications_gone AS (
+  DELETE FROM notifications x USING target t WHERE x.user_id = t.id
+), mutes_gone AS (
+  DELETE FROM notification_mutes x USING target t WHERE x.user_id = t.id
 ), needs AS (
   UPDATE contribution_needs x SET
     title = CASE WHEN x.project_id IN (SELECT id FROM dropped) THEN '-' ELSE x.title END,
@@ -259,6 +263,12 @@ FROM (
   SELECT 'follow', f.id, f.created_at, jsonb_strip_nulls(jsonb_build_object('target_type', CASE WHEN f.project_id IS NULL THEN 'person' ELSE 'project' END,
          'project_id', f.project_id))
   FROM follows f WHERE f.follower_id = $1::uuid
+  UNION ALL
+  SELECT 'notification', n.id, n.first_at, jsonb_build_object('about', n.kind, 'place_id', n.place_id, 'last_at', n.last_at, 'read_at', n.read_at)
+  FROM notifications n WHERE n.user_id = $1::uuid
+  UNION ALL
+  SELECT 'notification_setting', x.id, x.created_at, jsonb_build_object('about', x.kind, 'on', false)
+  FROM notification_mutes x WHERE x.user_id = $1::uuid
 ) e
 ORDER BY e.created_at, e.kind, e.id
 LIMIT $2

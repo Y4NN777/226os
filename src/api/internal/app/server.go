@@ -12,6 +12,7 @@ import (
 	industrytransport "github.com/Y4NN777/Tiseo/src/api/internal/industry/transport"
 	learntransport "github.com/Y4NN777/Tiseo/src/api/internal/learn/transport"
 	moderationtransport "github.com/Y4NN777/Tiseo/src/api/internal/moderation/transport"
+	notificationstransport "github.com/Y4NN777/Tiseo/src/api/internal/notifications/transport"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 	readingstransport "github.com/Y4NN777/Tiseo/src/api/internal/readings/transport"
@@ -27,21 +28,22 @@ import (
 // session mail flows.
 type Server struct {
 	apigen.Unimplemented
-	mailer     mailer.Mailer
-	catalogue  *transport.Handler
-	reports    *transport.Handler
-	search     *searchtransport.Handler
-	auth       *identitytransport.Handler
-	learn      *learntransport.Handler
-	moderation *moderationtransport.Handler
-	build      *buildtransport.Handler
-	assistant  *assistanttransport.Handler
-	solve      *solvetransport.Handler
-	collab     *collabtransport.Handler
-	industry   *industrytransport.Handler
-	readings   *readingstransport.Handler
-	setups     *setupstransport.Handler
-	follow     *followtransport.Handler
+	mailer        mailer.Mailer
+	catalogue     *transport.Handler
+	reports       *transport.Handler
+	search        *searchtransport.Handler
+	auth          *identitytransport.Handler
+	learn         *learntransport.Handler
+	moderation    *moderationtransport.Handler
+	build         *buildtransport.Handler
+	assistant     *assistanttransport.Handler
+	solve         *solvetransport.Handler
+	collab        *collabtransport.Handler
+	industry      *industrytransport.Handler
+	readings      *readingstransport.Handler
+	setups        *setupstransport.Handler
+	follow        *followtransport.Handler
+	notifications *notificationstransport.Handler
 }
 
 // Option configures NewServer.
@@ -93,6 +95,11 @@ func WithSetups(h *setupstransport.Handler) Option { return func(s *Server) { s.
 
 // WithFollow sets what members follow. Without it those routes stay 501.
 func WithFollow(h *followtransport.Handler) Option { return func(s *Server) { s.follow = h } }
+
+// WithNotifications sets what members are told in the site (ADR-0024). Without it those routes stay 501.
+func WithNotifications(h *notificationstransport.Handler) Option {
+	return func(s *Server) { s.notifications = h }
+}
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -888,4 +895,58 @@ func (s *Server) ListMyFollows(w http.ResponseWriter, r *http.Request, params ap
 		return
 	}
 	s.follow.ListMyFollows(w, r, params)
+}
+
+// ListMyNotifications serves what the caller is told. A server built without WithNotifications stays unimplemented.
+func (s *Server) ListMyNotifications(w http.ResponseWriter, r *http.Request, params apigen.ListMyNotificationsParams) {
+	if s.notifications == nil {
+		s.Unimplemented.ListMyNotifications(w, r, params)
+		return
+	}
+	s.notifications.ListMyNotifications(w, r, params)
+}
+
+// CountMyNotifications counts the caller's unread lines. A server built without WithNotifications stays unimplemented.
+func (s *Server) CountMyNotifications(w http.ResponseWriter, r *http.Request) {
+	if s.notifications == nil {
+		s.Unimplemented.CountMyNotifications(w, r)
+		return
+	}
+	s.notifications.CountMyNotifications(w, r)
+}
+
+// ReadMyNotifications marks the caller's lines as read up to a moment. A server built without WithNotifications stays unimplemented.
+func (s *Server) ReadMyNotifications(w http.ResponseWriter, r *http.Request) {
+	if s.notifications == nil {
+		s.Unimplemented.ReadMyNotifications(w, r)
+		return
+	}
+	s.notifications.ReadMyNotifications(w, r)
+}
+
+// ReadMyNotification marks one line of the caller as read. A server built without WithNotifications stays unimplemented.
+func (s *Server) ReadMyNotification(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	if s.notifications == nil {
+		s.Unimplemented.ReadMyNotification(w, r, id)
+		return
+	}
+	s.notifications.ReadMyNotification(w, r, id)
+}
+
+// GetMyNotificationSettings serves what the caller wants to be told. A server built without WithNotifications stays unimplemented.
+func (s *Server) GetMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+	if s.notifications == nil {
+		s.Unimplemented.GetMyNotificationSettings(w, r)
+		return
+	}
+	s.notifications.GetMyNotificationSettings(w, r)
+}
+
+// UpdateMyNotificationSettings turns kinds of notifications on or off. A server built without WithNotifications stays unimplemented.
+func (s *Server) UpdateMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+	if s.notifications == nil {
+		s.Unimplemented.UpdateMyNotificationSettings(w, r)
+		return
+	}
+	s.notifications.UpdateMyNotificationSettings(w, r)
 }

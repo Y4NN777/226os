@@ -491,7 +491,7 @@ func newAnswer() domain.NewAnswer {
 }
 
 func answerOK() []step {
-	return []step{rows([]any{uid(qID)}), rows([]any{uid(aID)}), {}, rows(answerRow(false)), rows([]any{uid(aID), "https://a.example"})}
+	return []step{rows([]any{uid(qID)}), rows([]any{uid(aID)}), {}, {}, rows(answerRow(false)), rows([]any{uid(aID), "https://a.example"})}
 }
 
 func TestCreateAnswerCountsAndInsertsInOneTransaction(t *testing.T) {
@@ -503,7 +503,7 @@ func TestCreateAnswerCountsAndInsertsInOneTransaction(t *testing.T) {
 	// No sources: nothing to insert.
 	in := newAnswer()
 	in.Sources = nil
-	steps := []step{rows([]any{uid(qID)}), rows([]any{uid(aID)}), rows(answerRow(false)), rows()}
+	steps := []step{rows([]any{uid(qID)}), rows([]any{uid(aID)}), {}, rows(answerRow(false)), rows()}
 	if got, err := New(db(t, steps...)).CreateAnswer(t.Context(), in); err != nil || got.Sources == nil || len(got.Sources) != 0 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -520,8 +520,9 @@ func TestCreateAnswerErrors(t *testing.T) {
 		"bump":          {with(0, fail(errDB)), errDB},
 		"insert":        {with(1, fail(errDB)), errDB},
 		"sources":       {with(2, fail(errDB)), errDB},
-		"read back":     {with(3, fail(errDB)), errDB},
-		"read sources":  {with(4, fail(errDB)), errDB},
+		"notify":        {with(3, fail(errDB)), errDB},
+		"read back":     {with(4, fail(errDB)), errDB},
+		"read sources":  {with(5, fail(errDB)), errDB},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

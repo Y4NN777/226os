@@ -65,3 +65,9 @@ GET /api/v1/profiles/{username}/follow TestAuthzGetProfileFollowAnonymous   # ab
 PUT /api/v1/profiles/{username}/follow TestAuthzFollowProfileAnonymous   # member who can open the profile: anonymous 401, oneself 403, private or unknown 404
 DELETE /api/v1/profiles/{username}/follow TestAuthzUnfollowProfileAnonymous   # the caller's own follow: anonymous 401, the same 204 whatever the username
 GET /api/v1/me/follows TestAuthzListMyFollowsAnonymous   # the caller's own list: anonymous 401; the cursor is bound to the caller
+GET /api/v1/me/notifications TestAuthzListMyNotificationsAnonymous   # the caller's own list: anonymous 401; the cursor is bound to the caller
+GET /api/v1/me/notifications/unread TestAuthzCountMyNotificationsAnonymous   # the caller's own number: anonymous 401
+POST /api/v1/me/notifications/read TestAuthzReadMyNotificationsAnonymous   # the caller's own lines: anonymous 401
+POST /api/v1/me/notifications/{notificationId}/read TestAuthzReadMyNotificationOfAnother   # the caller's own line: anonymous 401, a line of somebody else 404
+GET /api/v1/me/notifications/settings TestAuthzGetMyNotificationSettingsAnonymous   # the caller's own choices: anonymous 401
+PATCH /api/v1/me/notifications/settings TestAuthzUpdateMyNotificationSettingsAnonymous   # the caller's own choices: anonymous 401

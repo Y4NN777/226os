@@ -33,13 +33,13 @@ func appRow(decided pgtype.Timestamptz) []any {
 func TestCreateApplication(t *testing.T) {
 	var seen domain.NeedAccess
 	capture := func(a domain.NeedAccess) error { seen = a; return nil }
-	f := db(t, openNeed, rows([]any{uid(appID)}))
+	f := db(t, openNeed, rows([]any{uid(appID)}), ok) // the application, then its notification
 	id, err := New(f).CreateApplication(t.Context(), newApp, capture)
 	if err != nil || id != appID || !f.committed || seen != (domain.NeedAccess{NeedStatus: "open", OwnerID: userID, Visibility: "public"}) {
 		t.Fatalf("create %q %v %+v", id, err, seen)
 	}
 	// Already withdrawn: the same row is reopened.
-	f = db(t, openNeed, none, rows([]any{uid(appID), "withdrawn"}), ok)
+	f = db(t, openNeed, none, rows([]any{uid(appID), "withdrawn"}), ok, ok)
 	if id, err := New(f).CreateApplication(t.Context(), newApp, allowNeed); err != nil || id != appID || !f.committed {
 		t.Fatalf("reopen %q %v", id, err)
 	}
@@ -64,7 +64,8 @@ func TestCreateApplication(t *testing.T) {
 		{name: "after a decline", f: db(t, openNeed, none, rows([]any{uid(appID), "declined"})), in: newApp, auth: allowNeed, want: domain.ErrDuplicateApplication},
 		{name: "lock own", f: db(t, openNeed, none, fail(errDB)), in: newApp, auth: allowNeed, want: errDB},
 		{name: "reopen", f: db(t, openNeed, none, rows([]any{uid(appID), "withdrawn"}), fail(errDB)), in: newApp, auth: allowNeed, want: errDB},
-		{name: "commit", f: db(t, openNeed, rows([]any{uid(appID)})), in: newApp, auth: allowNeed, commit: errDB, want: errDB},
+		{name: "notify", f: db(t, openNeed, rows([]any{uid(appID)}), fail(errDB)), in: newApp, auth: allowNeed, want: errDB},
+		{name: "commit", f: db(t, openNeed, rows([]any{uid(appID)}), ok), in: newApp, auth: allowNeed, commit: errDB, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -80,7 +81,7 @@ func TestCreateApplication(t *testing.T) {
 func TestDecideApplication(t *testing.T) {
 	var seen domain.ApplicationAccess
 	capture := func(a domain.ApplicationAccess) error { seen = a; return nil }
-	f := db(t, appLock, ok, ok) // the decision, then the applicant joins the team
+	f := db(t, appLock, ok, ok, ok) // the decision, the applicant joins the team, then is told
 	if err := New(f).DecideApplication(t.Context(), appID, userID, "accepted", capture); err != nil || !f.committed ||
 		seen != (domain.ApplicationAccess{ApplicantID: bobID, OwnerID: userID, Status: "pending"}) {
 		t.Fatalf("decide %v %+v", err, seen)
@@ -105,7 +106,8 @@ func TestDecideApplication(t *testing.T) {
 		{name: "no longer pending", f: db(t, appLock, step{zero: true}), id: appID, actor: userID, auth: allowApp, want: domain.ErrStateConflict},
 		{name: "update", f: db(t, appLock, fail(errDB)), id: appID, actor: userID, auth: allowApp, want: errDB},
 		{name: "join", f: db(t, appLock, ok, fail(errDB)), id: appID, actor: userID, auth: allowApp, want: errDB},
-		{name: "commit", f: db(t, appLock, ok, ok), id: appID, actor: userID, auth: allowApp, commit: errDB, want: errDB},
+		{name: "notify", f: db(t, appLock, ok, ok, fail(errDB)), id: appID, actor: userID, auth: allowApp, want: errDB},
+		{name: "commit", f: db(t, appLock, ok, ok, ok), id: appID, actor: userID, auth: allowApp, commit: errDB, want: errDB},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

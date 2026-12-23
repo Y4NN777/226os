@@ -245,6 +245,7 @@ var textColumns = map[string]string{
 	"questions.snippet_language": "published", "questions.environment": "published", "questions.country_code": "published",
 	"questions.status": "fixed list", "questions.provenance": "fixed list",
 	"answers.body_md": "published", "answers.language": "fixed list", "answers.status": "fixed list", "answers.provenance": "fixed list",
+	"notifications.kind": "fixed list", "notification_mutes.kind": "fixed list",
 	"votes.target_type":    "fixed list",
 	"learn_articles.title": "published, drafts emptied", "learn_articles.summary": "published, drafts emptied", "learn_articles.body_md": "published, drafts emptied",
 	"learn_articles.kind": "fixed list", "learn_articles.language": "fixed list", "learn_articles.level": "fixed list",
@@ -384,6 +385,8 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO follows (follower_id, project_id, person_id) VALUES
 		('` + who + `', '` + others + `', NULL), ('` + who + `', NULL, '` + other + `'), ('` + other + `', NULL, '` + who + `'),
 		('` + other + `', '` + alone + `', NULL), ('` + other + `', '` + shared + `', NULL)`)
+	exec(`INSERT INTO notifications (user_id, kind, place_id) VALUES ('` + who + `', 'followed_need', '` + others + `'), ('` + other + `', 'project_message', '00000000-0000-7000-8000-00000000d031')`)
+	exec(`INSERT INTO notification_mutes (user_id, kind) VALUES ('` + who + `', 'answer'), ('` + other + `', 'answer')`)
 
 	// tablesWith names the tables where some row still holds the marker, whatever the column.
 	tablesWith := func(marker string) []string {
@@ -446,9 +449,12 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	if err := conn.QueryRow(ctx, `SELECT string_agg(concat_ws(' ', follower_id, project_id, person_id), ',') FROM follows`).Scan(&left); err != nil || left != other+" "+shared {
 		t.Fatalf("follows left: %s, %v", left, err)
 	}
+	if err := conn.QueryRow(ctx, `SELECT concat_ws(' ', (SELECT string_agg(user_id::text, ',') FROM notifications), (SELECT string_agg(user_id::text, ',') FROM notification_mutes))`).Scan(&left); err != nil || left != other+" "+other {
+		t.Fatalf("notifications left: %s, %v", left, err)
+	}
 	// Other is untouched.
-	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 8 {
-		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships, 2 messages, 1 report and 1 follow", len(rows), err)
+	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 10 {
+		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships, 2 messages, 1 report, 1 follow, 1 notification and 1 setting", len(rows), err)
 	}
 }
 

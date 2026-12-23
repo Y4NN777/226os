@@ -245,6 +245,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened where the caller takes part, latest first
+         * @description One line per place while it is unread (ADR-0024).
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many lines the caller has not read */
+        get: operations["countMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark as read every line up to a moment
+         * @description What came after up_to stays unread, so that nothing is lost between the reading of the list and the click.
+         */
+        post: operations["readMyNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/{notificationId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one line as read */
+        post: operations["readMyNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller wants to be told */
+        get: operations["getMyNotificationSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn kinds of notifications on or off
+         * @description An omitted kind is unchanged. A kind that is off writes nothing; the lines already there stay.
+         */
+        patch: operations["updateMyNotificationSettings"];
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -1555,7 +1650,7 @@ export interface components {
         };
         ExportEntry: {
             /** @enum {string} */
-            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report" | "follow";
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report" | "follow" | "notification" | "notification_setting";
             id: components["schemas"]["Uuid"];
             created_at: components["schemas"]["Timestamp"];
             /** @description The fields the caller filled in, by name. */
@@ -2398,6 +2493,51 @@ export interface components {
             theme: components["schemas"]["IndustryTheme"];
         };
         /** @enum {string} */
+        NotificationKind: "answer" | "answer_accepted" | "application_received" | "application_accepted" | "project_message" | "followed_need";
+        /** @description One place where something happened. It names nobody; question_id, project_id and channel_id say where it leads. */
+        Notification: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["NotificationKind"];
+            /** @description The title of the question or of the need, or the name of the project, as it is now. */
+            title: string;
+            /** @description How many answers, applications, messages or needs the line stands for and the caller can still read. */
+            events: number;
+            read: boolean;
+            last_at: components["schemas"]["Timestamp"];
+            question_id?: components["schemas"]["Uuid"];
+            project_id?: components["schemas"]["Uuid"];
+            channel_id?: components["schemas"]["Uuid"];
+        };
+        NotificationPage: {
+            items: components["schemas"]["Notification"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
+        NotificationCount: {
+            /** @description It stops at 100, which means more than 99. */
+            unread: number;
+        };
+        NotificationsRead: {
+            up_to: components["schemas"]["Timestamp"];
+        };
+        /** @description All true until the member says otherwise. */
+        NotificationSettings: {
+            answer: boolean;
+            answer_accepted: boolean;
+            application_received: boolean;
+            application_accepted: boolean;
+            project_message: boolean;
+            followed_need: boolean;
+        };
+        NotificationSettingsUpdate: {
+            answer?: boolean;
+            answer_accepted?: boolean;
+            application_received?: boolean;
+            application_accepted?: boolean;
+            project_message?: boolean;
+            followed_need?: boolean;
+        };
+        /** @enum {string} */
         FollowKind: "project" | "person";
         FollowState: {
             following: boolean;
@@ -3140,6 +3280,171 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    countMyNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number of unread lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    readMyNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsRead"];
+            };
+        };
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    readMyNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description notificationId (UUID). */
+                notificationId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getMyNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One choice per kind */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateMyNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description One choice per kind */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

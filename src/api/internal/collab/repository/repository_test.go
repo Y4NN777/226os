@@ -206,8 +206,10 @@ func TestWrites(t *testing.T) {
 	if err := New(f).UpdateChannel(ctx, chanID, domain.ChannelPatch{Name: &name, Archived: &yes}); err != nil {
 		t.Fatal(err)
 	}
-	if id, err := New(db(t, row(uid(msgID)))).CreateMessage(ctx, chanID, bobID, "Bonjour"); err != nil || id != msgID {
-		t.Fatalf("create message %q %v", id, err)
+	f = db(t, row(uid(msgID)), step{n: 1})
+	if id, err := New(f).CreateMessage(ctx, chanID, bobID, "Bonjour"); err != nil || id != msgID || !f.committed ||
+		!reflect.DeepEqual(f.args[1], []any{"project_message", uid(chanID), uid(bobID)}) {
+		t.Fatalf("create message %q %v %v", id, err, f.args)
 	}
 	var seen domain.MessageAccess
 	f = db(t, lockRow, accessRow, step{n: 1})
@@ -241,6 +243,7 @@ func TestFailuresAreMapped(t *testing.T) {
 		_, err := r.CreateChannel(ctx, domain.NewChannel{ProjectID: projID, CreatedBy: aliceID})
 		return err
 	}
+	post := func(r *Repository) error { _, err := r.CreateMessage(ctx, chanID, bobID, "a"); return err }
 	remove := func(r *Repository) error { return r.RemoveMessage(ctx, msgID, bobID, allow) }
 	message := func(r *Repository) error { _, err := r.Message(ctx, msgID, aliceID); return err }
 	report := func(r *Repository) error {
@@ -273,7 +276,10 @@ func TestFailuresAreMapped(t *testing.T) {
 			_, err := r.ListMessages(ctx, domain.MessageQuery{ChannelID: chanID, AfterID: "x"})
 			return err
 		}, nil},
-		{"create message", db(t, down), func(r *Repository) error { _, err := r.CreateMessage(ctx, chanID, bobID, "a"); return err }, errDB},
+		{"create message", db(t, down), post, errDB},
+		{"create message begin", &fakeDB{t: t, beginErr: errDB}, post, errDB},
+		{"notify message", db(t, row(uid(msgID)), down), post, errDB},
+		{"create message commit", &fakeDB{t: t, steps: []step{row(uid(msgID)), {n: 1}}, commitErr: errDB}, post, errDB},
 		{"create message id", db(t), func(r *Repository) error { _, err := r.CreateMessage(ctx, "x", bobID, "a"); return err }, nil},
 		{"remove id", db(t), func(r *Repository) error { return r.RemoveMessage(ctx, "x", bobID, allow) }, nil},
 		{"remove begin", &fakeDB{t: t, beginErr: errDB}, remove, errDB},

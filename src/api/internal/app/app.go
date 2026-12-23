@@ -27,6 +27,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/industry"
 	"github.com/Y4NN777/Tiseo/src/api/internal/learn"
 	"github.com/Y4NN777/Tiseo/src/api/internal/moderation"
+	"github.com/Y4NN777/Tiseo/src/api/internal/notifications"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/config"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
@@ -127,6 +128,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithReadings(readings.NewHandler(pool, codec, limiter, logger)),
 		WithSetups(setups.NewHandler(pool, codec, limiter, logger)),
 		WithFollow(follow.NewHandler(pool, codec, limiter, demoProfilesEnabled(cfg.AppEnv), logger)),
+		WithNotifications(notifications.NewHandler(pool, codec, limiter, logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)
 	deps.Subjects = identitytransport.NewResolver(identSvc, secureCookies)
@@ -136,6 +138,8 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 	defer stopPurge()
 	stopForgetting := moderation.StartForgetting(ctx, pool, logger)
 	defer stopForgetting()
+	stopOldNotifications := notifications.StartForgetting(ctx, pool, logger)
+	defer stopOldNotifications()
 	stopImport := startGitHubImport(ctx, cfg.GitHubImport, identRepo, logger)
 	defer stopImport()
 	stopErasure := startErasure(ctx, cfg.AccountDeletion, identRepo, service.UsernameHasher(cfg.CursorKey), logger)

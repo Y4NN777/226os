@@ -97,11 +97,18 @@ func acceptTail() []step {
 
 func TestSetAcceptedAnswerLocksTheQuestionChecksTheAnswerAndReloads(t *testing.T) {
 	change := domain.AcceptChange{QuestionID: qID, ActorID: userID, AnswerID: aID}
-	// Accept: lock the question, lock the answer, set, reload.
-	d := db(t, append([]step{rows(lockRow()), byAuthor(aID), {}}, acceptTail()...)...)
+	// Accept: lock the question, lock the answer, set, tell its author, reload.
+	d := db(t, append([]step{rows(lockRow()), byAuthor(aID), {}, {}}, acceptTail()...)...)
 	got, err := New(d).SetAcceptedAnswer(t.Context(), change)
 	if err != nil || got.AcceptedAnswerID != aID || !d.committed {
 		t.Fatalf("accept: %+v, %v, committed %v", got, err, d.committed)
+	}
+	// The same answer again: nobody is told twice.
+	again := lockRow()
+	again[4] = uid(aID)
+	d = db(t, append([]step{rows(again), byAuthor(aID), {}}, acceptTail()...)...)
+	if _, err := New(d).SetAcceptedAnswer(t.Context(), change); err != nil || !d.committed {
+		t.Fatalf("again: %v, committed %v", err, d.committed)
 	}
 	// Clear: no answer lock.
 	d = db(t, append([]step{rows(lockRow()), {}}, acceptTail()...)...)
@@ -112,7 +119,7 @@ func TestSetAcceptedAnswerLocksTheQuestionChecksTheAnswerAndReloads(t *testing.T
 
 func TestSetAcceptedAnswerErrors(t *testing.T) {
 	change := domain.AcceptChange{QuestionID: qID, ActorID: userID, AnswerID: aID}
-	ok := append([]step{rows(lockRow()), byAuthor(aID), {}}, acceptTail()...)
+	ok := append([]step{rows(lockRow()), byAuthor(aID), {}, {}}, acceptTail()...)
 	with := func(i int, s step) []step { return append(append([]step(nil), ok[:i]...), s) }
 	cases := map[string]struct {
 		change domain.AcceptChange
@@ -125,7 +132,8 @@ func TestSetAcceptedAnswerErrors(t *testing.T) {
 		"answer elsewhere or removed": {change, []step{rows(lockRow()), rows()}, domain.ErrAnswerNotInQuestion},
 		"lock answer":                 {change, with(1, fail(errDB)), errDB},
 		"set":                         {change, with(2, fail(errDB)), errDB},
-		"reload":                      {change, with(3, fail(errDB)), errDB},
+		"notify":                      {change, with(3, fail(errDB)), errDB},
+		"reload":                      {change, with(4, fail(errDB)), errDB},
 		"bad question id":             {domain.AcceptChange{QuestionID: "bad", ActorID: userID, AnswerID: aID}, nil, domain.ErrNotFound},
 		"bad answer id":               {domain.AcceptChange{QuestionID: qID, ActorID: userID, AnswerID: "bad"}, nil, domain.ErrAnswerNotInQuestion},
 	}

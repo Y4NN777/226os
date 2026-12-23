@@ -193,21 +193,23 @@ const (
 
 // Defines values for ExportEntryKind.
 const (
-	ExportEntryKindAnswer           ExportEntryKind = "answer"
-	ExportEntryKindApplication      ExportEntryKind = "application"
-	ExportEntryKindArticle          ExportEntryKind = "article"
-	ExportEntryKindContentReport    ExportEntryKind = "content_report"
-	ExportEntryKindContributionNeed ExportEntryKind = "contribution_need"
-	ExportEntryKindErrorReport      ExportEntryKind = "error_report"
-	ExportEntryKindFollow           ExportEntryKind = "follow"
-	ExportEntryKindMembership       ExportEntryKind = "membership"
-	ExportEntryKindMessage          ExportEntryKind = "message"
-	ExportEntryKindProject          ExportEntryKind = "project"
-	ExportEntryKindQuestion         ExportEntryKind = "question"
-	ExportEntryKindReading          ExportEntryKind = "reading"
-	ExportEntryKindSeries           ExportEntryKind = "series"
-	ExportEntryKindSetup            ExportEntryKind = "setup"
-	ExportEntryKindVote             ExportEntryKind = "vote"
+	ExportEntryKindAnswer              ExportEntryKind = "answer"
+	ExportEntryKindApplication         ExportEntryKind = "application"
+	ExportEntryKindArticle             ExportEntryKind = "article"
+	ExportEntryKindContentReport       ExportEntryKind = "content_report"
+	ExportEntryKindContributionNeed    ExportEntryKind = "contribution_need"
+	ExportEntryKindErrorReport         ExportEntryKind = "error_report"
+	ExportEntryKindFollow              ExportEntryKind = "follow"
+	ExportEntryKindMembership          ExportEntryKind = "membership"
+	ExportEntryKindMessage             ExportEntryKind = "message"
+	ExportEntryKindNotification        ExportEntryKind = "notification"
+	ExportEntryKindNotificationSetting ExportEntryKind = "notification_setting"
+	ExportEntryKindProject             ExportEntryKind = "project"
+	ExportEntryKindQuestion            ExportEntryKind = "question"
+	ExportEntryKindReading             ExportEntryKind = "reading"
+	ExportEntryKindSeries              ExportEntryKind = "series"
+	ExportEntryKindSetup               ExportEntryKind = "setup"
+	ExportEntryKindVote                ExportEntryKind = "vote"
 )
 
 // Defines values for ExternalDeveloperSource.
@@ -311,6 +313,16 @@ const (
 const (
 	Lt2   NeedTime = "lt2"
 	N2to5 NeedTime = "2to5"
+)
+
+// Defines values for NotificationKind.
+const (
+	NotificationKindAnswer              NotificationKind = "answer"
+	NotificationKindAnswerAccepted      NotificationKind = "answer_accepted"
+	NotificationKindApplicationAccepted NotificationKind = "application_accepted"
+	NotificationKindApplicationReceived NotificationKind = "application_received"
+	NotificationKindFollowedNeed        NotificationKind = "followed_need"
+	NotificationKindProjectMessage      NotificationKind = "project_message"
 )
 
 // Defines values for Profession.
@@ -1424,6 +1436,79 @@ type NeedTime string
 // NeedUpdate defines model for NeedUpdate.
 type NeedUpdate struct {
 	Status NeedStatus `json:"status"`
+}
+
+// Notification One place where something happened. It names nobody; question_id, project_id and channel_id say where it leads.
+type Notification struct {
+	// ChannelId Opaque identifier; never an authorization control.
+	ChannelId *Uuid `json:"channel_id,omitempty"`
+
+	// Events How many answers, applications, messages or needs the line stands for and the caller can still read.
+	Events int `json:"events"`
+
+	// Id Opaque identifier; never an authorization control.
+	Id   Uuid             `json:"id"`
+	Kind NotificationKind `json:"kind"`
+
+	// LastAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	LastAt Timestamp `json:"last_at"`
+
+	// ProjectId Opaque identifier; never an authorization control.
+	ProjectId *Uuid `json:"project_id,omitempty"`
+
+	// QuestionId Opaque identifier; never an authorization control.
+	QuestionId *Uuid `json:"question_id,omitempty"`
+	Read       bool  `json:"read"`
+
+	// Title The title of the question or of the need, or the name of the project, as it is now.
+	Title string `json:"title"`
+}
+
+// NotificationCount defines model for NotificationCount.
+type NotificationCount struct {
+	// Unread It stops at 100, which means more than 99.
+	Unread int `json:"unread"`
+}
+
+// NotificationKind defines model for NotificationKind.
+type NotificationKind string
+
+// NotificationPage defines model for NotificationPage.
+type NotificationPage struct {
+	Items []Notification `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// NotificationSettings All true until the member says otherwise.
+type NotificationSettings struct {
+	Answer              bool `json:"answer"`
+	AnswerAccepted      bool `json:"answer_accepted"`
+	ApplicationAccepted bool `json:"application_accepted"`
+	ApplicationReceived bool `json:"application_received"`
+	FollowedNeed        bool `json:"followed_need"`
+	ProjectMessage      bool `json:"project_message"`
+}
+
+// NotificationSettingsUpdate defines model for NotificationSettingsUpdate.
+type NotificationSettingsUpdate struct {
+	Answer              *bool `json:"answer,omitempty"`
+	AnswerAccepted      *bool `json:"answer_accepted,omitempty"`
+	ApplicationAccepted *bool `json:"application_accepted,omitempty"`
+	ApplicationReceived *bool `json:"application_received,omitempty"`
+	FollowedNeed        *bool `json:"followed_need,omitempty"`
+	ProjectMessage      *bool `json:"project_message,omitempty"`
+}
+
+// NotificationsRead defines model for NotificationsRead.
+type NotificationsRead struct {
+	// UpTo RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	UpTo Timestamp `json:"up_to"`
 }
 
 // OpenNeed An open need with the public project that asks for it.
@@ -2624,6 +2709,15 @@ type ListMyFollowsParams struct {
 	Kind  *FollowKind `form:"kind,omitempty" json:"kind,omitempty"`
 }
 
+// ListMyNotificationsParams defines parameters for ListMyNotifications.
+type ListMyNotificationsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListProfilesParams defines parameters for ListProfiles.
 type ListProfilesParams struct {
 	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
@@ -2910,6 +3004,12 @@ type PutLessonProgressJSONRequestBody = LessonProgressUpdate
 
 // RequestAccountDeletionJSONRequestBody defines body for RequestAccountDeletion for application/json ContentType.
 type RequestAccountDeletionJSONRequestBody = AccountDeletionRequest
+
+// ReadMyNotificationsJSONRequestBody defines body for ReadMyNotifications for application/json ContentType.
+type ReadMyNotificationsJSONRequestBody = NotificationsRead
+
+// UpdateMyNotificationSettingsJSONRequestBody defines body for UpdateMyNotificationSettings for application/json ContentType.
+type UpdateMyNotificationSettingsJSONRequestBody = NotificationSettingsUpdate
 
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
@@ -3262,6 +3362,24 @@ type ServerInterface interface {
 	// ListMyFollows What the caller follows, latest first
 	// (GET /me/follows)
 	ListMyFollows(w http.ResponseWriter, r *http.Request, params ListMyFollowsParams)
+	// ListMyNotifications What happened where the caller takes part, latest first
+	// (GET /me/notifications)
+	ListMyNotifications(w http.ResponseWriter, r *http.Request, params ListMyNotificationsParams)
+	// ReadMyNotifications Mark as read every line up to a moment
+	// (POST /me/notifications/read)
+	ReadMyNotifications(w http.ResponseWriter, r *http.Request)
+	// GetMyNotificationSettings What the caller wants to be told
+	// (GET /me/notifications/settings)
+	GetMyNotificationSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateMyNotificationSettings Turn kinds of notifications on or off
+	// (PATCH /me/notifications/settings)
+	UpdateMyNotificationSettings(w http.ResponseWriter, r *http.Request)
+	// CountMyNotifications How many lines the caller has not read
+	// (GET /me/notifications/unread)
+	CountMyNotifications(w http.ResponseWriter, r *http.Request)
+	// ReadMyNotification Mark one line as read
+	// (POST /me/notifications/{notificationId}/read)
+	ReadMyNotification(w http.ResponseWriter, r *http.Request, notificationId Uuid)
 	// UpdateMyProfile Update own profile (JSON Merge Patch)
 	// (PATCH /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
@@ -3658,6 +3776,42 @@ func (_ Unimplemented) ExportMyData(w http.ResponseWriter, r *http.Request) {
 // ListMyFollows What the caller follows, latest first
 // (GET /me/follows)
 func (_ Unimplemented) ListMyFollows(w http.ResponseWriter, r *http.Request, params ListMyFollowsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMyNotifications What happened where the caller takes part, latest first
+// (GET /me/notifications)
+func (_ Unimplemented) ListMyNotifications(w http.ResponseWriter, r *http.Request, params ListMyNotificationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadMyNotifications Mark as read every line up to a moment
+// (POST /me/notifications/read)
+func (_ Unimplemented) ReadMyNotifications(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMyNotificationSettings What the caller wants to be told
+// (GET /me/notifications/settings)
+func (_ Unimplemented) GetMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateMyNotificationSettings Turn kinds of notifications on or off
+// (PATCH /me/notifications/settings)
+func (_ Unimplemented) UpdateMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CountMyNotifications How many lines the caller has not read
+// (GET /me/notifications/unread)
+func (_ Unimplemented) CountMyNotifications(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadMyNotification Mark one line as read
+// (POST /me/notifications/{notificationId}/read)
+func (_ Unimplemented) ReadMyNotification(w http.ResponseWriter, r *http.Request, notificationId Uuid) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5307,6 +5461,134 @@ func (siw *ServerInterfaceWrapper) ListMyFollows(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListMyFollows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ListMyNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMyNotificationsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadMyNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ReadMyNotifications(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadMyNotifications(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMyNotificationSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMyNotificationSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMyNotificationSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMyNotificationSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMyNotificationSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CountMyNotifications operation middleware
+func (siw *ServerInterfaceWrapper) CountMyNotifications(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CountMyNotifications(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadMyNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "notificationId" -------------
+	var notificationId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "notificationId", chi.URLParam(r, "notificationId"), &notificationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "notificationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadMyNotification(w, r, notificationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7632,6 +7914,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me/follows", wrapper.ListMyFollows)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/notifications", wrapper.ListMyNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/notifications/unread", wrapper.CountMyNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/me/notifications/read", wrapper.ReadMyNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/me/notifications/{notificationId}/read", wrapper.ReadMyNotification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/notifications/settings", wrapper.GetMyNotificationSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/me/notifications/settings", wrapper.UpdateMyNotificationSettings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/me/profile", wrapper.UpdateMyProfile)

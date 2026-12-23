@@ -53,6 +53,9 @@ func (r *Repository) CreateApplication(ctx context.Context, in domain.NewApplica
 	case err != nil:
 		return "", fmt.Errorf("build insert application: %w", err)
 	}
+	if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "application_received", PlaceID: need, ActorID: user}); err != nil {
+		return "", fmt.Errorf("build notify application: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", fmt.Errorf("build apply commit: %w", err)
 	}
@@ -112,6 +115,9 @@ func (r *Repository) DecideApplication(ctx context.Context, id, actorID, status 
 	if status == domain.ApplicationAccepted {
 		if err := q.JoinProject(ctx, aid); err != nil {
 			return fmt.Errorf("build join project: %w", err)
+		}
+		if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "application_accepted", PlaceID: aid, ActorID: actor}); err != nil {
+			return fmt.Errorf("build notify applicant: %w", err)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
