@@ -80,15 +80,20 @@ WHERE id = sqlc.arg('channel_id')::uuid;
 -- name: ListMessages :many
 -- Newest first (channel_messages_page_idx). author_role names the team only to the team itself, or when
 -- the member chose to be listed. A message hidden by a moderator is returned to its author only, and says so.
+-- author_hidden: written by the project owner, whose profile the caller may not open (GetProject, owner_hidden).
 SELECT m.id, m.channel_id, m.author_id, pr.username, pr.display_name, m.body_md::text AS body_md, m.created_at,
        (m.hidden_at IS NOT NULL)::boolean AS hidden,
        (CASE WHEN m.author_id = p.owner_id THEN 'owner'
              WHEN pm.user_id IS NOT NULL AND (pm.listed OR sqlc.arg('in_team')::boolean) THEN 'member'
-             ELSE '' END)::text AS author_role
+             ELSE '' END)::text AS author_role,
+       (m.author_id = p.owner_id AND (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND sqlc.narg('viewer_id')::uuid IS NOT NULL)
+          OR m.author_id IS NOT DISTINCT FROM sqlc.narg('viewer_id')::uuid))))::boolean AS author_hidden
 FROM channel_messages m
 JOIN project_channels c ON c.id = m.channel_id
 JOIN projects p ON p.id = c.project_id
 JOIN bylines pr ON pr.user_id = m.author_id
+JOIN users ou ON ou.id = m.author_id
 LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = m.author_id
 WHERE m.channel_id = sqlc.arg('channel_id')::uuid AND m.removed_at IS NULL
   AND (m.hidden_at IS NULL OR m.author_id = sqlc.narg('viewer_id')::uuid)
@@ -139,10 +144,14 @@ WHERE id = sqlc.arg('message_id')::uuid;
 -- The one rule of who is seen in a team (ADR-0017), for the members operation and for the faces on a project card. The
 -- owner first. A member who chose not to be listed is returned to the team only, one who is leaving to nobody. With
 -- open_profiles_only, a member is also left out when the caller may not open their profile. At most per_project rows
--- for each project; visible_members counts every member the caller may see, never the others.
+-- for each project; visible_members counts every member the caller may see, never the others. owner_hidden: the row is
+-- the owner, whose profile the caller may not open (GetProject).
 SELECT x.project_id::uuid AS project_id, x.user_id::uuid AS user_id, pr.username, pr.display_name, x.role::text AS role,
        x.listed::boolean AS listed, x.joined_at::timestamptz AS joined_at, x.need_title::text AS need_title,
-       x.visible_members::int AS visible_members
+       x.visible_members::int AS visible_members,
+       (x.role = 'owner' AND (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND sqlc.narg('viewer_id')::uuid IS NOT NULL)
+          OR x.user_id IS NOT DISTINCT FROM sqlc.narg('viewer_id')::uuid))))::boolean AS owner_hidden
 FROM (
   SELECT y.*, row_number() OVER (PARTITION BY y.project_id ORDER BY (y.role = 'owner') DESC, y.joined_at, y.user_id) AS n,
          count(*) FILTER (WHERE y.role = 'member') OVER (PARTITION BY y.project_id) AS visible_members
@@ -161,6 +170,7 @@ FROM (
   ) y
 ) x
 JOIN bylines pr ON pr.user_id = x.user_id
+JOIN users ou ON ou.id = x.user_id
 WHERE x.n <= sqlc.arg('per_project')::int
 ORDER BY x.project_id, x.n
 LIMIT 204; -- one project of 200 people, or a page of 51 cards of 4

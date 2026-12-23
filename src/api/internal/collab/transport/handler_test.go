@@ -101,8 +101,8 @@ func (f *store) Message(context.Context, string, string) (domain.MessageAccess, 
 
 func (f *store) ReportMessage(context.Context, domain.NewReport) error { return f.write() }
 
-func (f *store) ListMembers(context.Context, string, bool) ([]domain.Member, error) {
-	return []domain.Member{{Person: domain.Person{ID: aliceID, Username: "alice", DisplayName: "Alice"}, Role: "owner", Listed: true, JoinedAt: when}}, f.err
+func (f *store) ListMembers(context.Context, string, string, bool) ([]domain.Member, error) {
+	return []domain.Member{{Person: domain.Person{ID: aliceID, Username: "alice", DisplayName: "Alice"}, Role: "owner", Listed: true, JoinedAt: when}, {Person: domain.Person{Private: true}, Role: "owner", JoinedAt: when}}, f.err
 }
 
 func (f *store) SetListed(context.Context, string, string, bool) error { return f.write() }
@@ -187,7 +187,8 @@ func TestReadsOnTheWire(t *testing.T) {
 		t.Fatalf("%+v", page)
 	}
 	team := decode[apigen.ProjectMemberList](t, send(t, public("custom", "members"), anon, listMembers, ""), http.StatusOK).Items
-	if len(team) != 1 || team[0].Member.Username != "alice" || team[0].Role != "owner" {
+	if len(team) != 2 || team[0].Member.Username != "alice" || team[0].Role != "owner" ||
+		team[1].Member.Private == nil || !*team[1].Member.Private {
 		t.Fatalf("%+v", team)
 	}
 }

@@ -26,6 +26,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/domain"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/password"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/byline"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/mailer"
 )
 
@@ -353,8 +354,9 @@ func (s *Service) SignUp(ctx context.Context, in SignUpInput) error {
 		return apperr.New(apperr.CodeValidation, "display_name must be valid text.").
 			WithViolations(apperr.Violation{Field: "/display_name", Code: "invalid_value"})
 	}
-	// deleted-... is what the site shows and stores for an erased account (ADR-0019): nobody may sign with it.
-	if strings.HasPrefix(in.Username, "deleted-") {
+	// deleted-... is what the site shows and stores for an erased account (ADR-0019), and private-account what it shows
+	// for a project owner with a hidden profile: nobody may sign with them.
+	if strings.HasPrefix(in.Username, "deleted-") || in.Username == byline.PrivateUsername {
 		return apperr.New(apperr.CodeValidation, "username is reserved.").
 			WithViolations(apperr.Violation{Field: "/username", Code: "invalid_value"})
 	}
