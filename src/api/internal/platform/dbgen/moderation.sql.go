@@ -208,14 +208,31 @@ WITH items AS (
 )
 SELECT x.id, x.target_type, x.target_id, x.reason, COALESCE(x.comment, '')::text AS comment, x.created_at, x.total,
        COALESCE(x.quote, m.body_md, s.title || E'\n' || s.reason || E'\n' || s.url,
-                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), '')::text AS body,
-       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published' THEN 'visible'
-             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed' THEN 'hidden'
+                w.title || E'\n' || concat_ws(E'\n', w.summary, NULLIF(array_to_string(w.steps, E'\n'), ''), w.lesson, w.github_url), o.body, '')::text AS body,
+       (CASE WHEN m.removed_at IS NULL AND m.hidden_at IS NULL AND m.id IS NOT NULL OR s.status = 'published' OR w.status = 'published'
+               OR o.status = 'published' THEN 'visible'
+             WHEN m.removed_at IS NULL AND m.hidden_at IS NOT NULL OR s.status = 'removed' OR w.status = 'removed'
+               OR o.status = 'removed' THEN 'hidden'
              ELSE 'gone' END)::text AS state
 FROM numbered x
 LEFT JOIN channel_messages m ON x.target_type = 'message' AND m.id = x.target_id
 LEFT JOIN shared_readings s ON x.target_type = 'reading' AND s.id = x.target_id
 LEFT JOIN setups w ON x.target_type = 'setup' AND w.id = x.target_id
+LEFT JOIN LATERAL (
+  SELECT q.status, CASE WHEN q.status = 'published' THEN concat_ws(E'\n', q.title, q.body_md, q.snippet) END AS body
+  FROM questions q WHERE x.target_type = 'question' AND q.id = x.target_id
+  UNION ALL
+  SELECT a.status, CASE WHEN a.status = 'published' AND q.status = 'published' THEN a.body_md END
+  FROM answers a JOIN questions q ON q.id = a.question_id WHERE x.target_type = 'answer' AND a.id = x.target_id
+  UNION ALL
+  SELECT CASE WHEN l.status = 'removed' AND l.published_at IS NULL THEN 'withdrawn' ELSE l.status END,
+         CASE WHEN l.status = 'published' THEN concat_ws(E'\n', l.title, l.summary, l.body_md) END
+  FROM learn_articles l WHERE x.target_type = 'article' AND l.id = x.target_id
+  UNION ALL
+  SELECT CASE WHEN p.status = 'removed' AND u.status = 'deleted' THEN 'withdrawn' ELSE p.status END,
+         CASE WHEN p.status = 'published' AND p.visibility = 'public' THEN concat_ws(E'\n', p.name, p.summary, p.description_md, p.github_url) END
+  FROM projects p JOIN users u ON u.id = p.owner_id WHERE x.target_type = 'project' AND p.id = x.target_id
+) o ON true
 WHERE x.n <= 20
 ORDER BY x.first_at, x.target_id, x.n
 `
@@ -238,8 +255,9 @@ type ListOpenContentReportsRow struct {
 }
 
 // The queue (ADR-0021): the items with an open report, oldest first, and up to 20 reports of each. The text is the copy,
-// or the item itself once the copy is gone. Nothing here names a person, a channel or a project. A moderator never sees
-// a report about their own item.
+// or the item itself once the copy is gone, as long as the moderator could open it like anybody. Nothing here names a
+// person, a channel or the project of a message. A moderator never sees a report about their own item. Withdrawn by its
+// author or emptied with the account, an item is gone.
 func (q *Queries) ListOpenContentReports(ctx context.Context, arg ListOpenContentReportsParams) ([]ListOpenContentReportsRow, error) {
 	rows, err := q.db.Query(ctx, listOpenContentReports, arg.ModeratorID, arg.RowLimit)
 	if err != nil {
@@ -349,9 +367,11 @@ func (q *Queries) LockModerationMessage(ctx context.Context, id pgtype.UUID) (st
 }
 
 const lockModerationProject = `-- name: LockModerationProject :one
-SELECT status FROM projects WHERE id = $1 FOR UPDATE
+SELECT (CASE WHEN p.status = 'removed' AND u.status = 'deleted' THEN 'withdrawn' ELSE p.status END)::text AS status
+FROM projects p JOIN users u ON u.id = p.owner_id WHERE p.id = $1 FOR UPDATE OF p
 `
 
+// Emptied with the account of its owner: nobody restores it.
 func (q *Queries) LockModerationProject(ctx context.Context, id pgtype.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, lockModerationProject, id)
 	var status string
@@ -360,11 +380,9 @@ func (q *Queries) LockModerationProject(ctx context.Context, id pgtype.UUID) (st
 }
 
 const lockModerationQuestion = `-- name: LockModerationQuestion :one
-
 SELECT status FROM questions WHERE id = $1 FOR UPDATE
 `
 
-// Moderator writes. Callers execute the state change and audit insert through the same transaction.
 func (q *Queries) LockModerationQuestion(ctx context.Context, id pgtype.UUID) (string, error) {
 	row := q.db.QueryRow(ctx, lockModerationQuestion, id)
 	var status string
@@ -414,6 +432,92 @@ func (q *Queries) LockModerationSetup(ctx context.Context, id pgtype.UUID) (stri
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const moderationItemIsOwn = `-- name: ModerationItemIsOwn :one
+
+SELECT (EXISTS (SELECT 1 FROM questions x WHERE x.id = $1::uuid AND x.author_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM answers x WHERE x.id = $1::uuid AND x.author_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM learn_articles x WHERE x.id = $1::uuid AND x.author_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM projects x WHERE x.id = $1::uuid AND x.owner_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM shared_readings x WHERE x.id = $1::uuid AND x.member_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM setups x WHERE x.id = $1::uuid AND x.author_id = $2::uuid)
+  OR EXISTS (SELECT 1 FROM channel_messages x WHERE x.id = $1::uuid AND x.author_id = $2::uuid))::boolean AS own
+`
+
+type ModerationItemIsOwnParams struct {
+	ID      pgtype.UUID
+	ActorID pgtype.UUID
+}
+
+// Moderator writes. Callers execute the state change and audit insert through the same transaction.
+// A moderator never decides on what they wrote themselves (ADR-0021), whether or not somebody reported it.
+func (q *Queries) ModerationItemIsOwn(ctx context.Context, arg ModerationItemIsOwnParams) (bool, error) {
+	row := q.db.QueryRow(ctx, moderationItemIsOwn, arg.ID, arg.ActorID)
+	var own bool
+	err := row.Scan(&own)
+	return own, err
+}
+
+const reportContent = `-- name: ReportContent :one
+WITH live AS (
+  SELECT q.id, q.author_id, concat_ws(E'\n', q.title, q.body_md, q.snippet) AS quote
+  FROM questions q
+  WHERE $2::text = 'question' AND q.id = $3::uuid AND q.status = 'published'
+  UNION ALL
+  SELECT a.id, a.author_id, concat_ws(E'\n', a.body_md,
+         (SELECT string_agg(concat_ws(' ', c.title, c.url), E'\n' ORDER BY c.created_at, c.id) FROM answer_sources c WHERE c.answer_id = a.id))
+  FROM answers a JOIN questions q ON q.id = a.question_id AND q.status = 'published'
+  WHERE $2::text = 'answer' AND a.id = $3::uuid AND a.status = 'published'
+  UNION ALL
+  SELECT l.id, l.author_id, concat_ws(E'\n', l.title, l.summary, l.body_md)
+  FROM learn_articles l
+  WHERE $2::text = 'article' AND l.id = $3::uuid AND l.status = 'published'
+  UNION ALL
+  SELECT p.id, p.owner_id, concat_ws(E'\n', p.name, p.summary, p.description_md, p.github_url)
+  FROM projects p
+  WHERE $2::text = 'project' AND p.id = $3::uuid AND p.status = 'published'
+    AND (p.visibility = 'public' OR p.owner_id = $1::uuid)
+), ins AS (
+  INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason, comment, quote)
+  SELECT $2::text, l.id, l.author_id, $1::uuid, $4::text,
+         NULLIF($5::text, ''), left(l.quote, 60000)
+  FROM live l WHERE l.author_id <> $1::uuid
+  ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING
+  RETURNING id
+)
+SELECT EXISTS (SELECT 1 FROM live)::boolean AS found,
+       EXISTS (SELECT 1 FROM live WHERE author_id = $1::uuid)::boolean AS own,
+       EXISTS (SELECT 1 FROM ins)::boolean AS created
+`
+
+type ReportContentParams struct {
+	ReporterID pgtype.UUID
+	Kind       string
+	TargetID   pgtype.UUID
+	Reason     string
+	Comment    string
+}
+
+type ReportContentRow struct {
+	Found   bool
+	Own     bool
+	Created bool
+}
+
+// Same as ReportReading, on a question, an answer, an article or a project the reporter can read. The copy is whole: the
+// longest article fits in content_reports.
+func (q *Queries) ReportContent(ctx context.Context, arg ReportContentParams) (ReportContentRow, error) {
+	row := q.db.QueryRow(ctx, reportContent,
+		arg.ReporterID,
+		arg.Kind,
+		arg.TargetID,
+		arg.Reason,
+		arg.Comment,
+	)
+	var i ReportContentRow
+	err := row.Scan(&i.Found, &i.Own, &i.Created)
+	return i, err
 }
 
 const resolveModerationErrorReport = `-- name: ResolveModerationErrorReport :one

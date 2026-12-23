@@ -13,13 +13,16 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
+	"github.com/Y4NN777/Tiseo/src/api/internal/learn"
 	"github.com/Y4NN777/Tiseo/src/api/internal/moderation"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/idempotency"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/ratelimit"
 	"github.com/Y4NN777/Tiseo/src/api/internal/readings"
+	"github.com/Y4NN777/Tiseo/src/api/internal/search"
 	"github.com/Y4NN777/Tiseo/src/api/internal/setups"
+	"github.com/Y4NN777/Tiseo/src/api/internal/solve"
 )
 
 // newBuildStack is the S2 stack's database and identity with the Build handler wired over the real
@@ -36,6 +39,9 @@ func newBuildStack(t *testing.T, gh *fakeGitHub) *s2Stack {
 		Server: app.NewServer(
 			app.WithIdentity(identitytransport.New(svc, false, nil)),
 			app.WithBuild(build.NewHandler(s.pool, gh, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithSolve(solve.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithLearn(learn.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithSearch(search.NewHandler(s.pool, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithModeration(moderation.NewHandler(s.pool, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithReadings(readings.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithSetups(setups.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),

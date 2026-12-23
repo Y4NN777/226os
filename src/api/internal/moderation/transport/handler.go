@@ -17,7 +17,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
-// Handler serves the moderator-only endpoints.
+// Handler serves the moderator endpoints, and the reports of the members on public content.
 type Handler struct {
 	svc    *service.Service
 	logger *slog.Logger
@@ -78,6 +78,43 @@ func (h *Handler) ResolveErrorReport(w http.ResponseWriter, r *http.Request, rep
 		return
 	}
 	writeJSON(w, http.StatusOK, reportJSON(report))
+}
+
+// ReportQuestion serves POST /questions/{questionId}/reports.
+func (h *Handler) ReportQuestion(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	h.report(w, r, "question", id)
+}
+
+// ReportAnswer serves POST /answers/{answerId}/reports.
+func (h *Handler) ReportAnswer(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	h.report(w, r, "answer", id)
+}
+
+// ReportLearnArticle serves POST /learn/articles/{articleId}/reports.
+func (h *Handler) ReportLearnArticle(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	h.report(w, r, "article", id)
+}
+
+// ReportProject serves POST /projects/{projectId}/reports.
+func (h *Handler) ReportProject(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	h.report(w, r, "project", id)
+}
+
+func (h *Handler) report(w http.ResponseWriter, r *http.Request, kind string, id apigen.Uuid) {
+	var body apigen.ContentReportCreate
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	comment := ""
+	if body.Comment != nil {
+		comment = *body.Comment
+	}
+	if err := h.svc.Report(r.Context(), subject.From(r.Context()), kind, id.String(), string(body.Reason), comment); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ListContentReports serves the items with an open report.

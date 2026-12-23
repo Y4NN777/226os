@@ -67,6 +67,13 @@ func (r *Repository) change(ctx context.Context, kind, target, actor, reason, re
 
 // changeState is the body of change, inside the caller's transaction. It returns how many open reports a hide closed.
 func changeState(ctx context.Context, q *dbgen.Queries, kind string, target, actor pgtype.UUID, reason, requestID string, hide bool) (closed int64, err error) {
+	own, err := q.ModerationItemIsOwn(ctx, dbgen.ModerationItemIsOwnParams{ID: target, ActorID: actor})
+	if err != nil {
+		return 0, fmt.Errorf("moderation author %s: %w", kind, err)
+	}
+	if own {
+		return 0, domain.ErrOwnItem
+	}
 	state, mutate, err := targetOps(ctx, q, kind, target, hide)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, domain.ErrNotFound
@@ -90,7 +97,7 @@ func changeState(ctx context.Context, q *dbgen.Queries, kind string, target, act
 	if err := mutate(ctx); err != nil {
 		return 0, fmt.Errorf("moderation update %s: %w", kind, err)
 	}
-	if hide && (kind == "message" || kind == "reading" || kind == "setup") {
+	if hide && kind != "resource" && kind != "relation" { // the two kinds nobody reports in this queue
 		// Nobody is left to decide on a report about something that is already hidden.
 		if closed, err = closeReports(ctx, q, kind, target, actor, "upheld"); err != nil {
 			return 0, err
@@ -146,6 +153,33 @@ func (r *Repository) ResolveReport(ctx context.Context, report, actor, status, n
 		return nil
 	})
 	return out, err
+}
+
+// Report stores a report with a copy of the item, if the reporter can read it. It is domain.ErrNotFound when they cannot,
+// domain.ErrOwnItem when they wrote it, domain.ErrAlreadyReported when they had reported it before.
+func (r *Repository) Report(ctx context.Context, in domain.NewReport) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	target, err := requiredID(in.TargetID)
+	if err != nil {
+		return err
+	}
+	reporter, err := requiredID(in.ReporterID)
+	if err != nil {
+		return err
+	}
+	row, err := r.q.ReportContent(ctx, dbgen.ReportContentParams{Kind: in.Kind, TargetID: target, ReporterID: reporter, Reason: in.Reason, Comment: in.Comment})
+	switch {
+	case err != nil:
+		return fmt.Errorf("moderation report %s: %w", in.Kind, err)
+	case !row.Found:
+		return domain.ErrNotFound
+	case row.Own:
+		return domain.ErrOwnItem
+	case !row.Created:
+		return domain.ErrAlreadyReported
+	}
+	return nil
 }
 
 // maxItems bounds one answer of the queue; deciding on them brings the next ones.

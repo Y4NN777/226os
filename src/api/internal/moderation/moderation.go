@@ -1,4 +1,4 @@
-// Package moderation wires the moderator-only S6 operations.
+// Package moderation wires the moderator operations and the reports of the members on public content.
 package moderation
 
 import (

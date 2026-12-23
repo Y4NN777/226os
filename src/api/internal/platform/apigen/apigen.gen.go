@@ -396,9 +396,13 @@ const (
 
 // Defines values for ReportedItemTargetType.
 const (
-	ReportedItemTargetTypeMessage ReportedItemTargetType = "message"
-	ReportedItemTargetTypeReading ReportedItemTargetType = "reading"
-	ReportedItemTargetTypeSetup   ReportedItemTargetType = "setup"
+	ReportedItemTargetTypeAnswer   ReportedItemTargetType = "answer"
+	ReportedItemTargetTypeArticle  ReportedItemTargetType = "article"
+	ReportedItemTargetTypeMessage  ReportedItemTargetType = "message"
+	ReportedItemTargetTypeProject  ReportedItemTargetType = "project"
+	ReportedItemTargetTypeQuestion ReportedItemTargetType = "question"
+	ReportedItemTargetTypeReading  ReportedItemTargetType = "reading"
+	ReportedItemTargetTypeSetup    ReportedItemTargetType = "setup"
 )
 
 // Defines values for ResourceProvenance.
@@ -2785,6 +2789,9 @@ type RetractVoteParams struct {
 	TargetId   Uuid           `form:"target_id" json:"target_id"`
 }
 
+// ReportAnswerJSONRequestBody defines body for ReportAnswer for application/json ContentType.
+type ReportAnswerJSONRequestBody = ContentReportCreate
+
 // DecideApplicationJSONRequestBody defines body for DecideApplication for application/json ContentType.
 type DecideApplicationJSONRequestBody = ApplicationDecision
 
@@ -2833,6 +2840,9 @@ type CreateLearnArticleJSONRequestBody = ArticleCreate
 // UpdateLearnArticleJSONRequestBody defines body for UpdateLearnArticle for application/json ContentType.
 type UpdateLearnArticleJSONRequestBody = ArticleUpdate
 
+// ReportLearnArticleJSONRequestBody defines body for ReportLearnArticle for application/json ContentType.
+type ReportLearnArticleJSONRequestBody = ContentReportCreate
+
 // ShareReadingJSONRequestBody defines body for ShareReading for application/json ContentType.
 type ShareReadingJSONRequestBody = SharedReadingCreate
 
@@ -2875,6 +2885,9 @@ type CreateContributionNeedJSONRequestBody = NeedCreate
 // UpdateMyMembershipJSONRequestBody defines body for UpdateMyMembership for application/json ContentType.
 type UpdateMyMembershipJSONRequestBody = MembershipUpdate
 
+// ReportProjectJSONRequestBody defines body for ReportProject for application/json ContentType.
+type ReportProjectJSONRequestBody = ContentReportCreate
+
 // CreateQuestionJSONRequestBody defines body for CreateQuestion for application/json ContentType.
 type CreateQuestionJSONRequestBody = QuestionCreate
 
@@ -2886,6 +2899,9 @@ type AcceptAnswerJSONRequestBody = AcceptRequest
 
 // CreateAnswerJSONRequestBody defines body for CreateAnswer for application/json ContentType.
 type CreateAnswerJSONRequestBody = AnswerCreate
+
+// ReportQuestionJSONRequestBody defines body for ReportQuestion for application/json ContentType.
+type ReportQuestionJSONRequestBody = ContentReportCreate
 
 // CreateResourceErrorReportJSONRequestBody defines body for CreateResourceErrorReport for application/json ContentType.
 type CreateResourceErrorReportJSONRequestBody = ErrorReportCreate
@@ -3070,6 +3086,9 @@ func (a Problem) MarshalJSON() ([]byte, error) {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ReportAnswer Report an answer to the moderators
+	// (POST /answers/{answerId}/reports)
+	ReportAnswer(w http.ResponseWriter, r *http.Request, answerId Uuid)
 	// DecideApplication Decide on (or withdraw) an application
 	// (PATCH /applications/{applicationId})
 	DecideApplication(w http.ResponseWriter, r *http.Request, applicationId ApplicationId)
@@ -3145,6 +3164,9 @@ type ServerInterface interface {
 	// UpdateLearnArticle Edit own article (JSON Merge Patch)
 	// (PATCH /learn/articles/{articleId})
 	UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId, params UpdateLearnArticleParams)
+	// ReportLearnArticle Report an article to the moderators
+	// (POST /learn/articles/{articleId}/reports)
+	ReportLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId)
 	// ListIndustryLinks List recent links to posts published elsewhere (ADR-0020)
 	// (GET /learn/industry-links)
 	ListIndustryLinks(w http.ResponseWriter, r *http.Request, params ListIndustryLinksParams)
@@ -3241,6 +3263,9 @@ type ServerInterface interface {
 	// RemoveProjectMember Leave a team, or remove someone from it
 	// (DELETE /projects/{projectId}/members/{username})
 	RemoveProjectMember(w http.ResponseWriter, r *http.Request, projectId ProjectId, username Username)
+	// ReportProject Report a project to the moderators
+	// (POST /projects/{projectId}/reports)
+	ReportProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListQuestions List/search questions
 	// (GET /questions)
 	ListQuestions(w http.ResponseWriter, r *http.Request, params ListQuestionsParams)
@@ -3262,6 +3287,9 @@ type ServerInterface interface {
 	// CreateAnswer Answer a question
 	// (POST /questions/{questionId}/answers)
 	CreateAnswer(w http.ResponseWriter, r *http.Request, questionId QuestionId, params CreateAnswerParams)
+	// ReportQuestion Report a question to the moderators
+	// (POST /questions/{questionId}/reports)
+	ReportQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
 	// UnacceptAnswer Clear the accepted answer (question author only)
 	// (POST /questions/{questionId}/unaccept)
 	UnacceptAnswer(w http.ResponseWriter, r *http.Request, questionId QuestionId)
@@ -3315,6 +3343,12 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// ReportAnswer Report an answer to the moderators
+// (POST /answers/{answerId}/reports)
+func (_ Unimplemented) ReportAnswer(w http.ResponseWriter, r *http.Request, answerId Uuid) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // DecideApplication Decide on (or withdraw) an application
 // (PATCH /applications/{applicationId})
@@ -3463,6 +3497,12 @@ func (_ Unimplemented) GetLearnArticle(w http.ResponseWriter, r *http.Request, a
 // UpdateLearnArticle Edit own article (JSON Merge Patch)
 // (PATCH /learn/articles/{articleId})
 func (_ Unimplemented) UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId, params UpdateLearnArticleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportLearnArticle Report an article to the moderators
+// (POST /learn/articles/{articleId}/reports)
+func (_ Unimplemented) ReportLearnArticle(w http.ResponseWriter, r *http.Request, articleId ArticleId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3658,6 +3698,12 @@ func (_ Unimplemented) RemoveProjectMember(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ReportProject Report a project to the moderators
+// (POST /projects/{projectId}/reports)
+func (_ Unimplemented) ReportProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListQuestions List/search questions
 // (GET /questions)
 func (_ Unimplemented) ListQuestions(w http.ResponseWriter, r *http.Request, params ListQuestionsParams) {
@@ -3697,6 +3743,12 @@ func (_ Unimplemented) ListAnswers(w http.ResponseWriter, r *http.Request, quest
 // CreateAnswer Answer a question
 // (POST /questions/{questionId}/answers)
 func (_ Unimplemented) CreateAnswer(w http.ResponseWriter, r *http.Request, questionId QuestionId, params CreateAnswerParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportQuestion Report a question to the moderators
+// (POST /questions/{questionId}/reports)
+func (_ Unimplemented) ReportQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3804,6 +3856,32 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ReportAnswer operation middleware
+func (siw *ServerInterfaceWrapper) ReportAnswer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "answerId" -------------
+	var answerId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "answerId", chi.URLParam(r, "answerId"), &answerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "answerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportAnswer(w, r, answerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // DecideApplication operation middleware
 func (siw *ServerInterfaceWrapper) DecideApplication(w http.ResponseWriter, r *http.Request) {
@@ -4591,6 +4669,32 @@ func (siw *ServerInterfaceWrapper) UpdateLearnArticle(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateLearnArticle(w, r, articleId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportLearnArticle operation middleware
+func (siw *ServerInterfaceWrapper) ReportLearnArticle(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "articleId" -------------
+	var articleId ArticleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "articleId", chi.URLParam(r, "articleId"), &articleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "articleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportLearnArticle(w, r, articleId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5889,6 +5993,32 @@ func (siw *ServerInterfaceWrapper) RemoveProjectMember(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ReportProject operation middleware
+func (siw *ServerInterfaceWrapper) ReportProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListQuestions operation middleware
 func (siw *ServerInterfaceWrapper) ListQuestions(w http.ResponseWriter, r *http.Request) {
 
@@ -6282,6 +6412,32 @@ func (siw *ServerInterfaceWrapper) CreateAnswer(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateAnswer(w, r, questionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportQuestion operation middleware
+func (siw *ServerInterfaceWrapper) ReportQuestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "questionId" -------------
+	var questionId QuestionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "questionId", chi.URLParam(r, "questionId"), &questionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "questionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportQuestion(w, r, questionId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7180,6 +7336,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/questions/{questionId}", wrapper.UpdateQuestion)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/questions/{questionId}/reports", wrapper.ReportQuestion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/answers/{answerId}/reports", wrapper.ReportAnswer)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/questions/{questionId}/answers", wrapper.ListAnswers)
 	})
 	r.Group(func(r chi.Router) {
@@ -7226,6 +7388,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/reports", wrapper.ReportProject)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/projects/{projectId}/contribution-needs", wrapper.ListContributionNeeds)
@@ -7292,6 +7457,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/learn/articles/{articleId}", wrapper.UpdateLearnArticle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/learn/articles/{articleId}/reports", wrapper.ReportLearnArticle)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/learn/industry-links", wrapper.ListIndustryLinks)
