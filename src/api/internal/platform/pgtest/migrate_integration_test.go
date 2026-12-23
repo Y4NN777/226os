@@ -352,8 +352,8 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	conn := migratedDB(ctx, t)
 
 	rows, err := conn.Query(ctx, `
-		SELECT table_name, column_default FROM information_schema.columns
-		WHERE table_schema = 'public' AND column_name = 'id' AND data_type = 'uuid'
+		SELECT table_name, column_default FROM information_schema.columns JOIN information_schema.tables USING (table_schema, table_name)
+		WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND column_name = 'id' AND data_type = 'uuid'
 		ORDER BY table_name COLLATE "C"`)
 	if err != nil {
 		t.Fatal(err)
@@ -374,7 +374,7 @@ func TestIDsDefaultToUUIDv7(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if n != 28 {
+	if n != 30 {
 		t.Errorf("found %d uuid id columns, want 30", n)
 	}
 

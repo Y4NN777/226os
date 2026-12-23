@@ -77,6 +77,7 @@ export function PrivacyPage() {
             'legal.privacy.keep.content',
             'legal.privacy.keep.profile',
             'legal.privacy.keep.follows',
+            'legal.privacy.keep.notifications',
             'legal.privacy.keep.progress',
             'legal.privacy.keep.reports',
             'legal.privacy.keep.logs',

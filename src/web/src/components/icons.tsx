@@ -166,6 +166,12 @@ export const CircleDotIcon = stroke(
     <circle cx="12" cy="12" r="1" />
   </>,
 );
+export const BellIcon = stroke(
+  <>
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+    <path d="M13.7 20a2 2 0 0 1-3.4 0" />
+  </>,
+);
 export const InboxIcon = stroke(
   <>
     <path d="M22 12h-6l-2 3h-4l-2-3H2" />

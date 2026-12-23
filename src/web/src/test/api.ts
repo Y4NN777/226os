@@ -67,14 +67,15 @@ function keyOf(request: Request): string {
 }
 
 /**
- * Stubs global fetch with a contract-level fake. GET /auth/session (anonymous) and
- * GET /auth/csrf are answered by default; any other unmatched call is a 404 problem,
+ * Stubs global fetch with a contract-level fake. GET /auth/session (anonymous), GET /auth/csrf and
+ * the number on the bell (none) are answered by default; any other unmatched call is a 404 problem,
  * so a missing handler fails loudly instead of hanging.
  */
 export function mockApi(routes: Routes = {}) {
   const all: Routes = {
     'GET /auth/session': () => jsonResponse(anonymousSession),
     'GET /auth/csrf': () => jsonResponse({ csrf_token: 'csrf-pre' }),
+    'GET /me/notifications/unread': () => jsonResponse({ unread: 0 }),
     'GET /healthz': () => jsonResponse({ status: 'ok' }),
     ...routes,
   };

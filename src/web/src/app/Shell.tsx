@@ -57,6 +57,7 @@ import {
   railQuery,
   type NavItem,
 } from './navigation';
+import { Bell } from '../features/notifications/Bell';
 import { useSession, useSignOut } from './session';
 
 const endonyms: Record<Locale, string> = { fr: 'Français', en: 'English' };
@@ -503,6 +504,7 @@ function ShellFrame() {
               <span className="shell-actions">
                 <SearchSlot on="phone" />
                 <AskButton />
+                <Bell />
                 <AccountArea onSignOut={onSignOut} />
               </span>
             }
