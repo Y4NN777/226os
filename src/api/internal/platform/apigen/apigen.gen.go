@@ -1902,14 +1902,20 @@ type SearchGroupResult struct {
 
 // SearchHit defines model for SearchHit.
 type SearchHit struct {
+	// Cover The cover its author chose. Absent from a response when there is no choice; the page then weaves the cloth from the title and the subjects.
+	Cover *Cover `json:"cover,omitempty"`
+
 	// Id Opaque identifier; never an authorization control.
 	Id   Uuid  `json:"id"`
 	Lang *Lang `json:"lang,omitempty"`
 
 	// Snippet Plain-text excerpt; no HTML.
-	Snippet string      `json:"snippet"`
-	Title   string      `json:"title"`
-	Type    SearchGroup `json:"type"`
+	Snippet string `json:"snippet"`
+
+	// Tags The first active tags of the content, in the order of its list; one hidden by a moderator never appears.
+	Tags  []TagSlug   `json:"tags"`
+	Title string      `json:"title"`
+	Type  SearchGroup `json:"type"`
 }
 
 // SearchResults defines model for SearchResults.

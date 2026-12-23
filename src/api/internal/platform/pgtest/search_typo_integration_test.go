@@ -113,10 +113,7 @@ func TestSearchTypoFallbackUsesTheTrigramIndexes(t *testing.T) {
 			if tc.hits > 0 && countHits(res, group) != tc.hits {
 				t.Fatalf("%q %s hits = %d, want %d", tc.q, group, countHits(res, group), tc.hits)
 			}
-			stmt := e.recorder.last(t)
-			if !strings.Contains(stmt.sql, "word_similarity") {
-				t.Fatalf("%q %s: the last statement is not the fallback:\n%s", tc.q, group, stmt.sql)
-			}
+			stmt := e.recorder.named(t, "Similar"+strings.ToUpper(string(group[:1]))+string(group[1:])) // the tags of the hits come after it
 			plan := explainPlan(ctx, t, e.conn, stmt.sql, stmt.args...)
 			t.Logf("typo fallback plan, q=%q, group %s (6001 rows):\n%s", tc.q, group, plan)
 			if !strings.Contains(plan, wantIndex[group]) {

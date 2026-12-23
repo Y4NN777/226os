@@ -735,3 +735,23 @@ func TestRateBucketAndErrorReportQueries(t *testing.T) {
 	}
 	assertCall(t, db, "e.status IN ('received', 'triaged')", []any{rid, id, "outdated"})
 }
+
+func TestSearchCards(t *testing.T) {
+	id := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	db := &fakeDB{many: [][]any{{id, []string{"go"}, int16(14), "data"}}}
+	rows, err := dbgen.New(db).SearchCards(t.Context(), []pgtype.UUID{id})
+	if err != nil || len(rows) != 1 || rows[0].Tags[0] != "go" || rows[0].CoverVariant != 14 || rows[0].CoverFamily != "data" {
+		t.Fatalf("SearchCards = %+v, %v", rows, err)
+	}
+	assertCall(t, db, "t.status = 'active'", []any{[]pgtype.UUID{id}})
+	boom := errors.New("db down")
+	if _, err := dbgen.New(&fakeDB{manyErr: boom}).SearchCards(t.Context(), nil); err == nil {
+		t.Fatal("expected query error")
+	}
+	if _, err := dbgen.New(&fakeDB{scanErr: boom, many: [][]any{nil}}).SearchCards(t.Context(), nil); err == nil {
+		t.Fatal("expected scan error")
+	}
+	if _, err := dbgen.New(&fakeDB{rowsErr: boom}).SearchCards(t.Context(), nil); err == nil {
+		t.Fatal("expected rows error")
+	}
+}

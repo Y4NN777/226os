@@ -33,6 +33,15 @@ type fakeReader struct {
 	tagged      map[domain.Group][]string // ids the tag query returns per group
 	taggedErr   map[domain.Group]error
 	taggedCalls []call
+
+	cards     map[string]domain.Card
+	cardsErr  error
+	cardCalls [][]string
+}
+
+func (f *fakeReader) Cards(_ context.Context, ids []string) (map[string]domain.Card, error) {
+	f.cardCalls = append(f.cardCalls, ids)
+	return f.cards, f.cardsErr
 }
 
 func (f *fakeReader) Tagged(_ context.Context, g domain.Group, q domain.Query) ([]domain.Hit, error) {
@@ -329,6 +338,8 @@ func TestInvalidRequestsDoNotConsumeTheAnonymousBudget(t *testing.T) {
 }
 
 type titledReader struct{}
+
+func (titledReader) Cards(context.Context, []string) (map[string]domain.Card, error) { return nil, nil }
 
 func (titledReader) Search(_ context.Context, g domain.Group, _ domain.Query) ([]domain.Hit, error) {
 	return []domain.Hit{{Type: g, ID: "id", Title: "re\u202etset\u0007 ok"}}, nil

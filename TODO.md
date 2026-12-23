@@ -788,6 +788,7 @@ Product, in this order
 - [x] The files of a way of working as an explorer: groups that fold, one file open and in the address, Markdown read as a page without HTML nor images, one file or all of them to download, « Reprendre » with the zip. Tests: `setups/FilesExplorer.test.tsx`, `setups/FileText.test.tsx`, `setups/tree.test.ts`, `setups/frontMatter.test.ts`, `setups/splitText.test.ts`, `setups/writeZip.test.ts`.
 - [ ] Edition of a published article by its author, cover included: the contract has no operation for it.
 - [ ] Real GitHub projects: imported by their author first, then « Projet référencé » under the rules written in S14.
+- [x] 2026-12-21 (#406, `mibienpanjoe`, `feature/search/tags-cover`): a search hit carries its first three active tags and the cover its author chose, read with one statement for the whole page; the search page draws them. Tests: `TestSearchHitsCarryTheirTagsAndCover`, `search/service/cards_test.go`, `SearchPage.test.tsx`.
 - [x] 2026-12-21 (#405, `mibienpanjoe`, `fix/build/private-owner-byline`): a project is unsigned for whoever may not open the profile of its owner, on the list, the page, the team and the owner's messages; a suspended owner is hidden too and the project stays. Tests: `pgtest/project_owner_integration_test.go`, `components/PersonLabel.test.tsx`.
 - [ ] Follow and notifications.
 - [ ] README and activity of a project.

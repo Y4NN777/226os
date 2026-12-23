@@ -36,6 +36,8 @@ type Reader interface {
 	Similar(ctx context.Context, group domain.Group, q domain.Query) ([]domain.Hit, error)
 	// Tagged returns the content whose tag the query names, newest first, bounded like Search.
 	Tagged(ctx context.Context, group domain.Group, q domain.Query) ([]domain.Hit, error)
+	// Cards returns the tags and cover of these hits, whatever their group, keyed by id, in one statement.
+	Cards(ctx context.Context, ids []string) (map[string]domain.Card, error)
 }
 
 // Limiter is the fixed-window rate limiter. The service owns this port.
@@ -47,11 +49,12 @@ type Limiter interface {
 // Anonymous and Client come from the transport: the resolved subject and the rate-limit key of
 // the caller's network. Fuzzy turns on the tag matches and the typo-tolerant fallback; GET /search
 // sets it, the assistant's retrieval does not, so the assistant never grounds an answer on a near
-// match (AI-1).
+// match (AI-1). Cards adds the tags and cover of each hit; GET /search sets it too.
 type Request struct {
 	Anonymous bool
 	Client    string
 	Fuzzy     bool
+	Cards     bool
 	Q         string
 	Types     []string
 	PerGroup  *int
@@ -166,7 +169,35 @@ func (s *Service) Search(ctx context.Context, req Request) (Results, error) {
 		}
 		out.Groups[g] = result
 	}
+	if req.Cards {
+		if err := s.addCards(ctx, out.Groups); err != nil {
+			return Results{}, err
+		}
+	}
 	return out, nil
+}
+
+// addCards reads the tags and covers of the whole page at once. The hits are slices, so they are filled in place.
+func (s *Service) addCards(ctx context.Context, groups map[domain.Group]GroupResult) error {
+	var ids []string
+	for _, g := range groups {
+		for _, h := range g.Items {
+			ids = append(ids, h.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	cards, err := s.store.Cards(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, g := range groups {
+		for i := range g.Items {
+			g.Items[i].Card = cards[g.Items[i].ID]
+		}
+	}
+	return nil
 }
 
 // appendNew adds the hits of more that are not in hits yet, up to limit.

@@ -7467,6 +7467,7 @@ components:
       - id
       - title
       - snippet
+      - tags
       properties:
         type:
           $ref: '#/components/schemas/SearchGroup'
@@ -7485,6 +7486,16 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Lang'
           - type: 'null'
+        tags:
+          type: array
+          description: The first active tags of the content, in the order of its list; one hidden by a moderator never
+            appears.
+          items:
+            $ref: '#/components/schemas/TagSlug'
+          maxItems: 3
+          uniqueItems: true
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SearchGroupResult:
       type: object
