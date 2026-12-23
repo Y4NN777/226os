@@ -79,7 +79,14 @@ SELECT sqlc.arg('user_id')::uuid, k FROM unnest(sqlc.arg('turned_off')::text[]) 
 ON CONFLICT DO NOTHING;
 
 -- name: ForgetNotifications :execrows
--- 30 days after reading, 90 days when nobody read it (ADR-0024).
+-- 30 days after reading, 90 days when nobody read it (ADR-0024). An erased account keeps its users row, so no cascade
+-- runs: what an image that does not know these tables left behind goes here, settings included.
+WITH erased AS (
+  SELECT id FROM users WHERE status = 'deleted'
+), mutes_gone AS (
+  DELETE FROM notification_mutes WHERE user_id IN (SELECT id FROM erased)
+)
 DELETE FROM notifications
 WHERE read_at < sqlc.arg('now')::timestamptz - interval '30 days'
-   OR (read_at IS NULL AND last_at < sqlc.arg('now')::timestamptz - interval '90 days');
+   OR (read_at IS NULL AND last_at < sqlc.arg('now')::timestamptz - interval '90 days')
+   OR user_id IN (SELECT id FROM erased);

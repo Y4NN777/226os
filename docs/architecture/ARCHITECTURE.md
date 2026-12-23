@@ -161,7 +161,7 @@ L'API lance ses tâches dans son propre processus : ni planificateur externe, n
 |---|---|---|---|
 | purge des clés d'idempotence (`platform/idempotency`) | toutes les heures | toujours | supprime les clés de plus de 24 h |
 | oubli des textes signalés (`moderation`) | toutes les heures | toujours | vide la copie du texte et la phrase du signalement 90 jours après le signalement ou 30 jours après la décision |
-| oubli des notifications (`notifications`, [ADR-0024](../decisions/0024-notifications-in-the-site.md)) | toutes les heures | toujours | supprime une ligne 30 jours après sa lecture, 90 jours après le dernier événement si elle n'est pas lue |
+| oubli des notifications (`notifications`, [ADR-0024](../decisions/0024-notifications-in-the-site.md)) | toutes les heures | toujours | supprime une ligne 30 jours après sa lecture, 90 jours après le dernier événement si elle n'est pas lue ; supprime aussi les lignes et les réglages qui restent à un compte effacé |
 | import committers.top (`identity/committers`, [ADR-0016](../decisions/0016-connect-github-developers.md)) | une minute après le démarrage, puis toutes les 24 h | `CONNECT_GITHUB_IMPORT` ; sans valeur : actif partout sauf en `local-dev` | remplace l'instantané des développeurs GitHub publics |
 | effacement des comptes (`identity/erasure`, [ADR-0019](../decisions/0019-account-deletion-and-data-download.md)) | toutes les heures | `ACCOUNT_DELETION=true` | efface les comptes fermés depuis 14 jours, oublie les pseudos réservés depuis un an |
 | lecture des flux (`industry/feed`, ADR-0020) | une minute après le démarrage, puis toutes les 6 h plus un délai aléatoire d'une heure au plus | `INDUSTRY_FEED=true` | met à jour les liens, retire ceux de plus de 90 jours |
@@ -551,7 +551,7 @@ Stratégie de test, couverture et portes de qualité : [TEST.md](../TEST.md). L
 | [0020](../decisions/0020-industry-feed.md) | « À suivre » | ACCEPTED | modules `industry` et `readings`, flux désactivés par défaut |
 | [0021](../decisions/0021-reporting-member-content.md) | Signalement d'un contenu de membre | ACCEPTED | `content_reports`, copie du texte à durée limitée |
 | [0023](../decisions/0023-how-a-member-works.md) | Façon de travailler d'un membre | PROPOSED | module `setups`, texte seulement, corps de 5 MiB |
-| [0024](../decisions/0024-notifications-in-the-site.md) | Notifications dans le site | PROPOSED | module `notifications`, table sans texte, vue `visible_notifications`, oubli à 30 et 90 jours |
+| [0024](../decisions/0024-notifications-in-the-site.md) | Notifications dans le site | ACCEPTED | module `notifications`, table sans texte, vue `visible_notifications`, oubli à 30 et 90 jours |
 
 ## 12. Critères de changement
 

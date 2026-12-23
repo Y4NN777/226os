@@ -4,7 +4,7 @@
 -- Lock risk: new tables; the FKs take a short SHARE ROW EXCLUSIVE lock on users, no row is rewritten.
 -- Data volume: empty at first; at most one unread row per person and place, deleted 30 days after reading, 90 days otherwise.
 -- Transaction: single transaction (goose default).
--- Compatibility window: additive; the previous image never reads or writes these tables. An account it erases keeps its rows, which hold no text: keep account deletion off while it runs.
+-- Compatibility window: additive; the previous image never reads or writes these tables. An account it erases keeps its rows, which hold no text and no name, until this image is back: its hourly job deletes them. These two tables do not ask for account deletion to be off.
 -- Restore plan: forward-only. Restore the pre-migration pg_dump -Fc backup or redeploy the previous image by digest.
 -- Owner: mibienpanjoe
 -- Design: docs/decisions/0024-notifications-in-the-site.md. Forward-only: no Down section.
@@ -17,7 +17,7 @@ CREATE TABLE notifications (
   first_at timestamptz NOT NULL DEFAULT now(),
   last_at  timestamptz NOT NULL DEFAULT now(),
   read_at  timestamptz,
-  CONSTRAINT notifications_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT notifications_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT notifications_kind_ck CHECK (kind IN ('answer','answer_accepted','application_received','application_accepted','project_message','followed_need')),
   CONSTRAINT notifications_span_ck CHECK (first_at <= last_at)
 );
@@ -29,7 +29,7 @@ CREATE TABLE notification_mutes (
   user_id    uuid        NOT NULL,
   kind       text        NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT notification_mutes_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT notification_mutes_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
   CONSTRAINT notification_mutes_once_uq UNIQUE (user_id, kind),
   CONSTRAINT notification_mutes_kind_ck CHECK (kind IN ('answer','answer_accepted','application_received','application_accepted','project_message','followed_need'))
 );

@@ -363,3 +363,40 @@ func TestNotificationsAreForgotten(t *testing.T) {
 		}
 	}
 }
+
+// The previous image knows nothing of these tables: the lines of an account it erased go at the next run of the job.
+func TestNotificationsOfAnErasedAccountAreForgotten(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice, bob := s.signIn(t, "ne-alice", true, 61), s.signIn(t, "ne-bob", true, 62)
+	for _, m := range []member{alice, bob} {
+		s.exec(t, `INSERT INTO notifications (user_id, kind, place_id) VALUES ($1, 'answer', gen_random_uuid())`, m.id)
+		s.exec(t, `INSERT INTO notification_mutes (user_id, kind) VALUES ($1, 'project_message')`, m.id)
+	}
+	s.exec(t, `UPDATE users SET status = 'deleted', deleted_at = now() WHERE id = $1`, alice.id)
+	if n, err := repository.New(s.pool).Forget(t.Context(), time.Now()); err != nil || n != 1 {
+		t.Fatalf("%d lines forgotten, %v; want the one of alice", n, err)
+	}
+	s.wantNotificationRows(t, alice.id, 0)
+	s.wantNotificationRows(t, bob.id, 2)
+}
+
+// A user row that is really deleted takes its lines and its settings with it, whatever the code that deletes it.
+func TestNotificationsGoWithTheUserRow(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	const id = "00000000-0000-7000-8000-0000000000e1"
+	s.exec(t, `INSERT INTO users (id, email) VALUES ($1, 'nc-carol@example.test')`, id)
+	s.exec(t, `INSERT INTO notifications (user_id, kind, place_id) VALUES ($1, 'answer', gen_random_uuid())`, id)
+	s.exec(t, `INSERT INTO notification_mutes (user_id, kind) VALUES ($1, 'answer')`, id)
+	s.exec(t, `DELETE FROM users WHERE id = $1`, id)
+	s.wantNotificationRows(t, id, 0)
+}
+
+// wantNotificationRows counts what the two tables hold about one account.
+func (s *s2Stack) wantNotificationRows(t *testing.T, userID string, want int) {
+	t.Helper()
+	var n int
+	if err := s.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM notifications WHERE user_id = $1)
+		+ (SELECT count(*) FROM notification_mutes WHERE user_id = $1)`, userID).Scan(&n); err != nil || n != want {
+		t.Fatalf("%d rows for %s, %v; want %d", n, userID, err, want)
+	}
+}

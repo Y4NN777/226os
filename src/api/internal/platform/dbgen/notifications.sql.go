@@ -26,12 +26,19 @@ func (q *Queries) CountUnreadNotifications(ctx context.Context, userID pgtype.UU
 }
 
 const forgetNotifications = `-- name: ForgetNotifications :execrows
+WITH erased AS (
+  SELECT id FROM users WHERE status = 'deleted'
+), mutes_gone AS (
+  DELETE FROM notification_mutes WHERE user_id IN (SELECT id FROM erased)
+)
 DELETE FROM notifications
 WHERE read_at < $1::timestamptz - interval '30 days'
    OR (read_at IS NULL AND last_at < $1::timestamptz - interval '90 days')
+   OR user_id IN (SELECT id FROM erased)
 `
 
-// 30 days after reading, 90 days when nobody read it (ADR-0024).
+// 30 days after reading, 90 days when nobody read it (ADR-0024). An erased account keeps its users row, so no cascade
+// runs: what an image that does not know these tables left behind goes here, settings included.
 func (q *Queries) ForgetNotifications(ctx context.Context, now pgtype.Timestamptz) (int64, error) {
 	result, err := q.db.Exec(ctx, forgetNotifications, now)
 	if err != nil {
