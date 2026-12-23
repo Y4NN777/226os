@@ -18,6 +18,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/build/github"
 	"github.com/Y4NN777/Tiseo/src/api/internal/collab"
 	"github.com/Y4NN777/Tiseo/src/api/internal/discover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/follow"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/committers"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/erasure"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
@@ -125,6 +126,7 @@ func run(ctx context.Context, getenv func(string) string, out io.Writer, serve s
 		WithIndustry(industry.NewHandler(pool, codec, cfg.IndustryFeed, logger)),
 		WithReadings(readings.NewHandler(pool, codec, limiter, logger)),
 		WithSetups(setups.NewHandler(pool, codec, limiter, logger)),
+		WithFollow(follow.NewHandler(pool, codec, limiter, demoProfilesEnabled(cfg.AppEnv), logger)),
 		WithSolve(solve.NewHandler(pool, codec, limiter, logger)),
 	)
 	deps.Subjects = identitytransport.NewResolver(identSvc, secureCookies)

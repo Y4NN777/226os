@@ -87,6 +87,7 @@ flowchart LR
 | `learn` | Learn | articles (Comprendre, Mettre en œuvre, Expérimenter), séries d'articles à suivre dans l'ordre | 5 | construit ; 2 opérations de progression planifiées (P1) |
 | `industry` | Learn (« À suivre ») | titres et adresses lus dans des flux sous licence ouverte ([ADR-0020](../decisions/0020-industry-feed.md), partie A) | 1 | construit, désactivé par défaut |
 | `readings` | Learn (« Lectures partagées ») | pages recommandées par les membres, avec leurs mots (ADR-0020, partie B) | 4 | construit |
+| `follow` | transverse | suivre un projet ou une personne, et la liste de ce que l'on suit, lisible par son seul auteur | 7 | construit |
 | `search` | Intelligence | recherche groupée sur quatre types de contenu | 1 | construit |
 | `assistant` | Intelligence | réponses sourcées, jamais stockées | 1 | construit, désactivé par défaut |
 | `moderation` | transverse | masquer, restaurer, clore un signalement d'erreur, recevoir le signalement d'une question, d'une réponse, d'un article ou d'un projet, décider sur un contenu signalé ([ADR-0021](../decisions/0021-reporting-member-content.md)), `audit_log` | 9 | construit |
@@ -176,7 +177,7 @@ flowchart LR
   Y -.->|"régénérer puis comparer"| DR["contrôle de dérive"]
 ```
 
-- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 66 chemins, 84 opérations (60 marquées P0, 24 marquées P1). 80 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
+- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 69 chemins, 91 opérations (60 marquées P0, 31 marquées P1). 87 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
 - Fichiers générés versionnés, jamais modifiés à la main (ADR-0004 point 10). Récit du contrat : [API_CONTRACT.md](../spec-kit/API_CONTRACT.md).
 
 | Convention | Règle ([ADR-0004](../decisions/0004-api-contract-conventions.md)) |
@@ -212,6 +213,7 @@ erDiagram
   users ||--o{ setups : "publie"
   setups ||--o{ setup_files : "contient"
   users ||--o{ shared_readings : "recommande"
+  users ||--o{ follows : "suit"
   users ||--o{ content_reports : "signale"
   users ||--o{ learn_articles : "rédige"
   questions ||--o{ content_relations : "relie"
@@ -229,6 +231,7 @@ erDiagram
 | Équipe et canaux | `project_members`, `project_channels`, `channel_messages` | chaque canal a une audience (`public`, `members`, `team`) vérifiée par le serveur ; le texte d'un message retiré est effacé |
 | Learn | `learn_articles`, `training_series`, `training_lessons` | articles `draft`, `published`, `archived`, `removed` ; `kind` `article` (Comprendre), `tutorial` (Mettre en œuvre), `experiment` (Expérimenter) |
 | À suivre | `industry_links`, `industry_sources`, `shared_readings` | titre, adresse, source et date d'un lien, jamais son texte ; une lecture partagée appartient à un membre |
+| Suivis | `follows` | un projet ou une personne par ligne ; personne d'autre que l'auteur ne lit qui suit, seul le nombre de membres qui suivent un projet est montré |
 | Relations | `content_relations` | une vraie FK par entité et par côté ; masquage par `status = 'hidden'` |
 | Modération | `audit_log`, `content_reports` | une ligne d'audit par action de modérateur, dans la même transaction ; un signalement par personne et par contenu |
 
@@ -274,8 +277,9 @@ erDiagram
 | `00026_covers` | couverture choisie d'un projet, d'un article ou d'une façon de travailler |
 | `00027_setup_visibility` | façon de travailler visible par tous ou comme le profil |
 | `00028_report_content` | signalement d'une question, d'une réponse, d'un article ou d'un projet |
+| `00029_follows` | `follows` |
 
-Soit 50 tables et une vue. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
+Soit 51 tables et une vue. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
 
 ### 5.3 Invariants tenus par la base
 
@@ -292,6 +296,7 @@ Soit 50 tables et une vue. Les deux tables P1, `learn_progress` et `resource_rev
 | `removed` si et seulement si `removed_at` | `questions_removed_ck`, `answers_removed_ck`, `resources_removed_ck`… |
 | URL externes en `https://`, bornées | `resources_urls_ck`, `resource_sources_url_ck`, `profiles_portfolio_url_ck`, `shared_readings_url_ck` |
 | Un signalement par personne et par contenu | `content_reports_once_uq` |
+| Un suivi vise un projet ou une personne, une seule fois, et jamais soi-même | `follows_target_ck`, `follows_project_uq`, `follows_person_uq`, `follows_self_ck` |
 | Une date d'effacement si et seulement si le compte est en cours de fermeture | `users_closing_ck` |
 | Une couverture a un numéro de 0 à 999 et une famille connue | `projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck` |
 
@@ -347,11 +352,12 @@ flowchart LR
 | `/connect/facons/$setupId` | une façon de travailler, l'explorateur de ses fichiers, sa modification par son auteur | `getSetup`, `updateSetup`, `deleteSetup`, `reportSetup` |
 | `/solve`, `/questions/$questionId` | Solve | `listQuestions`, `createQuestion`, `getQuestion`, `createAnswer`, `castVote`, `acceptAnswer`, `reportQuestion`, `reportAnswer`… |
 | `/discover`, `/discover/$resourceId` | catalogue, fiche, signalement | `listResources`, `getResource`, `listResourceSources`, `createResourceErrorReport` |
-| `/build`, `/build/$projectId` | projets, besoins, candidatures, canaux et équipe | `listProjects`, `createProject`, `createApplication`, `listProjectApplications`, `decideApplication`, `listProjectChannels`, `listProjectMembers`, `reportProject`… |
+| `/build`, `/build/$projectId` | projets, besoins, candidatures, canaux et équipe | `listProjects`, `createProject`, `createApplication`, `listProjectApplications`, `decideApplication`, `listProjectChannels`, `listProjectMembers`, `reportProject`, `followProject`… |
 | `/recherche` | recherche groupée, panneau de l'assistant | `search`, `askAssistant` |
-| `/profils/$username` | profil public et façons de travailler de la personne | `getProfile`, `listSetups` |
+| `/profils/$username` | profil public et façons de travailler de la personne | `getProfile`, `listSetups`, `followProfile`, `unfollowProfile` |
 | `/parametres` (`/settings` redirige) | nom affiché, champs du profil et leur audience, langue, thème, téléchargement des données, suppression du compte | `getMe`, `updateMyProfile`, `exportMyData`, `requestAccountDeletion` |
 | `/moderation` | contenus signalés, pour un modérateur | `listContentReports`, `decideContentReport` |
+| `/suivis` | ce que le membre suit, projets et personnes ; lui seul le lit | `listMyFollows`, `unfollowProject`, `unfollowProfile` |
 | `/aide`, `/cookies`, `/confidentialite`, `/conditions` | aide et textes légaux, liés à chaque pied de page | aucune |
 | `/connexion`, `/inscription`, `/verifier-email`, `/mot-de-passe-oublie`, `/reinitialiser`, `/bienvenue` | pages de compte | `/auth/*` |
 

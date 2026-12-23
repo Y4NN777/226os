@@ -154,6 +154,7 @@ INSERT INTO setups (id, author_id, title, summary, professions, tools, source, f
 INSERT INTO setup_files (setup_id, position, path, kind, content) VALUES ('` + suAlice + `', 1, 'AGENTS.md', 'rules', 'Relis');
 INSERT INTO content_reports (target_type, target_id, author_id, reporter_id, reason) VALUES
   ('message', '` + msgBob + `', '` + uBob + `', '` + uMod + `', 'spam');
+INSERT INTO follows (follower_id, project_id) VALUES ('` + uBob + `', '` + prAlice + `');
 INSERT INTO learn_article_tags (article_id, tag_id) VALUES ('` + arAlice + `', '` + tWebhook + `');
 INSERT INTO training_series (id, author_id, origin, title, summary, language, level, topic_code) VALUES
   ('` + seAlice + `', '` + uAlice + `', 'platform', 'Introduction à l''IA', 'Série gratuite', 'fr', 'beginner', 'ai');

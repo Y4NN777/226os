@@ -520,6 +520,46 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /me/follows:
+    get:
+      operationId: listMyFollows
+      tags:
+      - me
+      summary: What the caller follows, latest first
+      description: A project or a person the caller can no longer open is left out.
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own list only)
+        matrix: GET /me/follows
+        notes: 'Subject from the session only. Nobody else can read it, the person followed included.'
+      security:
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: kind
+        in: query
+        schema:
+          $ref: '#/components/schemas/FollowKind'
+      responses:
+        '200':
+          description: Page of follows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /me/profile:
     patch:
       operationId: updateMyProfile
@@ -670,6 +710,103 @@ paths:
                 $ref: '#/components/schemas/PublicProfile'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /profiles/{username}/follow:
+    get:
+      operationId: getProfileFollow
+      tags:
+      - profiles
+      summary: Whether the caller follows this person
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member
+        matrix: GET /profiles/{username}/follow
+        notes: 'About the caller only. A profile the caller cannot open 404, like an unknown username.'
+      security:
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Username'
+      responses:
+        '200':
+          description: Whether the caller follows it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      operationId: followProfile
+      tags:
+      - profiles
+      summary: Follow a person
+      description: Nobody is told who follows them. Repeating it changes nothing.
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member
+        matrix: PUT /profiles/{username}/follow
+        notes: 'Oneself 403. A profile the caller cannot open 404, like an unknown username.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/Username'
+      responses:
+        '204':
+          description: Followed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: unfollowProfile
+      tags:
+      - profiles
+      summary: Stop following a person
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member
+        matrix: DELETE /profiles/{username}/follow
+        notes: 'The same answer whether or not it was followed or still exists, so it tells nothing about a hidden one.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/Username'
+      responses:
+        '204':
+          description: Not followed any more
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -2069,6 +2206,103 @@ paths:
           $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/follow:
+    get:
+      operationId: getProjectFollow
+      tags:
+      - projects
+      summary: Whether the caller follows this project
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: member
+        matrix: GET /projects/{projectId}/follow
+        notes: 'About the caller only. Unknown, hidden, or the private project of somebody else 404.'
+      security:
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Whether the caller follows it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      operationId: followProject
+      tags:
+      - projects
+      summary: Follow a project
+      description: Nobody is told who follows them. Repeating it changes nothing.
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: member
+        matrix: PUT /projects/{projectId}/follow
+        notes: 'Own project 403. Unknown, hidden, or the private project of somebody else 404.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '204':
+          description: Followed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: unfollowProject
+      tags:
+      - projects
+      summary: Stop following a project
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: member
+        matrix: DELETE /projects/{projectId}/follow
+        notes: 'The same answer whether or not it was followed or still exists, so it tells nothing about a hidden one.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '204':
+          description: Not followed any more
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -5140,6 +5374,7 @@ components:
           - setup
           - error_report
           - content_report
+          - follow
         id:
           $ref: '#/components/schemas/Uuid'
         created_at:
@@ -7874,6 +8109,75 @@ components:
           $ref: '#/components/schemas/Lang'
         theme:
           $ref: '#/components/schemas/IndustryTheme'
+      additionalProperties: false
+    FollowKind:
+      type: string
+      enum:
+      - project
+      - person
+    FollowState:
+      type: object
+      required:
+      - following
+      properties:
+        following:
+          type: boolean
+        followers:
+          type: integer
+          minimum: 0
+          description: How many members follow it. On a project only; there is no such number for a person.
+      additionalProperties: false
+    Follow:
+      type: object
+      description: Holds project or person, according to kind.
+      required:
+      - kind
+      - followed_at
+      properties:
+        kind:
+          $ref: '#/components/schemas/FollowKind'
+        followed_at:
+          $ref: '#/components/schemas/Timestamp'
+        project:
+          $ref: '#/components/schemas/FollowedProject'
+        person:
+          $ref: '#/components/schemas/AuthorRef'
+      additionalProperties: false
+    FollowedProject:
+      type: object
+      required:
+      - id
+      - name
+      - summary
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+      additionalProperties: false
+    FollowPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Follow'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
     SharedReadingPage:
       type: object

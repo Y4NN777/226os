@@ -381,6 +381,10 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	exec(`INSERT INTO setup_files (setup_id, position, path, kind, content) VALUES
 		('00000000-0000-7000-8000-00000000d071', 1, 'AGENTS.md', 'rules', 'zzmark'), ('00000000-0000-7000-8000-00000000d072', 1, 'AGENTS.md', 'rules', 'zzmark')`)
 
+	exec(`INSERT INTO follows (follower_id, project_id, person_id) VALUES
+		('` + who + `', '` + others + `', NULL), ('` + who + `', NULL, '` + other + `'), ('` + other + `', NULL, '` + who + `'),
+		('` + other + `', '` + alone + `', NULL), ('` + other + `', '` + shared + `', NULL)`)
+
 	// tablesWith names the tables where some row still holds the marker, whatever the column.
 	tablesWith := func(marker string) []string {
 		t.Helper()
@@ -437,9 +441,14 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 	if want := "deleted member t t Membre supprimé private {} published,removed,removed closed,closed withdrawn 0"; summary != want {
 		t.Fatalf("after the erasure\n got %s\nwant %s", summary, want)
 	}
+	// Only what Other follows and still exists is left.
+	var left string
+	if err := conn.QueryRow(ctx, `SELECT string_agg(concat_ws(' ', follower_id, project_id, person_id), ',') FROM follows`).Scan(&left); err != nil || left != other+" "+shared {
+		t.Fatalf("follows left: %s, %v", left, err)
+	}
 	// Other is untouched.
-	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 7 {
-		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships, 2 messages and 1 report", len(rows), err)
+	if rows, err := dbgen.New(conn).ExportEntries(context.Background(), dbgen.ExportEntriesParams{ID: rowID(t, conn, other), RowLimit: 50}); err != nil || len(rows) != 8 {
+		t.Fatalf("%d entries left to Other, %v; want 1 project, 1 need, 2 memberships, 2 messages, 1 report and 1 follow", len(rows), err)
 	}
 }
 

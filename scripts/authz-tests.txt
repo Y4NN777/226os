@@ -58,3 +58,10 @@ POST /api/v1/learn/articles/{articleId}/reports TestAuthzReportLearnArticleAnony
 POST /api/v1/projects/{projectId}/reports TestAuthzReportProjectAnonymous   # member who can read it: anonymous 401, its owner 403, private or hidden 404, nothing stored
 GET /api/v1/moderation/content-reports TestAuthzListContentReportsNonModerator   # moderator only: anonymous 401, member 403, nothing read
 POST /api/v1/moderation/content-reports/{reportId}/decision TestAuthzDecideContentReportNonModerator   # moderator only: anonymous 401, member 403, nothing decided
+GET /api/v1/projects/{projectId}/follow TestAuthzGetProjectFollowAnonymous   # about the caller only: anonymous 401, private or unknown 404
+PUT /api/v1/projects/{projectId}/follow TestAuthzFollowProjectAnonymous   # member who can open it: anonymous 401, own project 403, private or unknown 404
+DELETE /api/v1/projects/{projectId}/follow TestAuthzUnfollowProjectAnonymous   # the caller's own follow: anonymous 401, the same 204 whatever the project
+GET /api/v1/profiles/{username}/follow TestAuthzGetProfileFollowAnonymous   # about the caller only: anonymous 401, private or unknown 404
+PUT /api/v1/profiles/{username}/follow TestAuthzFollowProfileAnonymous   # member who can open the profile: anonymous 401, oneself 403, private or unknown 404
+DELETE /api/v1/profiles/{username}/follow TestAuthzUnfollowProfileAnonymous   # the caller's own follow: anonymous 401, the same 204 whatever the username
+GET /api/v1/me/follows TestAuthzListMyFollowsAnonymous   # the caller's own list: anonymous 401; the cursor is bound to the caller

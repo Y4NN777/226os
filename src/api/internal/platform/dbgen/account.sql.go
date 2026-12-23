@@ -131,6 +131,10 @@ WITH target AS (
       OR EXISTS (SELECT 1 FROM project_channels c JOIN channel_messages m ON m.channel_id = c.id
                  WHERE c.project_id = x.id AND m.author_id <> t.id)))
   RETURNING x.id
+), follows_gone AS (
+  -- What they followed, who followed them, and the follows of the projects that go with them.
+  DELETE FROM follows x USING target t
+  WHERE x.follower_id = t.id OR x.person_id = t.id OR x.project_id IN (SELECT id FROM dropped)
 ), needs AS (
   UPDATE contribution_needs x SET
     title = CASE WHEN x.project_id IN (SELECT id FROM dropped) THEN '-' ELSE x.title END,
@@ -250,6 +254,11 @@ FROM (
   SELECT 'content_report', r.id, r.created_at, jsonb_build_object('target_type', r.target_type, 'target_id', r.target_id, 'reason', r.reason,
          'comment', r.comment, 'status', r.status)
   FROM content_reports r WHERE r.reporter_id = $1::uuid
+  UNION ALL
+  -- A followed person is not named, nor is their id given: the file is about the member alone (ADR-0019, point 14).
+  SELECT 'follow', f.id, f.created_at, jsonb_strip_nulls(jsonb_build_object('target_type', CASE WHEN f.project_id IS NULL THEN 'person' ELSE 'project' END,
+         'project_id', f.project_id))
+  FROM follows f WHERE f.follower_id = $1::uuid
 ) e
 ORDER BY e.created_at, e.kind, e.id
 LIMIT $2

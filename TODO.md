@@ -793,7 +793,8 @@ Product, in this order
 - [x] 2026-12-21 (#406, `mibienpanjoe`, `feature/search/tags-cover`): a search hit carries its first three active tags and the cover its author chose, read with one statement for the whole page; the search page draws them. Tests: `TestSearchHitsCarryTheirTagsAndCover`, `search/service/cards_test.go`, `SearchPage.test.tsx`.
 - [x] 2026-12-21 (#405, `mibienpanjoe`, `fix/build/private-owner-byline`): a project is unsigned for whoever may not open the profile of its owner, on the list, the page, the team and the owner's messages; a suspended owner is hidden too and the project stays. Tests: `pgtest/project_owner_integration_test.go`, `components/PersonLabel.test.tsx`.
 - [x] 2026-12-21 (#413, `mibienpanjoe`, `feature/setups/visible-to-all`): a member opens a way of working to everybody, whatever their profile (migration 00027). Only the username signs it when the reader may not open the profile, and those already published keep following the profile. Server only: the form has no field for it yet. Tests: `TestASetupOpenToEverybody` in `pgtest/setups_integration_test.go`, `components/PersonLabel.test.tsx`.
-- [ ] Follow and notifications.
+- [x] 2026-12-23 (#410 part 1, `mibienpanjoe`, `feature/platform/follow`): a member follows a project or a person and lists them on `/suivis`; private, only the number of followers of a project shows; in the data download and in the erasure (migration `00029`). Tests: `pgtest/follow_integration_test.go`, `follow/transport/handler_test.go` (`TestAuthz*Follow*Anonymous`), `follow/Follow.test.tsx`.
+- [ ] Notifications in the site (#410 part 2): an ADR proposal comes first.
 - [ ] README and activity of a project.
 - [ ] A cover from the author's own image: needs storage, a size limit, metadata removed, and moderation.
 
