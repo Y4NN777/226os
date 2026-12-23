@@ -1525,6 +1525,8 @@ export interface components {
             country?: components["schemas"]["CountryCode"] | null;
             /** @description True when the account is closing or deleted; absent otherwise. */
             deleted?: boolean;
+            /** @description True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the same for everybody. Absent otherwise. */
+            private?: boolean;
         };
         /** @description Typed contextual link (write side). The server accepts only the source and target pairs it can store; an unsupported pair (for example an article linking to an article) is 422 with the field pointer of the link. */
         LinkRef: {
@@ -2236,6 +2238,9 @@ export interface components {
             /** @description Plain-text excerpt; no HTML. */
             snippet: string;
             lang?: components["schemas"]["Lang"] | null;
+            /** @description The first active tags of the content, in the order of its list; one hidden by a moderator never appears. */
+            tags: components["schemas"]["TagSlug"][];
+            cover?: components["schemas"]["Cover"];
         };
         SearchGroupResult: {
             items: components["schemas"]["SearchHit"][];

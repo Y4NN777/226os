@@ -79,8 +79,8 @@ function Start() {
 }
 
 /**
- * One result as a row: the title with the words of the query marked, an excerpt, and what it is. A result comes
- * without its tags, so its picture is woven from the title alone, in the colours of the brand.
+ * One result as a row: the title with the words of the query marked, an excerpt, and what it is. Its picture is the one
+ * of its list: the cover its author chose, or a cloth woven from its title and its tags.
  */
 function Hit({
   hit,
@@ -101,7 +101,7 @@ function Hit({
         part.isMatch ? <mark key={index}>{part.text}</mark> : part.text,
       )}
       href={href}
-      lead={<Thumbnail name={hit.title} kind={kind} />}
+      lead={<Thumbnail name={hit.title} tags={hit.tags} cover={hit.cover} kind={kind} />}
       lang={lang}
       excerpt={hit.snippet || undefined}
       meta={<ContentPill kind={kind} />}

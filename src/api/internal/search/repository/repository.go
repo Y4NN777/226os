@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/dbgen"
 	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
 )
@@ -150,6 +151,28 @@ func (r *Repository) Tagged(ctx context.Context, group domain.Group, q domain.Qu
 		hits = append(hits, hit(group, row.ID, row.Title, row.Excerpt, row.Language, row.PublishedAt))
 	}
 	return hits, nil
+}
+
+// Cards returns the tags and cover of the given hits, keyed by id.
+func (r *Repository) Cards(ctx context.Context, ids []string) (map[string]domain.Card, error) {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	keys := make([]pgtype.UUID, len(ids))
+	for i, id := range ids {
+		if err := keys[i].Scan(id); err != nil {
+			return nil, fmt.Errorf("search cards: %w", err)
+		}
+	}
+	rows, err := r.q.SearchCards(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("search cards: %w", err)
+	}
+	cards := make(map[string]domain.Card, len(rows))
+	for _, row := range rows {
+		cards[uuid.UUID(row.ID.Bytes).String()] = domain.Card{Tags: row.Tags, Cover: cover.FromRow(
+			pgtype.Int2{Int16: row.CoverVariant, Valid: row.CoverVariant >= 0}, text(row.CoverFamily))}
+	}
+	return cards, nil
 }
 
 // similarRow is any of the trigram and tag rows: sqlc gives each query its own type, all with the

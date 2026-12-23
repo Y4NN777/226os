@@ -20,6 +20,7 @@ const results: SearchResults = {
           title: 'Passerelle de paiement',
           snippet: 'Un projet ouvert.',
           lang: 'fr',
+          tags: [],
         },
       ],
       has_more: false,
@@ -32,6 +33,7 @@ const results: SearchResults = {
           title: 'Premiers pas avec les paiements mobiles',
           snippet: 'Un guide.',
           lang: null,
+          tags: [],
         },
       ],
       has_more: false,
@@ -44,6 +46,7 @@ const results: SearchResults = {
           title: 'Webhook reçu deux fois',
           snippet: 'Le <b>webhook</b> arrive en double.',
           lang: 'en',
+          tags: [],
         },
       ],
       has_more: true,
@@ -56,6 +59,7 @@ const results: SearchResults = {
           title: 'API Mobile Money',
           snippet: 'Paiements par téléphone.',
           lang: 'fr',
+          tags: [],
         },
       ],
       has_more: false,
@@ -109,6 +113,30 @@ describe('SearchPage', () => {
     await renderApp('/recherche?q=a');
     expect(await screen.findByRole('list', { name: 'Sujets' })).toBeInTheDocument();
     expect(callsTo(fetchMock, 'GET /search')).toHaveLength(0);
+  });
+
+  it('draws a result with the cover its author chose and the logo of its tags', async () => {
+    setLanguages(['fr-FR']);
+    const hit = results.groups.projects?.items[0];
+    if (!hit) throw new Error('no fixture');
+    const cloths: string[] = [];
+    for (const shown of [
+      hit,
+      { ...hit, tags: ['go'], cover: { variant: 14, family: 'data' as const } },
+    ]) {
+      mockApi({
+        'GET /search': () =>
+          jsonResponse({
+            query: 'momo',
+            groups: { projects: { items: [shown], has_more: false } },
+          }),
+      });
+      const { unmount } = await renderApp('/recherche?q=momo');
+      await screen.findByRole('link', { name: 'Passerelle de paiement' });
+      cloths.push(document.querySelector('.thumb')?.innerHTML ?? '');
+      unmount();
+    }
+    expect(cloths[0]).not.toBe(cloths[1]);
   });
 
   it('groups results in a fixed order and links every hit to its page', async () => {

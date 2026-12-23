@@ -6,6 +6,13 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestPrivate(t *testing.T) {
+	r := Private()
+	if r.Id != uuid.Nil || r.Username != PrivateUsername || r.DisplayName != "Profil privé" || r.Private == nil || !*r.Private || r.Deleted != nil || r.Country != nil {
+		t.Fatalf("private %+v", r)
+	}
+}
+
 func TestRef(t *testing.T) {
 	id := uuid.MustParse("00000000-0000-7000-8000-0000000000a1")
 	if r := Ref(id, "ada", "Ada", "BF"); r.Id != id || r.Username != "ada" || r.DisplayName != "Ada" || r.Country == nil || *r.Country != "BF" || r.Deleted != nil {

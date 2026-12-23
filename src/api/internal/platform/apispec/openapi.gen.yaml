@@ -2592,7 +2592,7 @@ paths:
       x-authz:
         allow: anonymous|member
         matrix: GET /projects/{id}/members
-        notes: 'Owner first. A member who chose not to be listed is returned to the team only.'
+        notes: 'Owner first, unsigned for a caller who may not open their profile. A member who chose not to be listed is returned to the team only.'
       security:
       - {}
       - cookieAuth: []
@@ -5288,6 +5288,10 @@ components:
         deleted:
           type: boolean
           description: True when the account is closing or deleted; absent otherwise.
+        private:
+          type: boolean
+          description: 'True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the
+            same for everybody. Absent otherwise.'
       additionalProperties: false
     LinkRef:
       type: object
@@ -7594,6 +7598,7 @@ components:
       - id
       - title
       - snippet
+      - tags
       properties:
         type:
           $ref: '#/components/schemas/SearchGroup'
@@ -7612,6 +7617,16 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Lang'
           - type: 'null'
+        tags:
+          type: array
+          description: The first active tags of the content, in the order of its list; one hidden by a moderator never
+            appears.
+          items:
+            $ref: '#/components/schemas/TagSlug'
+          maxItems: 3
+          uniqueItems: true
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SearchGroupResult:
       type: object

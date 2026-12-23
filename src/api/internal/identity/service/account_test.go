@@ -215,13 +215,15 @@ func TestAccountMailFailureAndNoMailer(t *testing.T) {
 	}
 }
 
-func TestSignUpRefusesTheDeletedPrefix(t *testing.T) {
+func TestSignUpRefusesReservedNames(t *testing.T) {
 	svc, st, _, _ := accountSvc(t, true)
-	for _, email := range []string{"new@example.org", "ann@example.org"} { // same answer whether or not the address is known
-		err := svc.SignUp(t.Context(), SignUpInput{Email: email, Password: testPassword, Username: "deleted-account", IP: "192.0.2.1"})
-		var ae *apperr.Error
-		if !errors.As(err, &ae) || len(ae.Violations) != 1 || ae.Violations[0].Field != "/username" || len(st.accounts) != 1 {
-			t.Fatalf("%s: %v, %d accounts", email, err, len(st.accounts))
+	for _, username := range []string{"deleted-account", "private-account"} {
+		for _, email := range []string{"new@example.org", "ann@example.org"} { // same answer whether or not the address is known
+			err := svc.SignUp(t.Context(), SignUpInput{Email: email, Password: testPassword, Username: username, IP: "192.0.2.1"})
+			var ae *apperr.Error
+			if !errors.As(err, &ae) || len(ae.Violations) != 1 || ae.Violations[0].Field != "/username" || len(st.accounts) != 1 {
+				t.Fatalf("%s, %s: %v, %d accounts", username, email, err, len(st.accounts))
+			}
 		}
 	}
 }

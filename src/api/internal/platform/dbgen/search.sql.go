@@ -11,6 +11,68 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const searchCards = `-- name: SearchCards :many
+
+WITH links AS (
+  SELECT x.question_id AS id, x.tag_id FROM question_tags x WHERE x.question_id = ANY ($1::uuid[])
+  UNION ALL SELECT x.resource_id, x.tag_id FROM resource_tags x WHERE x.resource_id = ANY ($1::uuid[])
+  UNION ALL SELECT x.project_id, x.tag_id FROM project_tags x WHERE x.project_id = ANY ($1::uuid[])
+  UNION ALL SELECT x.article_id, x.tag_id FROM learn_article_tags x WHERE x.article_id = ANY ($1::uuid[])
+),
+named AS (
+  SELECT l.id, array_agg(t.slug ORDER BY t.slug) AS slugs
+  FROM links l JOIN tags t ON t.id = l.tag_id AND t.status = 'active'
+  GROUP BY l.id
+),
+covers AS (
+  SELECT p.id, p.cover_variant, p.cover_family FROM projects p WHERE p.id = ANY ($1::uuid[])
+  UNION ALL SELECT a.id, a.cover_variant, a.cover_family FROM learn_articles a WHERE a.id = ANY ($1::uuid[])
+)
+SELECT i.id::uuid AS id, COALESCE(n.slugs[1:3], '{}')::text[] AS tags,
+       COALESCE(c.cover_variant, -1)::smallint AS cover_variant, COALESCE(c.cover_family, '')::text AS cover_family
+FROM unnest($1::uuid[]) AS i(id)
+LEFT JOIN named n ON n.id = i.id
+LEFT JOIN covers c ON c.id = i.id
+LIMIT 80
+`
+
+type SearchCardsRow struct {
+	ID           pgtype.UUID
+	Tags         []string
+	CoverVariant int16
+	CoverFamily  string
+}
+
+// What the picture of a hit needs. One statement for the whole page of GET /search (at most 80 ids, all groups
+// together), after the hits are chosen: the ranked queries above stay as they are, and so does the assistant.
+// An id belongs to one content only (UUID), so each is looked up by primary key in the four families.
+// The first three active tags, by slug as in the lists. cover_variant is -1 when the author chose no cover.
+// Everything starts from the ids: neither the tags nor the projects are read as a whole.
+func (q *Queries) SearchCards(ctx context.Context, ids []pgtype.UUID) ([]SearchCardsRow, error) {
+	rows, err := q.db.Query(ctx, searchCards, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchCardsRow{}
+	for rows.Next() {
+		var i SearchCardsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Tags,
+			&i.CoverVariant,
+			&i.CoverFamily,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const searchLearn = `-- name: SearchLearn :many
 WITH i AS NOT MATERIALIZED (SELECT websearch_to_tsquery('simple', f_unaccent($2::text)) AS tsq),
 candidates AS (

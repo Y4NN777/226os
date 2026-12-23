@@ -26,6 +26,17 @@ var (
 	ErrPermanent = errors.New("mailer: permanent failure")
 )
 
+// Reason is what a log may say of a failed send. The errors of this package carry a phase and a reply code only, so they
+// are given whole; any other error can hold an address, so only its type is.
+func Reason(err error) string {
+	for _, known := range []error{ErrNotConfigured, ErrInvalidMessage, ErrTemporary, ErrPermanent} {
+		if errors.Is(err, known) {
+			return err.Error()
+		}
+	}
+	return fmt.Sprintf("%T", err)
+}
+
 // Limits enforced on every message.
 const (
 	maxRecipients   = 50
