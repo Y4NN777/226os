@@ -45,6 +45,8 @@ export const fr = {
     'Ce que vous ajoutez au profil\u00A0: pays, langues, compétences, présentation, liens.',
   'legal.privacy.keep.follows':
     'Ce que vous suivez\u00A0: projets et personnes. Personne d’autre ne voit cette liste.',
+  'legal.privacy.keep.notifications':
+    'Vos notifications, sans texte ni nom\u00A0: 30 jours après lecture, 90 jours sinon.',
   'legal.privacy.keep.progress': 'Votre avancée dans les séries d’articles.',
   'legal.privacy.keep.reports':
     'Vos signalements, et une copie du texte signalé\u00A0: 90 jours au plus, 30 jours après la décision.',
@@ -73,7 +75,7 @@ export const fr = {
   'legal.privacy.rights.settings':
     'Votre nom affiché et la visibilité de votre profil se changent dans les paramètres.',
   'legal.privacy.rights.export':
-    'Vous téléchargez vos données depuis les paramètres, dans un fichier JSON\u00A0: compte, profil, ce que vous avez écrit et ce que vous suivez.',
+    'Vous téléchargez vos données depuis les paramètres, dans un fichier JSON\u00A0: compte, profil, ce que vous avez écrit, ce que vous suivez et vos notifications.',
   'legal.privacy.rights.delete':
     'Vous y demandez aussi la suppression du compte. Votre nom et votre profil disparaissent tout de suite. Vous avez 14 jours pour changer d’avis, puis l’adresse e-mail, le profil et les brouillons sont effacés.',
   'legal.privacy.rights.stays':
@@ -147,6 +149,8 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.keep.profile':
     'What you add to your profile: country, languages, skills, introduction, links.',
   'legal.privacy.keep.follows': 'What you follow: projects and people. Nobody else sees this list.',
+  'legal.privacy.keep.notifications':
+    'Your notifications, without any text or name: 30 days once read, 90 days otherwise.',
   'legal.privacy.keep.progress': 'Your progress in the series of articles.',
   'legal.privacy.keep.reports':
     'Your reports, and a copy of the reported text: 90 days at most, 30 days after the decision.',
@@ -172,7 +176,7 @@ export const en: Record<keyof typeof fr, string> = {
   'legal.privacy.rights.settings':
     'Your display name and the visibility of your profile are changed in the settings.',
   'legal.privacy.rights.export':
-    'You download your data from the settings, as a JSON file: account, profile, what you wrote and what you follow.',
+    'You download your data from the settings, as a JSON file: account, profile, what you wrote, what you follow and your notifications.',
   'legal.privacy.rights.delete':
     'You ask for the deletion of your account there too. Your name and profile disappear at once. You have 14 days to change your mind, then the email address, the profile and the drafts are erased.',
   'legal.privacy.rights.stays':

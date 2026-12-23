@@ -247,7 +247,14 @@ describe('SettingsPage display-name form (live profile)', () => {
 });
 
 describe('SettingsPage layout', () => {
-  const titles = ['Compte', 'Profil public', 'Confidentialité', 'Apparence', 'Données'];
+  const titles = [
+    'Compte',
+    'Profil public',
+    'Confidentialité',
+    'Notifications',
+    'Apparence',
+    'Données',
+  ];
 
   it('shows one section at a time, the account first, the others from the menu', async () => {
     setLanguages(['fr-FR']);
@@ -308,6 +315,7 @@ describe('SettingsPage layout', () => {
       'Account',
       'Public profile',
       'Privacy',
+      'Notifications',
       'Appearance',
       'Data',
     ]);

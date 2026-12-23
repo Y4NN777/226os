@@ -251,6 +251,23 @@ type NeedSkill struct {
 	TagID  pgtype.UUID
 }
 
+type Notification struct {
+	ID      pgtype.UUID
+	UserID  pgtype.UUID
+	Kind    string
+	PlaceID pgtype.UUID
+	FirstAt pgtype.Timestamptz
+	LastAt  pgtype.Timestamptz
+	ReadAt  pgtype.Timestamptz
+}
+
+type NotificationMute struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Kind      string
+	CreatedAt pgtype.Timestamptz
+}
+
 type PasswordReset struct {
 	ID         pgtype.UUID
 	UserID     pgtype.UUID
@@ -592,6 +609,19 @@ type UserSkill struct {
 type UsernameReservation struct {
 	NameHash  []byte
 	ExpiresAt pgtype.Timestamptz
+}
+
+type VisibleNotification struct {
+	ID         pgtype.UUID
+	UserID     pgtype.UUID
+	Kind       string
+	LastAt     pgtype.Timestamptz
+	ReadAt     pgtype.Timestamptz
+	Title      string
+	QuestionID pgtype.UUID
+	ProjectID  pgtype.UUID
+	ChannelID  pgtype.UUID
+	Events     int64
 }
 
 type Vote struct {

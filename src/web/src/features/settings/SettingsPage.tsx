@@ -6,6 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import {
+  BellIcon,
   EyeIcon,
   FileTextIcon,
   GlobeIcon,
@@ -21,6 +22,7 @@ import { Section } from '../../components/Section';
 import { useI18n } from '../../i18n/I18nProvider';
 import { isLocale, locales, type MessageKey } from '../../i18n/messages';
 import { useThemePreference, type ThemeMode } from '../../theme/ThemeProvider';
+import { NotificationChoices } from '../notifications/NotificationChoices';
 import { DisplayNameForm } from './DisplayNameForm';
 import { FieldAudiences } from './FieldAudiences';
 import { ProfileFields } from './ProfileFields';
@@ -150,6 +152,7 @@ const sections = [
   { id: 'compte', title: 'settings.section.account', icon: UserIcon },
   { id: 'profil', title: 'settings.section.profile', icon: GlobeIcon },
   { id: 'confidentialite', title: 'settings.section.privacy', icon: EyeIcon },
+  { id: 'notifications', title: 'notice.title', icon: BellIcon },
   { id: 'apparence', title: 'settings.section.appearance', icon: SunIcon },
   { id: 'donnees', title: 'settings.section.data', icon: FileTextIcon },
 ] as const satisfies readonly { id: string; title: MessageKey; icon: SvgIcon }[];
@@ -174,6 +177,11 @@ const contents: Record<SectionId, ReactNode> = {
       <ProfileVisibility />
       <FieldAudiences />
     </VStack>
+  ),
+  notifications: (
+    <MembersOnly invite="notice.set.signIn">
+      <NotificationChoices />
+    </MembersOnly>
   ),
   apparence: <Appearance />,
   donnees: <YourData />,

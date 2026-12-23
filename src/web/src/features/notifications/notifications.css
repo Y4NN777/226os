@@ -1,0 +1,29 @@
+/* The bell of the top bar, and the mark of a line that is not read. */
+.notice-bell {
+  position: relative;
+  display: inline-flex;
+}
+.notice-count {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  min-width: 18px;
+  padding-inline: 4px;
+  border-radius: 9px;
+  box-sizing: border-box;
+  background: var(--color-text-primary);
+  color: var(--color-background-body);
+  font-size: 0.6875rem;
+  font-weight: 680;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+.notice-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--sp-2);
+  border-radius: 50%;
+  background: var(--color-text-primary);
+}

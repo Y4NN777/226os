@@ -560,6 +560,221 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/notifications:
+    get:
+      operationId: listMyNotifications
+      tags:
+      - me
+      summary: What happened where the caller takes part, latest first
+      description: One line per place while it is unread (ADR-0024).
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own list only)
+        matrix: GET /me/notifications
+        notes: 'Subject from the session only; the cursor is bound to the caller. The read rules of today apply to each line, so what the caller can no longer open is left out.'
+      security:
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/notifications/unread:
+    get:
+      operationId: countMyNotifications
+      tags:
+      - me
+      summary: How many lines the caller has not read
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own list only)
+        matrix: GET /me/notifications/unread
+        notes: 'Same rule as the list.'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: The number of unread lines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationCount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/notifications/read:
+    post:
+      operationId: readMyNotifications
+      tags:
+      - me
+      summary: Mark as read every line up to a moment
+      description: What came after up_to stays unread, so that nothing is lost between the reading of the list and the click.
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own list only)
+        matrix: POST /me/notifications/read
+        notes: 'The lines of the caller only.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationsRead'
+      responses:
+        '204':
+          description: Marked
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/notifications/{notificationId}/read:
+    post:
+      operationId: readMyNotification
+      tags:
+      - me
+      summary: Mark one line as read
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own list only)
+        matrix: POST /me/notifications/{notificationId}/read
+        notes: 'A line of somebody else 404, like an unknown one. Repeating it changes nothing.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        description: notificationId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Marked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/notifications/settings:
+    get:
+      operationId: getMyNotificationSettings
+      tags:
+      - me
+      summary: What the caller wants to be told
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own settings only)
+        matrix: GET /me/notifications/settings
+        notes: 'Subject from the session only.'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: One choice per kind
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateMyNotificationSettings
+      tags:
+      - me
+      summary: Turn kinds of notifications on or off
+      description: An omitted kind is unchanged. A kind that is off writes nothing; the lines already there stay.
+      x-priority: P1
+      x-spec:
+      - US-IDENTITY-001
+      x-authz:
+        allow: member (own settings only)
+        matrix: PATCH /me/notifications/settings
+        notes: 'Subject from the session only.'
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationSettingsUpdate'
+      responses:
+        '200':
+          description: One choice per kind
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /me/profile:
     patch:
       operationId: updateMyProfile
@@ -5375,6 +5590,8 @@ components:
           - error_report
           - content_report
           - follow
+          - notification
+          - notification_setting
         id:
           $ref: '#/components/schemas/Uuid'
         created_at:
@@ -8109,6 +8326,129 @@ components:
           $ref: '#/components/schemas/Lang'
         theme:
           $ref: '#/components/schemas/IndustryTheme'
+      additionalProperties: false
+    NotificationKind:
+      type: string
+      enum:
+      - answer
+      - answer_accepted
+      - application_received
+      - application_accepted
+      - project_message
+      - followed_need
+    Notification:
+      type: object
+      description: One place where something happened. It names nobody; question_id, project_id and channel_id say where
+        it leads.
+      required:
+      - id
+      - kind
+      - title
+      - events
+      - read
+      - last_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        kind:
+          $ref: '#/components/schemas/NotificationKind'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The title of the question or of the need, or the name of the project, as it is now.
+        events:
+          type: integer
+          minimum: 1
+          description: How many answers, applications, messages or needs the line stands for and the caller can still read.
+        read:
+          type: boolean
+        last_at:
+          $ref: '#/components/schemas/Timestamp'
+        question_id:
+          $ref: '#/components/schemas/Uuid'
+        project_id:
+          $ref: '#/components/schemas/Uuid'
+        channel_id:
+          $ref: '#/components/schemas/Uuid'
+      additionalProperties: false
+    NotificationPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
+    NotificationCount:
+      type: object
+      required:
+      - unread
+      properties:
+        unread:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: It stops at 100, which means more than 99.
+      additionalProperties: false
+    NotificationsRead:
+      type: object
+      required:
+      - up_to
+      properties:
+        up_to:
+          $ref: '#/components/schemas/Timestamp'
+      additionalProperties: false
+    NotificationSettings:
+      type: object
+      description: All true until the member says otherwise.
+      required:
+      - answer
+      - answer_accepted
+      - application_received
+      - application_accepted
+      - project_message
+      - followed_need
+      properties:
+        answer:
+          type: boolean
+        answer_accepted:
+          type: boolean
+        application_received:
+          type: boolean
+        application_accepted:
+          type: boolean
+        project_message:
+          type: boolean
+        followed_need:
+          type: boolean
+      additionalProperties: false
+    NotificationSettingsUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        answer:
+          type: boolean
+        answer_accepted:
+          type: boolean
+        application_received:
+          type: boolean
+        application_accepted:
+          type: boolean
+        project_message:
+          type: boolean
+        followed_need:
+          type: boolean
       additionalProperties: false
     FollowKind:
       type: string

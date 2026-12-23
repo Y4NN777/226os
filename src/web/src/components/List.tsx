@@ -33,6 +33,8 @@ export interface ListRowProps {
   title: ReactNode;
   /** The item page. The title link covers the whole row. */
   href: string;
+  /** Called when the title link is followed, before the page changes. */
+  onOpen?: () => void;
   /** Heading level of the title in the page outline (h3 under a section h2 by default). */
   headingLevel?: 2 | 3 | 4;
   /** Original language of the title and excerpt when they are user content. */
@@ -61,6 +63,7 @@ export interface ListRowProps {
 export function ListRow({
   title,
   href,
+  onOpen,
   headingLevel = 3,
   titleLang,
   subtitle,
@@ -85,7 +88,7 @@ export function ListRow({
       {lead ? <div className="ui-row-lead">{lead}</div> : null}
       <div className="ui-row-main">
         <Title className="ui-row-title" {...langProps}>
-          <Link href={href} className="ui-row-link">
+          <Link href={href} className="ui-row-link" {...(onOpen ? { onClick: onOpen } : {})}>
             {title}
           </Link>
         </Title>

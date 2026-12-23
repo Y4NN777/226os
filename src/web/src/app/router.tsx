@@ -30,6 +30,7 @@ import { WelcomePage } from '../features/identity/WelcomePage';
 import { IndustryPage } from '../features/industry/IndustryPage';
 import { validateIndustrySearch } from '../features/industry/routeSearch';
 import { FollowsPage } from '../features/follow/FollowsPage';
+import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { ModerationPage } from '../features/moderation/ModerationPage';
 import { SourcesPage } from '../features/sources/SourcesPage';
 import { validateSourcesSearch } from '../features/sources/routeSearch';
@@ -65,6 +66,7 @@ function titleKey(pathname: string): MessageKey {
   if (pathname === '/ecrire') return 'learn.write.title';
   if (pathname === '/moderation') return 'moderation.title';
   if (pathname === '/suivis') return 'follow.title';
+  if (pathname === '/notifications') return 'notice.title';
   if (pathname === '/apprendre/ou-s-informer') return 'sources.title';
   if (pathname === '/apprendre/a-suivre') return 'industry.title';
   if (pathname === '/apprendre' || pathname.startsWith('/apprendre/')) return 'learn.title';
@@ -168,6 +170,11 @@ const followsRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/suivis',
   component: FollowsPage,
+});
+const notificationsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/notifications',
+  component: NotificationsPage,
 });
 const moderationRoute = createRoute({
   getParentRoute: () => appLayout,
@@ -329,6 +336,7 @@ const routeTree = rootRoute.addChildren([
     sourcesRoute,
     moderationRoute,
     followsRoute,
+    notificationsRoute,
     articleRoute,
     seriesRoute,
     legacySeriesRoute,

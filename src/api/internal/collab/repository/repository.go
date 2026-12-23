@@ -191,7 +191,7 @@ func (r *Repository) ListMessages(ctx context.Context, q domain.MessageQuery) ([
 	return out, nil
 }
 
-// CreateMessage inserts a message.
+// CreateMessage inserts a message and tells the team, in one transaction.
 func (r *Repository) CreateMessage(ctx context.Context, channelID, authorID, body string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
@@ -199,9 +199,21 @@ func (r *Repository) CreateMessage(ctx context.Context, channelID, authorID, bod
 	if err != nil {
 		return "", err
 	}
-	id, err := r.q.InsertMessage(ctx, dbgen.InsertMessageParams{ChannelID: ids[0], AuthorID: ids[1], BodyMd: body})
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return "", mapped("message begin", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	q := dbgen.New(tx)
+	id, err := q.InsertMessage(ctx, dbgen.InsertMessageParams{ChannelID: ids[0], AuthorID: ids[1], BodyMd: body})
 	if err != nil {
 		return "", mapped("insert message", err)
+	}
+	if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "project_message", PlaceID: ids[0], ActorID: ids[1]}); err != nil {
+		return "", mapped("notify message", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return "", mapped("message commit", err)
 	}
 	return text(id), nil
 }

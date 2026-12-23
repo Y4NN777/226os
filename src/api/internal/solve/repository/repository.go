@@ -301,6 +301,9 @@ func (r *Repository) CreateAnswer(ctx context.Context, in domain.NewAnswer) (dom
 			return domain.Answer{}, fmt.Errorf("solve answer sources: %w", err)
 		}
 	}
+	if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "answer", PlaceID: qid, ActorID: authorID}); err != nil {
+		return domain.Answer{}, fmt.Errorf("solve notify answer: %w", err)
+	}
 	row, err := q.GetSolveAnswer(ctx, dbgen.GetSolveAnswerParams{ID: id, ViewerID: authorID})
 	if err != nil {
 		return domain.Answer{}, fmt.Errorf("solve get answer: %w", err)
@@ -432,6 +435,11 @@ func (r *Repository) SetAcceptedAnswer(ctx context.Context, c domain.AcceptChang
 	}
 	if err := q.SetSolveAcceptedAnswer(ctx, dbgen.SetSolveAcceptedAnswerParams{ID: qid, AnswerID: answer}); err != nil {
 		return domain.Question{}, fmt.Errorf("solve set accepted answer: %w", err)
+	}
+	if answer.Valid && answer != locked.AcceptedAnswerID {
+		if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "answer_accepted", PlaceID: answer, ActorID: actor}); err != nil {
+			return domain.Question{}, fmt.Errorf("solve notify accepted answer: %w", err)
+		}
 	}
 	out, err := r.load(ctx, q, qid, actor)
 	if err != nil {

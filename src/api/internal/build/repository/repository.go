@@ -319,6 +319,9 @@ func (r *Repository) CreateNeed(ctx context.Context, in domain.NewNeed, authoriz
 	if err := q.EnsureChannels(ctx, pid); err != nil {
 		return domain.Need{}, fmt.Errorf("build need channel: %w", err)
 	}
+	if err := q.Notify(ctx, dbgen.NotifyParams{Kind: "followed_need", PlaceID: pid, ActorID: by}); err != nil {
+		return domain.Need{}, fmt.Errorf("build notify need: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return domain.Need{}, fmt.Errorf("build need commit: %w", err)
 	}
