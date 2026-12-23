@@ -1,8 +1,8 @@
 # Tiseo P0 PostgreSQL Schema and Migration Design
 
-**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00028` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
+**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00029` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
 **Target engine:** **PostgreSQL 18** with native `uuidv7()`. **Tooling:** goose forward-only SQL migrations under root `db/migrations/`, sqlc queries under `db/queries/`, `pgx` v5.
-**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00028` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 28), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
+**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00029` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 29), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 17 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
 
 References to other documents cite section names or IDs, not line numbers.
 
@@ -36,6 +36,7 @@ PostgreSQL remains the source of truth and initial search engine (BASE-005). Tab
 | `votes` | Hard delete (user retracts vote), score adjusted in the same transaction. | A vote has no independent meaning; `DELETE /votes` exists. |
 | `setups`, `setup_files` | Hard delete by the author and by the erasure; a moderator hide is soft (`status='removed'`). | It describes a person (ADR-0023). |
 | `shared_readings` | Hard delete by the author; soft when a moderator hides it. At the erasure the published ones stay without a name. | ADR-0020. |
+| `follows` | Hard delete when the member stops, and by the erasure of either side or of the project. | Says what a person is interested in: kept only while it serves them. |
 | `channel_messages` | The author's removal empties the text and sets `removed_at`; a moderator hide sets `hidden_at`. | ADR-0017, ADR-0021. |
 | `content_relations` | Soft: `status='hidden'` (moderator removal, audited; restore sets `active`). | Moderation reversibility. |
 | `sessions`, `email_verifications`, `password_resets`, `idempotency_keys`, `rate_limit_buckets` | Hard delete by expiry job. | Secrets/operational data; minimal retention. |
@@ -127,7 +128,7 @@ erDiagram
     content_relations { uuid id PK "typed src/tgt FKs" }
 ```
 
-### 2.1 Table inventory (authoritative, 52 tables: 50 in the migrations, 2 deferred to P1)
+### 2.1 Table inventory (authoritative, 53 tables: 51 in the migrations, 2 deferred to P1)
 
 | Domain | Tables | Count | P1 (deferred) |
 |---|---|---|---|
@@ -138,8 +139,8 @@ erDiagram
 | Discover | `resource_categories`, `providers`, `resources`, `resource_countries`, `resource_sdk_languages`, `resource_sources`, `resource_tags`, `error_reports`, `resource_reviews` | 9 | `resource_reviews` |
 | Build | `projects`, `project_maintainers`, `project_tags`, `contribution_needs`, `need_skills`, `applications`, `project_members`, `project_channels`, `channel_messages` (`00015`) | 9 | - |
 | Learn | `learn_articles`, `learn_article_tags`, `training_series`, `training_lessons`, `learn_progress`, `industry_links`, `industry_sources` (`00020`), `shared_readings` (`00021`) | 8 | `learn_progress` |
-| Cross-cutting | `content_relations`, `content_reports`, `audit_log`, `idempotency_keys` | 4 | none |
-| **Total** | | **52** | **2** |
+| Cross-cutting | `content_relations`, `content_reports`, `audit_log`, `idempotency_keys`, `follows` (`00029`) | 5 | none |
+| **Total** | | **53** | **2** |
 
 One view, `bylines` (`00017`), gives the signature of a text: it shows no name for an account that is closing or deleted.
 
@@ -396,6 +397,8 @@ The reporter is never shown to anybody, moderators included (ADR-0021).
 
 ### 3.8 Platform support (`00004`)
 
+**`follows`** (migration `00029`, #410) - one row says that a member follows a project or a person: two typed foreign keys, exactly one set. Private to the follower: no query returns a follower, `ProjectFollowState` only counts the active ones. A target that closes (private, hidden, suspended) leaves the list while the row stays, so it comes back with the page. The owner of a project cannot follow it (service rule: it crosses two tables).
+
 **`audit_log`** - append-only moderation/security trail. Enforces: every moderator action (hide, restore, error-report resolution, relation removal) is audited **in the same transaction** as the action and never inferred from a UI flag (ADR-0003). `target_id` has **no FK by design** (an audit row must survive any future hard deletion and may describe objects of several tables); `target_type` is CHECK-bounded. Denied-access attempts go to structured application logs without personal data (`SPEC`), not to this table, to bound write volume (decided: denied attempts go to logs). Identity writes `password.reset` in the statement that changes the password, and `account.erased`, both without an actor. A sign-in is not repeated here, its trace is the `sessions` row; the role of moderator is granted by hand ([runbook](../runbooks/moderation.md)). The table is therefore empty until one of these happens (#374).
 
 DDL: see `db/migrations/00004_platform_support.sql`.
@@ -443,6 +446,7 @@ GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER B
 | One report per person and item; nobody reports their own | UNIQUE, CHECK | `content_reports_once_uq`, `content_reports_own_ck` | ADR-0021 |
 | A closing account has an erasure date, and only then | CHECK | `users_closing_ck` | ADR-0019 |
 | One shared reading per address | UNIQUE | `shared_readings_url_uq` | ADR-0020 |
+| A follow has one target, once, and nobody follows themselves | CHECK, UNIQUE | `follows_target_ck`, `follows_self_ck`, `follows_project_uq`, `follows_person_uq` | `00029` |
 | A cover is a known cloth and family | CHECK | `projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck` | `00026` |
 | A setup follows the profile or is open to everybody | NOT NULL + CHECK | `setups_visibility_ck` | `00027` |
 | One progress row per user + lesson | PK | `learn_progress_pk` | PRD 5.9 (P1), ADR-0005 |
@@ -487,6 +491,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00026_covers` | `cover_variant` and `cover_family` on `projects`, `learn_articles` and `setups`: the cloth the author chose, both empty without a choice | `ACCESS EXCLUSIVE` on the three tables while `projects_cover_ck`, `learn_articles_cover_ck` and `setups_cover_ck` read the rows, small at P0. No row is written. The families are the closed list of `CoverFamily` in the contract. |
 | `00027_setup_visibility` | `visibility` on `setups`: `profile` (follows the profile of the author, the default) or `everyone` (ADR-0023) | `ACCESS EXCLUSIVE` on `setups` while `setups_visibility_ck` reads the rows, small at P0. Constant default, no row is written. |
 | `00028_report_content` | `content_reports_target_type_ck` accepts `question`, `answer`, `article` and `project`, and `content_reports_quote_ck` a copy of 60,000 characters (ADR-0021) | `ACCESS EXCLUSIVE` on `content_reports` while the two checks read the rows, small at P0. No row is written. |
+| `00029_follows` | `follows`: a member follows a project or a person (#410) | New table; a short `SHARE ROW EXCLUSIVE` lock on `users` and `projects` for the foreign keys. No row is written. The erasure deletes the rows. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
@@ -526,6 +531,7 @@ General: no `OFFSET` on public lists; `limit` bounded (default 20, max 50, ADR-0
 | Moderation queue (P0: error reports) | `error_reports.status IN ('received','triaged')` | `(created_at, id)` | `error_reports_status_idx` |
 | How members work (ADR-0023) | author, repository; the profile rule of the caller | `(created_at DESC, id DESC)` | `setups_page_idx`, `setups_author_idx`, `setups_repository_idx` |
 | Reported items (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
+| What a member follows (#410) | `follower_id`, kind; targets the caller can still open | `(created_at DESC, id DESC)` | `follows_list_idx`; `follows_project_idx` for the number on a project |
 
 Dynamic `ORDER BY` is never built from user input; sort options map to a fixed allowlist of sqlc queries. Optional filters use sqlc `sqlc.narg` with explicit `IS NULL OR` clauses; if the planner handles them poorly (generic plans), split into specialized queries.
 
