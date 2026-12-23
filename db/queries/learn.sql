@@ -83,6 +83,37 @@ VALUES (sqlc.arg('author_id')::uuid, sqlc.arg('kind')::text, sqlc.arg('title')::
         sqlc.narg('cover_variant')::smallint, sqlc.narg('cover_family')::text)
 RETURNING id;
 
+-- name: LockLearnArticle :one
+-- The caller's own article, locked for an edition. Removed is never returned, whoever removed it.
+SELECT a.id, a.author_id, a.updated_at
+FROM learn_articles a
+WHERE a.id = sqlc.arg('id')::uuid AND a.author_id = sqlc.arg('author_id')::uuid AND a.status <> 'removed'
+FOR UPDATE;
+
+-- name: UpdateLearnArticle :exec
+-- A NULL argument keeps the column. The edition date moves even when only the tags change: the entity tag reads it.
+UPDATE learn_articles SET
+  kind = COALESCE(sqlc.narg('kind')::text, kind),
+  title = COALESCE(sqlc.narg('title')::text, title),
+  summary = CASE WHEN sqlc.arg('set_summary')::boolean THEN sqlc.narg('summary')::text ELSE summary END,
+  body_md = COALESCE(sqlc.narg('body_md')::text, body_md),
+  cover_variant = CASE WHEN sqlc.arg('set_cover')::boolean THEN sqlc.narg('cover_variant')::smallint ELSE cover_variant END,
+  cover_family = CASE WHEN sqlc.arg('set_cover')::boolean THEN sqlc.narg('cover_family')::text ELSE cover_family END,
+  updated_at = now()
+WHERE id = sqlc.arg('id')::uuid;
+
+-- name: RemoveLearnArticle :execrows
+-- Taken back by its author. Without a publication date a removed article cannot be restored (LockModerationArticle):
+-- only what a moderator hid, which keeps its date, comes back.
+UPDATE learn_articles SET status = 'removed', removed_at = now(), published_at = NULL, updated_at = now()
+WHERE id = sqlc.arg('id')::uuid AND author_id = sqlc.arg('author_id')::uuid AND status <> 'removed';
+
+-- name: DeleteLearnArticleTags :exec
+-- Tags are replaced as a set; links to hidden tags are kept (moderator state, issue #156).
+DELETE FROM learn_article_tags lat
+USING tags t
+WHERE lat.article_id = sqlc.arg('article_id')::uuid AND lat.tag_id = t.id AND t.status = 'active';
+
 -- name: EnsureTags :exec
 -- Any member may create a tag when publishing (DATABASE_DESIGN tags); the label starts as the slug.
 INSERT INTO tags (slug, label, created_by)

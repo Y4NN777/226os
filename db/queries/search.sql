@@ -268,3 +268,32 @@ WHERE a.status = 'published'
   AND (sqlc.narg('lang')::text IS NULL OR a.language = sqlc.narg('lang'))
 ORDER BY a.published_at DESC NULLS LAST, a.id
 LIMIT sqlc.arg('row_limit');
+
+-- What the picture of a hit needs. One statement for the whole page of GET /search (at most 80 ids, all groups
+-- together), after the hits are chosen: the ranked queries above stay as they are, and so does the assistant.
+-- An id belongs to one content only (UUID), so each is looked up by primary key in the four families.
+
+-- name: SearchCards :many
+-- The first three active tags, by slug as in the lists. cover_variant is -1 when the author chose no cover.
+-- Everything starts from the ids: neither the tags nor the projects are read as a whole.
+WITH links AS (
+  SELECT x.question_id AS id, x.tag_id FROM question_tags x WHERE x.question_id = ANY (sqlc.arg('ids')::uuid[])
+  UNION ALL SELECT x.resource_id, x.tag_id FROM resource_tags x WHERE x.resource_id = ANY (sqlc.arg('ids')::uuid[])
+  UNION ALL SELECT x.project_id, x.tag_id FROM project_tags x WHERE x.project_id = ANY (sqlc.arg('ids')::uuid[])
+  UNION ALL SELECT x.article_id, x.tag_id FROM learn_article_tags x WHERE x.article_id = ANY (sqlc.arg('ids')::uuid[])
+),
+named AS (
+  SELECT l.id, array_agg(t.slug ORDER BY t.slug) AS slugs
+  FROM links l JOIN tags t ON t.id = l.tag_id AND t.status = 'active'
+  GROUP BY l.id
+),
+covers AS (
+  SELECT p.id, p.cover_variant, p.cover_family FROM projects p WHERE p.id = ANY (sqlc.arg('ids')::uuid[])
+  UNION ALL SELECT a.id, a.cover_variant, a.cover_family FROM learn_articles a WHERE a.id = ANY (sqlc.arg('ids')::uuid[])
+)
+SELECT i.id::uuid AS id, COALESCE(n.slugs[1:3], '{}')::text[] AS tags,
+       COALESCE(c.cover_variant, -1)::smallint AS cover_variant, COALESCE(c.cover_family, '')::text AS cover_family
+FROM unnest(sqlc.arg('ids')::uuid[]) AS i(id)
+LEFT JOIN named n ON n.id = i.id
+LEFT JOIN covers c ON c.id = i.id
+LIMIT 80;

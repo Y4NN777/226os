@@ -362,6 +362,8 @@ func TestErasureLeavesNoPersonalValue(t *testing.T) {
 		('` + who + `', 'article', 'Kept article', NULL, 'Kept article', 'fr', 'beginner', 'published', now()),
 		('` + who + `', 'article', 'zzmark draft', 'zzmark', 'zzmark', 'fr', 'beginner', 'draft', NULL),
 		('` + who + `', 'article', 'zzmark archived', 'zzmark', 'zzmark', 'fr', 'beginner', 'archived', now())`)
+	exec(`INSERT INTO learn_articles (author_id, kind, title, summary, body_md, language, level, status, removed_at) VALUES
+		('` + who + `', 'article', 'zzmark taken back', 'zzmark', 'zzmark', 'fr', 'beginner', 'removed', now())`)
 	exec(`INSERT INTO providers (id, slug, name, created_by) SELECT '00000000-0000-7000-8000-00000000d051', 'prov', 'Prov', '` + other + `'`)
 	exec(`INSERT INTO resources (id, provider_id, slug, name, summary, summary_language, type, category_code, created_by) SELECT '00000000-0000-7000-8000-00000000d052', '00000000-0000-7000-8000-00000000d051', 'res', 'Res', 'Res', 'fr', 'api', (SELECT min(code) FROM resource_categories), '` + other + `'`)
 	exec(`INSERT INTO error_reports (resource_id, reporter_id, kind, message) VALUES ('00000000-0000-7000-8000-00000000d052', '` + who + `', 'other', 'zzmark report')`)

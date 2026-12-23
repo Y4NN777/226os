@@ -15,11 +15,12 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/byline"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/etag"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/httpx"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
-// Handler serves the five P0 Learn operations.
+// Handler serves the Learn operations.
 type Handler struct {
 	svc    *service.Service
 	logger *slog.Logger
@@ -62,6 +63,7 @@ func (h *Handler) GetLearnArticle(w http.ResponseWriter, r *http.Request, articl
 		h.fail(w, r, err)
 		return
 	}
+	etag.Set(w, service.ETag(a))
 	writeJSON(w, http.StatusOK, articleJSON(a))
 }
 
@@ -94,6 +96,40 @@ func (h *Handler) CreateLearnArticle(w http.ResponseWriter, r *http.Request, _ a
 	}
 	w.Header().Set("Location", "/api/v1/learn/articles/"+a.ID)
 	writeJSON(w, http.StatusCreated, articleJSON(a))
+}
+
+// articlePatch tells a removed cover (null) from an absent one.
+type articlePatch struct {
+	apigen.ArticleUpdate
+	Cover cover.Patch `json:"cover"`
+}
+
+// UpdateLearnArticle serves PATCH /learn/articles/{articleId} (JSON Merge Patch). The If-Match precondition is
+// handed to the service as a callback so it runs after the 404 decision, on the locked row.
+func (h *Handler) UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleID apigen.ArticleId, _ apigen.UpdateLearnArticleParams) {
+	var body articlePatch
+	if err := httpx.DecodeJSON(w, r, &body); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	a, err := h.svc.UpdateArticle(r.Context(), subject.From(r.Context()), articleID.String(), service.UpdateRequest{
+		Kind: str(body.Type), Title: body.Title, Summary: body.Summary, BodyMD: body.BodyMd, Tags: body.Tags, Cover: body.Cover,
+	}, func(tag string) error { return etag.Check(r, tag) })
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	etag.Set(w, service.ETag(a))
+	writeJSON(w, http.StatusOK, articleJSON(a))
+}
+
+// DeleteLearnArticle serves DELETE /learn/articles/{articleId}.
+func (h *Handler) DeleteLearnArticle(w http.ResponseWriter, r *http.Request, articleID apigen.ArticleId) {
+	if err := h.svc.RemoveArticle(r.Context(), subject.From(r.Context()), articleID.String()); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ListTrainingSeries serves GET /learn/series.

@@ -591,6 +591,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contribution-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the open needs of all public projects */
+        get: operations["listOpenNeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contribution-needs/{needId}": {
         parameters: {
             query?: never;
@@ -826,10 +843,12 @@ export interface paths {
         get: operations["getLearnArticle"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Take back an article one published */
+        delete: operations["deleteLearnArticle"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit own article (JSON Merge Patch) */
+        patch: operations["updateLearnArticle"];
         trace?: never;
     };
     "/learn/industry-links": {
@@ -1840,6 +1859,24 @@ export interface components {
             /** @description Opaque, integrity-protected; null on the last page. */
             next_cursor: string | null;
         };
+        /** @description An open need with the public project that asks for it. */
+        OpenNeed: {
+            need: components["schemas"]["ContributionNeed"];
+            project: components["schemas"]["NeedProject"];
+        };
+        /** @description What a list of needs shows of a project. */
+        NeedProject: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            /** @description Null when the project declares none. */
+            country_code: components["schemas"]["CountryCode"] | null;
+            cover?: components["schemas"]["Cover"];
+        };
+        OpenNeedPage: {
+            items: components["schemas"]["OpenNeed"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
         Application: {
             id: components["schemas"]["Uuid"];
             need_id: components["schemas"]["Uuid"];
@@ -1996,6 +2033,15 @@ export interface components {
             status: "draft" | "published";
             links?: components["schemas"]["LinkRef"][];
             cover?: components["schemas"]["Cover"];
+        };
+        /** @description JSON Merge Patch. An absent member stays as it is; an empty summary removes it, null removes the cover. lang is immutable (original language preserved). Requires If-Match (ETag of the current article). */
+        ArticleUpdate: {
+            type?: components["schemas"]["ArticleType"];
+            title?: string;
+            summary?: string;
+            body_md?: string;
+            tags?: components["schemas"]["TagSlug"][];
+            cover?: components["schemas"]["Cover"] | null;
         };
         ArticlePage: {
             items: components["schemas"]["ArticleSummary"][];
@@ -2237,6 +2283,9 @@ export interface components {
             /** @description Plain-text excerpt; no HTML. */
             snippet: string;
             lang?: components["schemas"]["Lang"] | null;
+            /** @description The first active tags of the content, in the order of its list; one hidden by a moderator never appears. */
+            tags: components["schemas"]["TagSlug"][];
+            cover?: components["schemas"]["Cover"];
         };
         SearchGroupResult: {
             items: components["schemas"]["SearchHit"][];
@@ -3781,6 +3830,8 @@ export interface operations {
                 license?: components["schemas"]["LicenseSpdx"];
                 /** @description Keep projects owned by this username (profile visibility applies; hidden means no match). */
                 owner?: components["schemas"]["Username"];
+                /** @description true keeps the projects whose team the caller is in, among those they may read. Always about the caller, never about somebody else. A project the caller owns is left out (owner lists those); an empty page for an anonymous caller. */
+                member?: boolean;
                 /** @description Order of the page; the cursor is bound to it. */
                 sort?: components["schemas"]["ProjectSort"];
             };
@@ -3980,6 +4031,43 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listOpenNeeds: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                /** @description Keep the needs that ask for this skill. */
+                skill?: components["schemas"]["Slug"];
+                /** @description Keep the needs of projects whose country is this ISO 3166-1 alpha-2 code. */
+                country?: components["schemas"]["CountryCode"];
+                /** @description Keep the needs that ask for this time per week. */
+                time?: components["schemas"]["NeedTime"];
+                /** @description Keep the needs that ask for this level. */
+                level?: components["schemas"]["NeedLevel"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of open needs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenNeedPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
@@ -4556,6 +4644,8 @@ export interface operations {
             /** @description Article */
             200: {
                 headers: {
+                    /** @description Entity tag of this article; send it back in If-Match when editing. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4563,6 +4653,76 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteLearnArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description articleId (UUID). */
+                articleId: components["parameters"]["ArticleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateLearnArticle: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag of the representation being edited (412 PRECONDITION_FAILED on mismatch, 428 PRECONDITION_REQUIRED when missing). */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description articleId (UUID). */
+                articleId: components["parameters"]["ArticleId"];
+            };
+            cookie?: never;
+        };
+        /** @description Strict JSON body; unknown fields rejected. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArticleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated; updated_at is the date of this edition. */
+            200: {
+                headers: {
+                    /** @description Entity tag of the updated article. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Article"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            428: components["responses"]["PreconditionRequired"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };

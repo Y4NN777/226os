@@ -176,7 +176,7 @@ flowchart LR
   Y -.->|"régénérer puis comparer"| DR["contrôle de dérive"]
 ```
 
-- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 61 chemins, 77 opérations (60 marquées P0, 17 marquées P1). 73 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
+- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 62 chemins, 80 opérations (60 marquées P0, 20 marquées P1). 76 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
 - Fichiers générés versionnés, jamais modifiés à la main (ADR-0004 point 10). Récit du contrat : [API_CONTRACT.md](../spec-kit/API_CONTRACT.md).
 
 | Convention | Règle ([ADR-0004](../decisions/0004-api-contract-conventions.md)) |

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apigen"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 	"github.com/Y4NN777/Tiseo/src/api/internal/search/domain"
 	"github.com/Y4NN777/Tiseo/src/api/internal/search/service"
@@ -37,6 +38,10 @@ func (f fakeReader) Similar(_ context.Context, g domain.Group, q domain.Query) (
 
 func (fakeReader) Tagged(context.Context, domain.Group, domain.Query) ([]domain.Hit, error) {
 	return nil, nil
+}
+
+func (fakeReader) Cards(_ context.Context, ids []string) (map[string]domain.Card, error) {
+	return map[string]domain.Card{ids[0]: {Tags: []string{"go"}, Cover: &cover.Cover{Variant: 3}}}, nil
 }
 
 type fakeLimiter struct {
@@ -95,6 +100,9 @@ func TestSearchEncodesGroupedHits(t *testing.T) {
 	}
 	if res.Groups.Learn == nil || res.Groups.Learn.Items[0].Lang != nil {
 		t.Fatalf("a hit without language must omit lang: %+v", res.Groups.Learn)
+	}
+	if q.Items[0].Tags[0] != "go" || q.Items[0].Cover == nil || q.Items[0].Cover.Variant != 3 {
+		t.Fatalf("tags and cover = %+v", q.Items[0])
 	}
 	if res.Groups.Resources == nil || res.Groups.Projects == nil || len(res.Groups.Resources.Items) != 0 {
 		t.Fatalf("every group is present by default: %s", rec.Body.String())

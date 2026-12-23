@@ -350,6 +350,8 @@ Table names follow ADR-0005 point 7 (`learn_articles`, `training_series`, `train
 
 DDL: see `db/migrations/00008_learn.sql`.
 
+An article its author takes back is `removed` without a `published_at`; one hidden by a moderator keeps its date. Only the second can be restored, and the erasure of the account empties the first.
+
 (`learn_articles_topic_fk_idx` duplicates the leading column of `learn_articles_topic_idx`; drop it in review if the topic index stays. Kept here only to make the "every FK is indexed" check visible.)
 
 **`training_series`** - a free training series (P0: one public series readable without login, PRD 5.9). `origin = 'platform'` marks the founder/team series with the "Formation gratuite" label; `author_id` is always a real account (accountability), so the label is data, not a claim by absence of author.
@@ -394,7 +396,7 @@ The reporter is never shown to anybody, moderators included (ADR-0021).
 
 ### 3.8 Platform support (`00004`)
 
-**`audit_log`** - append-only moderation/security trail. Enforces: every moderator action (hide, restore, error-report resolution, relation removal) is audited **in the same transaction** as the action and never inferred from a UI flag (ADR-0003). `target_id` has **no FK by design** (an audit row must survive any future hard deletion and may describe objects of several tables); `target_type` is CHECK-bounded. Denied-access attempts go to structured application logs without personal data (`SPEC`), not to this table, to bound write volume (decided: denied attempts go to logs).
+**`audit_log`** - append-only moderation/security trail. Enforces: every moderator action (hide, restore, error-report resolution, relation removal) is audited **in the same transaction** as the action and never inferred from a UI flag (ADR-0003). `target_id` has **no FK by design** (an audit row must survive any future hard deletion and may describe objects of several tables); `target_type` is CHECK-bounded. Denied-access attempts go to structured application logs without personal data (`SPEC`), not to this table, to bound write volume (decided: denied attempts go to logs). Identity writes `password.reset` in the statement that changes the password, and `account.erased`, both without an actor. A sign-in is not repeated here, its trace is the `sessions` row; the role of moderator is granted by hand ([runbook](../runbooks/moderation.md)). The table is therefore empty until one of these happens (#374).
 
 DDL: see `db/migrations/00004_platform_support.sql`.
 
@@ -412,7 +414,7 @@ All search indexes are **partial on `status = 'published'`** (plus `visibility =
 
 DDL: see `db/migrations/00010_search_indexes.sql`.
 
-GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER BY ... LIMIT` (that needs GiST), so typo tolerance is a bounded candidate set. As built (2026-11-15, #248): when full text finds nothing in a group, `WHERE f_unaccent(title) %> f_unaccent($q)` (word similarity above `pg_trgm.word_similarity_threshold`, default 0.6, served by the partial trigram GIN index) with the full-text predicates and filters, at most 500 candidates, `ORDER BY word_similarity DESC, id LIMIT n` (`db/queries/search.sql`, `Similar*`). Word similarity, not `%`, because a short query against a long title has a low whole-string similarity. A query whose tsquery holds a NOT reads nothing (#292), since `pg_trgm` ignores `-`. Tag matches (2026-12-19, `Tagged*`): full text never reads tags, so `GET /search` appends the content of at most 20 active tags with `slug %> f_unaccent($q)` (index `tags_slug_trgm_idx`), newest first, after the full-text hits.
+GIN trigram indexes serve `%`, `ILIKE` and `~`; they cannot serve `<->` `ORDER BY ... LIMIT` (that needs GiST), so typo tolerance is a bounded candidate set. As built (2026-11-15, #248): when full text finds nothing in a group, `WHERE f_unaccent(title) %> f_unaccent($q)` (word similarity above `pg_trgm.word_similarity_threshold`, default 0.6, served by the partial trigram GIN index) with the full-text predicates and filters, at most 500 candidates, `ORDER BY word_similarity DESC, id LIMIT n` (`db/queries/search.sql`, `Similar*`). Word similarity, not `%`, because a short query against a long title has a low whole-string similarity. A query whose tsquery holds a NOT reads nothing (#292), since `pg_trgm` ignores `-`. Tag matches (2026-12-19, `Tagged*`): full text never reads tags, so `GET /search` appends the content of at most 20 active tags with `slug %> f_unaccent($q)` (index `tags_slug_trgm_idx`), newest first, after the full-text hits. The tags (three at most, active only) and the chosen cover of the hits come with one more statement for the whole page, `SearchCards`, which starts from the ids of the hits (#406); the assistant's retrieval does not run it.
 
 ### 3.10 FK self-check
 
@@ -513,7 +515,7 @@ General: no `OFFSET` on public lists; `limit` bounded (default 20, max 50, ADR-0
 | Question detail + answers | by id | answers `(created_at, id)` | `answers_question_idx` |
 | Catalogue (Discover) | category, type, country (`resource_countries`), docs language, SDK language (`resource_sdk_languages`), provider, verification status, tag | `(name, id)`; keyset `(name, id) > ($1, $2)`; staleness derived from `max(resource_sources.checked_at)` | `resources_catalogue_idx (category_code, type, name, id)`, `resource_countries_country_idx`, `resource_sdk_languages_language_idx`, `resources_provider_idx`, `resource_tags_tag_idx` |
 | Project browse (Build) | country, stage, tag/technology, open needs (`EXISTS contribution_needs ... status = 'open'`), licence | `(published_at DESC, id DESC)` | `projects_browse_idx`, `projects_country_idx`, `project_tags_tag_idx`, `contribution_needs_open_idx` |
-| Need discovery by skill | `need_skills.tag_id = ANY(user skills)` | `(contribution_needs.created_at DESC, id DESC)` | `need_skills_tag_idx`, `contribution_needs_open_idx` |
+| Need discovery (`listOpenNeeds`) | skill, country of the project, time, level | `(contribution_needs.created_at DESC, id DESC)` | `need_skills_tag_idx`, `contribution_needs_open_idx` |
 | Applications (owner) | need, status | `(created_at DESC, id DESC)` | `applications_need_idx`; authorization predicate (owner of the need's project; no maintainer delegation at P0, C1) is part of the query, never a post-filter |
 | My applications | user | `(created_at DESC, id DESC)` | `applications_user_idx` |
 | Learn list | kind, level, language, topic, tag | `(published_at DESC, id DESC)` | `learn_articles_browse_idx`, `learn_articles_topic_idx`, `learn_article_tags_tag_idx`; series list via `training_series_browse_idx`; lessons ordered by `(series_id, position)` via `training_lessons_position_uq` |

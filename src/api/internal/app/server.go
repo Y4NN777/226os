@@ -318,6 +318,24 @@ func (s *Server) GetLearnArticle(w http.ResponseWriter, r *http.Request, article
 	s.learn.GetLearnArticle(w, r, articleID)
 }
 
+// UpdateLearnArticle edits the caller's own article. A server built without WithLearn stays unimplemented.
+func (s *Server) UpdateLearnArticle(w http.ResponseWriter, r *http.Request, articleID apigen.ArticleId, params apigen.UpdateLearnArticleParams) {
+	if s.learn == nil {
+		s.Unimplemented.UpdateLearnArticle(w, r, articleID, params)
+		return
+	}
+	s.learn.UpdateLearnArticle(w, r, articleID, params)
+}
+
+// DeleteLearnArticle takes back the caller's own article. A server built without WithLearn stays unimplemented.
+func (s *Server) DeleteLearnArticle(w http.ResponseWriter, r *http.Request, articleID apigen.ArticleId) {
+	if s.learn == nil {
+		s.Unimplemented.DeleteLearnArticle(w, r, articleID)
+		return
+	}
+	s.learn.DeleteLearnArticle(w, r, articleID)
+}
+
 // ListIndustryLinks serves the links of « À suivre ». A server built without WithIndustry stays unimplemented.
 func (s *Server) ListIndustryLinks(w http.ResponseWriter, r *http.Request, params apigen.ListIndustryLinksParams) {
 	if s.industry == nil {
@@ -469,6 +487,15 @@ func (s *Server) ListContributionNeeds(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	s.build.ListContributionNeeds(w, r, projectID, params)
+}
+
+// ListOpenNeeds serves the open needs of all public projects. A server built without WithBuild stays unimplemented.
+func (s *Server) ListOpenNeeds(w http.ResponseWriter, r *http.Request, params apigen.ListOpenNeedsParams) {
+	if s.build == nil {
+		s.Unimplemented.ListOpenNeeds(w, r, params)
+		return
+	}
+	s.build.ListOpenNeeds(w, r, params)
 }
 
 // UpdateContributionNeed closes or reopens the owner's need. A server built without WithBuild stays unimplemented.

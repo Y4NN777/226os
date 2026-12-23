@@ -124,6 +124,9 @@ WHERE p.status = 'published'
        WHERE n.project_id = p.id AND n.status = 'open' AND t.slug = sqlc.narg('skill')::text AND t.status = 'active'))
   AND (NOT sqlc.arg('open_needs')::boolean OR EXISTS (
        SELECT 1 FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'))
+  -- member: about the caller only; without one it matches nothing.
+  AND (NOT sqlc.arg('member')::boolean OR EXISTS (
+       SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = sqlc.narg('viewer_id')::uuid))
   AND (sqlc.narg('after_at')::timestamptz IS NULL
        OR (CASE WHEN sqlc.arg('sort')::text = 'needs' THEN nc.open_needs ELSE 0 END,
            CASE WHEN sqlc.arg('sort')::text = 'created' THEN p.created_at ELSE p.updated_at END, p.id)
@@ -163,7 +166,10 @@ WHERE p.status = 'published'
        JOIN tags t ON t.id = ns.tag_id
        WHERE n.project_id = p.id AND n.status = 'open' AND t.slug = sqlc.narg('skill')::text AND t.status = 'active'))
   AND (NOT sqlc.arg('open_needs')::boolean OR EXISTS (
-       SELECT 1 FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'));
+       SELECT 1 FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'))
+  -- member: about the caller only; without one it matches nothing.
+  AND (NOT sqlc.arg('member')::boolean OR EXISTS (
+       SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = sqlc.narg('viewer_id')::uuid));
 
 -- name: ProjectRelated :many
 -- The visible links of a page of projects, at most 20 per project (a window per project, so one
@@ -263,6 +269,32 @@ SELECT n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.cr
 FROM contribution_needs n
 LEFT JOIN applications va ON va.contribution_need_id = n.id AND va.user_id = sqlc.narg('viewer_id')::uuid
 WHERE n.project_id = sqlc.arg('project_id')::uuid
+  AND (sqlc.narg('after_created')::timestamptz IS NULL
+       OR (n.created_at, n.id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::uuid))
+ORDER BY n.created_at DESC, n.id DESC
+LIMIT sqlc.arg('row_limit');
+
+-- name: ListOpenNeeds :many
+-- The open needs of every published public project, newest first with a UUID tie-breaker
+-- (contribution_needs_open_idx). A private project is left out for its owner too. The level counts only next to a time,
+-- as in ListNeeds; viewer_application_* is the caller's own application, as there.
+SELECT n.id, n.project_id, n.title, n.description_md, n.language, n.status, n.created_at,
+       COALESCE(CASE WHEN n.time_commitment IS NOT NULL THEN n.level END, '')::text AS level,
+       COALESCE(n.time_commitment, '')::text AS time_commitment,
+       ARRAY(SELECT t.slug FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+             WHERE ns.need_id = n.id AND t.status = 'active' ORDER BY t.slug)::text[] AS skills,
+       va.id AS viewer_application_id, va.status AS viewer_application_status,
+       p.name AS project_name, COALESCE(p.country_code, '')::text AS country_code, p.cover_variant, p.cover_family
+FROM contribution_needs n
+JOIN projects p ON p.id = n.project_id AND p.status = 'published' AND p.visibility = 'public'
+LEFT JOIN applications va ON va.contribution_need_id = n.id AND va.user_id = sqlc.narg('viewer_id')::uuid
+WHERE n.status = 'open'
+  AND (sqlc.narg('country')::text IS NULL OR p.country_code = sqlc.narg('country')::text)
+  AND (sqlc.narg('time')::text IS NULL OR n.time_commitment = sqlc.narg('time')::text)
+  AND (sqlc.narg('level')::text IS NULL OR (n.level = sqlc.narg('level')::text AND n.time_commitment IS NOT NULL))
+  AND (sqlc.narg('skill')::text IS NULL OR EXISTS (
+       SELECT 1 FROM need_skills ns JOIN tags t ON t.id = ns.tag_id
+       WHERE ns.need_id = n.id AND t.slug = sqlc.narg('skill')::text AND t.status = 'active'))
   AND (sqlc.narg('after_created')::timestamptz IS NULL
        OR (n.created_at, n.id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::uuid))
 ORDER BY n.created_at DESC, n.id DESC

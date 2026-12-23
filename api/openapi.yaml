@@ -8,7 +8,7 @@ info:
   description: |-
     Accepted contract (ADR-0004). Source of truth for verbs, schemas and status codes; see docs/spec-kit/API_CONTRACT.md.
 
-    Conventions: base path `/api/v1`; JSON UTF-8; UUID ids; RFC 3339 UTC timestamps; cookie session + `X-CSRF-Token` on every unsafe method (no bearer tokens); errors are RFC 9457 `application/problem+json` with `type` = `urn:tiseo:problem:<code>`; cursor pagination (`cursor`, `limit` default 20, max 50, above 50 -> 422, envelope `{items, next_cursor}`); `Idempotency-Key` on retried creates (24 h retention); `ETag`/`If-Match` on question edits; user content carries `lang` (fr|en) and is never auto-translated. Status policy: 401 no session; 403 authenticated but not allowed on an object visible to the caller (also CSRF_FAILED, EMAIL_NOT_VERIFIED, SELF_VOTE_FORBIDDEN, REAUTH_REQUIRED); 404 absent or private object whose existence must not leak; 409 duplicate/state conflict; 412/428 precondition; 422 validation; 429 with Retry-After. Publishing needs a verified email. PATCH uses JSON Merge Patch (RFC 7396).
+    Conventions: base path `/api/v1`; JSON UTF-8; UUID ids; RFC 3339 UTC timestamps; cookie session + `X-CSRF-Token` on every unsafe method (no bearer tokens); errors are RFC 9457 `application/problem+json` with `type` = `urn:tiseo:problem:<code>`; cursor pagination (`cursor`, `limit` default 20, max 50, above 50 -> 422, envelope `{items, next_cursor}`); `Idempotency-Key` on retried creates (24 h retention); `ETag`/`If-Match` on question and article edits; user content carries `lang` (fr|en) and is never auto-translated. Status policy: 401 no session; 403 authenticated but not allowed on an object visible to the caller (also CSRF_FAILED, EMAIL_NOT_VERIFIED, SELF_VOTE_FORBIDDEN, REAUTH_REQUIRED); 404 absent or private object whose existence must not leak; 409 duplicate/state conflict; 412/428 precondition; 422 validation; 429 with Retry-After. Publishing needs a verified email. PATCH uses JSON Merge Patch (RFC 7396).
 
     Extensions: `x-priority` (P0|P1), `x-spec` (US-* refs), `x-authz` (matrix mapping and 403/404 choice).
   license:
@@ -1809,6 +1809,13 @@ paths:
         description: Keep projects owned by this username (profile visibility applies; hidden means no match).
         schema:
           $ref: '#/components/schemas/Username'
+      - name: member
+        in: query
+        description: true keeps the projects whose team the caller is in, among those they may read. Always about the
+          caller, never about somebody else. A project the caller owns is left out (owner lists those); an empty page for
+          an anonymous caller.
+        schema:
+          type: boolean
       - name: sort
         in: query
         description: Order of the page; the cursor is bound to it.
@@ -2063,6 +2070,60 @@ paths:
           $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /contribution-needs:
+    get:
+      operationId: listOpenNeeds
+      tags:
+      - projects
+      summary: List the open needs of all public projects
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: anonymous|member
+        notes: Open needs of published public projects, newest first. One of a private or removed project is listed for
+          nobody, its owner included. The cursor is bound to the filters (another filter -> 400 INVALID_CURSOR).
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: skill
+        in: query
+        description: Keep the needs that ask for this skill.
+        schema:
+          $ref: '#/components/schemas/Slug'
+      - name: country
+        in: query
+        description: Keep the needs of projects whose country is this ISO 3166-1 alpha-2 code.
+        schema:
+          $ref: '#/components/schemas/CountryCode'
+      - name: time
+        in: query
+        description: Keep the needs that ask for this time per week.
+        schema:
+          $ref: '#/components/schemas/NeedTime'
+      - name: level
+        in: query
+        description: Keep the needs that ask for this level.
+        schema:
+          $ref: '#/components/schemas/NeedLevel'
+      responses:
+        '200':
+          description: Page of open needs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenNeedPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -2821,10 +2882,109 @@ paths:
       responses:
         '200':
           description: Article
+          headers:
+            ETag:
+              description: Entity tag of this article; send it back in If-Match when editing.
+              schema:
+                type: string
+                maxLength: 128
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Article'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateLearnArticle
+      tags:
+      - learn
+      summary: Edit own article (JSON Merge Patch)
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: author
+        matrix: PATCH /learn/articles/{id}
+        notes: Its author only, with a verified email (403 EMAIL_NOT_VERIFIED); anybody else, moderator included, gets the
+          404 of an unknown article, whatever tag If-Match holds. So does the author of an article hidden by a moderator.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ArticleId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleUpdate'
+      responses:
+        '200':
+          description: Updated; updated_at is the date of this edition.
+          headers:
+            ETag:
+              description: Entity tag of the updated article.
+              schema:
+                type: string
+                maxLength: 128
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteLearnArticle
+      tags:
+      - learn
+      summary: Take back an article one published
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: author
+        matrix: DELETE /learn/articles/{id}
+        notes: Its author only, with a verified email; anybody else, moderator included, gets the 404 of an unknown article.
+          The article leaves the lists, the search, the series and the links of other pages, for its author too, and a
+          moderator cannot restore it. Moderators hide an article through /moderation.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ArticleId'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
@@ -6248,6 +6408,58 @@ components:
           maxLength: 512
           description: Opaque, integrity-protected; null on the last page.
       additionalProperties: false
+    OpenNeed:
+      type: object
+      description: An open need with the public project that asks for it.
+      required:
+      - need
+      - project
+      properties:
+        need:
+          $ref: '#/components/schemas/ContributionNeed'
+        project:
+          $ref: '#/components/schemas/NeedProject'
+      additionalProperties: false
+    NeedProject:
+      type: object
+      description: What a list of needs shows of a project.
+      required:
+      - id
+      - name
+      - country_code
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        country_code:
+          description: Null when the project declares none.
+          anyOf:
+          - $ref: '#/components/schemas/CountryCode'
+          - type: 'null'
+        cover:
+          $ref: '#/components/schemas/Cover'
+      additionalProperties: false
+    OpenNeedPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenNeed'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
     Application:
       type: object
       required:
@@ -6701,6 +6913,38 @@ components:
           maxItems: 10
         cover:
           $ref: '#/components/schemas/Cover'
+      additionalProperties: false
+    ArticleUpdate:
+      type: object
+      description: JSON Merge Patch. An absent member stays as it is; an empty summary removes it, null removes the cover.
+        lang is immutable (original language preserved). Requires If-Match (ETag of the current article).
+      minProperties: 1
+      properties:
+        type:
+          $ref: '#/components/schemas/ArticleType'
+        title:
+          type: string
+          minLength: 5
+          maxLength: 200
+        summary:
+          type: string
+          minLength: 0
+          maxLength: 500
+        body_md:
+          type: string
+          minLength: 1
+          maxLength: 50000
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagSlug'
+          maxItems: 5
+          uniqueItems: true
+          minItems: 1
+        cover:
+          anyOf:
+          - $ref: '#/components/schemas/Cover'
+          - type: 'null'
       additionalProperties: false
     ArticlePage:
       type: object
@@ -7484,6 +7728,7 @@ components:
       - id
       - title
       - snippet
+      - tags
       properties:
         type:
           $ref: '#/components/schemas/SearchGroup'
@@ -7502,6 +7747,16 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Lang'
           - type: 'null'
+        tags:
+          type: array
+          description: The first active tags of the content, in the order of its list; one hidden by a moderator never
+            appears.
+          items:
+            $ref: '#/components/schemas/TagSlug'
+          maxItems: 3
+          uniqueItems: true
+        cover:
+          $ref: '#/components/schemas/Cover'
       additionalProperties: false
     SearchGroupResult:
       type: object

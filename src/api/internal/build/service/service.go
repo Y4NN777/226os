@@ -55,6 +55,7 @@ type Store interface {
 	CreateNeed(ctx context.Context, in domain.NewNeed, authorize func(domain.Access) error) (domain.Need, error)
 	SetNeedStatus(ctx context.Context, id, status string, authorize func(domain.Access) error) (domain.Need, error)
 	ListNeeds(ctx context.Context, q domain.NeedQuery) ([]domain.Need, error)
+	ListOpenNeeds(ctx context.Context, q domain.OpenNeedQuery) ([]domain.OpenNeed, error)
 	CreateApplication(ctx context.Context, in domain.NewApplication, authorize func(domain.NeedAccess) error) (string, error)
 	DecideApplication(ctx context.Context, id, actorID, status string, authorize func(domain.ApplicationAccess) error) error
 	GetApplication(ctx context.Context, id string) (domain.Application, error)
@@ -84,6 +85,7 @@ type ProjectListRequest struct {
 	Sort                    *string // updated (default), created or needs
 	Owner                   *string // a username
 	OpenNeeds               *bool
+	Member                  *bool // the projects whose team the caller is in
 	Cursor                  string
 	Limit                   *int
 	ClientIP                string
@@ -106,6 +108,13 @@ type UpdateProjectRequest struct {
 	Cover                          cover.Patch
 	Technologies                   *[]string
 	Links                          []domain.LinkRef
+}
+
+// OpenNeedListRequest is listOpenNeeds. Nil means unset; nil Limit means 20.
+type OpenNeedListRequest struct {
+	Skill, Country, Time, Level *string
+	Cursor                      string
+	Limit                       *int
 }
 
 // NeedListRequest is listContributionNeeds. Nil Limit means 20.
@@ -132,6 +141,12 @@ type ProjectPage struct {
 // NeedPage is one need page. NextCursor is empty on the last page.
 type NeedPage struct {
 	Items      []domain.Need
+	NextCursor string
+}
+
+// OpenNeedPage is one listOpenNeeds page. NextCursor is empty on the last page.
+type OpenNeedPage struct {
+	Items      []domain.OpenNeed
 	NextCursor string
 }
 
@@ -167,10 +182,10 @@ func (s *Service) ListProjects(ctx context.Context, sub subject.Subject, req Pro
 	query := domain.ProjectQuery{
 		ViewerID: sub.UserID, Q: q, Technology: deref(req.Technology), Skill: deref(req.Skill),
 		Stage: deref(req.Stage), Country: deref(req.Country), License: deref(req.License), Owner: deref(req.Owner),
-		OpenNeeds: req.OpenNeeds != nil && *req.OpenNeeds, Sort: projectSort(req.Sort), Limit: size + 1,
+		OpenNeeds: req.OpenNeeds != nil && *req.OpenNeeds, Member: req.Member != nil && *req.Member, Sort: projectSort(req.Sort), Limit: size + 1,
 	}
 	hash := lengthPrefixed("project", query.ViewerID, query.Q, query.Technology, query.Skill, strconv.FormatBool(query.OpenNeeds),
-		query.Stage, query.Country, query.License, query.Sort, query.Owner)
+		query.Stage, query.Country, query.License, query.Sort, query.Owner, strconv.FormatBool(query.Member))
 	filters := query
 	filters.Limit = 0
 	if req.Cursor != "" {
@@ -371,6 +386,38 @@ func (s *Service) ListNeeds(ctx context.Context, sub subject.Subject, projectID 
 	}
 	if page.Items == nil {
 		page.Items = []domain.Need{}
+	}
+	return page, nil
+}
+
+// ListOpenNeeds returns one page of the open needs of all public projects. The store leaves out those of a private or
+// removed project for everybody, so the subject only decides whose application a need carries.
+func (s *Service) ListOpenNeeds(ctx context.Context, sub subject.Subject, req OpenNeedListRequest) (OpenNeedPage, error) {
+	size, err := pageSize(req.Limit)
+	if err != nil {
+		return OpenNeedPage{}, err
+	}
+	query := domain.OpenNeedQuery{
+		Skill: deref(req.Skill), Country: deref(req.Country), Time: deref(req.Time), Level: deref(req.Level),
+		ViewerID: sub.UserID, Limit: size + 1,
+	}
+	hash := lengthPrefixed("open-need", query.Skill, query.Country, query.Time, query.Level)
+	if req.Cursor != "" {
+		at, id, err := s.decode(req.Cursor, hash)
+		if err != nil {
+			return OpenNeedPage{}, err
+		}
+		query.AfterCreated, query.AfterID = &at, id
+	}
+	rows, err := s.store.ListOpenNeeds(ctx, query)
+	if err != nil {
+		return OpenNeedPage{}, apperr.Wrap(apperr.CodeInternal, err)
+	}
+	page := OpenNeedPage{Items: rows}
+	if len(rows) > size {
+		page.Items = rows[:size]
+		last := page.Items[size-1].Need
+		page.NextCursor = s.encode(last.CreatedAt, last.ID, hash)
 	}
 	return page, nil
 }

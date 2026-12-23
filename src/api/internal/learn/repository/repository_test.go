@@ -370,3 +370,84 @@ func TestGetSeriesErrors(t *testing.T) {
 		t.Fatalf("lessons %v", err)
 	}
 }
+
+func text1(s string) *string { return &s }
+
+func locked() step { return rows([]any{uid(artID), uid(userID), ts()}) }
+
+func pass(domain.Article) error { return nil }
+
+func TestUpdateArticleCommitsThePatch(t *testing.T) {
+	f := db(t, locked(), step{}, step{}, step{}, step{}, rows(getRow(ts())), rows([]any{uid(artID), "api"}), rows())
+	var seen domain.Article
+	got, err := New(f).UpdateArticle(t.Context(), artID, userID, domain.ArticlePatch{
+		Title: text1("Titre d'origine"), Summary: text1(""), Tags: &[]string{"api"}, Cover: cover.Patch{Present: true},
+	}, func(a domain.Article) error { seen = a; return nil })
+	if err != nil || got.ID != artID || !f.committed || f.n != 8 {
+		t.Fatalf("%+v %v, committed %v, %d calls", got, err, f.committed, f.n)
+	}
+	if seen.ID != artID || !seen.UpdatedAt.Equal(ts().Time) {
+		t.Fatalf("guarded %+v", seen)
+	}
+	f = db(t, locked(), step{}, rows(getRow(ts())), rows(), rows())
+	if _, err := New(f).UpdateArticle(t.Context(), artID, userID, domain.ArticlePatch{Title: text1("Titre")}, pass); err != nil || !f.committed {
+		t.Fatalf("tags left alone: %v", err)
+	}
+}
+
+func TestUpdateArticleErrors(t *testing.T) {
+	refused := errors.New("refused")
+	tags := domain.ArticlePatch{Tags: &[]string{"api"}}
+	tests := []struct {
+		name, id, by string
+		steps        []step
+		begin, commt error
+		guard        func(domain.Article) error
+		want         error
+	}{
+		{"malformed id", "nope", userID, nil, nil, nil, pass, domain.ErrNotFound},
+		{"begin", artID, userID, nil, errDB, nil, pass, errDB},
+		{"unknown, removed or not theirs", artID, userID, []step{rows()}, nil, nil, pass, domain.ErrNotFound},
+		{"lock", artID, userID, []step{fail(errDB)}, nil, nil, pass, errDB},
+		{"guard", artID, userID, []step{locked()}, nil, nil, func(domain.Article) error { return refused }, refused},
+		{"update", artID, userID, []step{locked(), fail(errDB)}, nil, nil, pass, errDB},
+		{"delete tags", artID, userID, []step{locked(), {}, fail(errDB)}, nil, nil, pass, errDB},
+		{"write tags", artID, userID, []step{locked(), {}, {}, fail(errDB)}, nil, nil, pass, errDB},
+		{"read back", artID, userID, []step{locked(), {}, {}, {}, {}, fail(errDB)}, nil, nil, pass, errDB},
+		{"commit", artID, userID, []step{locked(), {}, {}, {}, {}, rows(getRow(ts())), rows(), rows()}, nil, errDB, pass, errDB},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := db(t, tc.steps...)
+			f.beginErr, f.commitErr = tc.begin, tc.commt
+			if _, err := New(f).UpdateArticle(t.Context(), tc.id, tc.by, tags, tc.guard); !errors.Is(err, tc.want) {
+				t.Fatalf("err %v, want %v", err, tc.want)
+			}
+			if f.committed {
+				t.Fatal("committed on failure")
+			}
+		})
+	}
+	if _, err := New(db(t)).UpdateArticle(t.Context(), artID, "nope", tags, pass); err == nil || errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("bad author %v", err)
+	}
+}
+
+func TestRemoveArticle(t *testing.T) {
+	for name, tc := range map[string]struct {
+		id    string
+		steps []step
+		want  error
+	}{
+		"removed":                        {artID, []step{{affected: 1}}, nil},
+		"unknown, removed or not theirs": {artID, []step{{}}, domain.ErrNotFound},
+		"malformed id":                   {"nope", nil, domain.ErrNotFound},
+		"database":                       {artID, []step{fail(errDB)}, errDB},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := New(db(t, tc.steps...)).RemoveArticle(t.Context(), tc.id, userID); !errors.Is(err, tc.want) {
+				t.Fatalf("err %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
