@@ -4,6 +4,7 @@ export const fr = {
   'moderation.report': 'Signaler',
   'moderation.report.message': 'Signaler ce message, {name}',
   'moderation.report.reading': 'Signaler «\u00A0{title}\u00A0»',
+  'moderation.report.answer': 'Signaler cette réponse, {name}',
   'moderation.report.intro':
     'La modération lira ce contenu et votre motif. Personne ne saura que cela vient de vous.',
   'moderation.report.reason': 'Motif',
@@ -32,9 +33,14 @@ export const fr = {
   'moderation.target.message': 'Message d’un canal',
   'moderation.target.reading': 'Lecture partagée',
   'moderation.target.setup': 'Façon de travailler',
+  'moderation.target.question': 'Question',
+  'moderation.target.answer': 'Réponse',
+  'moderation.target.article': 'Article',
+  'moderation.target.project': 'Projet',
   'moderation.count.one': '1 signalement',
   'moderation.count.many': '{count} signalements',
   'moderation.text.gone': 'Le texte n’est plus conservé.',
+  'moderation.text.more': 'Afficher tout le texte',
   'moderation.state.hidden': 'Déjà masqué',
   'moderation.state.gone': 'Déjà retiré du site',
   'moderation.hide': 'Masquer',
@@ -44,6 +50,13 @@ export const fr = {
     'Il reste visible pour son auteur, qui saura que la modération l’a masqué.',
   'moderation.hide.reading': 'Elle disparaît pour tout le monde, son auteur compris.',
   'moderation.hide.setup': 'Elle disparaît pour tout le monde, son auteur compris.',
+  'moderation.hide.question':
+    'Elle disparaît pour tout le monde, son auteur compris, et ses réponses avec elle.',
+  'moderation.hide.answer':
+    'Elle disparaît pour tout le monde, son auteur compris. Si c’était la solution retenue, la question redevient sans solution.',
+  'moderation.hide.article': 'Il disparaît pour tout le monde, son auteur compris.',
+  'moderation.hide.project':
+    'Il disparaît pour tout le monde, son auteur compris, avec ses besoins et ses canaux.',
   'moderation.dismiss.title': 'Classer sans suite',
   'moderation.dismiss.body': 'Le contenu ne change pas. Tous ses signalements sont fermés.',
   'moderation.motive': 'Motif de la décision',
@@ -59,6 +72,7 @@ export const en: Record<keyof typeof fr, string> = {
   'moderation.report': 'Report',
   'moderation.report.message': 'Report this message, {name}',
   'moderation.report.reading': 'Report “{title}”',
+  'moderation.report.answer': 'Report this answer, {name}',
   'moderation.report.intro':
     'Moderation will read this content and your reason. Nobody will know it came from you.',
   'moderation.report.reason': 'Reason',
@@ -87,9 +101,14 @@ export const en: Record<keyof typeof fr, string> = {
   'moderation.target.message': 'Message in a channel',
   'moderation.target.reading': 'Shared reading',
   'moderation.target.setup': 'Way of working',
+  'moderation.target.question': 'Question',
+  'moderation.target.answer': 'Answer',
+  'moderation.target.article': 'Article',
+  'moderation.target.project': 'Project',
   'moderation.count.one': '1 report',
   'moderation.count.many': '{count} reports',
   'moderation.text.gone': 'The text is no longer kept.',
+  'moderation.text.more': 'Show the whole text',
   'moderation.state.hidden': 'Already hidden',
   'moderation.state.gone': 'Already removed from the site',
   'moderation.hide': 'Hide',
@@ -98,6 +117,13 @@ export const en: Record<keyof typeof fr, string> = {
   'moderation.hide.message': 'Its author still sees it, and is told that moderation hid it.',
   'moderation.hide.reading': 'It goes for everybody, its author included.',
   'moderation.hide.setup': 'It goes for everybody, its author included.',
+  'moderation.hide.question':
+    'It goes for everybody, its author included, and its answers with it.',
+  'moderation.hide.answer':
+    'It goes for everybody, its author included. If it was the accepted answer, the question has none again.',
+  'moderation.hide.article': 'It goes for everybody, its author included.',
+  'moderation.hide.project':
+    'It goes for everybody, its author included, with its needs and its channels.',
   'moderation.dismiss.title': 'Dismiss',
   'moderation.dismiss.body': 'The content does not change. All its reports are closed.',
   'moderation.motive': 'Reason for the decision',

@@ -2,7 +2,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Heading } from '@astryxdesign/core/Heading';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError } from '../../api/http';
 import { useSession } from '../../app/session';
 import { EmptyState } from '../../components/EmptyState';
@@ -23,6 +23,37 @@ import { useDecide, useReportedItems, type Decision, type ReportedItem } from '.
 type Choice = Decision['decision'];
 type Outcome = `moderation.done.${Choice}` | 'moderation.conflict';
 
+/** Beyond this many characters the queue shows the start of a text: an article can hold fifty thousand. */
+const TEXT_SHOWN = 600;
+
+/** Plain text on purpose: no Markdown, no link, no image from something that was reported. */
+function ReportedText({ text }: { text: string }) {
+  const { t } = useI18n();
+  const [isWhole, setWhole] = useState(text.length <= TEXT_SHOWN);
+  const quote = useRef<HTMLQuoteElement>(null);
+  return (
+    <>
+      <blockquote ref={quote} className="moderation-text" tabIndex={-1}>
+        {isWhole ? text : `${text.slice(0, TEXT_SHOWN)}…`}
+      </blockquote>
+      {isWhole ? null : (
+        <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            label={t('moderation.text.more')}
+            onClick={() => {
+              setWhole(true);
+              // The button goes away: the focus stays with the text it opened.
+              quote.current?.focus();
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 function Item({ item, onChoose }: { item: ReportedItem; onChoose: (choice: Choice) => void }) {
   const { t, locale } = useI18n();
   return (
@@ -39,12 +70,7 @@ function Item({ item, onChoose }: { item: ReportedItem; onChoose: (choice: Choic
             <MetaItem>{t(`moderation.state.${item.state}`)}</MetaItem>
           )}
         </Meta>
-        {/* Plain text on purpose: no Markdown, no link, no image from something that was reported. */}
-        {item.text ? (
-          <blockquote className="moderation-text">{item.text}</blockquote>
-        ) : (
-          <p>{t('moderation.text.gone')}</p>
-        )}
+        {item.text ? <ReportedText text={item.text} /> : <p>{t('moderation.text.gone')}</p>}
         <ul className="moderation-reasons">
           {item.reports.map((report, index) => (
             <li key={`${report.created_at}-${String(index)}`}>

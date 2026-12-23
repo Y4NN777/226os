@@ -5,6 +5,7 @@ import { useOutlineFromMarkdown } from '@astryxdesign/core/Outline';
 import { useParams } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { ApiError } from '../../api/http';
+import { useSession } from '../../app/session';
 import { ErrorState } from '../../components/ErrorState';
 import { LoadingState } from '../../components/LoadingState';
 import { Meta } from '../../components/Meta';
@@ -16,6 +17,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { MessageKey } from '../../i18n/messages';
 import { useAssistantPage } from '../assistant/AssistantProvider';
 import { codeParts } from '../assistant/CodeSample';
+import { ReportButton } from '../moderation/ReportButton';
 import { relatedPath } from '../related';
 import { AssistantButton } from '../solve/AssistantButton';
 import { DateText } from '../solve/present';
@@ -121,6 +123,7 @@ function NextReadings({
 
 function Detail({ article }: { article: Article }) {
   const { t, locale } = useI18n();
+  const reader = useSession().data?.user;
   // The outline reads the same source as the body, so its links match the heading ids.
   const outline = useOutlineFromMarkdown(article.body_md);
   const sections = useMemo(() => {
@@ -175,6 +178,13 @@ function Detail({ article }: { article: Article }) {
               <div className="learn-after">
                 <ShareLink />
                 <AssistantButton label={t('learn.article.askDjeli')} />
+                {reader && reader.id !== article.author.id ? (
+                  <ReportButton
+                    target={{ type: 'article', id: article.id }}
+                    label={t('moderation.report')}
+                    isTextShown
+                  />
+                ) : null}
               </div>
               <NextReadings article={article} series={series} />
             </div>

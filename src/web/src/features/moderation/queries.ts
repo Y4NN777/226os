@@ -11,9 +11,36 @@ export type ReportReason = components['schemas']['ContentReportReason'];
 export type Decision = components['schemas']['ContentReportDecision'];
 /** What a member can report. */
 export interface ReportTarget {
-  type: ReportedItem['target_type'] | 'setup';
+  type: ReportedItem['target_type'];
   id: string;
 }
+
+type ReportBody = components['schemas']['ContentReportCreate'];
+
+/** Each kind has its own address, except a setup, sent by its feature. */
+const senders = {
+  message: (messageId: string, body: ReportBody) =>
+    api.client.POST('/channel-messages/{messageId}/reports', {
+      params: { path: { messageId } },
+      body,
+    }),
+  reading: (readingId: string, body: ReportBody) =>
+    api.client.POST('/learn/readings/{readingId}/reports', {
+      params: { path: { readingId } },
+      body,
+    }),
+  question: (questionId: string, body: ReportBody) =>
+    api.client.POST('/questions/{questionId}/reports', { params: { path: { questionId } }, body }),
+  answer: (answerId: string, body: ReportBody) =>
+    api.client.POST('/answers/{answerId}/reports', { params: { path: { answerId } }, body }),
+  article: (articleId: string, body: ReportBody) =>
+    api.client.POST('/learn/articles/{articleId}/reports', {
+      params: { path: { articleId } },
+      body,
+    }),
+  project: (projectId: string, body: ReportBody) =>
+    api.client.POST('/projects/{projectId}/reports', { params: { path: { projectId } }, body }),
+};
 
 const queueKey = ['moderation', 'reports'] as const;
 
@@ -21,19 +48,9 @@ const queueKey = ['moderation', 'reports'] as const;
 export function useReport({ type, id }: ReportTarget) {
   return useMutation({
     retry: false,
-    mutationFn: (body: components['schemas']['ContentReportCreate']) => {
+    mutationFn: (body: ReportBody) => {
       if (type === 'setup') return reportSetup(id, body);
-      return api.call(() =>
-        type === 'message'
-          ? api.client.POST('/channel-messages/{messageId}/reports', {
-              params: { path: { messageId: id } },
-              body,
-            })
-          : api.client.POST('/learn/readings/{readingId}/reports', {
-              params: { path: { readingId: id } },
-              body,
-            }),
-      );
+      return api.call(() => senders[type](id, body));
     },
   });
 }

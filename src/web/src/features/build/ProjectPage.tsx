@@ -26,6 +26,7 @@ import { TopicList } from '../../components/TopicTag';
 import { PersonLabel } from '../../components/PersonLabel';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Channels } from '../collab/Channels';
+import { ReportButton } from '../moderation/ReportButton';
 import { Team } from '../collab/Team';
 import { relatedPath } from '../related';
 import type { MessageKey } from '../../i18n/messages';
@@ -449,6 +450,13 @@ export function ProjectPage() {
                 href={project.github_url}
                 target="_blank"
                 rel="noopener noreferrer"
+              />
+            ) : null}
+            {viewer === 'member' ? (
+              <ReportButton
+                target={{ type: 'project', id: project.id }}
+                label={t('moderation.report')}
+                isTextShown
               />
             ) : null}
           </HStack>
