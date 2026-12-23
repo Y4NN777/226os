@@ -76,10 +76,14 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `PATCH /learn/articles/{id}` (updateLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; somebody else's, moderator included, unknown, or hidden by a moderator: the same 404 whatever tag `If-Match` holds, a stale one included; 428 without the header, 412 when one's own tag is stale |
 | `DELETE /learn/articles/{id}` (deleteLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; same 404; a moderator cannot restore it (409) |
 | content relations via `links[]` on create/update | D | C: only the author of the source item, only to published public targets | O of source | remove only (below) | dangling/private target, non-author link |
-| `POST /moderation/{targetType}/{targetId}/hide`, `/restore` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
-| `POST /channel-messages/{messageId}/reports` (reportChannelMessage, ADR-0021) | D | C (readable) | D (own) | C (readable) | anonymous 401, an unverified member may; what the caller cannot read, unknown, removed or hidden 404, moderator included; own message 403; a second report 409; 10 an hour, shared with readings, then 429; nobody is told who reported |
+| `POST /moderation/{targetType}/{targetId}/hide`, `/restore` | D | D | D | M (not own) | audit row in the same transaction; own item 403, reported or not (ADR-0021); non-moderator 403 |
+| `POST /channel-messages/{messageId}/reports` (reportChannelMessage, ADR-0021) | D | C (readable) | D (own) | C (readable) | anonymous 401, an unverified member may; what the caller cannot read, unknown, removed or hidden 404, moderator included; own message 403; a second report 409; 10 an hour, shared by every kind of report, then 429; nobody is told who reported |
 | `POST /learn/readings/{readingId}/reports` (reportSharedReading, ADR-0021) | D | C | D (own) | C | same rules; a hidden or removed reading 404 |
 | `POST /setups/{setupId}/reports` (reportSetup, ADR-0023) | D | C (readable) | D (own) | C (readable) | same rules; a setup the caller cannot read 404 |
+| `POST /questions/{questionId}/reports` (reportQuestion, ADR-0021) | D | C | D (own) | C | same rules; unknown or hidden 404 |
+| `POST /answers/{answerId}/reports` (reportAnswer, ADR-0021) | D | C | D (own) | C | same rules; unknown, hidden, or under a hidden question 404 |
+| `POST /learn/articles/{articleId}/reports` (reportLearnArticle, ADR-0021) | D | C | D (own) | C | same rules; unknown, draft, archived, taken back or hidden 404 |
+| `POST /projects/{projectId}/reports` (reportProject, ADR-0021) | D | C (readable) | D (own) | C (readable) | same rules; unknown, hidden, or the private project of somebody else 404, moderator included |
 | `GET /moderation/content-reports` (listContentReports, ADR-0021) | D | D | D | M | the reported text, its state and the reasons only; never the reporter, the author, the project or the channel; the moderator's own items are left out; non-moderator 403 |
 | `POST /moderation/content-reports/{reportId}/decision` (decideContentReport, ADR-0021) | D | D | D | M (not own) | audit row in the same transaction; closes every open report of the item; own item 403; already decided, or hiding what is gone or hidden, 409; non-moderator 403 |
 | `POST /moderation/error-reports/{reportId}/resolve` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
@@ -87,7 +91,7 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 
 ## Moderator scope at P0
 
-Hide and restore content (questions, answers, resources, projects, articles, content relations, channel messages, shared readings, setups), resolve error reports, and decide on reported messages, readings and setups (ADR-0021). Nothing else. A report shows the reported text only: not the channel around it, nor who reported it. Every action writes an `audit_log` row in the same transaction. Moderators never edit others' content. The role is granted by the repository owner (ADR-0003).
+Hide and restore content (questions, answers, resources, projects, articles, content relations, channel messages, shared readings, setups), resolve error reports, and decide on reported messages, readings, setups, questions, answers, articles and projects (ADR-0021), except on what they wrote themselves. Nothing else. A report shows the reported text only: not the channel around it, nor who reported it. Every action writes an `audit_log` row in the same transaction. Moderators never edit others' content. The role is granted by the repository owner (ADR-0003).
 
 ## Required authorization properties
 
