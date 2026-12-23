@@ -111,6 +111,34 @@ describe('the moderation page', () => {
     expect(await screen.findByText(/a déjà été traité/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['question', 'Question', /ses réponses avec elle/],
+    ['answer', 'Réponse', /redevient sans solution/],
+    ['article', 'Article', /Il disparaît pour tout le monde/],
+    ['project', 'Projet', /ses besoins et ses canaux/],
+  ] as const)('names a reported %s and says what hiding it does', async (kind, name, effect) => {
+    const { user } = await open({
+      [queue]: () => jsonResponse({ items: [item(1, { target_type: kind })] }),
+    });
+    const row = (await screen.findByText('Texte 1')).closest('.ui-row') as HTMLElement;
+    expect(within(row).getByText(name)).toBeVisible();
+    await user.click(within(row).getByRole('button', { name: 'Masquer' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Masquer ce contenu' }));
+    expect(dialog.getByText(effect)).toBeVisible();
+  });
+
+  it('shows the start of a long text, then all of it on demand', async () => {
+    const text = `${'a'.repeat(1500)}zzfin`;
+    const { user } = await open({
+      [queue]: () => jsonResponse({ items: [item(1, { text, target_type: 'article' })] }),
+    });
+    const more = await screen.findByRole('button', { name: 'Afficher tout le texte' });
+    expect(document.body).not.toHaveTextContent('zzfin');
+    await user.click(more);
+    expect(screen.getByText(text)).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Afficher tout le texte' })).toBeNull();
+  });
+
   it('is calm when nothing is reported, and says when the queue cannot be read', async () => {
     let isDown = true;
     const { user } = await open({

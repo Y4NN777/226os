@@ -12,9 +12,16 @@ var (
 	// ErrStateConflict means the target is not in the state the action needs,
 	// for example hiding content that is already hidden.
 	ErrStateConflict = errors.New("moderation: state conflict")
-	// ErrOwnItem means the moderator wrote the reported item: somebody else decides.
+	// ErrOwnItem means the person wrote the item: they do not report it, and another moderator decides on it.
 	ErrOwnItem = errors.New("moderation: own item")
+	// ErrAlreadyReported means this person has already reported the item.
+	ErrAlreadyReported = errors.New("moderation: already reported")
 )
+
+// NewReport is a report by a member on a question, an answer, an article or a project. Comment may be empty.
+type NewReport struct {
+	Kind, TargetID, ReporterID, Reason, Comment string
+}
 
 // ErrorReport is the reporter-safe result of resolving an error report.
 type ErrorReport struct {

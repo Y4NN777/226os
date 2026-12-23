@@ -31,6 +31,12 @@ type storeFake struct {
 	items                     []domain.ReportedItem
 	decisions                 []bool
 	err                       error
+	reports                   []domain.NewReport
+}
+
+func (f *storeFake) Report(_ context.Context, in domain.NewReport) error {
+	f.reports = append(f.reports, in)
+	return f.err
 }
 
 func (f *storeFake) Hide(_ context.Context, _, _, _, _, requestID string) error {
@@ -159,6 +165,83 @@ func TestAuthzDecideContentReportNonModerator(t *testing.T) {
 		New(service.New(st, allow{}), nil).DecideContentReport(rec, request(t, tc.sub, `{"decision":"hide","reason":"spam"}`), uuid.MustParse(objID))
 		if rec.Code != tc.status || len(st.decisions) != 0 {
 			t.Errorf("%s: %d, %v", name, rec.Code, st.decisions)
+		}
+	}
+}
+
+type reportCall func(*Handler, http.ResponseWriter, *http.Request, apigen.Uuid)
+
+// refusals answers what one route says to an anonymous visitor, to the author of the item, to who cannot read it, and to
+// who has already reported it. It fails when the first one reaches the store.
+func refusals(t *testing.T, call reportCall) (statuses [4]int) {
+	t.Helper()
+	member := subject.Subject{UserID: modID, Roles: []string{"member"}}
+	for i, tc := range [4]struct {
+		sub subject.Subject
+		err error
+	}{{}, {member, domain.ErrOwnItem}, {member, domain.ErrNotFound}, {member, domain.ErrAlreadyReported}} {
+		st, rec := &storeFake{err: tc.err}, httptest.NewRecorder()
+		call(New(service.New(st, allow{}), nil), rec, request(t, tc.sub, `{"reason":"spam"}`), uuid.MustParse(objID))
+		if tc.err == nil && len(st.reports) != 0 {
+			t.Errorf("anonymous: %d reports stored", len(st.reports))
+		}
+		statuses[i] = rec.Code
+	}
+	return statuses
+}
+
+// Negative authz for POST /api/v1/questions/{questionId}/reports.
+func TestAuthzReportQuestionAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportQuestion); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
+
+// Negative authz for POST /api/v1/answers/{answerId}/reports.
+func TestAuthzReportAnswerAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportAnswer); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
+
+// Negative authz for POST /api/v1/learn/articles/{articleId}/reports.
+func TestAuthzReportLearnArticleAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportLearnArticle); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
+
+// Negative authz for POST /api/v1/projects/{projectId}/reports.
+func TestAuthzReportProjectAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportProject); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
+
+func TestReportNamesItsKind(t *testing.T) {
+	member := subject.Subject{UserID: modID, Roles: []string{"member"}}
+	for kind, call := range map[string]reportCall{
+		"question": (*Handler).ReportQuestion, "answer": (*Handler).ReportAnswer,
+		"article": (*Handler).ReportLearnArticle, "project": (*Handler).ReportProject,
+	} {
+		st := &storeFake{}
+		h := New(service.New(st, allow{}), nil)
+		for body, comment := range map[string]string{`{"reason":"spam"}`: "", `{"reason":"spam","comment":"Encore."}`: "Encore."} {
+			st.reports = nil
+			rec := httptest.NewRecorder()
+			call(h, rec, request(t, member, body), uuid.MustParse(objID))
+			want := domain.NewReport{Kind: kind, TargetID: objID, ReporterID: modID, Reason: "spam", Comment: comment}
+			if rec.Code != http.StatusNoContent || len(st.reports) != 1 || st.reports[0] != want {
+				t.Errorf("%s %s: %d %+v", kind, body, rec.Code, st.reports)
+			}
+		}
+		rec := httptest.NewRecorder()
+		if call(h, rec, request(t, member, `[`), uuid.MustParse(objID)); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s, broken body: %d", kind, rec.Code)
 		}
 	}
 }

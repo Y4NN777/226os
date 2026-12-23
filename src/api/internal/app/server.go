@@ -777,6 +777,42 @@ func (s *Server) ListContentReports(w http.ResponseWriter, r *http.Request) {
 	s.moderation.ListContentReports(w, r)
 }
 
+// ReportQuestion tells the moderators about a question. A server built without WithModeration stays unimplemented.
+func (s *Server) ReportQuestion(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.ReportQuestion(w, r, id)
+		return
+	}
+	s.moderation.ReportQuestion(w, r, id)
+}
+
+// ReportAnswer tells the moderators about an answer. A server built without WithModeration stays unimplemented.
+func (s *Server) ReportAnswer(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.ReportAnswer(w, r, id)
+		return
+	}
+	s.moderation.ReportAnswer(w, r, id)
+}
+
+// ReportLearnArticle tells the moderators about an article. A server built without WithModeration stays unimplemented.
+func (s *Server) ReportLearnArticle(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.ReportLearnArticle(w, r, id)
+		return
+	}
+	s.moderation.ReportLearnArticle(w, r, id)
+}
+
+// ReportProject tells the moderators about a project. A server built without WithModeration stays unimplemented.
+func (s *Server) ReportProject(w http.ResponseWriter, r *http.Request, id apigen.Uuid) {
+	if s.moderation == nil {
+		s.Unimplemented.ReportProject(w, r, id)
+		return
+	}
+	s.moderation.ReportProject(w, r, id)
+}
+
 // DecideContentReport hides a reported item or dismisses its reports. A server built without WithModeration stays unimplemented.
 func (s *Server) DecideContentReport(w http.ResponseWriter, r *http.Request, reportID apigen.Uuid) {
 	if s.moderation == nil {

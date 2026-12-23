@@ -154,6 +154,17 @@ Feature: Équipe et canaux d'un projet
   Scenario: Signaler ce qu'on ne peut pas lire
     When quelqu'un hors de l'équipe signale ce message
     Then la réponse est 404, comme pour un message qui n'existe pas
+
+  Scenario: Signaler un contenu public
+    Given Alice a publié une question, une réponse, un article ou un projet public
+    When Bob le signale
+    Then un modérateur lit ce contenu tel qu'il était au moment du signalement, et le motif
+    And un second signalement de Bob est refusé (409), et celui d'Alice aussi (403)
+
+  Scenario: Ne pas décider sur son propre contenu
+    Given un modérateur a écrit un contenu, signalé ou non
+    When il tente de le masquer ou de le restaurer
+    Then la réponse est 403, et rien ne change
 ```
 
 ### US-LEARN-001 — Apprendre et publier un article (VALIDÉ par le propriétaire le 2026-11-11, PRD amendement 3.1 ; 401 sans session confirmé)
@@ -833,7 +844,7 @@ Ce tableau est la seule carte de traçabilité au niveau des user stories ; [TRA
 | US-INTEL-001 (validé, PRD 3.2 ; ADR-0012) | `askAssistant` (`POST /assistant/answers`), `assistant`, search | réponse sourcée avec « Comment vérifier », refus `no_source` sans appel au fournisseur, citation d'un passage non retrouvé refusée, injection ignorée, aucun contenu privé, retiré, brouillon ou archivé, aucune donnée personnelle envoyée, étiquette IA sans ligne `answers` ni `votes`, 401, 403 `EMAIL_NOT_VERIFIED`, 403 CSRF, 422, 429 à la 11e question de l'heure ou au 4e appel d'un membre au fournisseur, 503 (désactivé, fournisseur en échec, garde globale épuisée) ; jeu d'évaluation G1 à G17 (adaptateur factice) | test/security/évaluation |
 | US-ACCESS-001 | frontend/infra | mobile + réseau simulé ; liste gardée pendant un changement de filtre ; cartes ou liste | perf/accessibility |
 
-Au 2026-12-21, `api/openapi.yaml` compte 80 opérations : 60 `x-priority: P0` et 20 `x-priority: P1`. 76 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
+Au 2026-12-23, `api/openapi.yaml` compte 84 opérations : 60 `x-priority: P0` et 24 `x-priority: P1`. 80 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
 
 ## 9. Références normatives
 `api/openapi.yaml` (accepté), `docs/spec-kit/DATABASE_DESIGN.md` (modèle accepté) et les ADR acceptés (voir l'[index des ADR](decisions/README.md)) sont normatifs. Les migrations `00001` à `00010` de `db/migrations` et le code généré depuis `api/openapi.yaml` existent depuis le bootstrap B0 (PR #24) ; les migrations `00011` à `00026` et le code applicatif des tranches livrées ont depuis été fusionnés (suivi dans [TODO.md](../TODO.md)), et les seeds de démo de `db/seeds/` aussi (PR #215). Ce document ne présume aucun statut d'exécution des gates G1 à G7.

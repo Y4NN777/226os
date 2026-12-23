@@ -15,8 +15,10 @@ import { Meta } from '../../components/Meta';
 import { NextCard } from '../../components/NextCard';
 import { TopicList } from '../../components/TopicTag';
 import { Trail } from '../../components/Trail';
+import { usePerson } from '../../components/usePerson';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useAssistantPage } from '../assistant/AssistantProvider';
+import { ReportButton } from '../moderation/ReportButton';
 import { AnswerForm } from './AnswerForm';
 import { AssistantButton } from './AssistantButton';
 import { AcceptButton, useVote, VoteColumn, VoteError } from './Interactions';
@@ -150,6 +152,7 @@ function AnswerItem({
   questionId,
   interactive,
   canAccept,
+  canReport,
 }: {
   answer: Answer;
   /** Title of the question, which Djéli gets with the answer to adapt. */
@@ -157,8 +160,11 @@ function AnswerItem({
   questionId: string;
   interactive: boolean;
   canAccept: boolean;
+  /** Signed in, and not the author. */
+  canReport: boolean;
 }) {
   const { t } = useI18n();
+  const { name } = usePerson(answer.author);
   const vote = useVote({
     target: 'answer',
     id: answer.id,
@@ -198,6 +204,12 @@ function AnswerItem({
                 isAccepted={answer.is_accepted}
               />
             ) : null}
+            {canReport ? (
+              <ReportButton
+                target={{ type: 'answer', id: answer.id }}
+                label={t('moderation.report.answer', { name })}
+              />
+            ) : null}
           </div>
         </div>
       </div>
@@ -211,12 +223,15 @@ function Answers({
   count,
   interactive,
   canAccept,
+  readerId,
 }: {
   questionId: string;
   title: string;
   count: number;
   interactive: boolean;
   canAccept: boolean;
+  /** The signed-in member, who can report the answers of the others. */
+  readerId: string | undefined;
 }) {
   const { t } = useI18n();
   const headingId = useId();
@@ -258,6 +273,7 @@ function Answers({
               questionId={questionId}
               interactive={interactive}
               canAccept={canAccept}
+              canReport={readerId !== undefined && readerId !== answer.author.id}
             />
           ))}
         </ul>
@@ -285,10 +301,13 @@ function useNextQuestion(id: string): Question | undefined {
 function QuestionPost({
   question,
   interactive,
+  canReport,
   onEdit,
 }: {
   question: Question;
   interactive: boolean;
+  /** Signed in, and not the author. */
+  canReport: boolean;
   /** Only for the author. */
   onEdit: (() => void) | undefined;
 }) {
@@ -320,6 +339,13 @@ function QuestionPost({
               />
             ) : null}
             <ShareLink />
+            {canReport ? (
+              <ReportButton
+                target={{ type: 'question', id: question.id }}
+                label={t('moderation.report')}
+                isTextShown
+              />
+            ) : null}
           </div>
         </div>
       </div>
@@ -403,6 +429,7 @@ export function QuestionPage() {
             <QuestionPost
               question={question}
               interactive={interactive && !isAuthor}
+              canReport={user !== null && !isAuthor}
               onEdit={
                 isAuthor && etag
                   ? () => {
@@ -418,6 +445,7 @@ export function QuestionPage() {
             count={question.answer_count}
             interactive={interactive}
             canAccept={interactive && isAuthor}
+            readerId={user?.id}
           />
           {user ? (
             <section className="solve-card" aria-label={t('solve.answer.field')}>

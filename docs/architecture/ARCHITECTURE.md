@@ -89,7 +89,7 @@ flowchart LR
 | `readings` | Learn (« Lectures partagées ») | pages recommandées par les membres, avec leurs mots (ADR-0020, partie B) | 4 | construit |
 | `search` | Intelligence | recherche groupée sur quatre types de contenu | 1 | construit |
 | `assistant` | Intelligence | réponses sourcées, jamais stockées | 1 | construit, désactivé par défaut |
-| `moderation` | transverse | masquer, restaurer, clore un signalement d'erreur, décider sur un contenu signalé ([ADR-0021](../decisions/0021-reporting-member-content.md)), `audit_log` | 5 | construit |
+| `moderation` | transverse | masquer, restaurer, clore un signalement d'erreur, recevoir le signalement d'une question, d'une réponse, d'un article ou d'un projet, décider sur un contenu signalé ([ADR-0021](../decisions/0021-reporting-member-content.md)), `audit_log` | 9 | construit |
 | community | Identity & Community | espaces, fil, discussions, réputation | — | planifié |
 | connect, au-delà de l'annuaire et des façons de travailler | Connect | mentorat, opportunités | — | planifié |
 | language | Language | traduction des contenus | — | planifié (l'interface FR/EN existe, section 6) |
@@ -176,7 +176,7 @@ flowchart LR
   Y -.->|"régénérer puis comparer"| DR["contrôle de dérive"]
 ```
 
-- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 62 chemins, 80 opérations (60 marquées P0, 20 marquées P1). 76 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
+- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 66 chemins, 84 opérations (60 marquées P0, 24 marquées P1). 80 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
 - Fichiers générés versionnés, jamais modifiés à la main (ADR-0004 point 10). Récit du contrat : [API_CONTRACT.md](../spec-kit/API_CONTRACT.md).
 
 | Convention | Règle ([ADR-0004](../decisions/0004-api-contract-conventions.md)) |
@@ -273,6 +273,7 @@ erDiagram
 | `00025_setups` | `setups`, `setup_files` |
 | `00026_covers` | couverture choisie d'un projet, d'un article ou d'une façon de travailler |
 | `00027_setup_visibility` | façon de travailler visible par tous ou comme le profil |
+| `00028_report_content` | signalement d'une question, d'une réponse, d'un article ou d'un projet |
 
 Soit 50 tables et une vue. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
 
@@ -337,16 +338,16 @@ flowchart LR
 | Chemin | Page | Opérations principales |
 |---|---|---|
 | `/` | accueil public pour un visiteur, accueil personnel pour un membre | `listResources`, `listQuestions`, `listProjects`, `listLearnArticles` |
-| `/apprendre`, `/apprendre/articles/$articleId`, `/apprendre/suites/$seriesId` (`/apprendre/formations/$seriesId` redirige) | Learn | `listLearnArticles`, `getLearnArticle`, `listTrainingSeries`, `getTrainingSeries` |
+| `/apprendre`, `/apprendre/articles/$articleId`, `/apprendre/suites/$seriesId` (`/apprendre/formations/$seriesId` redirige) | Learn | `listLearnArticles`, `getLearnArticle`, `reportLearnArticle`, `listTrainingSeries`, `getTrainingSeries` |
 | `/apprendre/a-suivre` | « À suivre » et lectures partagées | `listIndustryLinks`, `listSharedReadings`, `shareReading`, `removeSharedReading`, `reportSharedReading` |
 | `/apprendre/ou-s-informer` | « Où s'informer », liste tenue dans le code | aucune |
 | `/ecrire` | rédaction d'article | `createLearnArticle` |
 | `/connect` | annuaire des membres et des profils GitHub, dernières façons de travailler | `listProfiles`, `listSetups` |
 | `/connect/partager` | « Ma façon de travailler » : lien, dossier, zip ou texte | `createSetup` |
 | `/connect/facons/$setupId` | une façon de travailler, l'explorateur de ses fichiers, sa modification par son auteur | `getSetup`, `updateSetup`, `deleteSetup`, `reportSetup` |
-| `/solve`, `/questions/$questionId` | Solve | `listQuestions`, `createQuestion`, `getQuestion`, `createAnswer`, `castVote`, `acceptAnswer`… |
+| `/solve`, `/questions/$questionId` | Solve | `listQuestions`, `createQuestion`, `getQuestion`, `createAnswer`, `castVote`, `acceptAnswer`, `reportQuestion`, `reportAnswer`… |
 | `/discover`, `/discover/$resourceId` | catalogue, fiche, signalement | `listResources`, `getResource`, `listResourceSources`, `createResourceErrorReport` |
-| `/build`, `/build/$projectId` | projets, besoins, candidatures, canaux et équipe | `listProjects`, `createProject`, `createApplication`, `listProjectApplications`, `decideApplication`, `listProjectChannels`, `listProjectMembers`… |
+| `/build`, `/build/$projectId` | projets, besoins, candidatures, canaux et équipe | `listProjects`, `createProject`, `createApplication`, `listProjectApplications`, `decideApplication`, `listProjectChannels`, `listProjectMembers`, `reportProject`… |
 | `/recherche` | recherche groupée, panneau de l'assistant | `search`, `askAssistant` |
 | `/profils/$username` | profil public et façons de travailler de la personne | `getProfile`, `listSetups` |
 | `/parametres` (`/settings` redirige) | nom affiché, champs du profil et leur audience, langue, thème, téléchargement des données, suppression du compte | `getMe`, `updateMyProfile`, `exportMyData`, `requestAccountDeletion` |
@@ -414,7 +415,7 @@ sequenceDiagram
 
 - Sujets : `anonymous`, `member`, `moderator`, `owner` (propriétaire de la ressource visée, jamais un administrateur global).
 - Le sujet vient de la session (`platform/subject`), jamais d'un identifiant envoyé par le client. Les décisions sont prises dans les services, au plus près de l'opération ; l'interface ne fait que masquer des commandes.
-- Modérateur : masquer, restaurer, clore un signalement d'erreur, décider sur un contenu signalé, rien d'autre ; une ligne `audit_log` par action. Il lit le texte signalé, jamais le reste du canal ni le nom de qui a signalé.
+- Modérateur : masquer, restaurer, clore un signalement d'erreur, décider sur un contenu signalé, rien d'autre, et jamais sur ce qu'il a écrit ; une ligne `audit_log` par action. Il lit le texte signalé, jamais le reste du canal ni le nom de qui a signalé.
 - Matrice par opération et cas négatifs : [AUTHORIZATION_MATRIX.md](../spec-kit/AUTHORIZATION_MATRIX.md).
 - Comptes de démo (`users.provenance = 'demo'`) : visibles dans l'annuaire `GET /profiles` en `local-dev` seulement. `WithDemoProfiles` n'est activé que si `APP_ENV` vaut exactement `local-dev` (`demoProfilesEnabled`, `app.go`) ; toute autre valeur les exclut et la configuration refuse un `APP_ENV` inconnu. `GET /profiles/{username}` répond le même 404 que pour un pseudo inconnu.
 

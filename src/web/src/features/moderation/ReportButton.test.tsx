@@ -5,9 +5,11 @@ import { callsTo, mockApi, problemResponse } from '../../test/api';
 import { stubDialog } from '../../test/dialog';
 import { jsonResponse, renderApp, setLanguages } from '../../test/render';
 import { selectOption } from '../../test/select';
-import { member, projectId } from '../build/testFixtures';
+import { member, memberAccount, project, projectId } from '../build/testFixtures';
 import { channel, collabRoutes, message, messageId, ownMessage } from '../collab/testFixtures';
+import { article, articleId } from '../learn/testFixtures';
 import { ownReading, reading } from '../readings/testFixtures';
+import { answer, page, question, questionId, withEtag } from '../solve/testFixtures';
 
 const channelPage = `/build/${projectId}?tab=channels`;
 const messagePath = `POST /channel-messages/${messageId}/reports`;
@@ -115,5 +117,85 @@ describe('reporting', () => {
     await user.click(dialog.getByRole('button', { name: 'Signaler' }));
     expect(await screen.findByText('Signalement envoyé')).toBeInTheDocument();
     expect(await callsTo(fetchMock, path)[0]?.json()).toEqual({ reason: 'dangerous' });
+  });
+
+  const mine = { id: memberAccount.id, username: 'awa', display_name: 'Awa Traoré' };
+  const answers = [
+    answer(),
+    answer({ id: 'c0000000-0000-4000-8000-000000000002', body_md: 'La mienne.', author: mine }),
+  ];
+  const projectRoutes = (body = project()) => ({
+    [`GET /projects/${projectId}`]: () => jsonResponse(body),
+    [`GET /projects/${projectId}/contribution-needs`]: () => page([]),
+  });
+  const cases = [
+    {
+      what: 'a question',
+      at: `/questions/${questionId}`,
+      to: `POST /questions/${questionId}/reports`,
+      theirs: { [`GET /questions/${questionId}`]: () => withEtag(question(), '"v1"') },
+      own: { [`GET /questions/${questionId}`]: () => withEtag(question({ author: mine }), '"v1"') },
+      ready: 'Webhook non reçu après un paiement',
+    },
+    {
+      what: 'an article',
+      at: `/apprendre/articles/${articleId}`,
+      to: `POST /learn/articles/${articleId}/reports`,
+      theirs: { [`GET /learn/articles/${articleId}`]: () => jsonResponse(article()) },
+      own: { [`GET /learn/articles/${articleId}`]: () => jsonResponse(article({ author: mine })) },
+      ready: 'Vérifier un webhook signé',
+    },
+    {
+      what: 'a project',
+      at: `/build/${projectId}`,
+      to: `POST /projects/${projectId}/reports`,
+      theirs: projectRoutes(),
+      own: projectRoutes(project({ owner: mine })),
+      ready: 'kora-sdk',
+    },
+  ];
+
+  it.each(cases)('reports $what from its page', async ({ at, to, theirs }) => {
+    const fetchMock = member({ ...theirs, [to]: done });
+    const user = userEvent.setup({ delay: null });
+    await renderApp(at);
+    const dialog = await dialogOf(user, await screen.findByRole('button', { name: 'Signaler' }));
+    await selectOption(dialog.getByRole('combobox', { name: /Motif/ }), 'Publicité');
+    await user.click(dialog.getByRole('button', { name: 'Signaler' }));
+    expect(await screen.findByText('Signalement envoyé')).toBeInTheDocument();
+    expect(await callsTo(fetchMock, to)[0]?.json()).toEqual({ reason: 'spam' });
+  });
+
+  it.each(cases)('offers no flag on $what to its author, nor to a visitor', async (one) => {
+    member(one.own);
+    const { unmount } = await renderApp(one.at);
+    await screen.findByRole('heading', { level: 1, name: one.ready });
+    await screen.findByRole('button', { name: 'Awa Traoré' });
+    expect(screen.queryByRole('button', { name: 'Signaler' })).toBeNull();
+    unmount();
+    mockApi(one.theirs);
+    await renderApp(one.at);
+    await screen.findByRole('heading', { level: 1, name: one.ready });
+    expect(screen.queryByRole('button', { name: 'Signaler' })).toBeNull();
+  });
+
+  it('reports the answer of somebody else, named after its author', async () => {
+    const path = `POST /answers/${answer().id}/reports`;
+    const fetchMock = member({
+      [`GET /questions/${questionId}`]: () => withEtag(question({ answer_count: 2 }), '"v1"'),
+      [`GET /questions/${questionId}/answers`]: () => page(answers),
+      [path]: done,
+    });
+    const user = userEvent.setup({ delay: null });
+    await renderApp(`/questions/${questionId}`);
+    const list = within(await screen.findByRole('list', { name: 'Réponses' }));
+    const flags = await list.findAllByRole('button', { name: /^Signaler/ });
+    expect(flags).toHaveLength(1);
+    expect(flags[0]).toHaveAccessibleName('Signaler cette réponse, Fatou Diallo');
+    const dialog = await dialogOf(user, flags[0] as HTMLElement);
+    await selectOption(dialog.getByRole('combobox', { name: /Motif/ }), 'Autre raison');
+    await user.click(dialog.getByRole('button', { name: 'Signaler' }));
+    expect(await list.findByText('Signalement envoyé')).toBeInTheDocument();
+    expect(await callsTo(fetchMock, path)[0]?.json()).toEqual({ reason: 'other' });
   });
 });

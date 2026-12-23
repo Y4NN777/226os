@@ -1198,6 +1198,103 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /questions/{questionId}/reports:
+    post:
+      operationId: reportQuestion
+      tags:
+      - questions
+      summary: Report a question to the moderators
+      x-priority: P1
+      x-spec:
+      - US-SOLVE-001
+      x-authz:
+        allow: member
+        matrix: POST /questions/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404, a second report 409. Nobody is told who reported (ADR-0021).
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /answers/{answerId}/reports:
+    post:
+      operationId: reportAnswer
+      tags:
+      - answers
+      summary: Report an answer to the moderators
+      x-priority: P1
+      x-spec:
+      - US-SOLVE-001
+      x-authz:
+        allow: member
+        matrix: POST /answers/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404, a second report 409. Nobody is told who reported (ADR-0021). An answer to a hidden question is 404.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - name: answerId
+        in: path
+        required: true
+        description: answerId (UUID).
+        schema:
+          $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /questions/{questionId}/answers:
     get:
       operationId: listAnswers
@@ -1970,6 +2067,52 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /projects/{projectId}/reports:
+    post:
+      operationId: reportProject
+      tags:
+      - projects
+      summary: Report a project to the moderators
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: member
+        matrix: POST /projects/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404, a second report 409. Nobody is told who reported (ADR-0021). A private project is 404 for everybody but its owner.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
@@ -2991,6 +3134,52 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /learn/articles/{articleId}/reports:
+    post:
+      operationId: reportLearnArticle
+      tags:
+      - learn
+      summary: Report an article to the moderators
+      x-priority: P1
+      x-spec:
+      - US-LEARN-001
+      x-authz:
+        allow: member
+        matrix: POST /learn/articles/{id}/reports
+        notes: Any signed-in member who can read it, once per person and item; their own is 403, what they cannot read 404, a second report 409. Nobody is told who reported (ADR-0021). A draft is 404 for everybody.
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      parameters:
+      - $ref: '#/components/parameters/ArticleId'
+      requestBody:
+        required: true
+        description: Strict JSON body; unknown fields rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+      responses:
+        '204':
+          description: Reported
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /learn/industry-links:
     get:
       operationId: listIndustryLinks
@@ -3476,7 +3665,7 @@ paths:
         allow: moderator
         matrix: moderation endpoints
         non_moderator: 403
-        notes: Moderator scope at P0 is hide/restore content and resolve error reports only. Moderators never edit content. Already hidden -> 409 STATE_CONFLICT. Writes audit_log in the same transaction.
+        notes: Moderator scope at P0 is hide/restore content and resolve error reports only. Moderators never edit content. Their own content -> 403, another moderator decides (ADR-0021). Already hidden -> 409 STATE_CONFLICT. Writes audit_log in the same transaction.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -3534,7 +3723,7 @@ paths:
         allow: moderator
         matrix: moderation endpoints
         non_moderator: 403
-        notes: Same scope and audit rule as hide. Not hidden -> 409 STATE_CONFLICT.
+        notes: Same scope, own-content rule and audit rule as hide. Not hidden -> 409 STATE_CONFLICT.
       security:
       - cookieAuth: []
         csrfToken: []
@@ -4237,6 +4426,10 @@ components:
           - message
           - reading
           - setup
+          - question
+          - answer
+          - article
+          - project
         target_id:
           $ref: '#/components/schemas/Uuid'
         text:

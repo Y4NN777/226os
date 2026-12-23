@@ -26,6 +26,10 @@ func TestModerationRoutesDelegateOnlyWhenWired(t *testing.T) {
 			s.ResolveErrorReport(w, r, id)
 		},
 		"listContentReports": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ListContentReports(w, r) },
+		"reportQuestion":     func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportQuestion(w, r, id) },
+		"reportAnswer":       func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportAnswer(w, r, id) },
+		"reportLearnArticle": func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportLearnArticle(w, r, id) },
+		"reportProject":      func(s *Server, w http.ResponseWriter, r *http.Request) { s.ReportProject(w, r, id) },
 		"decideContentReport": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.DecideContentReport(w, r, id)
 		},

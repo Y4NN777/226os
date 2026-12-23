@@ -1,8 +1,8 @@
 # Tiseo P0 PostgreSQL Schema and Migration Design
 
-**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00027` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
+**Status:** ACCEPTED design (ADR-0005, 2026-11-11, approver `Y4NN777`). The DDL is owned by `db/migrations/00001` to `00028` (immutable once merged). A statement-by-statement diff of this document's former DDL against those migrations was done on 2026-11-12: identical for the 38 tables of that day (names, constraints, indexes); the only differences were the 3 P1 tables of that day (no migration; `content_reports` has one since, `00023`) and the reference `INSERT`s in `00002`. This document keeps the rationale, the rules SQL cannot express, and the DDL of what has no migration. Items with no migration yet are marked **PLANNED**.
 **Target engine:** **PostgreSQL 18** with native `uuidv7()`. **Tooling:** goose forward-only SQL migrations under root `db/migrations/`, sqlc queries under `db/queries/`, `pgx` v5.
-**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00027` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 27), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
+**Decision owner:** `Y4NN777` (interim owner, ADR-0002). Migrations `00001` to `00028` run on a **fresh** PostgreSQL 18 database in the integration suite `src/api/internal/platform/pgtest` (`TestFreshMigrationToHead` expects 28), and `TestUpgradeFromVersion10KeepsExistingRows` applies the later ones on top of version 10. Both run under `make test-integration`, which `make quality` and CI include. sqlc queries are in `db/queries/`, 16 files: one per module, plus accounts, the directory, rate limits, reference data and platform support.
 
 References to other documents cite section names or IDs, not line numbers.
 
@@ -388,9 +388,9 @@ DDL: see `db/migrations/00009_content_relations.sql`.
 
 Canonical orientation means a question's relations to a resource are stored once as `question -> resource` and read from either side with the `src_*`/`tgt_*` indexes. Typical read for a question: `WHERE src_question_id = $1 AND status = 'active'` joined to published, public targets. (The `content_relations_target_idx` and the eight per-FK indexes overlap; review after EXPLAIN evidence and drop the redundant ones.)
 
-**`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message, a shared reading or, since `00025`, a setup. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
+**`content_reports`** (migration `00023`, ADR-0021) - a member reports a channel message, a shared reading, since `00025` a setup and, since `00028`, a question, an answer, an article or a project. The earlier P1 draft had one typed foreign key per kind of content; it is replaced, because a member may delete the reading that was reported and the report must outlive it. `author_id` and `quote` exist for that, with the limits of ADR-0021. Purge: `quote` and `comment` 90 days after the report or 30 days after the decision.
 
-DDL: see `db/migrations/00023_content_reports.sql`; `00025_setups.sql` widens `content_reports_target_type_ck` to `setup`.
+DDL: see `db/migrations/00023_content_reports.sql`; `00025_setups.sql` widens `content_reports_target_type_ck` to `setup`; `00028_report_content.sql` widens it to `question`, `answer`, `article` and `project`, and the copy (`content_reports_quote_ck`) from 4,000 to 60,000 characters, so that the longest article is whole.
 
 The reporter is never shown to anybody, moderators included (ADR-0021).
 
@@ -486,6 +486,7 @@ Enforced by service plus transaction (not expressible as a constraint): acceptan
 | `00025_setups` | `setups` and `setup_files` (ADR-0023), and `content_reports_target_type_ck` and `audit_log_target_type_ck` accept `setup` | Two new tables; `ACCESS EXCLUSIVE` on `content_reports` and `audit_log` while their checks read the rows, small at P0. The erasure deletes the rows. |
 | `00026_covers` | `cover_variant` and `cover_family` on `projects`, `learn_articles` and `setups`: the cloth the author chose, both empty without a choice | `ACCESS EXCLUSIVE` on the three tables while `projects_cover_ck`, `learn_articles_cover_ck` and `setups_cover_ck` read the rows, small at P0. No row is written. The families are the closed list of `CoverFamily` in the contract. |
 | `00027_setup_visibility` | `visibility` on `setups`: `profile` (follows the profile of the author, the default) or `everyone` (ADR-0023) | `ACCESS EXCLUSIVE` on `setups` while `setups_visibility_ck` reads the rows, small at P0. Constant default, no row is written. |
+| `00028_report_content` | `content_reports_target_type_ck` accepts `question`, `answer`, `article` and `project`, and `content_reports_quote_ck` a copy of 60,000 characters (ADR-0021) | `ACCESS EXCLUSIVE` on `content_reports` while the two checks read the rows, small at P0. No row is written. |
 
 Numbering: `scripts/migrate-new.sh` assigns the highest existing number plus one. The deferred P1 tables take whatever number the script gives when they are written (`ROADMAP.md` C11). The list counts in the `00002` row stay the counts of that immutable file; current totals live in the pgtest list tests.
 
@@ -524,7 +525,7 @@ General: no `OFFSET` on public lists; `limit` bounded (default 20, max 50, ADR-0
 | Content relations on a detail page | source or target = this entity, `status = 'active'` | `(created_at, id)` | per-FK partial indexes in 3.7, then join to published/public targets |
 | Moderation queue (P0: error reports) | `error_reports.status IN ('received','triaged')` | `(created_at, id)` | `error_reports_status_idx` |
 | How members work (ADR-0023) | author, repository; the profile rule of the caller | `(created_at DESC, id DESC)` | `setups_page_idx`, `setups_author_idx`, `setups_repository_idx` |
-| Reported messages, readings and setups (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
+| Reported items (ADR-0021) | `content_reports.status = 'open'` | `(created_at, id)` | `content_reports_open_idx` |
 
 Dynamic `ORDER BY` is never built from user input; sort options map to a fixed allowlist of sqlc queries. Optional filters use sqlc `sqlc.narg` with explicit `IS NULL OR` clauses; if the planner handles them poorly (generic plans), split into specialized queries.
 

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +24,12 @@ type fakeStore struct {
 	report                                               domain.ErrorReport
 	listed, decided                                      int
 	hide                                                 bool
+	reports                                              []domain.NewReport
+}
+
+func (f *fakeStore) Report(_ context.Context, in domain.NewReport) error {
+	f.reports = append(f.reports, in)
+	return f.err
 }
 
 func (f *fakeStore) ListReported(_ context.Context, moderator string) ([]domain.ReportedItem, error) {
@@ -180,4 +187,40 @@ func TestReportedItems(t *testing.T) {
 	st.err = errors.New("db down")
 	_, err := svc.ListReported(t.Context(), mod)
 	_ = code(t, err, apperr.CodeInternal)
+}
+
+// Any member reports, whatever their role and without a verified address; the ten an hour are shared with messages,
+// readings and setups.
+func TestReport(t *testing.T) {
+	member := subject.Subject{UserID: actorID, Roles: []string{"member"}}
+	st, lim := &fakeStore{}, &fakeLimiter{allowed: true}
+	svc := New(st, lim)
+	report := func(sub subject.Subject, comment string) error {
+		return svc.Report(t.Context(), sub, "question", targetID, "spam", comment)
+	}
+	if err := report(member, "  "+strings.Repeat("é", 500)+"\n"); err != nil {
+		t.Fatal(err)
+	}
+	want := domain.NewReport{Kind: "question", TargetID: targetID, ReporterID: actorID, Reason: "spam", Comment: strings.Repeat("é", 500)}
+	if len(st.reports) != 1 || st.reports[0] != want || lim.scope != "report:user" || lim.value != actorID || lim.limit != 10 || lim.window != time.Hour {
+		t.Fatalf("%+v %+v", st.reports, lim)
+	}
+	_ = code(t, report(subject.Subject{}, ""), apperr.CodeUnauthenticated)
+	if ae := code(t, report(member, strings.Repeat("é", 501)), apperr.CodeValidation); len(ae.Violations) != 1 || ae.Violations[0].Field != "/comment" {
+		t.Fatalf("%+v", ae)
+	}
+	if lim.hits != 1 || len(st.reports) != 1 {
+		t.Fatalf("a refusal counted: %d hits, %d reports", lim.hits, len(st.reports))
+	}
+	for err, want := range map[error]apperr.Code{
+		domain.ErrNotFound: apperr.CodeNotFound, domain.ErrOwnItem: apperr.CodeForbidden,
+		domain.ErrAlreadyReported: apperr.CodeStateConflict, errors.New("db down"): apperr.CodeInternal,
+	} {
+		st.err = err
+		_ = code(t, report(member, ""), want)
+	}
+	lim.allowed, lim.retry = false, time.Minute
+	if ae := code(t, report(member, ""), apperr.CodeRateLimited); ae.RetryAfter != time.Minute {
+		t.Fatalf("retry %v", ae.RetryAfter)
+	}
 }

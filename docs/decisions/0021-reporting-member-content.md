@@ -3,7 +3,7 @@
 - **Status:** ACCEPTED (owner `Y4NN777`, 2026-12-19)
 - **Date:** 2026-12-19
 - **Approver:** `Y4NN777`, repository owner
-- **Scope:** reports on channel messages and on shared readings, the moderator's queue, and how long the texts of a report are kept. Reports on the catalogue (`error_reports`) are about a mistake in an entry and do not change.
+- **Scope:** reports on channel messages and on shared readings (and, since 2026-12-23, on questions, answers, articles and projects), the moderator's queue, and how long the texts of a report are kept. Reports on the catalogue (`error_reports`) are about a mistake in an entry and do not change.
 - **Follows:** [ADR-0017](0017-project-teams-channels-audiences.md) ("a moderator reading only what was reported, is the next step and needs its own rule") and [ADR-0020](0020-industry-feed.md) part B ("one report for all member content").
 - **Related:** migration `00023_content_reports.sql`; `db/queries/moderation.sql`; `src/api/internal/moderation`; [`AUTHORIZATION_MATRIX.md`](../spec-kit/AUTHORIZATION_MATRIX.md); [the runbook](../runbooks/moderation.md).
 
@@ -65,7 +65,16 @@ Channels cannot open to the public while nobody can report a message. A moderato
 - A member whose report was dismissed cannot report the same item again.
 - Backups keep the copies until they expire.
 - Rolling back to the previous image shows hidden messages again.
-- Questions, answers, articles and projects cannot be reported yet. The table takes another kind of item by widening one check.
+- Questions, answers, articles and projects cannot be reported yet. The table takes another kind of item by widening one check. *(Done on 2026-12-23, see below.)*
+
+## Note of 2026-12-23: questions, answers, articles and projects (#408)
+
+The decision does not change; it now covers the four kinds left out above (migration `00028_report_content.sql`).
+
+- **Who.** Any signed-in member, verified or not, on what they can read: a published question or article, an answer that is published under a published question, a public project. A private project is 404 for everybody but its owner. The 10 attempts an hour are shared with messages, readings and setups.
+- **The copy is whole.** Its limit goes from 4,000 to 60,000 characters, so that the longest article fits: harmful words are not always at the start. The page shows the first 600 characters, and the rest on demand.
+- **After the copy is gone,** the queue shows the item only if anybody can still open it. An article that its author took back, or a project emptied with the account of its owner, is shown as gone and cannot be restored.
+- **Point 7 is now true everywhere.** `POST /moderation/{type}/{id}/hide` and `/restore` also answer 403 to the author of the item, whether or not somebody reported it. Before, only the queue refused. Catalogue entries and links between contents have no author in this sense and do not change.
 
 ## Questions for the owner
 

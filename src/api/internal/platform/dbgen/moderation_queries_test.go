@@ -106,6 +106,19 @@ func TestContentReportQueries(t *testing.T) {
 		}
 	}
 
+	db = &fakeDB{rowVals: []any{true}}
+	if own, err := dbgen.New(db).ModerationItemIsOwn(ctx, dbgen.ModerationItemIsOwnParams{ID: id, ActorID: moderator}); err != nil || !own {
+		t.Fatalf("ModerationItemIsOwn = %t, %v", own, err)
+	}
+	assertCall(t, db, "x.owner_id = $2::uuid", []any{id, moderator})
+
+	db = &fakeDB{rowVals: []any{true, false, true}}
+	reported, err := dbgen.New(db).ReportContent(ctx, dbgen.ReportContentParams{Kind: "question", TargetID: id, ReporterID: moderator, Reason: "spam", Comment: "Encore."})
+	if err != nil || reported != (dbgen.ReportContentRow{Found: true, Created: true}) {
+		t.Fatalf("ReportContent = %+v, %v", reported, err)
+	}
+	assertCall(t, db, "ON CONFLICT (reporter_id, target_type, target_id) DO NOTHING", []any{moderator, "question", id, "spam", "Encore."})
+
 	db = &fakeDB{rowVals: []any{"message", id, moderator, "open"}}
 	if got, err := dbgen.New(db).GetContentReport(ctx, id); err != nil || got != (dbgen.GetContentReportRow{TargetType: "message", TargetID: id, AuthorID: moderator, Status: "open"}) {
 		t.Fatalf("GetContentReport = %+v, %v", got, err)

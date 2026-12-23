@@ -129,6 +129,7 @@ func fake(t *testing.T, steps ...dbStep) *fakeDB { return &fakeDB{t: t, steps: s
 func row(vals ...any) dbStep                     { return dbStep{vals: vals} }
 func execOK() dbStep                             { return dbStep{} }
 func failDB(err error) dbStep                    { return dbStep{err: err} }
+func theirs() dbStep                             { return row(false) } // the moderator did not write the item
 func pgID(raw string) pgtype.UUID                { return pgtype.UUID{Bytes: uuid.MustParse(raw), Valid: true} }
 
 func TestChangeEveryTargetInBothDirections(t *testing.T) {
@@ -138,7 +139,8 @@ func TestChangeEveryTargetInBothDirections(t *testing.T) {
 			if kind == "answer" {
 				steps = append([]dbStep{row(pgID(testTarget))}, steps...)
 			}
-			if kind == "reading" || kind == "setup" || kind == "message" { // its open reports are closed too
+			steps = append([]dbStep{theirs()}, steps...)
+			if kind != "resource" && kind != "relation" { // its open reports are closed too
 				steps = append(steps, execOK())
 			}
 			f := fake(t, steps...)
@@ -151,6 +153,7 @@ func TestChangeEveryTargetInBothDirections(t *testing.T) {
 			if kind == "answer" {
 				steps = append([]dbStep{row(pgID(testTarget))}, steps...)
 			}
+			steps = append([]dbStep{theirs()}, steps...)
 			f := fake(t, steps...)
 			if err := New(f).Restore(t.Context(), kind, testTarget, testActor, "appel", "req"); err != nil || !f.committed || f.n != len(steps) {
 				t.Fatalf("err=%v committed=%v calls=%d", err, f.committed, f.n)
@@ -169,18 +172,20 @@ func TestChangeFailuresRollback(t *testing.T) {
 		{name: "bad target", kind: "question", target: "bad", actor: testActor},
 		{name: "bad actor", kind: "question", target: testTarget, actor: "bad"},
 		{name: "begin", kind: "question", target: testTarget, actor: testActor, beginErr: errStore, want: errStore},
-		{name: "missing", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{failDB(pgx.ErrNoRows)}, want: domain.ErrNotFound},
-		{name: "lock", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{failDB(errStore)}, want: errStore},
-		{name: "answer parent missing", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{failDB(pgx.ErrNoRows)}, want: domain.ErrNotFound},
-		{name: "answer parent lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{failDB(errStore)}, want: errStore},
-		{name: "answer lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{row(pgID(testTarget)), failDB(errStore)}, want: errStore},
-		{name: "unknown kind", kind: "planet", target: testTarget, actor: testActor, want: domain.ErrNotFound},
-		{name: "removed by its author", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{row("gone")}, want: domain.ErrStateConflict},
-		{name: "close reports", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{row("published"), execOK(), failDB(errStore)}, want: errStore},
-		{name: "wrong state", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("removed")}, want: domain.ErrStateConflict},
-		{name: "update", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("published"), failDB(errStore)}, want: errStore},
-		{name: "audit", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("published"), execOK(), failDB(errStore)}, want: errStore},
-		{name: "commit", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row("published"), execOK(), execOK()}, commitErr: errStore, want: errStore},
+		{name: "missing", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), failDB(pgx.ErrNoRows)}, want: domain.ErrNotFound},
+		{name: "lock", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), failDB(errStore)}, want: errStore},
+		{name: "answer parent missing", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{theirs(), failDB(pgx.ErrNoRows)}, want: domain.ErrNotFound},
+		{name: "answer parent lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{theirs(), failDB(errStore)}, want: errStore},
+		{name: "answer lock", kind: "answer", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row(pgID(testTarget)), failDB(errStore)}, want: errStore},
+		{name: "unknown kind", kind: "planet", target: testTarget, actor: testActor, steps: []dbStep{theirs()}, want: domain.ErrNotFound},
+		{name: "removed by its author", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("gone")}, want: domain.ErrStateConflict},
+		{name: "close reports", kind: "message", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("published"), execOK(), failDB(errStore)}, want: errStore},
+		{name: "own item", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{row(true)}, want: domain.ErrOwnItem},
+		{name: "whose item", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{failDB(errStore)}, want: errStore},
+		{name: "wrong state", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("removed")}, want: domain.ErrStateConflict},
+		{name: "update", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("published"), failDB(errStore)}, want: errStore},
+		{name: "audit", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("published"), execOK(), execOK(), failDB(errStore)}, want: errStore},
+		{name: "commit", kind: "question", target: testTarget, actor: testActor, steps: []dbStep{theirs(), row("published"), execOK(), execOK(), execOK()}, commitErr: errStore, want: errStore},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -274,7 +279,7 @@ func TestDecideReport(t *testing.T) {
 		want          error
 		ok            bool
 	}{
-		{name: "hide", hide: true, steps: []dbStep{report("open"), row("published"), execOK(), execOK(), execOK()}, ok: true},
+		{name: "hide", hide: true, steps: []dbStep{report("open"), theirs(), row("published"), execOK(), execOK(), execOK()}, ok: true},
 		{name: "dismiss", steps: []dbStep{report("open"), execOK(), execOK()}, ok: true},
 		{name: "bad report", report: "bad"},
 		{name: "bad actor", actor: "bad"},
@@ -282,10 +287,10 @@ func TestDecideReport(t *testing.T) {
 		{name: "read", steps: []dbStep{failDB(errStore)}, want: errStore},
 		{name: "own item", actor: otherActor, steps: []dbStep{report("open")}, want: domain.ErrOwnItem},
 		{name: "already decided", steps: []dbStep{report("upheld")}, want: domain.ErrStateConflict},
-		{name: "hide what its author removed", hide: true, steps: []dbStep{report("open"), row("gone")}, want: domain.ErrStateConflict},
-		{name: "hide what no longer exists", hide: true, steps: []dbStep{report("open"), failDB(pgx.ErrNoRows)}, want: domain.ErrStateConflict},
-		{name: "dismissed while hiding", hide: true, steps: []dbStep{report("open"), row("published"), execOK(), {none: true}, execOK()}, want: domain.ErrStateConflict},
-		{name: "hide fails", hide: true, steps: []dbStep{report("open"), failDB(errStore)}, want: errStore},
+		{name: "hide what its author removed", hide: true, steps: []dbStep{report("open"), theirs(), row("gone")}, want: domain.ErrStateConflict},
+		{name: "hide what no longer exists", hide: true, steps: []dbStep{report("open"), theirs(), failDB(pgx.ErrNoRows)}, want: domain.ErrStateConflict},
+		{name: "dismissed while hiding", hide: true, steps: []dbStep{report("open"), theirs(), row("published"), execOK(), {none: true}, execOK()}, want: domain.ErrStateConflict},
+		{name: "hide fails", hide: true, steps: []dbStep{report("open"), theirs(), failDB(errStore)}, want: errStore},
 		{name: "another moderator was faster", steps: []dbStep{report("open"), {none: true}}, want: domain.ErrStateConflict},
 		{name: "close", steps: []dbStep{report("open"), failDB(errStore)}, want: errStore},
 		{name: "audit", steps: []dbStep{report("open"), execOK(), failDB(errStore)}, want: errStore},
@@ -299,6 +304,33 @@ func TestDecideReport(t *testing.T) {
 				t.Fatalf("err=%v want=%v committed=%v calls=%d", err, tc.want, f.committed, f.n)
 			}
 		})
+	}
+}
+
+func TestReport(t *testing.T) {
+	in := domain.NewReport{Kind: "question", TargetID: testTarget, ReporterID: testActor, Reason: "spam", Comment: "Encore."}
+	for name, tc := range map[string]struct {
+		step dbStep
+		want error
+	}{
+		"created":  {row(true, false, true), nil},
+		"unknown":  {row(false, false, false), domain.ErrNotFound},
+		"own item": {row(true, true, false), domain.ErrOwnItem},
+		"twice":    {row(true, false, false), domain.ErrAlreadyReported},
+		"store":    {failDB(errStore), errStore},
+	} {
+		if err := New(fake(t, tc.step)).Report(t.Context(), in); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v, want %v", name, err, tc.want)
+		}
+	}
+	for name, change := range map[string]func(*domain.NewReport){
+		"target": func(r *domain.NewReport) { r.TargetID = "bad" }, "reporter": func(r *domain.NewReport) { r.ReporterID = "bad" },
+	} {
+		bad := in
+		change(&bad)
+		if err := New(fake(t)).Report(t.Context(), bad); err == nil {
+			t.Errorf("bad %s accepted", name)
+		}
 	}
 }
 

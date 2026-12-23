@@ -134,6 +134,8 @@ func TestConstraintViolations(t *testing.T) {
 		{name: "content report on one's own item", stmt: contentReport(uBob, uBob, "spam"), code: checkViol, constraint: "content_reports_own_ck"},
 		{name: "content report reason", stmt: contentReport(uAlice, uBob, "ugly"), code: checkViol, constraint: "content_reports_reason_ck"},
 		{name: "second content report of one person", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: contentReport(uAlice, uBob, "other"), code: uniqueViol, constraint: "content_reports_once_uq"},
+		{name: "content report kind", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: `UPDATE content_reports SET target_type = 'comment'`, code: checkViol, constraint: "content_reports_target_type_ck"},
+		{name: "content report copy", setup: []string{contentReport(uAlice, uBob, "spam"), `UPDATE content_reports SET quote = repeat('x', 60000)`}, stmt: `UPDATE content_reports SET quote = repeat('x', 60001)`, code: checkViol, constraint: "content_reports_quote_ck"},
 		{name: "content report closed by nobody", setup: []string{contentReport(uAlice, uBob, "spam")}, stmt: `UPDATE content_reports SET status = 'dismissed'`, code: checkViol, constraint: "content_reports_handled_ck"},
 		{name: "error report kind", stmt: `UPDATE error_reports SET kind = 'spam' WHERE id = '` + erKal + `'`, code: checkViol, constraint: "error_reports_kind_ck"},
 
