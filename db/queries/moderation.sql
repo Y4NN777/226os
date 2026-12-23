@@ -54,7 +54,9 @@ UPDATE projects SET status = 'removed', removed_at = now(), updated_at = now() W
 UPDATE projects SET status = 'published', removed_at = NULL, updated_at = now() WHERE id = $1;
 
 -- name: LockModerationArticle :one
-SELECT status FROM learn_articles WHERE id = $1 FOR UPDATE;
+-- Removed without a publication date: taken back by its author, or emptied with the account. Nobody restores it.
+SELECT (CASE WHEN status = 'removed' AND published_at IS NULL THEN 'withdrawn' ELSE status END)::text AS status
+FROM learn_articles WHERE id = $1 FOR UPDATE;
 -- name: HideModerationArticle :exec
 UPDATE learn_articles SET status = 'removed', removed_at = now(), updated_at = now() WHERE id = $1;
 -- name: RestoreModerationArticle :exec

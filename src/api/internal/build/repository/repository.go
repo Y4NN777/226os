@@ -547,10 +547,14 @@ func (r *Repository) related(ctx context.Context, ids []pgtype.UUID) (map[string
 }
 
 func project(row dbgen.ListProjectsRow) domain.Project {
+	owner := domain.Owner{ID: idString(row.OwnerID), Username: row.Username, DisplayName: row.DisplayName}
+	if row.OwnerHidden {
+		owner = domain.Owner{Private: true}
+	}
 	return domain.Project{
 		ID: idString(row.ID), Name: row.Name, GitHubURL: row.GithubUrl, Description: row.Description,
 		Lang: row.Language, Visibility: row.Visibility, Technologies: orEmpty(row.Technologies),
-		Owner:       domain.Owner{ID: idString(row.OwnerID), Username: row.Username, DisplayName: row.DisplayName},
+		Owner:       owner,
 		OpenNeeds:   int(row.OpenNeeds),
 		PublishedAt: row.PublishedAt.Time, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time,
 		Stage: row.Stage, License: row.LicenseSpdx, Country: row.CountryCode, Summary: row.Summary,

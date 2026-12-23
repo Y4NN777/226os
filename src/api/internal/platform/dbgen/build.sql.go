@@ -23,7 +23,7 @@ WHERE p.status = 'published'
   -- owner: the username resolves only under the getProfile rule (active account; profile_visibility
   -- public, members for a member, or the viewer's own profile), else to NULL, which matches nothing.
   AND ($5::text IS NULL OR p.owner_id = (
-       SELECT op.user_id FROM profiles op JOIN users ou ON ou.id = op.user_id AND ou.status = 'active'
+       SELECT op.user_id FROM profiles op JOIN users fu ON fu.id = op.user_id AND fu.status = 'active'
        WHERE op.username = $5::text
          AND (op.profile_visibility = 'public'
               OR ($1::uuid IS NOT NULL AND op.profile_visibility = 'members')
@@ -158,6 +158,9 @@ const getProject = `-- name: GetProject :one
 SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        left(COALESCE(p.description_md, p.summary), 1000)::text AS description,
        p.language, p.visibility, p.owner_id, pr.username, pr.display_name,
+       (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND $1::uuid IS NOT NULL)
+          OR p.owner_id IS NOT DISTINCT FROM $1::uuid)))::boolean AS owner_hidden,
        ARRAY(SELECT t.slug FROM project_tags pt JOIN tags t ON t.id = pt.tag_id
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        (SELECT count(*) FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open')::int AS open_needs,
@@ -166,13 +169,14 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
-WHERE p.id = $1::uuid AND p.status = 'published'
-  AND (p.visibility = 'public' OR p.owner_id = $2::uuid)
+JOIN users ou ON ou.id = p.owner_id
+WHERE p.id = $2::uuid AND p.status = 'published'
+  AND (p.visibility = 'public' OR p.owner_id = $1::uuid)
 `
 
 type GetProjectParams struct {
-	ID       pgtype.UUID
 	ViewerID pgtype.UUID
+	ID       pgtype.UUID
 }
 
 type GetProjectRow struct {
@@ -185,6 +189,7 @@ type GetProjectRow struct {
 	OwnerID      pgtype.UUID
 	Username     string
 	DisplayName  string
+	OwnerHidden  bool
 	Technologies []string
 	OpenNeeds    int32
 	PublishedAt  pgtype.Timestamptz
@@ -198,9 +203,11 @@ type GetProjectRow struct {
 	CoverFamily  pgtype.Text
 }
 
-// description falls back to the summary taken from GitHub when the owner wrote none.
+// description falls back to the summary taken from GitHub when the owner wrote none. owner_hidden: the caller may not
+// open the profile of the owner (the getProfile rule), so the project is shown unsigned. A suspended owner is hidden too:
+// the project stays, it is also the work of its team. Same expression in ListProjects, ListMembers and ListMessages.
 func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProjectRow, error) {
-	row := q.db.QueryRow(ctx, getProject, arg.ID, arg.ViewerID)
+	row := q.db.QueryRow(ctx, getProject, arg.ViewerID, arg.ID)
 	var i GetProjectRow
 	err := row.Scan(
 		&i.ID,
@@ -212,6 +219,7 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		&i.OwnerID,
 		&i.Username,
 		&i.DisplayName,
+		&i.OwnerHidden,
 		&i.Technologies,
 		&i.OpenNeeds,
 		&i.PublishedAt,
@@ -722,6 +730,9 @@ const listProjects = `-- name: ListProjects :many
 SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        left(COALESCE(p.description_md, p.summary), 1000)::text AS description,
        p.language, p.visibility, p.owner_id, pr.username, pr.display_name,
+       (ou.status NOT IN ('closing','deleted') AND NOT (ou.status = 'active' AND (pr.profile_visibility = 'public'
+          OR (pr.profile_visibility = 'members' AND $1::uuid IS NOT NULL)
+          OR p.owner_id IS NOT DISTINCT FROM $1::uuid)))::boolean AS owner_hidden,
        ARRAY(SELECT t.slug FROM project_tags pt JOIN tags t ON t.id = pt.tag_id
              WHERE pt.project_id = p.id AND t.status = 'active' ORDER BY t.slug)::text[] AS technologies,
        nc.open_needs,
@@ -730,6 +741,7 @@ SELECT p.id, p.name, COALESCE(p.github_url, '')::text AS github_url,
        p.summary, p.cover_variant, p.cover_family
 FROM projects p
 JOIN bylines pr ON pr.user_id = p.owner_id
+JOIN users ou ON ou.id = p.owner_id
 CROSS JOIN LATERAL (
   SELECT count(*)::int AS open_needs FROM contribution_needs n WHERE n.project_id = p.id AND n.status = 'open'
 ) nc
@@ -741,7 +753,7 @@ WHERE p.status = 'published'
   -- owner: the username resolves only under the getProfile rule (active account; profile_visibility
   -- public, members for a member, or the viewer's own profile), else to NULL, which matches nothing.
   AND ($5::text IS NULL OR p.owner_id = (
-       SELECT op.user_id FROM profiles op JOIN users ou ON ou.id = op.user_id AND ou.status = 'active'
+       SELECT op.user_id FROM profiles op JOIN users fu ON fu.id = op.user_id AND fu.status = 'active'
        WHERE op.username = $5::text
          AND (op.profile_visibility = 'public'
               OR ($1::uuid IS NOT NULL AND op.profile_visibility = 'members')
@@ -799,6 +811,7 @@ type ListProjectsRow struct {
 	OwnerID      pgtype.UUID
 	Username     string
 	DisplayName  string
+	OwnerHidden  bool
 	Technologies []string
 	OpenNeeds    int32
 	PublishedAt  pgtype.Timestamptz
@@ -851,6 +864,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.OwnerID,
 			&i.Username,
 			&i.DisplayName,
+			&i.OwnerHidden,
 			&i.Technologies,
 			&i.OpenNeeds,
 			&i.PublishedAt,

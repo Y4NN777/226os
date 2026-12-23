@@ -20,7 +20,7 @@ func TestBuildQueries(t *testing.T) {
 	ts := pgtype.Timestamptz{Time: time.Unix(10, 0).UTC(), Valid: true}
 	text := pgtype.Text{String: "go", Valid: true}
 	cloth := pgtype.Int2{Int16: 14, Valid: true}
-	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence", cloth, text}
+	projectRow := []any{id, "Repo", "https://github.com/o/r", "D", "fr", "public", other, "alice", "Alice", false, []string{"go"}, int32(2), ts, ts, ts, "active", "MIT", "BF", "One sentence", cloth, text}
 	mit, bf := pgtype.Text{String: "MIT", Valid: true}, pgtype.Text{String: "BF", Valid: true}
 
 	db := &fakeDB{rowVals: []any{true}}
@@ -77,7 +77,7 @@ func TestBuildQueries(t *testing.T) {
 	if err != nil || p.Name != "Repo" || p.OpenNeeds != 2 || p.Technologies[0] != "go" || p.Stage != "active" || p.LicenseSpdx != "MIT" || p.CountryCode != "BF" || p.CoverVariant != cloth || p.CoverFamily != text {
 		t.Fatalf("GetProject = %+v, %v", p, err)
 	}
-	assertCall(t, db, "p.owner_id = $2::uuid", []any{id, other})
+	assertCall(t, db, "p.owner_id = $1::uuid", []any{other, id})
 
 	db = &fakeDB{many: [][]any{projectRow}}
 	list, err := dbgen.New(db).ListProjects(ctx, dbgen.ListProjectsParams{ViewerID: other, Stage: text, Country: bf, License: mit, Owner: mit, Technology: text, OpenNeeds: true,

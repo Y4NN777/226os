@@ -28,6 +28,10 @@ func TestLearnRoutesDelegateOnlyWhenWired(t *testing.T) {
 			s.CreateLearnArticle(w, r, apigen.CreateLearnArticleParams{})
 		},
 		"getLearnArticle": func(s *Server, w http.ResponseWriter, r *http.Request) { s.GetLearnArticle(w, r, id) },
+		"updateLearnArticle": func(s *Server, w http.ResponseWriter, r *http.Request) {
+			s.UpdateLearnArticle(w, r, id, apigen.UpdateLearnArticleParams{})
+		},
+		"deleteLearnArticle": func(s *Server, w http.ResponseWriter, r *http.Request) { s.DeleteLearnArticle(w, r, id) },
 		"listTrainingSeries": func(s *Server, w http.ResponseWriter, r *http.Request) {
 			s.ListTrainingSeries(w, r, apigen.ListTrainingSeriesParams{})
 		},

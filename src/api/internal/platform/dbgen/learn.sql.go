@@ -69,6 +69,18 @@ func (q *Queries) CountTrainingSeries(ctx context.Context, arg CountTrainingSeri
 	return total, err
 }
 
+const deleteLearnArticleTags = `-- name: DeleteLearnArticleTags :exec
+DELETE FROM learn_article_tags lat
+USING tags t
+WHERE lat.article_id = $1::uuid AND lat.tag_id = t.id AND t.status = 'active'
+`
+
+// Tags are replaced as a set; links to hidden tags are kept (moderator state, issue #156).
+func (q *Queries) DeleteLearnArticleTags(ctx context.Context, articleID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteLearnArticleTags, articleID)
+	return err
+}
+
 const ensureTags = `-- name: EnsureTags :exec
 INSERT INTO tags (slug, label, created_by)
 SELECT s, s, $1::uuid FROM unnest($2::text[]) AS s
@@ -584,6 +596,52 @@ func (q *Queries) ListTrainingSeries(ctx context.Context, arg ListTrainingSeries
 	return items, nil
 }
 
+const lockLearnArticle = `-- name: LockLearnArticle :one
+SELECT a.id, a.author_id, a.updated_at
+FROM learn_articles a
+WHERE a.id = $1::uuid AND a.author_id = $2::uuid AND a.status <> 'removed'
+FOR UPDATE
+`
+
+type LockLearnArticleParams struct {
+	ID       pgtype.UUID
+	AuthorID pgtype.UUID
+}
+
+type LockLearnArticleRow struct {
+	ID        pgtype.UUID
+	AuthorID  pgtype.UUID
+	UpdatedAt pgtype.Timestamptz
+}
+
+// The caller's own article, locked for an edition. Removed is never returned, whoever removed it.
+func (q *Queries) LockLearnArticle(ctx context.Context, arg LockLearnArticleParams) (LockLearnArticleRow, error) {
+	row := q.db.QueryRow(ctx, lockLearnArticle, arg.ID, arg.AuthorID)
+	var i LockLearnArticleRow
+	err := row.Scan(&i.ID, &i.AuthorID, &i.UpdatedAt)
+	return i, err
+}
+
+const removeLearnArticle = `-- name: RemoveLearnArticle :execrows
+UPDATE learn_articles SET status = 'removed', removed_at = now(), published_at = NULL, updated_at = now()
+WHERE id = $1::uuid AND author_id = $2::uuid AND status <> 'removed'
+`
+
+type RemoveLearnArticleParams struct {
+	ID       pgtype.UUID
+	AuthorID pgtype.UUID
+}
+
+// Taken back by its author. Without a publication date a removed article cannot be restored (LockModerationArticle):
+// only what a moderator hid, which keeps its date, comes back.
+func (q *Queries) RemoveLearnArticle(ctx context.Context, arg RemoveLearnArticleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeLearnArticle, arg.ID, arg.AuthorID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const trainingSeriesLessons = `-- name: TrainingSeriesLessons :many
 SELECT l.id, l.position, l.title, l.article_id
 FROM training_lessons l
@@ -624,4 +682,44 @@ func (q *Queries) TrainingSeriesLessons(ctx context.Context, seriesID pgtype.UUI
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateLearnArticle = `-- name: UpdateLearnArticle :exec
+UPDATE learn_articles SET
+  kind = COALESCE($1::text, kind),
+  title = COALESCE($2::text, title),
+  summary = CASE WHEN $3::boolean THEN $4::text ELSE summary END,
+  body_md = COALESCE($5::text, body_md),
+  cover_variant = CASE WHEN $6::boolean THEN $7::smallint ELSE cover_variant END,
+  cover_family = CASE WHEN $6::boolean THEN $8::text ELSE cover_family END,
+  updated_at = now()
+WHERE id = $9::uuid
+`
+
+type UpdateLearnArticleParams struct {
+	Kind         pgtype.Text
+	Title        pgtype.Text
+	SetSummary   bool
+	Summary      pgtype.Text
+	BodyMd       pgtype.Text
+	SetCover     bool
+	CoverVariant pgtype.Int2
+	CoverFamily  pgtype.Text
+	ID           pgtype.UUID
+}
+
+// A NULL argument keeps the column. The edition date moves even when only the tags change: the entity tag reads it.
+func (q *Queries) UpdateLearnArticle(ctx context.Context, arg UpdateLearnArticleParams) error {
+	_, err := q.db.Exec(ctx, updateLearnArticle,
+		arg.Kind,
+		arg.Title,
+		arg.SetSummary,
+		arg.Summary,
+		arg.BodyMd,
+		arg.SetCover,
+		arg.CoverVariant,
+		arg.CoverFamily,
+		arg.ID,
+	)
+	return err
 }

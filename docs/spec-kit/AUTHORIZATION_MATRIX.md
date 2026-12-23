@@ -16,11 +16,12 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 
 | Capability / endpoint (OpenAPI) | Anonymous | Member | Owner | Moderator | Required negative cases |
 |---|---:|---:|---:|---:|---|
-| `GET /search`, public `GET /questions`, `/resources`, `/projects`, `/learn/*` | V | V | V | V | private, unpublished and removed content never leaks |
+| `GET /search`, public `GET /questions`, `/resources`, `/projects`, `/learn/*` | V | V | V | V | private, unpublished and removed content never leaks; the `tags` of a hit are active ones only, never one a moderator hid |
 | `GET /questions/{questionId}`, `GET /questions/{questionId}/answers` (getQuestion, listAnswers) | V | V | V | V | non-published question is 404 |
 | `GET /resources/{resourceId}/sources` (listResourceSources) | V | V | V | V | a stale source is never shown as verified |
 | `GET /resources/{resourceId}/reviews` (listResourceReviews) | P1 | P1 | P1 | P1 | P1 read, minimal |
 | `team` and `team_count` in `GET /projects` and `GET /projects/{projectId}` | V | V | V | V | the rule of the members operation (ADR-0017), narrowed to the profiles the caller may open: an unlisted member, a `private` profile, a `members` profile for an anonymous caller and a closing account are neither shown nor counted |
+| `owner` in `GET /projects`, `GET /projects/{projectId}`, the members and the messages of a project | V | V | V | V | the `GET /profiles/{username}` rule: a `private` profile, a `members` profile for an anonymous caller and a suspended account give no name, username or id (`private: true`, the same for everybody), being in the team changes nothing; the project stays readable; `owner=<hidden username>` answers like an unknown one |
 | `GET /projects/{projectId}/contribution-needs` (listContributionNeeds) | V | V | V | V | follows project visibility; private project 404 |
 | `GET /contribution-needs` (listOpenNeeds) | V | V | V | V | open needs of published public projects; one of a private or removed project is listed for nobody, its owner included; `viewer_application` is the caller's own only |
 | `member` filter of `GET /projects` | empty | V (own teams) | V (own teams) | V (own teams) | about the session subject only, no parameter names somebody else; a project the caller owns is left out, `owner` lists those; a private project stays with its owner, so a member does not find it here; `total` counts the same rows |
@@ -72,6 +73,8 @@ Legend: `A` allowed, `D` denied (401 for anonymous, 403 or 404 per the rule abov
 | `DELETE /projects/{projectId}/members/{username}` | D | oneself | O | D | third party 403 whether or not the person is in the team |
 | `GET /learn/series/{seriesId}/lessons/{lessonId}/progress`, `PUT` (lesson progress) | P1 | P1 | P1 | P1 | table deferred to a later migration |
 | `POST /learn/articles` | D (401) | C (verified) | C | C | unauthenticated 401, unverified 403, CSRF |
+| `PATCH /learn/articles/{id}` (updateLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; somebody else's, moderator included, unknown, or hidden by a moderator: the same 404 whatever tag `If-Match` holds, a stale one included; 428 without the header, 412 when one's own tag is stale |
+| `DELETE /learn/articles/{id}` (deleteLearnArticle) | D (401) | C (own, verified) | C (own) | C (own) | unverified 403, CSRF; same 404; a moderator cannot restore it (409) |
 | content relations via `links[]` on create/update | D | C: only the author of the source item, only to published public targets | O of source | remove only (below) | dangling/private target, non-author link |
 | `POST /moderation/{targetType}/{targetId}/hide`, `/restore` | D | D | D | M | audit row in the same transaction; non-moderator 403 |
 | `POST /channel-messages/{messageId}/reports` (reportChannelMessage, ADR-0021) | D | C (readable) | D (own) | C (readable) | anonymous 401, an unverified member may; what the caller cannot read, unknown, removed or hidden 404, moderator included; own message 403; a second report 409; 10 an hour, shared with readings, then 429; nobody is told who reported |

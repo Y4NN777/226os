@@ -17,6 +17,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/apperr"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cover"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/cursor"
+	"github.com/Y4NN777/Tiseo/src/api/internal/platform/etag"
 	"github.com/Y4NN777/Tiseo/src/api/internal/platform/subject"
 )
 
@@ -42,11 +43,16 @@ const (
 // (empty for anonymous); anything else is domain.ErrNotFound. CreateArticle inserts the article, its
 // tags and its links in one transaction and returns domain.ErrUnknownTopic or domain.ErrLinkTarget
 // when the topic or a link target is not usable.
+//
+// UpdateArticle and RemoveArticle act on an article of authorID that is not removed; anything else is
+// domain.ErrNotFound. UpdateArticle calls guard on the locked row and writes nothing when it fails.
 type Store interface {
 	ListArticles(ctx context.Context, q domain.ArticleQuery) ([]domain.ArticleSummary, error)
 	CountArticles(ctx context.Context, q domain.ArticleQuery) (int, error)
 	GetArticle(ctx context.Context, id, viewerID string) (domain.Article, error)
 	CreateArticle(ctx context.Context, in domain.NewArticle) (string, error)
+	UpdateArticle(ctx context.Context, id, authorID string, patch domain.ArticlePatch, guard func(domain.Article) error) (domain.Article, error)
+	RemoveArticle(ctx context.Context, id, authorID string) error
 	ListSeries(ctx context.Context, q domain.SeriesQuery) ([]domain.SeriesSummary, error)
 	CountSeries(ctx context.Context, q domain.SeriesQuery) (int, error)
 	GetSeries(ctx context.Context, id string) (domain.Series, error)
@@ -86,6 +92,13 @@ type CreateRequest struct {
 	Tags                             []string
 	Links                            []domain.LinkRef
 	Cover                            *cover.Cover
+}
+
+// UpdateRequest is the updateLearnArticle body. Nil means absent.
+type UpdateRequest struct {
+	Kind, Title, Summary, BodyMD *string
+	Tags                         *[]string
+	Cover                        cover.Patch
 }
 
 // ArticlePage is one article page. NextCursor is empty on the last page; Total counts every article the
@@ -194,12 +207,8 @@ func (s *Service) CreateArticle(ctx context.Context, sub subject.Subject, req Cr
 		return domain.Article{}, err
 	}
 	in.AuthorID = sub.UserID
-	ok, retry, err := s.limiter.Hit(ctx, writeScope, sub.UserID, writeLimit, writeWindow)
-	if err != nil {
-		return domain.Article{}, apperr.Wrap(apperr.CodeInternal, err)
-	}
-	if !ok {
-		return domain.Article{}, apperr.New(apperr.CodeRateLimited, "Too many requests.").WithRetryAfter(retry)
+	if err := s.hit(ctx, sub); err != nil {
+		return domain.Article{}, err
 	}
 	id, err := s.store.CreateArticle(ctx, in)
 	switch {
@@ -215,6 +224,75 @@ func (s *Service) CreateArticle(ctx context.Context, sub subject.Subject, req Cr
 		return domain.Article{}, apperr.Wrap(apperr.CodeInternal, err)
 	}
 	return a, nil
+}
+
+// ETag is the entity tag of an article. Every edition moves its date.
+func ETag(a domain.Article) string {
+	return etag.Tag("article", a.ID, a.UpdatedAt.UTC().Format(time.RFC3339Nano))
+}
+
+// UpdateArticle edits the caller's own article. Order: session (401), verified email (403), body (422), the write
+// budget (429, fails closed), then on the locked row an article that is unknown, removed or somebody else's (404),
+// and only then the precondition (check: 428 missing, 412 stale), so 404 never depends on the tag.
+func (s *Service) UpdateArticle(ctx context.Context, sub subject.Subject, id string, req UpdateRequest,
+	check func(tag string) error,
+) (domain.Article, error) {
+	if err := author(sub); err != nil {
+		return domain.Article{}, err
+	}
+	patch, err := validatePatch(req)
+	if err != nil {
+		return domain.Article{}, err
+	}
+	if err := s.hit(ctx, sub); err != nil {
+		return domain.Article{}, err
+	}
+	a, err := s.store.UpdateArticle(ctx, id, sub.UserID, patch, func(cur domain.Article) error { return check(ETag(cur)) })
+	var precondition *apperr.Error
+	if errors.As(err, &precondition) {
+		return domain.Article{}, precondition
+	}
+	if err != nil {
+		return domain.Article{}, readErr(err)
+	}
+	return a, nil
+}
+
+// RemoveArticle takes back the caller's own article, for everybody and for good.
+func (s *Service) RemoveArticle(ctx context.Context, sub subject.Subject, id string) error {
+	if err := author(sub); err != nil {
+		return err
+	}
+	if err := s.hit(ctx, sub); err != nil {
+		return err
+	}
+	if err := s.store.RemoveArticle(ctx, id, sub.UserID); err != nil {
+		return readErr(err)
+	}
+	return nil
+}
+
+// author refuses a caller who cannot change an article, whichever it is.
+func author(sub subject.Subject) error {
+	if sub.Anonymous() {
+		return apperr.New(apperr.CodeUnauthenticated, "Sign in to change an article.")
+	}
+	if !sub.EmailVerified {
+		return apperr.New(apperr.CodeEmailNotVerified, "Verify your email address to change an article.")
+	}
+	return nil
+}
+
+// hit draws on the write budget. It fails closed (ADR-0003: a write).
+func (s *Service) hit(ctx context.Context, sub subject.Subject) error {
+	ok, retry, err := s.limiter.Hit(ctx, writeScope, sub.UserID, writeLimit, writeWindow)
+	if err != nil {
+		return apperr.Wrap(apperr.CodeInternal, err)
+	}
+	if !ok {
+		return apperr.New(apperr.CodeRateLimited, "Too many requests.").WithRetryAfter(retry)
+	}
+	return nil
 }
 
 // ListSeries returns one page of published training series, newest first.
@@ -268,19 +346,12 @@ func validate(req CreateRequest, status string) (domain.NewArticle, error) {
 	if status != domain.StatusDraft && status != domain.StatusPublished {
 		return domain.NewArticle{}, invalid("/status", "invalid_value", "status must be draft or published.")
 	}
-	if !usableText(req.Title) {
-		return domain.NewArticle{}, invalid("/title", "invalid_value", "title must be non-blank valid text.")
+	if err := validateText(&req.Title, req.Summary, &req.BodyMD); err != nil {
+		return domain.NewArticle{}, err
 	}
-	if !usableText(req.BodyMD) {
-		return domain.NewArticle{}, invalid("/body_md", "invalid_value", "body_md must be non-blank valid text.")
-	}
-	summary := deref(req.Summary)
-	if !validText(summary) {
-		return domain.NewArticle{}, invalid("/summary", "invalid_value", "summary must be valid text.")
-	}
-	tags := dedupe(req.Tags)
-	if len(tags) < 1 || len(tags) > maxTags {
-		return domain.NewArticle{}, invalid("/tags", "out_of_range", "tags must hold 1 to 5 distinct slugs.")
+	tags, err := validateTags(req.Tags)
+	if err != nil {
+		return domain.NewArticle{}, err
 	}
 	links := make([]domain.LinkRef, 0, len(req.Links))
 	for _, l := range req.Links {
@@ -295,9 +366,47 @@ func validate(req CreateRequest, status string) (domain.NewArticle, error) {
 		}
 	}
 	return domain.NewArticle{
-		Kind: req.Kind, Title: req.Title, Summary: summary, BodyMD: req.BodyMD, Lang: req.Lang,
+		Kind: req.Kind, Title: req.Title, Summary: deref(req.Summary), BodyMD: req.BodyMD, Lang: req.Lang,
 		Level: req.Level, Topic: deref(req.Topic), Status: status, Tags: tags, Links: links, Cover: req.Cover,
 	}, nil
+}
+
+func validatePatch(req UpdateRequest) (domain.ArticlePatch, error) {
+	if err := validateText(req.Title, req.Summary, req.BodyMD); err != nil {
+		return domain.ArticlePatch{}, err
+	}
+	patch := domain.ArticlePatch{Kind: req.Kind, Title: req.Title, Summary: req.Summary, BodyMD: req.BodyMD, Cover: req.Cover}
+	if req.Tags != nil {
+		tags, err := validateTags(*req.Tags)
+		if err != nil {
+			return domain.ArticlePatch{}, err
+		}
+		slices.Sort(tags) // two editions creating the same new tags lock the tags rows in the same order
+		patch.Tags = &tags
+	}
+	return patch, nil
+}
+
+// validateText checks the texts of a creation and of an edition. Nil is absent.
+func validateText(title, summary, body *string) error {
+	if title != nil && !usableText(*title) {
+		return invalid("/title", "invalid_value", "title must be non-blank valid text.")
+	}
+	if body != nil && !usableText(*body) {
+		return invalid("/body_md", "invalid_value", "body_md must be non-blank valid text.")
+	}
+	if !validText(deref(summary)) {
+		return invalid("/summary", "invalid_value", "summary must be valid text.")
+	}
+	return nil
+}
+
+func validateTags(in []string) ([]string, error) {
+	tags := dedupe(in)
+	if len(tags) < 1 || len(tags) > maxTags {
+		return nil, invalid("/tags", "out_of_range", "tags must hold 1 to 5 distinct slugs.")
+	}
+	return tags, nil
 }
 
 // usableText is valid text that is not only whitespace.

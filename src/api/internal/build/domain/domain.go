@@ -74,9 +74,11 @@ type Related struct {
 	Type, ID, Title, Lang string
 }
 
-// Owner is the byline of a project: username and display name only.
+// Owner is the byline of a project: username and display name only. Private means that the caller may not open the
+// profile: the other fields are then empty.
 type Owner struct {
 	ID, Username, DisplayName string
+	Private                   bool
 }
 
 // Repo is what the GitHub API says about a public repository.

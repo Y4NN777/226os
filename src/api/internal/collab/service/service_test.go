@@ -42,6 +42,7 @@ type store struct {
 	report    domain.NewReport
 	signedIn  bool
 	inTeam    bool
+	viewerID  string
 	query     domain.MessageQuery
 	created   domain.NewChannel
 	patch     domain.ChannelPatch
@@ -106,8 +107,8 @@ func (f *store) ReportMessage(_ context.Context, in domain.NewReport) error {
 	return f.write("ReportMessage")
 }
 
-func (f *store) ListMembers(_ context.Context, _ string, inTeam bool) ([]domain.Member, error) {
-	f.inTeam = inTeam
+func (f *store) ListMembers(_ context.Context, _, viewerID string, inTeam bool) ([]domain.Member, error) {
+	f.viewerID, f.inTeam = viewerID, inTeam
 	return f.members, f.errs["ListMembers"]
 }
 
@@ -400,7 +401,7 @@ func TestListMembersHidesWhoChoseIt(t *testing.T) {
 	}{{anon, false, false}, {bob, false, false}, {bob, true, true}, {alice, false, true}} {
 		st := &store{access: open, members: []domain.Member{{Role: "owner"}}}
 		st.access.IsMember = tc.member
-		if got, err := New(st, codec(t), limiter{}).ListMembers(t.Context(), tc.sub, "p"); err != nil || len(got) != 1 || st.inTeam != tc.want {
+		if got, err := New(st, codec(t), limiter{}).ListMembers(t.Context(), tc.sub, "p"); err != nil || len(got) != 1 || st.inTeam != tc.want || st.viewerID != tc.sub.UserID {
 			t.Fatalf("%+v: %v in team %t", tc, err, st.inTeam)
 		}
 	}

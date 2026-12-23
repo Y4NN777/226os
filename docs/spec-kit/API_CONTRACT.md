@@ -1,7 +1,7 @@
 # Tiseo P0 REST and Error Contract
 
 **Status:** ACCEPTED (ADR-0004, ADR-0003, ADR-0005; 2026-11-11, approver `Y4NN777`)
-**Source of truth:** [`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1.0, `servers: /api/v1`): 62 paths and 78 operations on 2026-12-21, 60 marked P0 and 18 marked P1. Four P1 operations answer 501 (`scripts/unimplemented-routes.txt`). Verbs, paths, schemas, status codes and per-operation `x-authz` live there; this note summarises the accepted decisions. If they disagree, the YAML wins and this file is a bug.
+**Source of truth:** [`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1.0, `servers: /api/v1`): 62 paths and 80 operations on 2026-12-21, 60 marked P0 and 20 marked P1. Four P1 operations answer 501 (`scripts/unimplemented-routes.txt`). Verbs, paths, schemas, status codes and per-operation `x-authz` live there; this note summarises the accepted decisions. If they disagree, the YAML wins and this file is a bug.
 
 ## Accepted conventions
 
@@ -13,7 +13,7 @@ General conventions (base path, UUIDs, timestamps, cookie session plus `X-CSRF-T
 - Error catalogue: `ErrorCode` enum with `x-error-catalogue` is closed; `type` is `urn:tiseo:problem:<code>`, non-dereferenceable at P0.
 - `/search` is the pagination exception (grouped, bounded `per_group`, no cursor); it spans questions, resources, projects and Learn.
 - Idempotency: `Idempotency-Key` on the nine create operations that declare it in the YAML (question, answer, project, contribution need, application, Learn article, channel message, shared reading, setup), 24 h retention, our own convention (the IETF draft is not an RFC). Votes are idempotent by database uniqueness `(user, target_type, target_id)`.
-- Concurrency: `ETag` / `If-Match` is implemented on the question `PATCH` only; the other `PATCH` operations (profile, project, contribution need, channel, membership, application, setup) take the last write. Answers and Learn articles have no edit endpoint.
+- Concurrency: `ETag` / `If-Match` is implemented on the question and Learn article `PATCH` only; the other `PATCH` operations (profile, project, contribution need, channel, membership, application, setup) take the last write. Answers have no edit endpoint.
 - Security: no bearer tokens; anonymous unsafe methods (sign-in, sign-up, reset) use the pre-session token from `GET /auth/csrf` plus an Origin/Fetch-Metadata check.
 - Body size: 1 MiB, and 5 MiB on `POST /setups` and `PATCH /setups/{setupId}`, which carry text files (`platform/bodylimit`); above it, 413 `PAYLOAD_TOO_LARGE`.
 - Covers: `cover` (`variant` 0 to 999, optional `family`) on a project, a Learn article and a setup. It is absent from a response when its author chose none; in a merge patch `null` removes it. The server keeps the choice and draws nothing.

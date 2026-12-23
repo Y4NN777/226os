@@ -12,6 +12,16 @@ import (
 // deleted- prefix, so no member can hold it.
 const DeletedUsername = "deleted-account"
 
+// PrivateUsername signs a project for a caller who may not open the profile of its owner. Sign-up refuses it.
+const PrivateUsername = "private-account"
+
+// Private is the reference of an owner the caller may not know. It takes no argument: nothing in it can tell one hidden
+// owner from another, so two projects of one person cannot be linked.
+func Private() apigen.AuthorRef {
+	private := true
+	return apigen.AuthorRef{Id: uuid.Nil, Username: PrivateUsername, DisplayName: "Profil privé", Private: &private}
+}
+
 // Ref is the author reference of id. For a deleted account it carries no id and no country: every deleted account
 // looks the same, so two texts of one person cannot be linked. An empty country is omitted.
 func Ref(id uuid.UUID, username, displayName, country string) apigen.AuthorRef {
