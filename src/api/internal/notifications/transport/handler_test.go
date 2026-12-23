@@ -124,7 +124,9 @@ func TestCountReadAndChoose(t *testing.T) {
 	if rec := send(t, st, bob, (*Handler).CountMyNotifications, ""); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"unread":7}` {
 		t.Errorf("count: %d %s", rec.Code, rec.Body)
 	}
-	readOne := func(h *Handler, w http.ResponseWriter, r *http.Request) { h.ReadMyNotification(w, r, uuid.MustParse(lineID)) }
+	readOne := func(h *Handler, w http.ResponseWriter, r *http.Request) {
+		h.ReadMyNotification(w, r, uuid.MustParse(lineID))
+	}
 	if rec := send(t, st, bob, readOne, ""); rec.Code != http.StatusNoContent {
 		t.Errorf("read: %d", rec.Code)
 	}
@@ -164,7 +166,9 @@ func TestAuthzCountMyNotificationsAnonymous(t *testing.T) {
 
 // Negative authz for POST /api/v1/me/notifications/{notificationId}/read: a line of somebody else is an unknown one.
 func TestAuthzReadMyNotificationOfAnother(t *testing.T) {
-	readOne := func(h *Handler, w http.ResponseWriter, r *http.Request) { h.ReadMyNotification(w, r, uuid.MustParse(lineID)) }
+	readOne := func(h *Handler, w http.ResponseWriter, r *http.Request) {
+		h.ReadMyNotification(w, r, uuid.MustParse(lineID))
+	}
 	st := &store{}
 	if rec := send(t, st, anon, readOne, ""); rec.Code != http.StatusUnauthorized || st.calls != 0 {
 		t.Fatalf("%d, %d calls", rec.Code, st.calls)
