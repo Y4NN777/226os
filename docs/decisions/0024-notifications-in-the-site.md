@@ -46,7 +46,7 @@ Nothing brings a member back to a question or a project that interests them. A n
 ## Consequences and limits
 
 - A message to a team of 200 writes up to 200 small rows in its own transaction. If that write fails, the message fails too, and its author sees it.
-- The place has no foreign key, because it points at five tables. A place that disappears gives an empty group, which is not shown, and the job deletes the row.
+- The place has no foreign key, because it points at six tables. A place that disappears gives an empty group, which is not shown, and the job deletes the row.
 - The bell counts lines, not events, and stops at 99.
 - An application that is handled or withdrawn leaves the list: there is nothing left to decide.
 - After a rollback, the previous image writes no notification and does not erase those that exist: keep account deletion off while it runs.

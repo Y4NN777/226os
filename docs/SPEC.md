@@ -181,6 +181,23 @@ Feature: Équipe et canaux d'un projet
     Given Bob suit un projet d'Alice
     When Alice rend ce projet privé
     Then il disparaît de la liste de Bob, et y revient s'il redevient public
+
+  Scenario: Être prévenu dans le site
+    Given Alice a posé une question
+    When Bob puis Carole y répondent
+    Then Alice a une seule notification, qui compte deux réponses et ne nomme personne
+    And ni Bob ni Carole n'en reçoivent une pour leur propre réponse
+    And aucun e-mail n'est envoyé
+
+  Scenario: Une notification suit les droits du moment
+    Given Bob a une notification pour les messages d'un projet d'Alice
+    When Alice rend le projet privé, ou Bob quitte l'équipe
+    Then la notification n'est plus montrée ni comptée
+
+  Scenario: Ne plus être prévenu
+    When Bob désactive les messages de projet dans ses paramètres
+    Then les messages suivants ne créent plus de notification
+    And ce qui était déjà là reste jusqu'à sa lecture
 ```
 
 ### US-LEARN-001 — Apprendre et publier un article (VALIDÉ par le propriétaire le 2026-11-11, PRD amendement 3.1 ; 401 sans session confirmé)
@@ -807,7 +824,7 @@ Les modules P1/P2 ne doivent pas être artificiellement matérialisés en code v
 ## 4. Contrat REST v1 — bornes de conception
 - Préfixe `/api/v1`, JSON UTF-8 ; horodatages RFC3339 UTC ; IDs opaques UUID ; erreurs uniformes `application/problem+json` (RFC 9457).
 - Pagination par curseur stable (taille maximale documentée), limite de taille des corps, filtres validés strictement, listes ordonnées de façon déterministe.
-- Ressources (chemins de `api/openapi.yaml`) : `/auth/*`, `/me` (dont `/me/export`, `/me/deletion` et `/me/follows`), `/profiles` (annuaire), `/profiles/{username}`, `.../follow` sur un projet et sur un profil, `/setups`, `questions`, `answers`, `votes`, `/learn/articles`, `/learn/series`, `/learn/industry-links` et `/learn/readings`, `resources`, `projects`, `contribution-needs`, `applications`, `channels`, `channel-messages`, `members`, `/assistant/answers`, `/moderation/*`, `/search`.
+- Ressources (chemins de `api/openapi.yaml`) : `/auth/*`, `/me` (dont `/me/export`, `/me/deletion`, `/me/follows` et `/me/notifications`), `/profiles` (annuaire), `/profiles/{username}`, `.../follow` sur un projet et sur un profil, `/setups`, `questions`, `answers`, `votes`, `/learn/articles`, `/learn/series`, `/learn/industry-links` et `/learn/readings`, `resources`, `projects`, `contribution-needs`, `applications`, `channels`, `channel-messages`, `members`, `/assistant/answers`, `/moderation/*`, `/search`.
 - Corps limité à 1 MiB, et à 5 MiB pour publier ou modifier une façon de travailler.
 - Les verbes HTTP et schémas sont figés dans `api/openapi.yaml` avant développement parallèle ; l'état de chaque opération est en section 8.
 - L'assistant (US-INTEL-001) figure dans `api/openapi.yaml` sous une seule opération, `askAssistant` (`POST /assistant/answers`). L'annuaire des membres (US-CONNECT-001) y est entré par une PR de contrat séparée (PRD 3.2) : `listProfiles` (`GET /profiles`).
@@ -860,7 +877,7 @@ Ce tableau est la seule carte de traçabilité au niveau des user stories ; [TRA
 | US-INTEL-001 (validé, PRD 3.2 ; ADR-0012) | `askAssistant` (`POST /assistant/answers`), `assistant`, search | réponse sourcée avec « Comment vérifier », refus `no_source` sans appel au fournisseur, citation d'un passage non retrouvé refusée, injection ignorée, aucun contenu privé, retiré, brouillon ou archivé, aucune donnée personnelle envoyée, étiquette IA sans ligne `answers` ni `votes`, 401, 403 `EMAIL_NOT_VERIFIED`, 403 CSRF, 422, 429 à la 11e question de l'heure ou au 4e appel d'un membre au fournisseur, 503 (désactivé, fournisseur en échec, garde globale épuisée) ; jeu d'évaluation G1 à G17 (adaptateur factice) | test/security/évaluation |
 | US-ACCESS-001 | frontend/infra | mobile + réseau simulé ; liste gardée pendant un changement de filtre ; cartes ou liste | perf/accessibility |
 
-Au 2026-12-23, `api/openapi.yaml` compte 91 opérations : 60 `x-priority: P0` et 31 `x-priority: P1`. 87 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
+Au 2026-12-23, `api/openapi.yaml` compte 97 opérations : 60 `x-priority: P0` et 37 `x-priority: P1`. 93 sont servies ; les quatre autres, P1, répondent 501 : `listResourceReviews`, `createResourceReview`, `getLessonProgress` et `putLessonProgress` (`scripts/unimplemented-routes.txt`). Le champ `x-spec` de chaque opération nomme sa user story. Le suivi est dans [TODO.md](../TODO.md).
 
 ## 9. Références normatives
 `api/openapi.yaml` (accepté), `docs/spec-kit/DATABASE_DESIGN.md` (modèle accepté) et les ADR acceptés (voir l'[index des ADR](decisions/README.md)) sont normatifs. Les migrations `00001` à `00010` de `db/migrations` et le code généré depuis `api/openapi.yaml` existent depuis le bootstrap B0 (PR #24) ; les migrations `00011` à `00026` et le code applicatif des tranches livrées ont depuis été fusionnés (suivi dans [TODO.md](../TODO.md)), et les seeds de démo de `db/seeds/` aussi (PR #215). Ce document ne présume aucun statut d'exécution des gates G1 à G7.

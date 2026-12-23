@@ -88,6 +88,7 @@ flowchart LR
 | `industry` | Learn (« À suivre ») | titres et adresses lus dans des flux sous licence ouverte ([ADR-0020](../decisions/0020-industry-feed.md), partie A) | 1 | construit, désactivé par défaut |
 | `readings` | Learn (« Lectures partagées ») | pages recommandées par les membres, avec leurs mots (ADR-0020, partie B) | 4 | construit |
 | `follow` | transverse | suivre un projet ou une personne, et la liste de ce que l'on suit, lisible par son seul auteur | 7 | construit |
+| `notifications` | transverse | ce qui s'est passé là où un membre participe, une ligne par lieu, sans texte ni nom ([ADR-0024](../decisions/0024-notifications-in-the-site.md)) ; `solve`, `build` et `collab` écrivent la ligne avec la requête `Notify`, dans la transaction de l'événement | 6 | construit |
 | `search` | Intelligence | recherche groupée sur quatre types de contenu | 1 | construit |
 | `assistant` | Intelligence | réponses sourcées, jamais stockées | 1 | construit, désactivé par défaut |
 | `moderation` | transverse | masquer, restaurer, clore un signalement d'erreur, recevoir le signalement d'une question, d'une réponse, d'un article ou d'un projet, décider sur un contenu signalé ([ADR-0021](../decisions/0021-reporting-member-content.md)), `audit_log` | 9 | construit |
@@ -160,6 +161,7 @@ L'API lance ses tâches dans son propre processus : ni planificateur externe, n
 |---|---|---|---|
 | purge des clés d'idempotence (`platform/idempotency`) | toutes les heures | toujours | supprime les clés de plus de 24 h |
 | oubli des textes signalés (`moderation`) | toutes les heures | toujours | vide la copie du texte et la phrase du signalement 90 jours après le signalement ou 30 jours après la décision |
+| oubli des notifications (`notifications`, [ADR-0024](../decisions/0024-notifications-in-the-site.md)) | toutes les heures | toujours | supprime une ligne 30 jours après sa lecture, 90 jours après le dernier événement si elle n'est pas lue |
 | import committers.top (`identity/committers`, [ADR-0016](../decisions/0016-connect-github-developers.md)) | une minute après le démarrage, puis toutes les 24 h | `CONNECT_GITHUB_IMPORT` ; sans valeur : actif partout sauf en `local-dev` | remplace l'instantané des développeurs GitHub publics |
 | effacement des comptes (`identity/erasure`, [ADR-0019](../decisions/0019-account-deletion-and-data-download.md)) | toutes les heures | `ACCOUNT_DELETION=true` | efface les comptes fermés depuis 14 jours, oublie les pseudos réservés depuis un an |
 | lecture des flux (`industry/feed`, ADR-0020) | une minute après le démarrage, puis toutes les 6 h plus un délai aléatoire d'une heure au plus | `INDUSTRY_FEED=true` | met à jour les liens, retire ceux de plus de 90 jours |
@@ -177,7 +179,7 @@ flowchart LR
   Y -.->|"régénérer puis comparer"| DR["contrôle de dérive"]
 ```
 
-- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 69 chemins, 91 opérations (60 marquées P0, 31 marquées P1). 87 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
+- [`api/openapi.yaml`](../../api/openapi.yaml) est la source de vérité, écrite avant le code : 74 chemins, 97 opérations (60 marquées P0, 37 marquées P1). 93 sont câblées ; 4 opérations P1 (`listResourceReviews`, `createResourceReview`, `getLessonProgress`, `putLessonProgress`) répondent 501.
 - Fichiers générés versionnés, jamais modifiés à la main (ADR-0004 point 10). Récit du contrat : [API_CONTRACT.md](../spec-kit/API_CONTRACT.md).
 
 | Convention | Règle ([ADR-0004](../decisions/0004-api-contract-conventions.md)) |
@@ -214,6 +216,7 @@ erDiagram
   setups ||--o{ setup_files : "contient"
   users ||--o{ shared_readings : "recommande"
   users ||--o{ follows : "suit"
+  users ||--o{ notifications : "est prévenu"
   users ||--o{ content_reports : "signale"
   users ||--o{ learn_articles : "rédige"
   questions ||--o{ content_relations : "relie"
@@ -232,6 +235,7 @@ erDiagram
 | Learn | `learn_articles`, `training_series`, `training_lessons` | articles `draft`, `published`, `archived`, `removed` ; `kind` `article` (Comprendre), `tutorial` (Mettre en œuvre), `experiment` (Expérimenter) |
 | À suivre | `industry_links`, `industry_sources`, `shared_readings` | titre, adresse, source et date d'un lien, jamais son texte ; une lecture partagée appartient à un membre |
 | Suivis | `follows` | un projet ou une personne par ligne ; personne d'autre que l'auteur ne lit qui suit, seul le nombre de membres qui suivent un projet est montré |
+| Notifications | `notifications`, `notification_mutes` | ni texte ni nom ; la vue `visible_notifications` lit le titre et le nombre dans le contenu, selon les droits du moment |
 | Relations | `content_relations` | une vraie FK par entité et par côté ; masquage par `status = 'hidden'` |
 | Modération | `audit_log`, `content_reports` | une ligne d'audit par action de modérateur, dans la même transaction ; un signalement par personne et par contenu |
 
@@ -278,8 +282,9 @@ erDiagram
 | `00027_setup_visibility` | façon de travailler visible par tous ou comme le profil |
 | `00028_report_content` | signalement d'une question, d'une réponse, d'un article ou d'un projet |
 | `00029_follows` | `follows` |
+| `00030_notifications` | `notifications`, `notification_mutes`, vue `visible_notifications` |
 
-Soit 51 tables et une vue. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
+Soit 53 tables et deux vues. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
 
 ### 5.3 Invariants tenus par la base
 
@@ -297,6 +302,7 @@ Soit 51 tables et une vue. Les deux tables P1, `learn_progress` et `resource_rev
 | URL externes en `https://`, bornées | `resources_urls_ck`, `resource_sources_url_ck`, `profiles_portfolio_url_ck`, `shared_readings_url_ck` |
 | Un signalement par personne et par contenu | `content_reports_once_uq` |
 | Un suivi vise un projet ou une personne, une seule fois, et jamais soi-même | `follows_target_ck`, `follows_project_uq`, `follows_person_uq`, `follows_self_ck` |
+| Un lieu n'a qu'une notification non lue par personne et par type | `notifications_unread_uq`, `notifications_kind_ck` |
 | Une date d'effacement si et seulement si le compte est en cours de fermeture | `users_closing_ck` |
 | Une couverture a un numéro de 0 à 999 et une famille connue | `projects_cover_ck`, `learn_articles_cover_ck`, `setups_cover_ck` |
 
@@ -358,6 +364,7 @@ flowchart LR
 | `/parametres` (`/settings` redirige) | nom affiché, champs du profil et leur audience, langue, thème, téléchargement des données, suppression du compte | `getMe`, `updateMyProfile`, `exportMyData`, `requestAccountDeletion` |
 | `/moderation` | contenus signalés, pour un modérateur | `listContentReports`, `decideContentReport` |
 | `/suivis` | ce que le membre suit, projets et personnes ; lui seul le lit | `listMyFollows`, `unfollowProject`, `unfollowProfile` |
+| `/notifications` | ce qui s'est passé pour le membre ; la cloche de la barre du haut donne le nombre de lignes non lues, les réglages sont dans `/parametres#notifications` | `listMyNotifications`, `countMyNotifications`, `readMyNotification`, `readMyNotifications`, `getMyNotificationSettings`, `updateMyNotificationSettings` |
 | `/aide`, `/cookies`, `/confidentialite`, `/conditions` | aide et textes légaux, liés à chaque pied de page | aucune |
 | `/connexion`, `/inscription`, `/verifier-email`, `/mot-de-passe-oublie`, `/reinitialiser`, `/bienvenue` | pages de compte | `/auth/*` |
 
@@ -544,6 +551,7 @@ Stratégie de test, couverture et portes de qualité : [TEST.md](../TEST.md). L
 | [0020](../decisions/0020-industry-feed.md) | « À suivre » | ACCEPTED | modules `industry` et `readings`, flux désactivés par défaut |
 | [0021](../decisions/0021-reporting-member-content.md) | Signalement d'un contenu de membre | ACCEPTED | `content_reports`, copie du texte à durée limitée |
 | [0023](../decisions/0023-how-a-member-works.md) | Façon de travailler d'un membre | PROPOSED | module `setups`, texte seulement, corps de 5 MiB |
+| [0024](../decisions/0024-notifications-in-the-site.md) | Notifications dans le site | PROPOSED | module `notifications`, table sans texte, vue `visible_notifications`, oubli à 30 et 90 jours |
 
 ## 12. Critères de changement
 
