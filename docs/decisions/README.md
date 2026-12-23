@@ -31,6 +31,7 @@ The (archived) register of G0 decisions is [G0_DECISIONS.md](../archive/spec-kit
 | [0021](0021-reporting-member-content.md) | A member reports a message or a shared reading; a moderator reads only what was reported, and the copy of the text is kept for a limited time | ACCEPTED | 2026-12-19 |
 | [0022](0022-no-ai-in-repository-automations.md) | No AI in the repository's automations; a person merges into `develop` when the deterministic checks are green (supersedes ADR-0014 and ADR-0015, and part of ADR-0013) | ACCEPTED | 2026-12-19 |
 | [0023](0023-how-a-member-works.md) | A member publishes how they work (agents, skills, rules, steps); the server keeps text only, opens nothing, refuses secrets, and follows the visibility of the profile | PROPOSED | 2026-12-19 |
+| [0024](0024-notifications-in-the-site.md) | Notifications in the site: one line per place while unread, no text and no name kept, only what one can still read, 30 days once read and 90 otherwise; no e-mail | PROPOSED | 2026-12-23 |
 
 ## Accepted baseline
 
