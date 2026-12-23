@@ -85,7 +85,7 @@ func TestBuildQueries(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Username != "alice" || list[0].CountryCode != "BF" {
 		t.Fatalf("ListProjects = %+v, %v", list, err)
 	}
-	assertCall(t, db, "p.id DESC", []any{other, text, bf, mit, mit, pgtype.Text{}, text, pgtype.Text{}, true, ts, "needs", int32(3), id, int32(21)})
+	assertCall(t, db, "p.id DESC", []any{other, text, bf, mit, mit, pgtype.Text{}, text, pgtype.Text{}, true, false, ts, "needs", int32(3), id, int32(21)})
 
 	db = &fakeDB{many: [][]any{{id, "question", other, "Q", "fr"}}}
 	related, err := dbgen.New(db).ProjectRelated(ctx, []pgtype.UUID{id})
@@ -135,6 +135,13 @@ func TestBuildQueries(t *testing.T) {
 	}
 	assertCall(t, db, "ORDER BY n.created_at DESC, n.id DESC", []any{id, other, ts, id, int32(21)})
 
+	db = &fakeDB{many: [][]any{{id, other, "T", "D", "en", "open", ts, "advanced", "lt2", []string{"go"}, other, pgtype.Text{String: "pending", Valid: true}, "Repo", "BF", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}}}
+	open, err := dbgen.New(db).ListOpenNeeds(ctx, dbgen.ListOpenNeedsParams{ViewerID: other, Country: bf, Time: text, Level: text, Skill: mit, AfterCreated: ts, AfterID: id, RowLimit: 21})
+	if err != nil || open[0].ProjectName != "Repo" || open[0].CountryCode != "BF" || open[0].CoverVariant.Int16 != 14 || open[0].ViewerApplicationID != other {
+		t.Fatalf("ListOpenNeeds = %+v, %v", open, err)
+	}
+	assertCall(t, db, "p.visibility = 'public'", []any{other, bf, text, text, mit, ts, id, int32(21)})
+
 	db = &fakeDB{rowVals: []any{other, "public"}}
 	if a, err := dbgen.New(db).LockNeedAccess(ctx, id); err != nil || a.OwnerID != other || a.Visibility != "public" {
 		t.Fatalf("LockNeedAccess = %+v, %v", a, err)
@@ -154,6 +161,10 @@ func TestBuildQueries(t *testing.T) {
 		},
 		func(db *fakeDB) error { _, err := dbgen.New(db).ProjectRelated(ctx, nil); return err },
 		func(db *fakeDB) error { _, err := dbgen.New(db).ListNeeds(ctx, dbgen.ListNeedsParams{}); return err },
+		func(db *fakeDB) error {
+			_, err := dbgen.New(db).ListOpenNeeds(ctx, dbgen.ListOpenNeedsParams{})
+			return err
+		},
 	}
 	for _, call := range many {
 		if err := call(&fakeDB{manyErr: boom}); err == nil {

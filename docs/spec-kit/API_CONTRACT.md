@@ -1,7 +1,7 @@
 # Tiseo P0 REST and Error Contract
 
 **Status:** ACCEPTED (ADR-0004, ADR-0003, ADR-0005; 2026-11-11, approver `Y4NN777`)
-**Source of truth:** [`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1.0, `servers: /api/v1`): 61 paths and 79 operations on 2026-12-21, 60 marked P0 and 19 marked P1. Four P1 operations answer 501 (`scripts/unimplemented-routes.txt`). Verbs, paths, schemas, status codes and per-operation `x-authz` live there; this note summarises the accepted decisions. If they disagree, the YAML wins and this file is a bug.
+**Source of truth:** [`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1.0, `servers: /api/v1`): 62 paths and 80 operations on 2026-12-21, 60 marked P0 and 20 marked P1. Four P1 operations answer 501 (`scripts/unimplemented-routes.txt`). Verbs, paths, schemas, status codes and per-operation `x-authz` live there; this note summarises the accepted decisions. If they disagree, the YAML wins and this file is a bug.
 
 ## Accepted conventions
 

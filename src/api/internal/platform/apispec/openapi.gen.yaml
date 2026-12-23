@@ -1808,6 +1808,13 @@ paths:
         description: Keep projects owned by this username (profile visibility applies; hidden means no match).
         schema:
           $ref: '#/components/schemas/Username'
+      - name: member
+        in: query
+        description: true keeps the projects whose team the caller is in, among those they may read. Always about the
+          caller, never about somebody else. A project the caller owns is left out (owner lists those); an empty page for
+          an anonymous caller.
+        schema:
+          type: boolean
       - name: sort
         in: query
         description: Order of the page; the cursor is bound to it.
@@ -2062,6 +2069,60 @@ paths:
           $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /contribution-needs:
+    get:
+      operationId: listOpenNeeds
+      tags:
+      - projects
+      summary: List the open needs of all public projects
+      x-priority: P1
+      x-spec:
+      - US-BUILD-001
+      x-authz:
+        allow: anonymous|member
+        notes: Open needs of published public projects, newest first. One of a private or removed project is listed for
+          nobody, its owner included. The cursor is bound to the filters (another filter -> 400 INVALID_CURSOR).
+      security:
+      - {}
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      - name: skill
+        in: query
+        description: Keep the needs that ask for this skill.
+        schema:
+          $ref: '#/components/schemas/Slug'
+      - name: country
+        in: query
+        description: Keep the needs of projects whose country is this ISO 3166-1 alpha-2 code.
+        schema:
+          $ref: '#/components/schemas/CountryCode'
+      - name: time
+        in: query
+        description: Keep the needs that ask for this time per week.
+        schema:
+          $ref: '#/components/schemas/NeedTime'
+      - name: level
+        in: query
+        description: Keep the needs that ask for this level.
+        schema:
+          $ref: '#/components/schemas/NeedLevel'
+      responses:
+        '200':
+          description: Page of open needs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenNeedPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -6337,6 +6398,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ContributionNeed'
+          maxItems: 50
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 512
+          description: Opaque, integrity-protected; null on the last page.
+      additionalProperties: false
+    OpenNeed:
+      type: object
+      description: An open need with the public project that asks for it.
+      required:
+      - need
+      - project
+      properties:
+        need:
+          $ref: '#/components/schemas/ContributionNeed'
+        project:
+          $ref: '#/components/schemas/NeedProject'
+      additionalProperties: false
+    NeedProject:
+      type: object
+      description: What a list of needs shows of a project.
+      required:
+      - id
+      - name
+      - country_code
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        country_code:
+          description: Null when the project declares none.
+          anyOf:
+          - $ref: '#/components/schemas/CountryCode'
+          - type: 'null'
+        cover:
+          $ref: '#/components/schemas/Cover'
+      additionalProperties: false
+    OpenNeedPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenNeed'
           maxItems: 50
         next_cursor:
           type:

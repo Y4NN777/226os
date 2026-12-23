@@ -489,6 +489,15 @@ func (s *Server) ListContributionNeeds(w http.ResponseWriter, r *http.Request, p
 	s.build.ListContributionNeeds(w, r, projectID, params)
 }
 
+// ListOpenNeeds serves the open needs of all public projects. A server built without WithBuild stays unimplemented.
+func (s *Server) ListOpenNeeds(w http.ResponseWriter, r *http.Request, params apigen.ListOpenNeedsParams) {
+	if s.build == nil {
+		s.Unimplemented.ListOpenNeeds(w, r, params)
+		return
+	}
+	s.build.ListOpenNeeds(w, r, params)
+}
+
 // UpdateContributionNeed closes or reopens the owner's need. A server built without WithBuild stays unimplemented.
 func (s *Server) UpdateContributionNeed(w http.ResponseWriter, r *http.Request, needID apigen.NeedId) {
 	if s.build == nil {

@@ -49,6 +49,8 @@ type fakeStore struct {
 	needs      []domain.Need
 	needsErr   error
 	needQuery  domain.NeedQuery
+	openNeeds  []domain.OpenNeed
+	openQuery  domain.OpenNeedQuery
 	needStatus string // the last status a need was really moved to
 	apps       appFake
 	total      int
@@ -119,6 +121,11 @@ func (f *fakeStore) SetNeedStatus(_ context.Context, id, status string, authoriz
 func (f *fakeStore) ListNeeds(_ context.Context, q domain.NeedQuery) ([]domain.Need, error) {
 	f.needQuery = q
 	return f.needs, f.needsErr
+}
+
+func (f *fakeStore) ListOpenNeeds(_ context.Context, q domain.OpenNeedQuery) ([]domain.OpenNeed, error) {
+	f.openQuery = q
+	return f.openNeeds, f.needsErr
 }
 
 type fakeGitHub struct {
@@ -332,7 +339,7 @@ func TestListProjectsAnonymousQueryUsesSearchBudget(t *testing.T) {
 
 func TestListProjectsRejects(t *testing.T) {
 	c := codec(t)
-	hash := lengthPrefixed("project", "", "", "", "", "false", "", "", "", domain.SortUpdated, "")
+	hash := lengthPrefixed("project", "", "", "", "", "false", "", "", "", domain.SortUpdated, "", "false")
 	tests := []struct {
 		name string
 		req  ProjectListRequest
@@ -733,4 +740,54 @@ func TestSetNeedStatusOwnerOnly(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestListOpenNeedsPagesAndBindsTheCursor(t *testing.T) {
+	var three []domain.OpenNeed
+	for _, n := range needs(3) {
+		three = append(three, domain.OpenNeed{Need: n, ProjectName: "Repo"})
+	}
+	st := &fakeStore{openNeeds: three}
+	svc := newSvc(t, st, nil, nil)
+	req := OpenNeedListRequest{Skill: ptr("go"), Country: ptr("BF"), Time: ptr("lt2"), Level: ptr("advanced"), Limit: ptr(2)}
+	page, err := svc.ListOpenNeeds(t.Context(), alice, req)
+	if err != nil || len(page.Items) != 2 || page.NextCursor == "" {
+		t.Fatalf("page %+v %v", page, err)
+	}
+	if want := (domain.OpenNeedQuery{Skill: "go", Country: "BF", Time: "lt2", Level: "advanced", ViewerID: aliceID, Limit: 3}); st.openQuery != want {
+		t.Fatalf("query %+v, want %+v", st.openQuery, want)
+	}
+	st.openNeeds = three[:1]
+	req.Cursor = page.NextCursor
+	if page, err = svc.ListOpenNeeds(t.Context(), alice, req); err != nil || page.NextCursor != "" || st.openQuery.AfterID == "" || st.openQuery.AfterCreated == nil {
+		t.Fatalf("page 2 %+v %v %+v", page, err, st.openQuery)
+	}
+	for name, other := range map[string]OpenNeedListRequest{
+		"skill":   {Skill: ptr("sql"), Country: req.Country, Time: req.Time, Level: req.Level},
+		"country": {Skill: req.Skill, Time: req.Time, Level: req.Level},
+		"time":    {Skill: req.Skill, Country: req.Country, Level: req.Level},
+		"level":   {Skill: req.Skill, Country: req.Country, Time: req.Time},
+	} {
+		other.Cursor = req.Cursor
+		t.Run("cursor of another "+name, func(t *testing.T) {
+			_, err := svc.ListOpenNeeds(t.Context(), alice, other)
+			wantCode(t, err, apperr.CodeInvalidCursor)
+		})
+	}
+	_, err = svc.ListOpenNeeds(t.Context(), anon, OpenNeedListRequest{Limit: ptr(51)})
+	wantCode(t, err, apperr.CodeValidation)
+	_, err = newSvc(t, &fakeStore{needsErr: errDB}, nil, nil).ListOpenNeeds(t.Context(), anon, OpenNeedListRequest{})
+	wantCode(t, err, apperr.CodeInternal)
+}
+
+// member is about the session subject: the request has no field to name somebody else.
+func TestListProjectsMemberFilter(t *testing.T) {
+	st := &fakeStore{list: projects(2)}
+	svc := newSvc(t, st, nil, nil)
+	page, err := svc.ListProjects(t.Context(), bob, ProjectListRequest{Member: ptr(true), Limit: ptr(1)})
+	if err != nil || !st.query.Member || !st.countQuery.Member || st.query.ViewerID != bobID {
+		t.Fatalf("query %+v, count %+v, %v", st.query, st.countQuery, err)
+	}
+	_, err = svc.ListProjects(t.Context(), bob, ProjectListRequest{Cursor: page.NextCursor})
+	wantCode(t, err, apperr.CodeInvalidCursor)
 }
