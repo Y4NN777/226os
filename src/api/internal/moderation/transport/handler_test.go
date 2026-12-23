@@ -171,41 +171,56 @@ func TestAuthzDecideContentReportNonModerator(t *testing.T) {
 
 type reportCall func(*Handler, http.ResponseWriter, *http.Request, apigen.Uuid)
 
-// refusedReport checks who cannot report through one route, and that nothing of theirs is stored.
-func refusedReport(t *testing.T, call reportCall) {
+// refusals answers what one route says to an anonymous visitor, to the author of the item, to who cannot read it, and to
+// who has already reported it. It fails when the first one reaches the store.
+func refusals(t *testing.T, call reportCall) (statuses [4]int) {
 	t.Helper()
 	member := subject.Subject{UserID: modID, Roles: []string{"member"}}
-	for name, tc := range map[string]struct {
-		sub    subject.Subject
-		err    error
-		status int
-	}{
-		"anonymous":        {status: http.StatusUnauthorized},
-		"its author":       {member, domain.ErrOwnItem, http.StatusForbidden},
-		"who cannot read":  {member, domain.ErrNotFound, http.StatusNotFound},
-		"who did it twice": {member, domain.ErrAlreadyReported, http.StatusConflict},
-	} {
+	for i, tc := range [4]struct {
+		sub subject.Subject
+		err error
+	}{{}, {member, domain.ErrOwnItem}, {member, domain.ErrNotFound}, {member, domain.ErrAlreadyReported}} {
 		st, rec := &storeFake{err: tc.err}, httptest.NewRecorder()
 		call(New(service.New(st, allow{}), nil), rec, request(t, tc.sub, `{"reason":"spam"}`), uuid.MustParse(objID))
-		if rec.Code != tc.status || (tc.err == nil && len(st.reports) != 0) {
-			t.Errorf("%s: %d, %d reports", name, rec.Code, len(st.reports))
+		if tc.err == nil && len(st.reports) != 0 {
+			t.Errorf("anonymous: %d reports stored", len(st.reports))
 		}
+		statuses[i] = rec.Code
+	}
+	return statuses
+}
+
+// Negative authz for POST /api/v1/questions/{questionId}/reports.
+func TestAuthzReportQuestionAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportQuestion); got != want {
+		t.Fatalf("%v, want %v", got, want)
 	}
 }
 
-// Negative authz for POST /api/v1/questions/{questionId}/reports: anonymous 401, its author 403, unreadable 404.
-func TestAuthzReportQuestionAnonymous(t *testing.T) { refusedReport(t, (*Handler).ReportQuestion) }
-
-// Negative authz for POST /api/v1/answers/{answerId}/reports: anonymous 401, its author 403, unreadable 404.
-func TestAuthzReportAnswerAnonymous(t *testing.T) { refusedReport(t, (*Handler).ReportAnswer) }
-
-// Negative authz for POST /api/v1/learn/articles/{articleId}/reports: anonymous 401, its author 403, unreadable 404.
-func TestAuthzReportLearnArticleAnonymous(t *testing.T) {
-	refusedReport(t, (*Handler).ReportLearnArticle)
+// Negative authz for POST /api/v1/answers/{answerId}/reports.
+func TestAuthzReportAnswerAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportAnswer); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
 }
 
-// Negative authz for POST /api/v1/projects/{projectId}/reports: anonymous 401, its owner 403, unreadable 404.
-func TestAuthzReportProjectAnonymous(t *testing.T) { refusedReport(t, (*Handler).ReportProject) }
+// Negative authz for POST /api/v1/learn/articles/{articleId}/reports.
+func TestAuthzReportLearnArticleAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportLearnArticle); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
+
+// Negative authz for POST /api/v1/projects/{projectId}/reports.
+func TestAuthzReportProjectAnonymous(t *testing.T) {
+	want := [4]int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict}
+	if got := refusals(t, (*Handler).ReportProject); got != want {
+		t.Fatalf("%v, want %v", got, want)
+	}
+}
 
 func TestReportNamesItsKind(t *testing.T) {
 	member := subject.Subject{UserID: modID, Roles: []string{"member"}}
