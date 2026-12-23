@@ -198,11 +198,15 @@ func projectJSON(p domain.Project) apigen.Project {
 	for i, m := range p.Team {
 		team[i] = byline.Ref(mustID(m.ID), m.Username, m.DisplayName, "")
 	}
+	owner := byline.Private()
+	if !p.Owner.Private {
+		owner = byline.Ref(mustID(p.Owner.ID), p.Owner.Username, p.Owner.DisplayName, "")
+	}
 	return apigen.Project{
 		Summary: orNull(p.Summary), Team: &team, TeamCount: &p.TeamCount,
 		Id: mustID(p.ID), Name: p.Name, GithubUrl: p.GitHubURL, Description: p.Description, Lang: apigen.Lang(p.Lang),
 		Technologies: p.Technologies, Visibility: apigen.ProjectVisibility(p.Visibility),
-		Owner:          byline.Ref(mustID(p.Owner.ID), p.Owner.Username, p.Owner.DisplayName, ""),
+		Owner:          owner,
 		OpenNeedsCount: p.OpenNeeds, Related: related, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC(),
 		Stage: apigen.ProjectStage(p.Stage), LicenseSpdx: orNull(p.License), CountryCode: orNull(p.Country), Cover: p.Cover.JSON(),
 	}

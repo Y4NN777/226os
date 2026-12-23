@@ -22,8 +22,8 @@ describe('the way a person is written', () => {
     expect(readers.map(({ file }) => file).filter((file) => !allowed.includes(file))).toEqual([]);
   });
 
-  it('knows a deleted account by the flag of the API, never by its username', () => {
-    const second = sources.filter(({ text }) => text.includes('deleted-account'));
+  it('knows a deleted account and a hidden owner by the flag of the API, never by its username', () => {
+    const second = sources.filter(({ text }) => /deleted-account|private-account/.test(text));
     expect(second.map(({ file }) => file)).toEqual([]);
   });
 });

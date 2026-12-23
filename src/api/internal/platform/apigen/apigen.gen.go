@@ -850,7 +850,10 @@ type AuthorRef struct {
 	DisplayName string `json:"display_name"`
 
 	// Id Opaque identifier; never an authorization control.
-	Id       Uuid     `json:"id"`
+	Id Uuid `json:"id"`
+
+	// Private True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the same for everybody. Absent otherwise.
+	Private  *bool    `json:"private,omitempty"`
 	Username Username `json:"username"`
 }
 

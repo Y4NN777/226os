@@ -180,12 +180,12 @@ var (
 )
 
 func projectRow(techs []string) []any {
-	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}
+	return []any{uid(projID), "Repo", "https://github.com/o/r", "D", "fr", "public", uid(userID), "alice", "Alice", false, techs, int32(1), ts(), ts(), ts(), "prototype", "MIT", "BF", "One sentence", pgtype.Int2{Int16: 14, Valid: true}, pgtype.Text{String: "data", Valid: true}}
 }
 
 // teamRow is one ListMembers row of the project.
 func teamRow(user, name, role string) []any {
-	return []any{uid(projID), uid(user), name, name, role, true, ts(), "", int32(5)}
+	return []any{uid(projID), uid(user), name, name, role, true, ts(), "", int32(5), false}
 }
 
 func TestProjectFactsConstraints(t *testing.T) {
@@ -352,6 +352,11 @@ func TestGetProject(t *testing.T) {
 	p, err = New(db(t, rows(projectRow([]string{"go"})), none, none)).GetProject(t.Context(), projID, "")
 	if err != nil || p.Related == nil || len(p.Related) != 0 || p.Technologies[0] != "go" {
 		t.Fatalf("anonymous %+v %v", p, err)
+	}
+	hidden := projectRow(nil)
+	hidden[9] = true // owner_hidden
+	if p, err = New(db(t, rows(hidden), none, none)).GetProject(t.Context(), projID, ""); err != nil || p.Owner != (domain.Owner{Private: true}) {
+		t.Fatalf("hidden owner %+v %v", p.Owner, err)
 	}
 	tests := []struct {
 		name       string

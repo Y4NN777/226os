@@ -107,11 +107,11 @@ func TestCollabQueries(t *testing.T) {
 			rows, err := q.ListChannels(ctx, dbgen.ListChannelsParams{ProjectID: id, SignedIn: true, InTeam: false})
 			return len(rows), err
 		}},
-		{"ListMessages", "m.hidden_at IS NULL OR m.author_id = $3::uuid", []any{id, other, id, "bob", "Bob", "Bonjour", ts, true, "member"}, []any{true, other, id, id, ts, id, int32(31)}, func(q *dbgen.Queries) (int, error) {
+		{"ListMessages", "m.hidden_at IS NULL OR m.author_id = $2::uuid", []any{id, other, id, "bob", "Bob", "Bonjour", ts, true, "member", false}, []any{true, id, other, id, ts, id, int32(31)}, func(q *dbgen.Queries) (int, error) {
 			rows, err := q.ListMessages(ctx, dbgen.ListMessagesParams{InTeam: true, ChannelID: other, ViewerID: id, OnlyID: id, AfterCreated: ts, AfterID: id, RowLimit: 31})
 			return len(rows), err
 		}},
-		{"ListMembers", "m.listed OR", []any{other, id, "bob", "Bob", "member", true, ts, "Docs", int32(1)}, []any{[]pgtype.UUID{other}, true, true, id, int32(4)}, func(q *dbgen.Queries) (int, error) {
+		{"ListMembers", "m.listed OR", []any{other, id, "bob", "Bob", "member", true, ts, "Docs", int32(1), false}, []any{id, []pgtype.UUID{other}, true, true, int32(4)}, func(q *dbgen.Queries) (int, error) {
 			rows, err := q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: []pgtype.UUID{other}, InTeam: true, OpenProfilesOnly: true, ViewerID: id, PerProject: 4})
 			return len(rows), err
 		}},

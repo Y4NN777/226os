@@ -240,6 +240,16 @@ func TestAuthzCreateProjectAnonymous(t *testing.T) {
 	}
 }
 
+func TestProjectOfAHiddenOwnerIsUnsigned(t *testing.T) {
+	p := project()
+	p.Owner = domain.Owner{Private: true}
+	rec := httptest.NewRecorder()
+	handler(t, &fakeStore{projects: []domain.Project{p}}).GetProject(rec, req(t, subject.Subject{}, http.MethodGet, ""), uuid.MustParse(projID))
+	if o := decode[apigen.Project](t, rec).Owner; o.Private == nil || !*o.Private || o.Id != uuid.Nil {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestProjectCardFacts(t *testing.T) {
 	p := project()
 	p.Summary, p.Team, p.TeamCount = "Un outil libre", []domain.Owner{{ID: bobID, Username: "bob", DisplayName: "Bob"}}, 4

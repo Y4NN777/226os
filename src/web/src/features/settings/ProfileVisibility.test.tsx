@@ -67,7 +67,7 @@ describe('Profile visibility setting (parametres)', () => {
     await renderApp('/parametres#confidentialite');
     expect(
       await screen.findByText(
-        /what you publish stays signed, with your username or the name you chose/i,
+        /what you publish stays signed, with your username or the name you chose\. your projects show your name only to people who can see your profile/i,
       ),
     ).toBeInTheDocument();
   });

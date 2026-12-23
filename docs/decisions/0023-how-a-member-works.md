@@ -13,7 +13,7 @@ People share how they work with coding agents as folders, archives or links. Suc
 
 ## Decision
 
-1. **A part of a person, not a section of the site.** A setup is read exactly when the profile of its author is: active account, and a public profile, or a members one for a member, or one's own. Otherwise the list leaves it out and its address answers the 404 of an unknown one. This is stricter than projects, whose byline still names an owner with a private profile.
+1. **A part of a person, not a section of the site.** A setup is read exactly when the profile of its author is: active account, and a public profile, or a members one for a member, or one's own. Otherwise the list leaves it out and its address answers the 404 of an unknown one. This is stricter than projects, which stay readable, unsigned since 2026-12-21 when the profile of their owner is hidden.
 2. **Three sources:** a GitHub address, files, or a text. The address is stored and shown, never opened, so its pieces are zero. A text is kept as one file named `AGENTS.md`. At least two steps can stand alone.
 3. **Text only.** The browser reads the folder or the archive; the server receives a list of paths and texts. At most 300 files, 200 kB each, 2 MB in all. The server computes the kind of each file from its path and never takes it from the request.
 4. **A body of 5 MiB on the two operations that carry files only,** publishing and editing, because escaping line breaks and quotes in JSON can double 2 MB. Every other operation keeps 1 MiB (`platform/bodylimit`).

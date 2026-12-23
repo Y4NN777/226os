@@ -51,7 +51,7 @@ type Store interface {
 	RemoveMessage(ctx context.Context, messageID, actorID string, authorize func(domain.MessageAccess) error) error
 	Message(ctx context.Context, messageID, viewerID string) (domain.MessageAccess, error)
 	ReportMessage(ctx context.Context, in domain.NewReport) error
-	ListMembers(ctx context.Context, projectID string, inTeam bool) ([]domain.Member, error)
+	ListMembers(ctx context.Context, projectID, viewerID string, inTeam bool) ([]domain.Member, error)
 	SetListed(ctx context.Context, projectID, userID string, listed bool) error
 	RemoveMember(ctx context.Context, projectID, username string) error
 	Username(ctx context.Context, userID string) (string, error)
@@ -260,7 +260,7 @@ func (s *Service) ListMembers(ctx context.Context, sub subject.Subject, projectI
 	if err != nil {
 		return nil, err
 	}
-	members, err := s.store.ListMembers(ctx, projectID, access.InTeam(v))
+	members, err := s.store.ListMembers(ctx, projectID, v.UserID, access.InTeam(v))
 	if err != nil {
 		return nil, storeErr(err)
 	}
