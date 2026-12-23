@@ -160,6 +160,7 @@ function AccountArea({ onSignOut }: { onSignOut: () => void }) {
       >
         <DropdownMenuItem label={t('account.profile')} href={`/profils/${user.username}`} />
         <DropdownMenuItem label={t('account.write')} href="/ecrire" />
+        <DropdownMenuItem label={t('follow.title')} href="/suivis" />
         {user.roles.includes('moderator') ? (
           <DropdownMenuItem label={t('moderation.title')} href="/moderation" />
         ) : null}

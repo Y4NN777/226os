@@ -26,6 +26,7 @@ import { TopicList } from '../../components/TopicTag';
 import { PersonLabel } from '../../components/PersonLabel';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Channels } from '../collab/Channels';
+import { FollowButton, FollowerCount } from '../follow/FollowButton';
 import { ReportButton } from '../moderation/ReportButton';
 import { Team } from '../collab/Team';
 import { relatedPath } from '../related';
@@ -418,6 +419,7 @@ export function ProjectPage() {
             {project.license_spdx ? (
               <span>{t('project.license', { name: project.license_spdx })}</span>
             ) : null}
+            <FollowerCount projectId={project.id} />
           </>
         }
       >
@@ -451,6 +453,9 @@ export function ProjectPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               />
+            ) : null}
+            {viewer === 'member' ? (
+              <FollowButton target={{ kind: 'project', ref: project.id }} />
             ) : null}
             {viewer === 'member' ? (
               <ReportButton

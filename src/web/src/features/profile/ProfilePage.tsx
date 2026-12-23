@@ -17,6 +17,7 @@ import { Section } from '../../components/Section';
 import { TopicList } from '../../components/TopicTag';
 import { Trail } from '../../components/Trail';
 import { useI18n } from '../../i18n/I18nProvider';
+import { FollowButton } from '../follow/FollowButton';
 import { inCountry } from '../connect/place';
 import { languageName } from '../discover/present';
 import { USERNAME_RE } from '../identity/validation';
@@ -34,7 +35,15 @@ import './profile.css';
  * it, the name, the presentation, then where the person is and how to reach their work. Only what the server returned
  * for this caller is drawn; a hidden field leaves no label or placeholder.
  */
-function Head({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
+function Head({
+  profile,
+  isOwn,
+  canFollow,
+}: {
+  profile: PublicProfile;
+  isOwn: boolean;
+  canFollow: boolean;
+}) {
   const { t, locale } = useI18n();
   const { name, handle } = personName(profile);
   const githubUrl = profile.github ? githubProfileUrl(profile.github) : null;
@@ -91,6 +100,11 @@ function Head({ profile, isOwn }: { profile: PublicProfile; isOwn: boolean }) {
             label={t('profile.edit')}
             icon={<Icon icon={EditIcon} />}
           />
+        ) : null}
+        {canFollow ? (
+          <div>
+            <FollowButton target={{ kind: 'person', ref: profile.username }} />
+          </div>
         ) : null}
       </div>
     </div>
@@ -214,7 +228,7 @@ export function ProfilePage() {
   return (
     <div className="ui-page profile-page">
       <Trail steps={[{ label: t('connect.title'), href: '/connect' }]} />
-      <Head profile={query.data} isOwn={isOwn} />
+      <Head profile={query.data} isOwn={isOwn} canFollow={user !== null && !isOwn} />
       <div className="ui-columns">
         <div className="ui-columns-main">
           {query.data.bio ? null : (
