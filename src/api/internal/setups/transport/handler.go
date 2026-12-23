@@ -69,7 +69,7 @@ func (h *Handler) CreateSetup(w http.ResponseWriter, r *http.Request, _ apigen.C
 	draft := domain.Draft{
 		Title: body.Title, Summary: body.Summary, Lesson: value(body.Lesson), GitHubURL: value(body.GithubUrl), Text: value(body.Text),
 		Tools: body.Tools, Steps: value(body.Steps), Source: domain.Source(body.Source),
-		Cover: cover.FromJSON(body.Cover),
+		Cover: cover.FromJSON(body.Cover), Visibility: domain.Visibility(value(body.Visibility)),
 	}
 	for _, p := range body.Professions {
 		draft.Professions = append(draft.Professions, string(p))
@@ -95,7 +95,7 @@ func (h *Handler) UpdateSetup(w http.ResponseWriter, r *http.Request, setupID ap
 	}
 	change := domain.Change{
 		Title: body.Title, Summary: body.Summary, Lesson: body.Lesson.text, GitHubURL: body.GitHubURL.text, Text: body.Text,
-		Tools: body.Tools, Steps: body.Steps, Source: (*domain.Source)(body.Source), Cover: body.Cover,
+		Tools: body.Tools, Steps: body.Steps, Source: (*domain.Source)(body.Source), Cover: body.Cover, Visibility: (*domain.Visibility)(body.Visibility),
 	}
 	if body.Professions != nil {
 		professions := make([]string, len(*body.Professions))
@@ -165,10 +165,13 @@ func summaryJSON(s domain.Setup) apigen.SetupSummary {
 	for i, p := range s.Professions {
 		professions[i] = apigen.Profession(p)
 	}
+	author := byline.Pseudonym(s.Author.Username)
+	if !s.Author.Private {
+		author = byline.Ref(uuid.MustParse(s.Author.ID), s.Author.Username, s.Author.DisplayName, s.Author.Country)
+	}
 	return apigen.SetupSummary{
 		Id: uuid.MustParse(s.ID), Title: s.Title, Summary: s.Summary,
-		Author:      byline.Ref(uuid.MustParse(s.Author.ID), s.Author.Username, s.Author.DisplayName, s.Author.Country),
-		Professions: professions, Tools: s.Tools, Pieces: apigen.SetupPieces{
+		Author: author, Professions: professions, Tools: s.Tools, Pieces: apigen.SetupPieces{
 			Agents: s.Pieces.Agents, Skills: s.Pieces.Skills, Rules: s.Pieces.Rules,
 			Hooks: s.Pieces.Hooks, Mcp: s.Pieces.MCP, Commands: s.Pieces.Commands,
 		},
@@ -186,6 +189,7 @@ func setupJSON(s domain.Setup) apigen.Setup {
 		Id: base.Id, Title: base.Title, Summary: base.Summary, Author: base.Author, Professions: base.Professions, Tools: base.Tools,
 		Pieces: base.Pieces, Source: base.Source, GithubUrl: base.GithubUrl, CreatedAt: base.CreatedAt, Cover: base.Cover,
 		Steps: append([]string{}, s.Steps...), Lesson: optional(s.Lesson), Files: files, FileCount: s.FileCount,
+		Visibility: (*apigen.SetupVisibility)(optional(string(s.Visibility))),
 	}
 }
 

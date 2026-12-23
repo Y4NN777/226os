@@ -29,8 +29,21 @@ const (
 	SourceText   Source = "text"   // one text typed or pasted, or the steps alone
 )
 
-// Person is who signs a setup, as the bylines view gives it.
-type Person struct{ ID, Username, DisplayName, Country string }
+// Visibility says who reads a setup.
+type Visibility string
+
+// The choices of the author.
+const (
+	VisibilityProfile  Visibility = "profile"  // whoever may open the profile of the author
+	VisibilityEveryone Visibility = "everyone" // anybody
+)
+
+// Person is who signs a setup, as the bylines view gives it. Private is an author whose profile the reader may not open:
+// only the username is known then.
+type Person struct {
+	ID, Username, DisplayName, Country string
+	Private                            bool
+}
 
 // Pieces counts the files of a setup by kind.
 type Pieces struct{ Agents, Skills, Rules, Hooks, MCP, Commands int }
@@ -56,6 +69,7 @@ type Setup struct {
 	Files              []File
 	CreatedAt          time.Time
 	Cover              *cover.Cover // nil when the member chose none
+	Visibility         Visibility   // empty for a reader who is not the author
 }
 
 // Draft is what a member asks to publish, before any check. Kind is never read from it.
@@ -65,6 +79,7 @@ type Draft struct {
 	Source                                  Source
 	Files                                   []File
 	Cover                                   *cover.Cover
+	Visibility                              Visibility // empty follows the profile
 	// KeepFiles leaves the stored files as they are: Files and Text then say nothing about them.
 	KeepFiles bool
 }
@@ -77,6 +92,7 @@ type Change struct {
 	Source                                  *Source
 	Files                                   *[]File
 	Cover                                   cover.Patch
+	Visibility                              *Visibility
 }
 
 // NewSetup is a checked setup to store, with the kind of each file. With KeepFiles, Files is empty and the stored ones
@@ -87,6 +103,7 @@ type NewSetup struct {
 	Source                                      Source
 	Files                                       []File
 	Cover                                       *cover.Cover
+	Visibility                                  Visibility
 	KeepFiles                                   bool
 }
 

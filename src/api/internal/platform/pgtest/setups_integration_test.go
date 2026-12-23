@@ -371,7 +371,7 @@ func TestAMemberKeepsTenSetups(t *testing.T) {
 	}
 	repo := setupsrepo.New(conn)
 	in := domain.NewSetup{AuthorID: uBob, Title: "Une façon de faire", Summary: "Une façon de faire", Professions: []string{"ai"}, Tools: []string{"Aider"},
-		Source: domain.SourceGitHub, GitHubURL: "https://github.com/org/repo"}
+		Source: domain.SourceGitHub, GitHubURL: "https://github.com/org/repo", Visibility: domain.VisibilityProfile}
 	for range 10 {
 		if _, err := repo.Create(t.Context(), in, 10); err != nil {
 			t.Fatal(err)
@@ -427,5 +427,87 @@ func TestSetupConstraints(t *testing.T) {
 	}
 	if _, err := conn.Exec(t.Context(), `UPDATE setup_files SET path = '.claude/a..b/...md'`); err != nil {
 		t.Errorf("a path with dots in its names: %v", err)
+	}
+}
+
+// A setup its author opened to everybody is read whatever the profile says, signed by the username alone when the reader
+// may not open that profile. The others follow the profile as before.
+func TestASetupOpenToEverybody(t *testing.T) {
+	s := newBuildStack(t, &fakeGitHub{})
+	alice, bob := s.signIn(t, "vis-alice", true, 161), s.signIn(t, "vis-bob", true, 162)
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := s.conn.Exec(t.Context(), sql, alice.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`UPDATE profiles SET display_name = 'Alice Traoré', country_code = 'BF', country_visibility = 'public' WHERE user_id = $1`)
+	hidden := s.publishSetup(t, &alice, map[string]any{"title": "Celle-ci suit mon profil"})
+	open := s.publishSetup(t, &alice, map[string]any{"title": "Celle-ci est pour tous", "visibility": "everyone"})
+	if *hidden.Visibility != "profile" || *open.Visibility != "everyone" {
+		t.Fatalf("visibility %v %v", *hidden.Visibility, *open.Visibility)
+	}
+	address := setupsPath + "/" + open.Id.String()
+
+	for profile, unsigned := range map[string][]*member{"private": {nil, &bob}, "members": {nil}} {
+		exec(`UPDATE profiles SET profile_visibility = '` + profile + `' WHERE user_id = $1`)
+		for _, m := range unsigned {
+			if got := s.setupTitles(t, m, "?author=vis-alice"); got != "Celle-ci est pour tous" {
+				t.Fatalf("%s: %s", profile, got)
+			}
+			for _, path := range []string{address, setupsPath} {
+				rec := s.read(t, m, path)
+				status(t, path, rec, http.StatusOK)
+				for _, leak := range []string{alice.id, "Alice Traoré", `"country"`, `"visibility"`, "Celle-ci suit"} {
+					if strings.Contains(rec.Body.String(), leak) {
+						t.Errorf("%s profile, %s shows %s: %s", profile, path, leak, rec.Body.String())
+					}
+				}
+			}
+			author := decodeAs[apigen.Setup](t, s.read(t, m, address)).Author
+			if author.Username != "vis-alice" || author.DisplayName != "vis-alice" || author.Private == nil || !*author.Private {
+				t.Fatalf("%s: %+v", profile, author)
+			}
+			// The one that follows the profile answers like an unknown one.
+			unknown := assertProblem(t, s.read(t, m, setupsPath+"/019a0000-0000-7000-8000-00000000ffff"), http.StatusNotFound, "NOT_FOUND")
+			if p := assertProblem(t, s.read(t, m, setupsPath+"/"+hidden.Id.String()), http.StatusNotFound, "NOT_FOUND"); p["detail"] != unknown["detail"] {
+				t.Fatalf("%v, want %v", p["detail"], unknown["detail"])
+			}
+		}
+	}
+	// Its author sees it signed, with the choice; so does whoever may open the profile, without the choice.
+	exec(`UPDATE profiles SET profile_visibility = 'private' WHERE user_id = $1`)
+	if own := decodeAs[apigen.Setup](t, s.read(t, &alice, address)); own.Author.DisplayName != "Alice Traoré" || own.Author.Private != nil || *own.Visibility != "everyone" {
+		t.Fatalf("own %+v", own)
+	}
+	exec(`UPDATE profiles SET profile_visibility = 'public' WHERE user_id = $1`)
+	if seen := decodeAs[apigen.Setup](t, s.read(t, nil, address)); seen.Author.Id.String() != alice.id || seen.Author.Private != nil || seen.Visibility != nil {
+		t.Fatalf("public profile %+v", seen)
+	}
+
+	// The choice changes alone, and a member reports what they can read.
+	exec(`UPDATE profiles SET profile_visibility = 'private' WHERE user_id = $1`)
+	report := `{"reason":"spam"}`
+	status(t, "report a hidden one", s.write(t, &bob, http.MethodPost, setupsPath+"/"+hidden.Id.String()+"/reports", report, nil), http.StatusNotFound)
+	status(t, "report an open one", s.write(t, &bob, http.MethodPost, address+"/reports", report, nil), http.StatusNoContent)
+	status(t, "unknown choice", s.write(t, &alice, http.MethodPatch, address, `{"visibility":"friends"}`, nil), http.StatusUnprocessableEntity)
+	rec := s.write(t, &alice, http.MethodPatch, address, `{"visibility":"profile"}`, nil)
+	status(t, "back to the profile", rec, http.StatusOK)
+	if got := decodeAs[apigen.Setup](t, rec); *got.Visibility != "profile" || got.Title != open.Title {
+		t.Fatalf("%+v", got)
+	}
+	status(t, "hidden again", s.read(t, &bob, address), http.StatusNotFound)
+	status(t, "open again", s.write(t, &alice, http.MethodPatch, address, `{"visibility":"everyone"}`, nil), http.StatusOK)
+	if rec := s.read(t, &alice, "/api/v1/me/export"); !strings.Contains(rec.Body.String(), "everyone") {
+		t.Fatalf("the export leaves the choice out: %s", rec.Body.String())
+	}
+
+	// No choice survives the account.
+	for account, change := range map[string]string{"suspended": `status = 'suspended', erase_after = NULL`, "closing": `status = 'closing', erase_after = now()`} {
+		exec(`UPDATE users SET ` + change + ` WHERE id = $1`)
+		if got := s.setupTitles(t, &bob, ""); got != "" {
+			t.Errorf("%s: %s", account, got)
+		}
+		status(t, account, s.read(t, nil, address), http.StatusNotFound)
 	}
 }

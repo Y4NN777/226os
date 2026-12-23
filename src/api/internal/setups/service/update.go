@@ -29,7 +29,7 @@ func merge(stored domain.Setup, c domain.Change) domain.Draft {
 		Title: or(c.Title, stored.Title), Summary: or(c.Summary, stored.Summary), Lesson: or(c.Lesson, stored.Lesson),
 		GitHubURL: or(c.GitHubURL, stored.GitHubURL), Text: or(c.Text, ""), Source: or(c.Source, stored.Source),
 		Professions: or(c.Professions, stored.Professions), Tools: or(c.Tools, stored.Tools), Steps: or(c.Steps, stored.Steps),
-		Files: or(c.Files, nil), Cover: stored.Cover,
+		Files: or(c.Files, nil), Cover: stored.Cover, Visibility: or(c.Visibility, stored.Visibility),
 	}
 	if c.Cover.Present {
 		d.Cover = c.Cover.Cover

@@ -180,7 +180,7 @@ FROM (
   FROM shared_readings s WHERE s.member_id = sqlc.arg('id')::uuid
   UNION ALL
   SELECT 'setup', s.id, s.created_at, jsonb_build_object('title', s.title, 'summary', s.summary, 'professions', s.professions, 'tools', s.tools,
-         'steps', s.steps, 'lesson', s.lesson, 'source', s.source, 'github_url', s.github_url, 'status', s.status, 'cover', CASE WHEN s.cover_variant IS NOT NULL
+         'steps', s.steps, 'lesson', s.lesson, 'source', s.source, 'github_url', s.github_url, 'visibility', s.visibility, 'status', s.status, 'cover', CASE WHEN s.cover_variant IS NOT NULL
            THEN jsonb_strip_nulls(jsonb_build_object('variant', s.cover_variant, 'family', s.cover_family)) END,
          'files', ARRAY(SELECT jsonb_build_object('path', f.path, 'content', f.content) FROM setup_files f WHERE f.setup_id = s.id ORDER BY f.position))
   FROM setups s WHERE s.author_id = sqlc.arg('id')::uuid

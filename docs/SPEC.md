@@ -559,6 +559,13 @@ Feature: Façon de travailler
     When un visiteur la cherche par auteur, par dépôt ou par son adresse
     Then il n'apprend pas qu'elle existe
 
+  Scenario: Ouvrir une façon de travailler à tous
+    Given le profil d'Awa est privé
+    When elle choisit « visible par tous » pour une de ses façons de travailler
+    Then un visiteur la trouve et la lit, signée du seul pseudo d'Awa, sans lien vers son profil
+    And ses autres façons de travailler restent introuvables
+    And plus rien n'est visible si son compte est suspendu, fermé ou effacé
+
   Scenario: Parcourir les fichiers
     Given la façon de travailler d'Awa contient plusieurs fichiers
     When un visiteur en choisit un dans l'explorateur

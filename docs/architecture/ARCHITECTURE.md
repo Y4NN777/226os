@@ -272,6 +272,7 @@ erDiagram
 | `00024_learn_experiment` | troisième sorte d'article, `experiment` |
 | `00025_setups` | `setups`, `setup_files` |
 | `00026_covers` | couverture choisie d'un projet, d'un article ou d'une façon de travailler |
+| `00027_setup_visibility` | façon de travailler visible par tous ou comme le profil |
 
 Soit 50 tables et une vue. Les deux tables P1, `learn_progress` et `resource_reviews`, sont planifiées ([DATABASE_DESIGN.md](../spec-kit/DATABASE_DESIGN.md) section 2.1).
 

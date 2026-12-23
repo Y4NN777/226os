@@ -691,7 +691,8 @@ paths:
         allow: anonymous|member
         matrix: GET /setups
         notes: Published setups whose author has an active account and a profile the caller may read (public; members for a
-          member; one's own). An unknown or hidden author gives an empty page, never a 404. One hidden by a moderator is
+          member; one's own), or that their author opened to everybody; whoever may not open the profile then gets the username
+          alone. An unknown or hidden author gives an empty page, never a 404. One hidden by a moderator is
           never listed. The cursor is bound to the filters.
       security:
       - {}
@@ -5351,8 +5352,9 @@ components:
           description: True when the account is closing or deleted; absent otherwise.
         private:
           type: boolean
-          description: 'True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the
-            same for everybody. Absent otherwise.'
+          description: 'True when this caller may not open the profile of this person: id is the nil UUID and there is no country. The
+            names are the same for every owner of a project; both are the username for the author of a setup open to everybody.
+            Absent otherwise.'
       additionalProperties: false
     LinkRef:
       type: object
@@ -7241,6 +7243,13 @@ components:
       - github
       - files
       - text
+    SetupVisibility:
+      type: string
+      description: 'Who reads a setup. profile: whoever may open the profile of its author. everyone: anybody; a reader who may
+        not open that profile then gets the username of the author alone.'
+      enum:
+      - profile
+      - everyone
     SetupFileKind:
       type: string
       description: What a file is for, computed by the server from its path.
@@ -7429,6 +7438,9 @@ components:
           maximum: 300
         cover:
           $ref: '#/components/schemas/Cover'
+        visibility:
+          $ref: '#/components/schemas/SetupVisibility'
+          description: The choice of its author, for them alone. Absent for anybody else.
       additionalProperties: false
     SetupFileCreate:
       type: object
@@ -7510,6 +7522,9 @@ components:
           description: For a text source only. Required unless there are at least two steps.
         cover:
           $ref: '#/components/schemas/Cover'
+        visibility:
+          $ref: '#/components/schemas/SetupVisibility'
+          description: Omit it to follow the profile.
       additionalProperties: false
     SetupUpdate:
       type: object
@@ -7579,6 +7594,8 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Cover'
           - type: 'null'
+        visibility:
+          $ref: '#/components/schemas/SetupVisibility'
       additionalProperties: false
     SetupPage:
       type: object
