@@ -154,6 +154,14 @@ func (r *Repository) UpdateChannel(ctx context.Context, channelID string, p doma
 	return nil
 }
 
+// person keeps nothing of somebody hidden from the caller.
+func person(id pgtype.UUID, username, displayName string, hidden bool) domain.Person {
+	if hidden {
+		return domain.Person{Private: true}
+	}
+	return domain.Person{ID: text(id), Username: username, DisplayName: displayName}
+}
+
 // ListMessages returns one page of messages, newest first.
 func (r *Repository) ListMessages(ctx context.Context, q domain.MessageQuery) ([]domain.Message, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -177,7 +185,7 @@ func (r *Repository) ListMessages(ctx context.Context, q domain.MessageQuery) ([
 	for i, row := range rows {
 		out[i] = domain.Message{
 			ID: text(row.ID), ChannelID: text(row.ChannelID), Body: row.BodyMd, Role: row.AuthorRole, CreatedAt: row.CreatedAt.Time, Hidden: row.Hidden,
-			Author: domain.Person{ID: text(row.AuthorID), Username: row.Username, DisplayName: row.DisplayName},
+			Author: person(row.AuthorID, row.Username, row.DisplayName, row.AuthorHidden),
 		}
 	}
 	return out, nil
@@ -275,22 +283,22 @@ func (r *Repository) ReportMessage(ctx context.Context, in domain.NewReport) err
 // maxTeam bounds the members operation.
 const maxTeam = 200
 
-// ListMembers returns the team, owner first; unlisted members only when inTeam.
-func (r *Repository) ListMembers(ctx context.Context, projectID string, inTeam bool) ([]domain.Member, error) {
+// ListMembers returns the team, owner first; unlisted members only when inTeam. viewerID is empty for a visitor.
+func (r *Repository) ListMembers(ctx context.Context, projectID, viewerID string, inTeam bool) ([]domain.Member, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	ids, err := parse(projectID)
+	ids, err := parse(projectID, viewerID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: ids, InTeam: inTeam, PerProject: maxTeam})
+	rows, err := r.q.ListMembers(ctx, dbgen.ListMembersParams{ProjectIds: ids[:1], ViewerID: ids[1], InTeam: inTeam, PerProject: maxTeam})
 	if err != nil {
 		return nil, mapped("list members", err)
 	}
 	out := make([]domain.Member, len(rows))
 	for i, row := range rows {
 		out[i] = domain.Member{
-			Person: domain.Person{ID: text(row.UserID), Username: row.Username, DisplayName: row.DisplayName},
+			Person: person(row.UserID, row.Username, row.DisplayName, row.OwnerHidden),
 			Role:   row.Role, NeedTitle: row.NeedTitle, Listed: row.Listed, JoinedAt: row.JoinedAt.Time,
 		}
 	}

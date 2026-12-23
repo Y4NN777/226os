@@ -107,9 +107,11 @@ type ChannelPatch struct {
 	Archived       *bool
 }
 
-// Person is a byline: username and display name only.
+// Person is a byline: username and display name only. Private is the project owner for a caller who may not open their
+// profile: the other fields are then empty.
 type Person struct {
 	ID, Username, DisplayName string
+	Private                   bool
 }
 
 // Message is one message. Role is empty when the author is not in the team, or chose not to be listed

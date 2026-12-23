@@ -311,6 +311,18 @@ func TestIdentitySignInRotationAndReset(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("reset confirm %d %s", rec.Code, rec.Body.String())
 	}
+	// The reset leaves one trace, in the same statement as the new password; a refused token leaves none (#374).
+	rec = s.do(t, http.MethodPost, "/api/v1/auth/password-reset/confirm",
+		`{"token":"`+rtok+`","new_password":"brand-new-password-2"}`, map[string]string{"X-CSRF-Token": csrf}, cookie)
+	if rec.Code < 400 {
+		t.Fatalf("token used twice: %d", rec.Code)
+	}
+	var traces int
+	if err := s.conn.QueryRow(t.Context(), `SELECT count(*) FROM audit_log a JOIN users u ON u.id = a.target_id
+		WHERE u.email = 'rot@example.com' AND a.action = 'password.reset' AND a.target_type = 'user' AND a.outcome = 'success'
+		AND a.actor_id IS NULL AND a.details = '{}'`).Scan(&traces); err != nil || traces != 1 {
+		t.Fatalf("%d traces of the reset, %v", traces, err)
+	}
 	for _, sess := range []*http.Cookie{s1, s2} {
 		rec := s.do(t, http.MethodGet, "/api/v1/auth/session", "", nil, sess)
 		var st struct {

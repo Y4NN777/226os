@@ -1523,6 +1523,8 @@ export interface components {
             country?: components["schemas"]["CountryCode"] | null;
             /** @description True when the account is closing or deleted; absent otherwise. */
             deleted?: boolean;
+            /** @description True when this caller may not open the profile of the owner of a project: id is the nil UUID, and the names are the same for everybody. Absent otherwise. */
+            private?: boolean;
         };
         /** @description Typed contextual link (write side). The server accepts only the source and target pairs it can store; an unsupported pair (for example an article linking to an article) is 422 with the field pointer of the link. */
         LinkRef: {
