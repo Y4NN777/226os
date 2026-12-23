@@ -10,6 +10,7 @@ import (
 	"github.com/Y4NN777/Tiseo/src/api/internal/app"
 	"github.com/Y4NN777/Tiseo/src/api/internal/build"
 	"github.com/Y4NN777/Tiseo/src/api/internal/collab"
+	"github.com/Y4NN777/Tiseo/src/api/internal/follow"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/repository"
 	"github.com/Y4NN777/Tiseo/src/api/internal/identity/service"
 	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
@@ -43,6 +44,7 @@ func newBuildStack(t *testing.T, gh *fakeGitHub) *s2Stack {
 			app.WithLearn(learn.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithSearch(search.NewHandler(s.pool, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithModeration(moderation.NewHandler(s.pool, ratelimit.New(s.pool, s2Secret, nil), nil)),
+			app.WithFollow(follow.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), false, nil)),
 			app.WithReadings(readings.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithSetups(setups.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),
 			app.WithCollab(collab.NewHandler(s.pool, codec, ratelimit.New(s.pool, s2Secret, nil), nil)),

@@ -7,6 +7,7 @@ import (
 	buildtransport "github.com/Y4NN777/Tiseo/src/api/internal/build/transport"
 	collabtransport "github.com/Y4NN777/Tiseo/src/api/internal/collab/transport"
 	"github.com/Y4NN777/Tiseo/src/api/internal/discover/transport"
+	followtransport "github.com/Y4NN777/Tiseo/src/api/internal/follow/transport"
 	identitytransport "github.com/Y4NN777/Tiseo/src/api/internal/identity/transport"
 	industrytransport "github.com/Y4NN777/Tiseo/src/api/internal/industry/transport"
 	learntransport "github.com/Y4NN777/Tiseo/src/api/internal/learn/transport"
@@ -40,6 +41,7 @@ type Server struct {
 	industry   *industrytransport.Handler
 	readings   *readingstransport.Handler
 	setups     *setupstransport.Handler
+	follow     *followtransport.Handler
 }
 
 // Option configures NewServer.
@@ -88,6 +90,9 @@ func WithReadings(h *readingstransport.Handler) Option { return func(s *Server) 
 
 // WithSetups sets how members work (ADR-0023). Without it those routes stay 501.
 func WithSetups(h *setupstransport.Handler) Option { return func(s *Server) { s.setups = h } }
+
+// WithFollow sets what members follow. Without it those routes stay 501.
+func WithFollow(h *followtransport.Handler) Option { return func(s *Server) { s.follow = h } }
 
 // NewServer returns the production server with all operations unimplemented.
 // Without WithMailer its mailer is mailer.Disabled.
@@ -820,4 +825,67 @@ func (s *Server) DecideContentReport(w http.ResponseWriter, r *http.Request, rep
 		return
 	}
 	s.moderation.DecideContentReport(w, r, reportID)
+}
+
+// GetProjectFollow says whether the caller follows a project. A server built without WithFollow stays unimplemented.
+func (s *Server) GetProjectFollow(w http.ResponseWriter, r *http.Request, id apigen.ProjectId) {
+	if s.follow == nil {
+		s.Unimplemented.GetProjectFollow(w, r, id)
+		return
+	}
+	s.follow.GetProjectFollow(w, r, id)
+}
+
+// FollowProject follows a project. A server built without WithFollow stays unimplemented.
+func (s *Server) FollowProject(w http.ResponseWriter, r *http.Request, id apigen.ProjectId) {
+	if s.follow == nil {
+		s.Unimplemented.FollowProject(w, r, id)
+		return
+	}
+	s.follow.FollowProject(w, r, id)
+}
+
+// UnfollowProject stops following a project. A server built without WithFollow stays unimplemented.
+func (s *Server) UnfollowProject(w http.ResponseWriter, r *http.Request, id apigen.ProjectId) {
+	if s.follow == nil {
+		s.Unimplemented.UnfollowProject(w, r, id)
+		return
+	}
+	s.follow.UnfollowProject(w, r, id)
+}
+
+// GetProfileFollow says whether the caller follows a person. A server built without WithFollow stays unimplemented.
+func (s *Server) GetProfileFollow(w http.ResponseWriter, r *http.Request, username apigen.Username) {
+	if s.follow == nil {
+		s.Unimplemented.GetProfileFollow(w, r, username)
+		return
+	}
+	s.follow.GetProfileFollow(w, r, username)
+}
+
+// FollowProfile follows a person. A server built without WithFollow stays unimplemented.
+func (s *Server) FollowProfile(w http.ResponseWriter, r *http.Request, username apigen.Username) {
+	if s.follow == nil {
+		s.Unimplemented.FollowProfile(w, r, username)
+		return
+	}
+	s.follow.FollowProfile(w, r, username)
+}
+
+// UnfollowProfile stops following a person. A server built without WithFollow stays unimplemented.
+func (s *Server) UnfollowProfile(w http.ResponseWriter, r *http.Request, username apigen.Username) {
+	if s.follow == nil {
+		s.Unimplemented.UnfollowProfile(w, r, username)
+		return
+	}
+	s.follow.UnfollowProfile(w, r, username)
+}
+
+// ListMyFollows serves what the caller follows. A server built without WithFollow stays unimplemented.
+func (s *Server) ListMyFollows(w http.ResponseWriter, r *http.Request, params apigen.ListMyFollowsParams) {
+	if s.follow == nil {
+		s.Unimplemented.ListMyFollows(w, r, params)
+		return
+	}
+	s.follow.ListMyFollows(w, r, params)
 }

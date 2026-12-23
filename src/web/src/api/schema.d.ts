@@ -225,6 +225,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller follows, latest first
+         * @description A project or a person the caller can no longer open is left out.
+         */
+        get: operations["listMyFollows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -274,6 +294,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profiles/{username}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller follows this person */
+        get: operations["getProfileFollow"];
+        /**
+         * Follow a person
+         * @description Nobody is told who follows them. Repeating it changes nothing.
+         */
+        put: operations["followProfile"];
+        post?: never;
+        /** Stop following a person */
+        delete: operations["unfollowProfile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -605,6 +647,28 @@ export interface paths {
         head?: never;
         /** Edit own project (JSON Merge Patch) */
         patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/projects/{projectId}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the caller follows this project */
+        get: operations["getProjectFollow"];
+        /**
+         * Follow a project
+         * @description Nobody is told who follows them. Repeating it changes nothing.
+         */
+        put: operations["followProject"];
+        post?: never;
+        /** Stop following a project */
+        delete: operations["unfollowProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{projectId}/reports": {
@@ -1491,7 +1555,7 @@ export interface components {
         };
         ExportEntry: {
             /** @enum {string} */
-            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report";
+            kind: "question" | "answer" | "vote" | "article" | "series" | "project" | "contribution_need" | "application" | "membership" | "message" | "reading" | "setup" | "error_report" | "content_report" | "follow";
             id: components["schemas"]["Uuid"];
             created_at: components["schemas"]["Timestamp"];
             /** @description The fields the caller filled in, by name. */
@@ -2333,6 +2397,30 @@ export interface components {
             lang: components["schemas"]["Lang"];
             theme: components["schemas"]["IndustryTheme"];
         };
+        /** @enum {string} */
+        FollowKind: "project" | "person";
+        FollowState: {
+            following: boolean;
+            /** @description How many members follow it. On a project only; there is no such number for a person. */
+            followers?: number;
+        };
+        /** @description Holds project or person, according to kind. */
+        Follow: {
+            kind: components["schemas"]["FollowKind"];
+            followed_at: components["schemas"]["Timestamp"];
+            project?: components["schemas"]["FollowedProject"];
+            person?: components["schemas"]["AuthorRef"];
+        };
+        FollowedProject: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            summary: string;
+        };
+        FollowPage: {
+            items: components["schemas"]["Follow"][];
+            /** @description Opaque, integrity-protected; null on the last page. */
+            next_cursor: string | null;
+        };
         SharedReadingPage: {
             items: components["schemas"]["SharedReading"][];
             /** @description Opaque, integrity-protected; null on the last page. */
@@ -3026,6 +3114,37 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listMyFollows: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size, 1..50 (above 50 -> 422). */
+                limit?: components["parameters"]["Limit"];
+                kind?: components["schemas"]["FollowKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of follows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     updateMyProfile: {
         parameters: {
             query?: never;
@@ -3117,6 +3236,87 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProfileFollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public username. */
+                username: components["parameters"]["Username"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the caller follows it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    followProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public username. */
+                username: components["parameters"]["Username"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Followed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unfollowProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Public username. */
+                username: components["parameters"]["Username"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not followed any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
@@ -4092,6 +4292,87 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getProjectFollow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the caller follows it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    followProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Followed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    unfollowProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description projectId (UUID). */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not followed any more */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];

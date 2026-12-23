@@ -199,6 +199,7 @@ const (
 	ExportEntryKindContentReport    ExportEntryKind = "content_report"
 	ExportEntryKindContributionNeed ExportEntryKind = "contribution_need"
 	ExportEntryKindErrorReport      ExportEntryKind = "error_report"
+	ExportEntryKindFollow           ExportEntryKind = "follow"
 	ExportEntryKindMembership       ExportEntryKind = "membership"
 	ExportEntryKindMessage          ExportEntryKind = "message"
 	ExportEntryKindProject          ExportEntryKind = "project"
@@ -219,6 +220,12 @@ const (
 	FieldVisibilityMembers FieldVisibility = "members"
 	FieldVisibilityPrivate FieldVisibility = "private"
 	FieldVisibilityPublic  FieldVisibility = "public"
+)
+
+// Defines values for FollowKind.
+const (
+	FollowKindPerson  FollowKind = "person"
+	FollowKindProject FollowKind = "project"
 )
 
 // Defines values for IndustryTheme.
@@ -1146,6 +1153,45 @@ type ExternalDeveloperSource string
 
 // FieldVisibility defines model for FieldVisibility.
 type FieldVisibility string
+
+// Follow Holds project or person, according to kind.
+type Follow struct {
+	// FollowedAt RFC 3339, UTC (suffix Z).
+	//
+	// Examples: 2026-11-11T09:30:00Z
+	FollowedAt Timestamp  `json:"followed_at"`
+	Kind       FollowKind `json:"kind"`
+
+	// Person Who signed something. For an account that is closing or deleted, deleted is true, id is the nil UUID, and the names are the same for everybody: show the text without a link (ADR-0019).
+	Person  *AuthorRef       `json:"person,omitempty"`
+	Project *FollowedProject `json:"project,omitempty"`
+}
+
+// FollowKind defines model for FollowKind.
+type FollowKind string
+
+// FollowPage defines model for FollowPage.
+type FollowPage struct {
+	Items []Follow `json:"items"`
+
+	// NextCursor Opaque, integrity-protected; null on the last page.
+	NextCursor *string `json:"next_cursor"`
+}
+
+// FollowState defines model for FollowState.
+type FollowState struct {
+	// Followers How many members follow it. On a project only; there is no such number for a person.
+	Followers *int `json:"followers,omitempty"`
+	Following bool `json:"following"`
+}
+
+// FollowedProject defines model for FollowedProject.
+type FollowedProject struct {
+	// Id Opaque identifier; never an authorization control.
+	Id      Uuid   `json:"id"`
+	Name    string `json:"name"`
+	Summary string `json:"summary"`
+}
 
 // GitHubRanking committers.top rank of the profile's GitHub login (ADR-0016). Present only when the github field is visible to the caller, the login is ranked and has not opted out.
 type GitHubRanking struct {
@@ -2568,6 +2614,16 @@ type ListTrainingSeriesParams struct {
 	Level *Level     `form:"level,omitempty" json:"level,omitempty"`
 }
 
+// ListMyFollowsParams defines parameters for ListMyFollows.
+type ListMyFollowsParams struct {
+	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, 1..50 (above 50 -> 422).
+	Limit *Limit      `form:"limit,omitempty" json:"limit,omitempty"`
+	Kind  *FollowKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
 // ListProfilesParams defines parameters for ListProfiles.
 type ListProfilesParams struct {
 	// Cursor Opaque pagination cursor from a previous next_cursor. Tampered/expired -> 400 INVALID_CURSOR.
@@ -3203,6 +3259,9 @@ type ServerInterface interface {
 	// ExportMyData Download what the caller gave and wrote
 	// (GET /me/export)
 	ExportMyData(w http.ResponseWriter, r *http.Request)
+	// ListMyFollows What the caller follows, latest first
+	// (GET /me/follows)
+	ListMyFollows(w http.ResponseWriter, r *http.Request, params ListMyFollowsParams)
 	// UpdateMyProfile Update own profile (JSON Merge Patch)
 	// (PATCH /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
@@ -3227,6 +3286,15 @@ type ServerInterface interface {
 	// GetProfile Public profile by username
 	// (GET /profiles/{username})
 	GetProfile(w http.ResponseWriter, r *http.Request, username Username)
+	// UnfollowProfile Stop following a person
+	// (DELETE /profiles/{username}/follow)
+	UnfollowProfile(w http.ResponseWriter, r *http.Request, username Username)
+	// GetProfileFollow Whether the caller follows this person
+	// (GET /profiles/{username}/follow)
+	GetProfileFollow(w http.ResponseWriter, r *http.Request, username Username)
+	// FollowProfile Follow a person
+	// (PUT /profiles/{username}/follow)
+	FollowProfile(w http.ResponseWriter, r *http.Request, username Username)
 	// ListProjects List projects
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request, params ListProjectsParams)
@@ -3254,6 +3322,15 @@ type ServerInterface interface {
 	// CreateContributionNeed Publish a contribution need
 	// (POST /projects/{projectId}/contribution-needs)
 	CreateContributionNeed(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateContributionNeedParams)
+	// UnfollowProject Stop following a project
+	// (DELETE /projects/{projectId}/follow)
+	UnfollowProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// GetProjectFollow Whether the caller follows this project
+	// (GET /projects/{projectId}/follow)
+	GetProjectFollow(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// FollowProject Follow a project
+	// (PUT /projects/{projectId}/follow)
+	FollowProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListProjectMembers Team of a project
 	// (GET /projects/{projectId}/members)
 	ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -3578,6 +3655,12 @@ func (_ Unimplemented) ExportMyData(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListMyFollows What the caller follows, latest first
+// (GET /me/follows)
+func (_ Unimplemented) ListMyFollows(w http.ResponseWriter, r *http.Request, params ListMyFollowsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // UpdateMyProfile Update own profile (JSON Merge Patch)
 // (PATCH /me/profile)
 func (_ Unimplemented) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
@@ -3623,6 +3706,24 @@ func (_ Unimplemented) ListProfiles(w http.ResponseWriter, r *http.Request, para
 // GetProfile Public profile by username
 // (GET /profiles/{username})
 func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request, username Username) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnfollowProfile Stop following a person
+// (DELETE /profiles/{username}/follow)
+func (_ Unimplemented) UnfollowProfile(w http.ResponseWriter, r *http.Request, username Username) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProfileFollow Whether the caller follows this person
+// (GET /profiles/{username}/follow)
+func (_ Unimplemented) GetProfileFollow(w http.ResponseWriter, r *http.Request, username Username) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FollowProfile Follow a person
+// (PUT /profiles/{username}/follow)
+func (_ Unimplemented) FollowProfile(w http.ResponseWriter, r *http.Request, username Username) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3677,6 +3778,24 @@ func (_ Unimplemented) ListContributionNeeds(w http.ResponseWriter, r *http.Requ
 // CreateContributionNeed Publish a contribution need
 // (POST /projects/{projectId}/contribution-needs)
 func (_ Unimplemented) CreateContributionNeed(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateContributionNeedParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnfollowProject Stop following a project
+// (DELETE /projects/{projectId}/follow)
+func (_ Unimplemented) UnfollowProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProjectFollow Whether the caller follows this project
+// (GET /projects/{projectId}/follow)
+func (_ Unimplemented) GetProjectFollow(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FollowProject Follow a project
+// (PUT /projects/{projectId}/follow)
+func (_ Unimplemented) FollowProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5138,6 +5257,65 @@ func (siw *ServerInterfaceWrapper) ExportMyData(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListMyFollows operation middleware
+func (siw *ServerInterfaceWrapper) ListMyFollows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMyFollowsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyFollows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateMyProfile operation middleware
 func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *http.Request) {
 
@@ -5403,6 +5581,84 @@ func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetProfile(w, r, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnfollowProfile operation middleware
+func (siw *ServerInterfaceWrapper) UnfollowProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username Username
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnfollowProfile(w, r, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProfileFollow operation middleware
+func (siw *ServerInterfaceWrapper) GetProfileFollow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username Username
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProfileFollow(w, r, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowProfile operation middleware
+func (siw *ServerInterfaceWrapper) FollowProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "username" -------------
+	var username Username
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowProfile(w, r, username)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5897,6 +6153,84 @@ func (siw *ServerInterfaceWrapper) CreateContributionNeed(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateContributionNeed(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnfollowProject operation middleware
+func (siw *ServerInterfaceWrapper) UnfollowProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnfollowProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProjectFollow operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectFollow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectFollow(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowProject operation middleware
+func (siw *ServerInterfaceWrapper) FollowProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowProject(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7297,6 +7631,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/me/export", wrapper.ExportMyData)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/follows", wrapper.ListMyFollows)
+	})
+	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/me/profile", wrapper.UpdateMyProfile)
 	})
 	r.Group(func(r chi.Router) {
@@ -7304,6 +7641,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/profiles/{username}", wrapper.GetProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/profiles/{username}/follow", wrapper.UnfollowProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/profiles/{username}/follow", wrapper.GetProfileFollow)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/profiles/{username}/follow", wrapper.FollowProfile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/setups", wrapper.ListSetups)
@@ -7388,6 +7734,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/projects/{projectId}/follow", wrapper.UnfollowProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/follow", wrapper.GetProjectFollow)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/projects/{projectId}/follow", wrapper.FollowProject)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/projects/{projectId}/reports", wrapper.ReportProject)

@@ -160,6 +160,14 @@ type ErrorReport struct {
 	SourceID   pgtype.UUID
 }
 
+type Follow struct {
+	ID         pgtype.UUID
+	FollowerID pgtype.UUID
+	ProjectID  pgtype.UUID
+	PersonID   pgtype.UUID
+	CreatedAt  pgtype.Timestamptz
+}
+
 type GithubDeveloper struct {
 	CountryCode   string
 	Login         string
