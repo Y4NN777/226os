@@ -92,7 +92,8 @@ VALUES ($1, $2, $3);
 -- session of the account and burns every other open reset token for that
 -- account in one statement: a single statement is its own transaction, so a
 -- failure cannot leave a consumed token with the old password still active,
--- and an intercepted older mail cannot reset the account again.
+-- and an intercepted older mail cannot reset the account again. The trace names
+-- the account only: nobody is signed in, so there is no actor.
 -- name: ResetPassword :one
 WITH c AS (
   UPDATE password_resets SET consumed_at = $2
@@ -107,6 +108,8 @@ WITH c AS (
 ), t AS (
   UPDATE password_resets pr SET consumed_at = $2
   FROM c WHERE pr.user_id = c.user_id AND pr.token_hash <> $1 AND pr.consumed_at IS NULL
+), a AS (
+  INSERT INTO audit_log (action, target_type, target_id) SELECT 'password.reset', 'user', user_id FROM c
 )
 SELECT user_id FROM c;
 

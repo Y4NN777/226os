@@ -394,7 +394,7 @@ The reporter is never shown to anybody, moderators included (ADR-0021).
 
 ### 3.8 Platform support (`00004`)
 
-**`audit_log`** - append-only moderation/security trail. Enforces: every moderator action (hide, restore, error-report resolution, relation removal) is audited **in the same transaction** as the action and never inferred from a UI flag (ADR-0003). `target_id` has **no FK by design** (an audit row must survive any future hard deletion and may describe objects of several tables); `target_type` is CHECK-bounded. Denied-access attempts go to structured application logs without personal data (`SPEC`), not to this table, to bound write volume (decided: denied attempts go to logs).
+**`audit_log`** - append-only moderation/security trail. Enforces: every moderator action (hide, restore, error-report resolution, relation removal) is audited **in the same transaction** as the action and never inferred from a UI flag (ADR-0003). `target_id` has **no FK by design** (an audit row must survive any future hard deletion and may describe objects of several tables); `target_type` is CHECK-bounded. Denied-access attempts go to structured application logs without personal data (`SPEC`), not to this table, to bound write volume (decided: denied attempts go to logs). Identity writes `password.reset` in the statement that changes the password, and `account.erased`, both without an actor. A sign-in is not repeated here, its trace is the `sessions` row; the role of moderator is granted by hand ([runbook](../runbooks/moderation.md)). The table is therefore empty until one of these happens (#374).
 
 DDL: see `db/migrations/00004_platform_support.sql`.
 
